@@ -4,7 +4,7 @@
 // joilla on merkitystä), jotta palvelin voi tallentaa ja toistaa sen.
 
 import type { Card } from './cards.ts';
-import type { RngState } from './rng.ts';
+import type { RngState, Seed } from './rng.ts';
 
 export type PlayerIndex = number;
 export type Viewer = PlayerIndex | 'spectator';
@@ -139,7 +139,7 @@ export interface GameModule<
   /** Koko pakka tällä konfiguraatiolla (korttien säilyvyystestiä varten). */
   fullDeck(config: C, numPlayers: number): Card[];
   /** Heittää ConfigError-virheen, jos pelaajamäärä tai config ei kelpaa. */
-  init(config: C, numPlayers: number, seed: number): S;
+  init(config: C, numPlayers: number, seed: Seed): S;
   /** Paikat, joilla on nyt siirtovuoro. Tyhjä vain kun phase === 'finished'. */
   activePlayers(state: S): PlayerIndex[];
   /**

@@ -16,6 +16,8 @@ export function canonicalJson(value: unknown): string {
   return JSON.stringify(value);
 }
 
+const MAX_MOVE_JSON = 4000;
+
 export function sameMove(a: BaseMove, b: BaseMove): boolean {
   return canonicalJson(a) === canonicalJson(b);
 }
@@ -32,9 +34,16 @@ export function requireLegal<C extends object, S extends BaseState<C>, M extends
 ): M {
   if (state.phase === 'finished') throw new IllegalMoveError('Peli on jo päättynyt');
   if (!module.activePlayers(state).includes(player)) throw new IllegalMoveError('Ei ole sinun vuorosi');
-  const wanted = canonicalJson(move);
+  // Siirto tulee asiakkaalta: rajataan koko ennen vertailua eikä kaiuteta sitä kokonaan virheeseen.
+  let wanted: string;
+  try {
+    wanted = canonicalJson(move);
+  } catch {
+    throw new IllegalMoveError('Virheellinen siirto');
+  }
+  if (typeof wanted !== 'string' || wanted.length > MAX_MOVE_JSON) throw new IllegalMoveError('Virheellinen siirto');
   const found = module.legalMoves(state, player).find((m) => canonicalJson(m) === wanted);
-  if (!found) throw new IllegalMoveError(`Laiton siirto: ${wanted}`);
+  if (!found) throw new IllegalMoveError(`Laiton siirto: ${wanted.slice(0, 200)}`);
   return found;
 }
 

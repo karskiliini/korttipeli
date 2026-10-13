@@ -43,14 +43,27 @@ describe('nextRandom', () => {
     }
   });
 
-  it('state stays a uint32 integer', () => {
+  it('state is four uint32 words and survives JSON', () => {
     let state: RngState = seedRng(7);
-    for (let i = 0; i < 1000; i++) {
+    for (let i = 0; i < 100; i++) {
       state = nextRandom(state).state;
-      expect(Number.isInteger(state)).toBe(true);
-      expect(state).toBeGreaterThanOrEqual(0);
-      expect(state).toBeLessThanOrEqual(0xffffffff);
+      expect(state).toHaveLength(4);
+      for (const w of state) {
+        expect(Number.isInteger(w)).toBe(true);
+        expect(w).toBeGreaterThanOrEqual(0);
+        expect(w).toBeLessThanOrEqual(0xffffffff);
+      }
     }
+    const copy = JSON.parse(JSON.stringify(state)) as RngState;
+    expect(nextRandom(copy)).toEqual(nextRandom(state));
+  });
+
+  it('accepts a 128-bit hex seed and rejects malformed ones', () => {
+    const a = seedRng('00112233445566778899aabbccddeeff');
+    expect(a).toEqual([0x00112233, 0x44556677, 0x8899aabb, 0xccddeeff]);
+    expect(seedRng('0'.repeat(32))).not.toEqual([0, 0, 0, 0]);
+    expect(() => seedRng('abc')).toThrow(RangeError);
+    expect(() => seedRng('g'.repeat(32))).toThrow(RangeError);
   });
 });
 
@@ -95,7 +108,7 @@ describe('shuffle', () => {
 
   it('advances state for length >= 2', () => {
     const s = seedRng(11);
-    expect(shuffle([1, 2], s).state).not.toBe(s);
-    expect(shuffle(items, s).state).not.toBe(s);
+    expect(shuffle([1, 2], s).state).not.toEqual(s);
+    expect(shuffle(items, s).state).not.toEqual(s);
   });
 });

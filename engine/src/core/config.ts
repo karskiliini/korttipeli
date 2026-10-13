@@ -21,8 +21,10 @@ function checkValue(key: string, prop: ConfigProperty, value: unknown): void {
     const n = value as number;
     if (prop.minimum !== undefined && n < prop.minimum) fail(`vähintään ${prop.minimum}`);
     if (prop.maximum !== undefined && n > prop.maximum) fail(`enintään ${prop.maximum}`);
-  } else if (typeof value !== 'string') {
-    fail('pitää olla merkkijono');
+  } else if (prop.type === 'string') {
+    if (typeof value !== 'string') fail('pitää olla merkkijono');
+  } else {
+    fail('tuntematon tyyppi skeemassa');
   }
   if (prop.enum && !prop.enum.includes(value as number | string)) {
     fail(`sallitut arvot: ${prop.enum.join(', ')}`);
@@ -37,7 +39,7 @@ export function resolveConfig<C extends object>(schema: ConfigSchema, partial: o
   const out = defaultConfig<Record<string, unknown>>(schema);
   for (const [key, value] of Object.entries(partial)) {
     if (key === 'game') continue;
-    const prop = schema.properties[key];
+    const prop = Object.hasOwn(schema.properties, key) ? schema.properties[key] : undefined;
     if (!prop) throw new ConfigError(`Tuntematon asetus "${key}"`);
     if (prop.readOnly && value !== prop.default) {
       throw new ConfigError(`Asetus "${key}" on kiinteä`);
