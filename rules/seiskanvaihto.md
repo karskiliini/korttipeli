@@ -1,0 +1,9 @@
+# Seiskanvaihto
+**Tila:** vahvistettu: seiskanvaihto = Seiska (lappu), jossa seiskalla vaihdetaan maata. Lähteet: https://fi.wikipedia.org/wiki/Seiska_(korttipeli) , https://korttipeli.info/seiska/ , https://paskahousu.fi/seiska/
+- **Pelaajat:** 2–6+ (6+: kaksi pakkaa). **Pakka:** 52.
+- **Jako:** 7 kullekin, aloituskortti pöytään.
+- **Vuoro:** Lyö samaa maata tai samaa numeroa (samoja numeroita useita kerralla). **7 = maanvaihto**: käy minkä tahansa päälle (ei 7:n), pelaaja nimeää maan; seiskoja yksi kerrallaan, seiskalla ei saa lopettaa. **Ässä:** muut nostavat 1. Jos ei sopivaa: nosta enintään 3, sitten "Ohi" (taktinen ohi sallittu, seiskaa ei saa pantata 3 noston jälkeen).
+- **Lappu:** yksi kortti jäljellä → sanottava "Lappu" tai nostaa 5 (tai 3).
+- **Loppu:** ensimmäisenä kortit pois voittaa. Nostopakan loputtua poistopino sekoitetaan.
+## Muunnelmat
+`maxDraws` 3|5|untilPlayable · `aceEffect` none|allDraw1|nextDraws1|nextDraws3 · `lappuPenalty` 3|5 · `mustEndWithSingle` · `canEndWithSeven` · `queenReverses` · `twoDecks`.

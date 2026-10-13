@@ -1,0 +1,166 @@
+// Sääntömoottorin yhteinen rajapinta. Jokainen peli on GameModule, joka on
+// puhdas ja deterministinen: tila = init(config, pelaajat, siemen) + siirrot.
+// Tilan on oltava JSON-serialisoitavaa dataa (ei luokkia, Map/Set, undefined-kenttiä
+// joilla on merkitystä), jotta palvelin voi tallentaa ja toistaa sen.
+
+import type { Card } from './cards.ts';
+import type { RngState } from './rng.ts';
+
+export type PlayerIndex = number;
+export type Viewer = PlayerIndex | 'spectator';
+
+// ---------- VariantConfig-skeema (JSON Schema -osajoukko) ----------
+
+export interface ConfigProperty {
+  type: 'boolean' | 'integer' | 'string';
+  /** Lyhyt suomenkielinen nimi sääntöeditoriin ja hover-yhteenvetoon. */
+  title: string;
+  description?: string;
+  default: boolean | number | string;
+  /** Sallitut arvot (integer/string). */
+  enum?: readonly (number | string)[];
+  /** enum-arvojen näyttönimet, sama järjestys kuin enum. */
+  enumTitles?: readonly string[];
+  minimum?: number;
+  maximum?: number;
+  /** true = näytetään editorissa mutta ei muokattavissa (esim. laistokasinon mustCapture). */
+  readOnly?: boolean;
+}
+
+export interface ConfigSchema {
+  type: 'object';
+  properties: Record<string, ConfigProperty>;
+}
+
+export interface ConfigPreset<C> {
+  id: string;
+  /** Näyttönimi, esim. "Perinteinen". */
+  name: string;
+  config: Partial<C>;
+}
+
+// ---------- Tila, siirrot, tapahtumat ----------
+
+export interface GameResult {
+  /** Voittajat (voi olla tyhjä peleissä, joissa on vain häviäjä). */
+  winners: PlayerIndex[];
+  /** Häviäjät (esim. paskahousu). */
+  losers: PlayerIndex[];
+  /** Pisteet paikoittain, jos pelissä on pisteet. */
+  scores?: number[];
+  /** Suomenkielinen yhden rivin kuvaus, esim. "Paikka 2 on paskahousu". */
+  summary: string;
+  /** Pelikohtaiset lisätiedot (esim. ristikontran "kusilappi"). */
+  details?: Record<string, unknown>;
+}
+
+export interface BaseState<C> {
+  /** GameModule.id */
+  game: string;
+  config: C;
+  numPlayers: number;
+  /** RNG:n tila; kaikki satunnaisuus (jaot, uudelleensekoitukset) kulkee tämän kautta. */
+  rng: RngState;
+  phase: 'playing' | 'finished';
+  result: GameResult | null;
+}
+
+export interface BaseMove {
+  type: string;
+  /** Sopimus: jos siirto koskee käsikortteja, ne ovat tässä kentässä. */
+  cards?: Card[];
+}
+
+export interface GameEvent {
+  type: string;
+  player?: PlayerIndex;
+  /** Jos annettu, tapahtuma näytetään vain näille paikoille (piilotettu tieto). Puuttuu = kaikille. */
+  visibleTo?: PlayerIndex[];
+  [key: string]: unknown;
+}
+
+export interface ApplyResult<S> {
+  state: S;
+  events: GameEvent[];
+}
+
+// ---------- Näkymä ----------
+
+export interface PlayerView {
+  /** Käsikorttien määrä (kaikille näkyvä). */
+  handCount: number;
+  /** Käsikortit; vain katsojan oma paikka (tai avoimet kädet). */
+  hand?: Card[];
+  score?: number;
+  /** Pelikohtaiset näytettävät tiedot, esim. { mökit: 2, tikit: 3 }. */
+  info?: Record<string, string | number | boolean>;
+}
+
+export interface PileView {
+  id: string;
+  /** Suomenkielinen nimi, esim. "Pakka", "Pino", "Pöytä". */
+  label: string;
+  /** Tälle katsojalle näkyvät kortit (järjestys pelikohtainen, viimeinen = päällimmäinen). */
+  cards: Card[];
+  /** Korttien kokonaismäärä pinossa, myös piilossa olevat. */
+  count: number;
+}
+
+export interface BaseView {
+  game: string;
+  viewer: Viewer;
+  numPlayers: number;
+  phase: 'playing' | 'finished';
+  result: GameResult | null;
+  /** Paikat, joiden pitää toimia nyt (yleensä yksi). */
+  activePlayers: PlayerIndex[];
+  players: PlayerView[];
+  piles: PileView[];
+  /** Suomenkielinen tilarivi, esim. "Valtti: hertta". */
+  status?: string;
+}
+
+// ---------- Pelimoduuli ----------
+
+export interface GameModule<
+  C extends object = any,
+  S extends BaseState<C> = any,
+  M extends BaseMove = any,
+  V extends BaseView = any,
+> {
+  id: string;
+  /** Näyttönimi, esim. "Paskahousu". */
+  name: string;
+  minPlayers: number;
+  maxPlayers: number;
+  configSchema: ConfigSchema;
+  presets: ConfigPreset<C>[];
+
+  /** Koko pakka tällä konfiguraatiolla (korttien säilyvyystestiä varten). */
+  fullDeck(config: C, numPlayers: number): Card[];
+  /** Heittää ConfigError-virheen, jos pelaajamäärä tai config ei kelpaa. */
+  init(config: C, numPlayers: number, seed: number): S;
+  /** Paikat, joilla on nyt siirtovuoro. Tyhjä vain kun phase === 'finished'. */
+  activePlayers(state: S): PlayerIndex[];
+  /**
+   * Kaikki lailliset siirrot kanonisessa muodossa (ks. canonicalMove). Aktiivisella
+   * pelaajalla lista ei saa olla tyhjä: jos mitään ei voi tehdä, on oltava ohi-/nostosiirto.
+   */
+  legalMoves(state: S, player: PlayerIndex): M[];
+  /** Ei muuta syötetilaa. Heittää IllegalMoveError, jos siirto ei ole legalMoves-listassa. */
+  apply(state: S, player: PlayerIndex, move: M): ApplyResult<S>;
+  /** Katsojakohtainen näkymä; ei saa sisältää muiden käsikortteja eikä pakan järjestystä. */
+  view(state: S, viewer: Viewer): V;
+  /** Jokainen pelin kortti täsmälleen kerran (kädet, pinot, poistetut…) = fullDeck monijoukkona. */
+  allCards(state: S): Card[];
+  /** Suomenkielinen painikkeen teksti siirrolle, esim. "Nosta pino". */
+  moveLabel(move: M): string;
+}
+
+export class IllegalMoveError extends Error {
+  override name = 'IllegalMoveError';
+}
+
+export class ConfigError extends Error {
+  override name = 'ConfigError';
+}

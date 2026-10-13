@@ -1,0 +1,82 @@
+# Korttipelit – tekninen määrittely (luonnos v0.1)
+
+## 1. Tavoite
+Verkkomoninpeli suomalaisille korttipeleille. Ensisijaisesti iOS, lisäksi macOS ja selain (PC). Vuoropohjainen: pelaaja tekee siirtonsa vuorollaan ja seuraava saa push-ilmoituksen.
+Pelit: paskahousu, ristikontra, kasino, laistokasino, ristiseiska, seiskanvaihto (= Seiska), marjapussi, ramina (ks. rules/).
+
+## 2. Arkkitehtuuri
+- **Asiakas:** SwiftUI (iOS 17+ / macOS multiplatform-target). Pöytä SpriteKitillä tai SwiftUI Canvasilla: pyöreä, vihreä huopa (Full Tilt -henkinen), 2–8 paikkaa kehällä, avatarit.
+- **Selainasiakas (PC):** myöhemmässä vaiheessa TypeScript + React/PixiJS samaa protokollaa vasten.
+- **Palvelin (auktoritatiivinen):** TypeScript/Node (tai Swift Vapor). WebSocket reaaliaikaan + REST tilille/lobbyyn. Palvelin validoi kaikki siirrot; asiakas saa vain oman näkymänsä (piilotettu informaatio ei vuoda).
+- **Sääntömoottori:** puhdas, deterministinen kirjasto `engine/` (TypeScript): `init(config, seed) → State`, `legalMoves(state, player)`, `apply(state, move) → State + events`, `view(state, player|spectator)`. Jokainen peli = moduuli + `VariantConfig`-skeema (JSON Schema) → sama skeema rakentaa sääntöeditorin UI:n ja hover-yhteenvedon.
+- **Tallennus:** PostgreSQL (Supabase käy) – käyttäjät, pöydät, siirtohistoria (event sourcing: tila = seed + siirrot → replay, uudelleenyhdistys, kiistat). Redis tai Postgres LISTEN/NOTIFY pöytätapahtumille.
+- **Push:** APNs (token-pohjainen .p8), ilmoitus "Sinun vuorosi – Paskahousu, pöytä 3". Web Push selaimille. Vuoroaikaraja + muistutus.
+- **Hosting:** palvelin esim. Fly.io/Railway (pitkät WebSocket-yhteydet; Vercel serverless ei sovi WS-palvelimeksi, sopii web-asiakkaalle/landing-sivulle). Domain ks. kohta 8.
+- **Kirjautuminen:** Sign in with Apple + sähköposti (Supabase Auth).
+
+## 3. Lobby
+- Ruudukko pöydistä, ryhmiteltynä tai suodatettuna pelin mukaan. Pöytäkortti: peli, pelaajat/paikat, tila (odottaa / käynnissä), katsojamäärä.
+- **Avoin pöytä:** "Liity" (jos paikka vapaana) tai "Seuraa" (katsoja).
+- **Hover (Mac/PC) / pitkä painallus (iOS):** popover, jossa sääntöyhteenveto generoituna VariantConfigista ("Kova kakkonen: kyllä, käsi 6 korttia…").
+- **Tyhjä pöytä:** aina yksi näkyvissä → "Perusta peli": valitse peli → sääntöeditori (oletukset + esiasetukset kuten "Perinteinen", "Pohjalainen") → paikkamäärä, yksityinen/julkinen, vuoroaikaraja → pöytä avautuu. Kun pöytä täyttyy, uusi tyhjä pöytä ilmestyy.
+- **Katsojat:** saavat spectator-näkymän (ei käsikortteja; valinnainen viive). Chat/emojit valinnaisena.
+
+## 4. Hahmot
+Humoristiset karikatyyrit historiallisista henkilöistä (esim. Napoleon, Kleopatra, Mannerheim?, Sibelius, Einstein, Da Vinci). Suositus: käytä vanhoja, julkisuusoikeudellisesti turvallisia hahmoja (kuolleet >70 v), vältä eläviä ja arkaluonteisia. Avatarit 2D-kuvituksena, idle- ja reaktioanimaatiot (voitto, "paskahousu", "Porvooseen").
+
+## 5. Tietomalli (ydin)
+```
+User(id, displayName, avatarId, apnsTokens[], createdAt)
+Table(id, gameType, variantConfig JSONB, seats int, visibility, status[waiting|playing|finished], createdBy, turnTimeoutSec)
+Seat(tableId, index, userId|null, isBot)
+Game(id, tableId, seed, engineVersion, startedAt, endedAt, result JSONB)
+Move(gameId, seq, seatIndex, payload JSONB, createdAt)   -- event log
+Spectator(tableId, userId, joinedAt)
+Notification(userId, gameId, kind, sentAt)
+```
+Protokolla (WS JSON): `lobby.subscribe`, `table.create/join/leave/spectate`, `game.move {type, cards[], target…}`, palvelimelta `game.view`, `game.event`, `error`.
+
+## 6. VariantConfig-esimerkki
+```json
+{"game":"paskahousu","handSize":6,"hardTwo":true,"aceIsHigh14":false,"multiCardMaxRank":7,"fourOfKindBurns":false,"bluffMode":"none"}
+```
+```json
+{"game":"laistocasino","removeEightCards":false,"endCondition":"singleRound","loseAtScore":16,"mustCapture":true,"spadesTie":"split1each","cardsTie":"noPoint"}
+```
+`endCondition`: `singleRound` (eniten pisteitä häviää) | `toScore` (`loseAtScore` saavuttanut häviää).
+Jokainen rules/<peli>.md listaa muunnelma-avaimet.
+
+## 7. Vaiheistettu tehtävälista (orkestroija → toteuttajat)
+Merkinnät: [O] orkestroija (suunnittelu/katselmointi), [S] keskitason toteuttaja (logiikka, UI), [H] kevyt toteuttaja (boilerplate, testidata, käännökset).
+
+**Vaihe 0 – Perusta**
+0.1 [O] Monorepo: `engine/`, `server/`, `ios/`, `web/`, `shared/protocol`. CI (testit + lint).
+0.2 [H] Korttityypit, pakka, sekoitus siemenellä, apufunktiot + yksikkötestit.
+0.3 [O] Engine-rajapinta + VariantConfig-skeemamalli.
+
+**Vaihe 1 – Sääntömoottori (yksi peli/tehtävä, kukin testeineen)**
+1.1 [S] Paskahousu · 1.2 [S] Kasino · 1.3 [H] Laistokasino (kasinon pohjalta) · 1.4 [S] Ristiseiska · 1.5 [S] Seiska/seiskanvaihto · 1.6 [S] Ristikontra · 1.7 [S] Marjapussi · 1.8 [S] Ramina
+Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys tai ohi-siirto), skriptatut esimerkkipelit sääntödokumentista. [O] katselmoi.
+
+**Vaihe 2 – Palvelin**
+2.1 [S] Auth + käyttäjät · 2.2 [S] Lobby/pöydät + WS · 2.3 [S] Pelisessio, event log, uudelleenyhdistys · 2.4 [S] Katsojanäkymä · 2.5 [S] APNs + vuoroaikaraja · 2.6 [H] Yksinkertaiset botit (satunnainen laillinen siirto) testaukseen ja vajaisiin pöytiin.
+
+**Vaihe 3 – iOS/macOS-asiakas**
+3.1 [S] Navigaatio, kirjautuminen · 3.2 [S] Lobby-ruudukko + hover/pitkä painallus -sääntöpopover · 3.3 [S] Sääntöeditori skeemasta · 3.4 [S] Pöytänäkymä (pyöreä huopa, paikat, kortit, animaatiot) · 3.5 [H] Pelikohtaiset toimintopainikkeet/lokalisaatio · 3.6 [S] Push-ilmoitukset + deep link pöytään.
+
+**Vaihe 4 – Grafiikka ja hahmot**
+4.1 [O] Hahmolista ja tyyliopas · 4.2 [H] Kuvituksen tuotanto/generointi, korttipakan grafiikka (suomalaiset indeksit 1/13/12/11 valinnainen).
+
+**Vaihe 5 – Web-asiakas, julkaisu**
+5.1 [S] Web-asiakas · 5.2 [S] Hosting, domain, TLS · 5.3 [O] TestFlight, App Store -tarkistus (ei oikeaa rahaa → ei uhkapeliluokitusta; raminan potti vain pisteinä).
+
+## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
+- korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
+- korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
+- korttipoyta.fi – vapaa (RDAP 404)
+- korttipöytä.fi (xn--korttipyt-32a9q.fi) – vapaa (RDAP 404) 
+- pelipoyta.fi – vapaa (RDAP 404)
+Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta/rekisteröijältä ennen ostoa.
+
+## 9. Avoimet kysymykset
+- Ristikontran tikin tarkka päättymissääntö.

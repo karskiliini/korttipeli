@@ -1,0 +1,16 @@
+{
+  "name": "korttipeli",
+  "private": true,
+  "type": "module",
+  "workspaces": ["engine", "shared/protocol", "server"],
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p engine && tsc -p shared/protocol && tsc -p server",
+    "lint": "npm run typecheck"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.log
+.remember/
+.DS_Store
+.build/
+DerivedData/
+xcuserdata/
+.env
+.env.*
