@@ -5,6 +5,7 @@ import {
   randomInt,
   shuffle,
   type RngState,
+  chachaBlock,
 } from '../../src/core/rng.ts';
 
 function sequence(seed: number, count: number): number[] {
@@ -20,10 +21,11 @@ function sequence(seed: number, count: number): number[] {
 
 describe('seedRng', () => {
   it('normalizes seeds to uint32', () => {
-    expect(seedRng(-1)).toBe(0xffffffff);
-    expect(seedRng(2 ** 32 + 5)).toBe(5);
-    expect(seedRng(1.9)).toBe(1);
-    expect(seedRng(NaN)).toBe(0);
+    const key = (w: string) => ({ key: w + '0'.repeat(56), n: 0 });
+    expect(seedRng(-1)).toEqual(key('ffffffff'));
+    expect(seedRng(2 ** 32 + 5)).toEqual(key('00000005'));
+    expect(seedRng(1.9)).toEqual(key('00000001'));
+    expect(seedRng(NaN)).toEqual(key('00000000'));
   });
 });
 
@@ -43,27 +45,26 @@ describe('nextRandom', () => {
     }
   });
 
-  it('state is four uint32 words and survives JSON', () => {
+  it('state is a key plus a word counter and survives JSON', () => {
     let state: RngState = seedRng(7);
-    for (let i = 0; i < 100; i++) {
-      state = nextRandom(state).state;
-      expect(state).toHaveLength(4);
-      for (const w of state) {
-        expect(Number.isInteger(w)).toBe(true);
-        expect(w).toBeGreaterThanOrEqual(0);
-        expect(w).toBeLessThanOrEqual(0xffffffff);
-      }
-    }
+    for (let i = 0; i < 40; i++) state = nextRandom(state).state;
+    expect(state.n).toBe(40);
+    expect(state.key).toMatch(/^[0-9a-f]{64}$/);
     const copy = JSON.parse(JSON.stringify(state)) as RngState;
     expect(nextRandom(copy)).toEqual(nextRandom(state));
   });
 
-  it('accepts a 128-bit hex seed and rejects malformed ones', () => {
-    const a = seedRng('00112233445566778899aabbccddeeff');
-    expect(a).toEqual([0x00112233, 0x44556677, 0x8899aabb, 0xccddeeff]);
-    expect(seedRng('0'.repeat(32))).not.toEqual([0, 0, 0, 0]);
+  it('accepts a 256-bit hex seed and rejects malformed ones', () => {
+    expect(seedRng('AB'.repeat(32))).toEqual({ key: 'ab'.repeat(32), n: 0 });
     expect(() => seedRng('abc')).toThrow(RangeError);
-    expect(() => seedRng('g'.repeat(32))).toThrow(RangeError);
+    expect(() => seedRng('g'.repeat(64))).toThrow(RangeError);
+  });
+
+  it('chachaBlock matches the RFC 8439 2.3.2 test vector', () => {
+    const key = [0x03020100, 0x07060504, 0x0b0a0908, 0x0f0e0d0c, 0x13121110, 0x17161514, 0x1b1a1918, 0x1f1e1d1c];
+    const block = chachaBlock(key, 1, [0x09000000, 0x4a000000, 0]);
+    expect(block.slice(0, 4)).toEqual([0xe4e7f110, 0x15593bd1, 0x1fdd0f50, 0xc47120a3]);
+    expect(block[15]).toBe(0x4e3c50a2);
   });
 });
 

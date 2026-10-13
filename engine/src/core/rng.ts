@@ -1,61 +1,90 @@
-// Deterministinen RNG (xoshiro128**). Tila on neljä uint32-lukua, joten se mahtuu
-// JSON-pelitilaan. Palvelin siementää pelit 128-bittisellä CSPRNG-siemenellä (heksamerkkijono),
-// jottei siementä voi arvata nähdyistä korteista; numerosiemenet ovat testejä varten.
-export type RngState = readonly [number, number, number, number];
+// Deterministinen RNG: ChaCha20-avainvirta 256-bittisestä siemenestä. Tila on avain +
+// kulutettujen sanojen laskuri, joten se mahtuu JSON-pelitilaan ja replay toimii.
+// Kryptografinen generaattori, koska pelaaja näkee osan sekoituksen tuloksesta (oman kätensä)
+// eikä siitä saa pystyä päättelemään pakan loppua. Palvelin luo siemenen CSPRNG:llä
+// (64 heksamerkkiä); numerosiemenet ovat vain testejä varten.
+export interface RngState {
+  /** 256-bittinen avain, 64 heksamerkkiä. */
+  key: string;
+  /** Montako 32-bittistä sanaa avainvirrasta on kulutettu. */
+  n: number;
+}
 export type Seed = number | string;
-
-// splitmix32: laajentaa 32-bittisen numerosiemenen koko tilaksi.
-function splitmix32(a: number): { value: number; next: number } {
-  const next = (a + 0x9e3779b9) >>> 0;
-  let t = next ^ (next >>> 16);
-  t = Math.imul(t, 0x21f0aaad);
-  t ^= t >>> 15;
-  t = Math.imul(t, 0x735a2d97);
-  t ^= t >>> 15;
-  return { value: t >>> 0, next };
-}
-
-/** Numero (testit) tai täsmälleen 32 heksamerkkiä (128 bittiä, tuotanto). */
-export function seedRng(seed: Seed): RngState {
-  if (typeof seed === 'string') {
-    if (!/^[0-9a-fA-F]{32}$/.test(seed)) throw new RangeError('Siemenen pitää olla 32 heksamerkkiä');
-    const w = [0, 8, 16, 24].map((i) => parseInt(seed.slice(i, i + 8), 16) >>> 0);
-    // Pelkkä nollatila on xoshiron kiintopiste.
-    if (w.every((x) => x === 0)) w[0] = 1;
-    return [w[0], w[1], w[2], w[3]];
-  }
-  let a = (Number.isNaN(seed) ? 0 : Math.floor(seed)) >>> 0;
-  const w: number[] = [];
-  for (let i = 0; i < 4; i++) {
-    const r = splitmix32(a);
-    w.push(r.value);
-    a = r.next;
-  }
-  return [w[0], w[1], w[2], w[3]];
-}
 
 const rotl = (x: number, k: number): number => ((x << k) | (x >>> (32 - k))) >>> 0;
 
-export function nextRandom(state: RngState): { value: number; state: RngState } {
-  let [s0, s1, s2, s3] = state;
-  const result = Math.imul(rotl(Math.imul(s1, 5), 7), 9) >>> 0;
-  const t = (s1 << 9) >>> 0;
-  s2 = (s2 ^ s0) >>> 0;
-  s3 = (s3 ^ s1) >>> 0;
-  s1 = (s1 ^ s2) >>> 0;
-  s0 = (s0 ^ s3) >>> 0;
-  s2 = (s2 ^ t) >>> 0;
-  s3 = rotl(s3, 11);
-  return { value: result / 4294967296, state: [s0, s1, s2, s3] };
+function quarterRound(s: number[], a: number, b: number, c: number, d: number): void {
+  s[a] = (s[a] + s[b]) >>> 0;
+  s[d] = rotl(s[d] ^ s[a], 16);
+  s[c] = (s[c] + s[d]) >>> 0;
+  s[b] = rotl(s[b] ^ s[c], 12);
+  s[a] = (s[a] + s[b]) >>> 0;
+  s[d] = rotl(s[d] ^ s[a], 8);
+  s[c] = (s[c] + s[d]) >>> 0;
+  s[b] = rotl(s[b] ^ s[c], 7);
 }
 
-// Kokonaisluku väliltä [0, n).
+/** ChaCha20-lohko (RFC 8439 §2.3): 8 avainsanaa, laskuri, 3 nonce-sanaa → 16 sanaa. */
+export function chachaBlock(
+  key: readonly number[],
+  counter: number,
+  nonce: readonly number[] = [0, 0, 0],
+): number[] {
+  const init = [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574, ...key, counter >>> 0, ...nonce];
+  const s = [...init];
+  for (let i = 0; i < 10; i++) {
+    quarterRound(s, 0, 4, 8, 12);
+    quarterRound(s, 1, 5, 9, 13);
+    quarterRound(s, 2, 6, 10, 14);
+    quarterRound(s, 3, 7, 11, 15);
+    quarterRound(s, 0, 5, 10, 15);
+    quarterRound(s, 1, 6, 11, 12);
+    quarterRound(s, 2, 7, 8, 13);
+    quarterRound(s, 3, 4, 9, 14);
+  }
+  return s.map((x, i) => (x + init[i]) >>> 0);
+}
+
+function keyWords(key: string): number[] {
+  const words: number[] = [];
+  for (let i = 0; i < 64; i += 8) words.push(parseInt(key.slice(i, i + 8), 16) >>> 0);
+  return words;
+}
+
+/** Tuotanto: 64 heksamerkkiä CSPRNG:stä. Testit: mikä tahansa numero. */
+export function seedRng(seed: Seed): RngState {
+  if (typeof seed === 'string') {
+    if (!/^[0-9a-f]{64}$/i.test(seed)) throw new RangeError('Siemenen pitää olla 64 heksamerkkiä');
+    return { key: seed.toLowerCase(), n: 0 };
+  }
+  // Testisiemen: numero avaimen ensimmäiseen sanaan, loput nollia.
+  const word = (Number.isNaN(seed) ? 0 : Math.floor(seed)) >>> 0;
+  return { key: word.toString(16).padStart(8, '0') + '0'.repeat(56), n: 0 };
+}
+
+function nextWord(state: RngState): { word: number; state: RngState } {
+  const block = chachaBlock(keyWords(state.key), Math.floor(state.n / 16));
+  return { word: block[state.n % 16], state: { key: state.key, n: state.n + 1 } };
+}
+
+/** Liukuluku väliltä [0, 1). */
+export function nextRandom(state: RngState): { value: number; state: RngState } {
+  const r = nextWord(state);
+  return { value: r.word / 4294967296, state: r.state };
+}
+
+/** Kokonaisluku väliltä [0, n), tasajakautunut (hylkäysotanta). */
 export function randomInt(state: RngState, n: number): { value: number; state: RngState } {
-  if (!Number.isInteger(n) || n <= 0) {
+  if (!Number.isInteger(n) || n <= 0 || n > 4294967296) {
     throw new RangeError(`randomInt requires a positive integer, got ${n}`);
   }
-  const next = nextRandom(state);
-  return { value: Math.floor(next.value * n), state: next.state };
+  const limit = 4294967296 - (4294967296 % n);
+  let s = state;
+  for (;;) {
+    const r = nextWord(s);
+    s = r.state;
+    if (r.word < limit) return { value: r.word % n, state: s };
+  }
 }
 
 // Fisher–Yates kopiolle; syötettä ei muuteta.
