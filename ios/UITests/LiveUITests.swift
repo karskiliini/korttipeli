@@ -66,6 +66,30 @@ final class LiveUITests: XCTestCase {
         return false
     }
 
+    func testAnimTour() {
+        launch(ProcessInfo.processInfo.environment["KP_DEMO"] ?? "paskahousu:ruotsalainen:2")
+        wait(4); shot("anim-000")
+        let ready = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Valmis'")).element(boundBy: 0)
+        if ready.waitForExistence(timeout: 3) { ready.tap() }
+        let end = Date().addingTimeInterval(Double(ProcessInfo.processInfo.environment["KP_TOUR_SECONDS"] ?? "") ?? 420)
+        var i = 0
+        while Date() < end {
+            i += 1
+            shot(String(format: "anim-%03d", i))
+            if app.staticTexts["Sinun vuorosi"].exists {
+                if app.buttons["Nosta pino"].exists { app.buttons["Nosta pino"].tap(); continue }
+                let hand = handCards()
+                for c in hand {
+                    c.tap(); wait(0.2)
+                    if let b = moveButtons().first { b.tap(); break }
+                    if app.buttons["Tyhjennä valinta"].exists { app.buttons["Tyhjennä valinta"].tap() }
+                }
+                if let b = moveButtons().first, hand.isEmpty { b.tap() }
+            }
+            wait(0.5)
+        }
+    }
+
     func testSwedish() {
         launch("paskahousu:ruotsalainen:2")
         wait(5); shot("ui-swe-1")

@@ -26,6 +26,8 @@ struct TableView: View {
     /// Valepaska: valittu ilmoitettava arvo (1–13), jota "Lyö"-painike käyttää.
     @State private var chosenClaim: Int?
     @State private var showResult = true
+    /// Pidättää tulosikkunan hetken, kun peli päättyy katsottaessa, jotta voitto/häviö-reaktiot ehtivät näkyä himmentämättöminä.
+    @State private var resultHeld = false
     @State private var panelOpen = false
     @State private var chatText = ""
     @State private var reportTarget: ChatMessage?
@@ -93,9 +95,16 @@ struct TableView: View {
             react(ReactionMapper.reactions(game: session.table?.gameType ?? "", events: Array(session.events.suffix(n))))
         }
         .onChange(of: session.result) { _, r in
-            if let r { react(ReactionMapper.reactions(result: r)) }
+            if let r {
+                react(ReactionMapper.reactions(result: r))
+                resultHeld = true
+                Task {
+                    try? await Task.sleep(for: .seconds(ReactionMapper.duration))
+                    withAnimation(.easeInOut(duration: 0.3)) { resultHeld = false }
+                }
+            }
         }
-        .overlay { if let r = session.result, showResult { resultOverlay(r) } }
+        .overlay { if let r = session.result, showResult, !resultHeld { resultOverlay(r) } }
         .environment(\.cardMatchEnabled, !hasDuplicateCards)
     }
 
@@ -134,6 +143,7 @@ struct TableView: View {
                 .font(.callout).lineLimit(3).minimumScaleFactor(0.8)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .animation(nil, value: base?.status) // ei ristiinhäivytystä: vanha ja uusi teksti näkyisivät päällekkäin
             if !isSpectator, MoveSelection.showsAutoAcceptHint(moves) {
                 Text("Hyväksytään automaattisesti, ellei kukaan epäile", bundle: .module)
                     .font(.caption).foregroundStyle(.secondary)
