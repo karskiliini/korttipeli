@@ -282,6 +282,18 @@ export function TableScreen({ tableId }: { tableId: string }) {
   };
   useEffect(() => () => clearTimeout(hoverTimer.current), []);
   const rootRef = useRef<HTMLDivElement>(null);
+  // Yläpalkin todellinen korkeus CSS-muuttujaan: jaon paneeli (position: fixed) alkaa sen alta riippumatta rivityksestä.
+  useEffect(() => {
+    const root = rootRef.current;
+    const bar = root?.querySelector('.topbar');
+    if (!root || !bar) return;
+    const sync = (): void => { root.style.setProperty('--topbar-h', `${bar.getBoundingClientRect().height}px`); };
+    sync();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(sync);
+    ro.observe(bar);
+    return () => ro.disconnect();
+  }, []);
 
   const table = session?.table ?? state.tables[tableId] ?? null;
   const view = session?.view ?? null;
