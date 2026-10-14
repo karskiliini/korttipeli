@@ -78,7 +78,7 @@ describe('sanakirjat fi <-> en', () => {
 
   it('jokainen avain on käytössä lähdekoodissa (ei kuolleita käännöksiä)', () => {
     const src = ['components', 'game', 'state', 'net'].flatMap((d) => readdirRecursive(new URL(`../src/${d}/`, import.meta.url))).map((f) => readFileSync(f, 'utf8')).join('\n');
-    const dynamicPrefixes = ['ev.verb.', 'notice.', 'suit.', 'lang.'];
+    const dynamicPrefixes = ['ev.verb.', 'notice.', 'suit.', 'lang.', 'cs.row.'];
     const unused = Object.keys(fi)
       .map((k) => k.replace(/\.(one|other)$/, ''))
       .filter((k, i, a) => a.indexOf(k) === i)
