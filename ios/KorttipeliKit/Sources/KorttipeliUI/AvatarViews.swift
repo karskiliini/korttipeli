@@ -69,7 +69,9 @@ public struct AvatarBadge: View {
             } else {
                 Circle().fill(Color(hex: avatar?.colorHex ?? 0x6B7280).gradient)
             }
-            if let avatar, !AvatarArtwork.exists(avatar.id) {
+            if let avatar, AvatarArtwork.exists(avatar.id) {
+                // kuvituksen päälle ei piirretä symbolia eikä nimikirjaimia
+            } else if let avatar {
                 Image(systemName: avatar.symbol)
                     .font(.system(size: size * 0.45, weight: .semibold))
                     .foregroundStyle(.white)

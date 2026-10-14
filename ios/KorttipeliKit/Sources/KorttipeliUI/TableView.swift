@@ -70,6 +70,13 @@ struct TableView: View {
             if let r { react(ReactionMapper.reactions(result: r)) }
         }
         .overlay { if let r = session.result, showResult { resultOverlay(r) } }
+        .environment(\.cardMatchEnabled, !hasDuplicateCards)
+    }
+
+    /// Kaksi pakkaa: sama kortti voi olla usealla paikalla yhtä aikaa.
+    private var hasDuplicateCards: Bool {
+        let all = (base?.piles.flatMap { $0.visibleCards } ?? []) + hand
+        return Set(all).count != all.count
     }
 
     /// Näyttää kertaluonteiset reaktiot hetken ja tyhjentää ne.
@@ -132,8 +139,9 @@ struct TableView: View {
             let order = TableLayout.displayOrder(count: n, mySeat: mySeat)
             ZStack {
                 feltBackground(size)
-                centerArea(in: CGSize(width: size.width * 0.62, height: size.height * 0.58))
-                    .frame(width: size.width * 0.62, height: size.height * 0.58)
+                let center = TableLayout.centerSize(table: size, seatBox: seatBox, seatCount: n)
+                centerArea(in: center)
+                    .frame(width: center.width, height: center.height)
                     .position(x: size.width / 2, y: size.height / 2)
                 ForEach(Array(order.enumerated()), id: \.element) { slot, seatIndex in
                     if let seat = seats.first(where: { $0.index == seatIndex }) {
@@ -173,12 +181,20 @@ struct TableView: View {
             let (rows, regular) = TableLayout.splitPiles(base.piles)
             let cw = TableLayout.cardWidth(forTable: size.width < 1 ? CGSize(width: 300, height: 300) : CGSize(width: size.width * 1.4, height: size.height * 1.5))
             let rowCW = rows.isEmpty ? cw : min(cw, size.height / CGFloat(max(rows.count, 1)) / 1.55)
+            // Paljon pinoja (ruotsalainen paskahousu: pöytä- ja piilopinot paikoittain): pienemmät kortit.
+            let (seatPiles, others) = TableLayout.splitSeatPiles(regular)
+            let regularCW = regular.count > 5 ? cw * 0.75 : cw
+            ScaledToFit(available: size) {
             VStack(spacing: 6) {
                 FlowLayout(spacing: 12) {
-                    ForEach(regular) { pile in
-                        PileStackView(pile: pile, cardWidth: rows.isEmpty ? cw : rowCW, maxWidth: size.width,
+                    ForEach(others) { pile in
+                        PileStackView(pile: pile, cardWidth: rows.isEmpty ? regularCW : rowCW, maxWidth: size.width,
                                       finnishIndex: finnishIndex, namespace: cardNS)
                     }
+                }
+                if !seatPiles.isEmpty {
+                    SeatPilesGrid(entries: seatPiles, cardWidth: min(regularCW * 0.55, 24), maxWidth: size.width,
+                                  finnishIndex: finnishIndex, namespace: cardNS)
                 }
                 if !rows.isEmpty {
                     VStack(spacing: 2) {
@@ -189,7 +205,7 @@ struct TableView: View {
                     }
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         } else {
             Text(session.table?.status == .waiting ? String(localized: "Odotetaan pelaajia…", bundle: .module) : String(localized: "Odotetaan pelin tilaa…", bundle: .module))
                 .font(.callout).foregroundStyle(.white.opacity(0.8))
@@ -239,7 +255,7 @@ struct TableView: View {
         } else if !hand.isEmpty {
             GeometryReader { geo in
                 let cw = min(70, max(40, geo.size.width / 6.5))
-                let st = TableLayout.handStep(count: hand.count, cardWidth: cw, available: geo.size.width - 8)
+                let st = TableLayout.handStep(count: hand.count, cardWidth: cw, available: geo.size.width - 28)
                 let total = cw + st.step * CGFloat(max(0, hand.count - 1))
                 let ids = TableLayout.uniqueIDs(hand)
                 let angles = TableLayout.fanAngles(count: hand.count, step: 2.5, maxTotal: 22)
@@ -250,7 +266,7 @@ struct TableView: View {
                         let a = angles[i]
                         CardFaceView(card: card, width: cw, finnishIndex: finnishIndex,
                                      dimmed: MoveSelection.isDimmed(card, moves: moves, myTurn: myTurn))
-                            .matchedGeometryEffect(id: pair.0, in: cardNS)
+                            .cardMatch(id: pair.0, in: cardNS)
                             .rotationEffect(.degrees(a), anchor: .bottom)
                             .offset(x: CGFloat(i) * st.step, y: (isSel ? 0 : 16) + CGFloat(abs(a)) * 0.35)
                             .onTapGesture {
@@ -384,5 +400,32 @@ extension ReportReason {
         case .spam: return String(localized: "Roskaviesti", bundle: .module)
         case .other: return String(localized: "Muu syy", bundle: .module)
         }
+    }
+}
+
+/// Pienentää sisällön tarvittaessa niin, että se mahtuu annettuun alueeseen (ei koskaan suurenna).
+/// Sisältö asetellaan alueen leveydelle ja mitataan luonnollisella korkeudellaan.
+struct ScaledToFit<Content: View>: View {
+    let available: CGSize
+    var minScale: CGFloat = 0.3
+    @ViewBuilder var content: () -> Content
+    @State private var natural: CGSize = .zero
+
+    private var scale: CGFloat {
+        guard natural.height > 0, natural.width > 0 else { return 1 }
+        return max(minScale, min(1, available.height / natural.height, available.width / natural.width))
+    }
+
+    var body: some View {
+        content()
+            .frame(width: available.width)
+            .fixedSize(horizontal: false, vertical: true)
+            .background(GeometryReader { g in
+                Color.clear
+                    .onAppear { natural = g.size }
+                    .onChange(of: g.size) { _, new in natural = new }
+            })
+            .scaleEffect(scale)
+            .frame(width: available.width, height: available.height)
     }
 }

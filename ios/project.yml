@@ -51,6 +51,8 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Korttipeli
+        CFBundleDevelopmentRegion: fi
+        CFBundleLocalizations: [fi, en]
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSApplicationCategoryType: public.app-category.card-games

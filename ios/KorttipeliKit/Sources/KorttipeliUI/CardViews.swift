@@ -120,16 +120,19 @@ struct PileStackView: View {
     let maxWidth: CGFloat
     let finnishIndex: Bool
     let namespace: Namespace.ID
+    var showsLabel = true
 
     var body: some View {
         let visible = pile.visibleCards
         let hiddenCount = max(0, pile.count - visible.count)
         VStack(spacing: 3) {
-            Text(pile.label + (pile.count > 0 ? " (\(pile.count))" : ""))
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.85))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            if showsLabel {
+                Text(pile.label + (pile.count > 0 ? " (\(pile.count))" : ""))
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
             HStack(spacing: 0) {
                 if hiddenCount > 0 {
                     backStack(hiddenCount).padding(.trailing, visible.isEmpty ? 0 : cardWidth * 0.25)
@@ -166,7 +169,7 @@ struct PileStackView: View {
         return ZStack(alignment: .leading) {
             ForEach(Array(zip(ids, cards).enumerated()), id: \.element.0) { i, pair in
                 CardFaceView(card: pair.1, width: cardWidth, finnishIndex: finnishIndex)
-                    .matchedGeometryEffect(id: pair.0, in: namespace)
+                    .cardMatch(id: pair.0, in: namespace)
                     .offset(x: CGFloat(i) * step)
                     .transition(.asymmetric(insertion: .scale(scale: 1.35).combined(with: .opacity), removal: .opacity))
             }
@@ -199,7 +202,7 @@ struct PileRowView: View {
                 }
                 ForEach(Array(zip(ids, cards).enumerated()), id: \.element.0) { i, pair in
                     CardFaceView(card: pair.1, width: cardWidth, finnishIndex: finnishIndex)
-                        .matchedGeometryEffect(id: pair.0, in: namespace)
+                        .cardMatch(id: pair.0, in: namespace)
                         .offset(x: CGFloat(i) * step)
                         .transition(.asymmetric(insertion: .scale(scale: 1.35).combined(with: .opacity), removal: .opacity))
                 }
@@ -259,4 +262,72 @@ struct FlowLayout: Layout {
             y += rowH + spacing
         }
     }
+}
+
+/// Tiivis paikkakohtaisten pinojen ruudukko (ruotsalainen paskahousu, monta paikkaa): rivi = paikan numero,
+/// avoimet pöytäkortit ja piilokorttien pino vierekkäin. Tarkat otsikot ovat saavutettavuustekstissä.
+struct SeatPilesGrid: View {
+    /// (paikan indeksi, pöytäpino, piilopino)
+    let entries: [(seat: Int, table: PileView, hidden: PileView?)]
+    let cardWidth: CGFloat
+    let maxWidth: CGFloat
+    let finnishIndex: Bool
+    let namespace: Namespace.ID
+
+    var body: some View {
+        FlowLayout(spacing: 8) {
+            ForEach(entries, id: \.seat) { e in
+                HStack(spacing: 4) {
+                    Text("\(e.seat + 1)")
+                        .font(.caption2.weight(.bold)).foregroundStyle(.white.opacity(0.85))
+                        .frame(minWidth: 10)
+                    PileStackView(pile: e.table, cardWidth: cardWidth, maxWidth: maxWidth,
+                                  finnishIndex: finnishIndex, namespace: namespace, showsLabel: false)
+                    if let h = e.hidden {
+                        PileStackView(pile: h, cardWidth: cardWidth, maxWidth: maxWidth,
+                                      finnishIndex: finnishIndex, namespace: namespace, showsLabel: false)
+                    }
+                }
+            }
+        }
+    }
+}
+
+extension TableLayout {
+    /// Paikkakohtaiset pinot ("table-N" + "hidden-N") erikseen, kun niitä on vähintään `threshold`; loput tavallisina.
+    static func splitSeatPiles(_ piles: [PileView], threshold: Int = 5)
+        -> (seatPiles: [(seat: Int, table: PileView, hidden: PileView?)], others: [PileView]) {
+        let tables = piles.compactMap { p -> (Int, PileView)? in
+            guard p.id.hasPrefix("table-"), let i = Int(p.id.dropFirst("table-".count)) else { return nil }
+            return (i, p)
+        }
+        guard tables.count >= threshold else { return ([], piles) }
+        let entries = tables.map { i, t in (seat: i, table: t, hidden: piles.first { $0.id == "hidden-\(i)" }) }
+        let used = Set(entries.flatMap { [$0.table.id, $0.hidden?.id ?? ""] })
+        return (entries, piles.filter { !used.contains($0.id) })
+    }
+}
+
+private struct CardMatchEnabledKey: EnvironmentKey { static let defaultValue = true }
+extension EnvironmentValues {
+    /// Kortin siirtoanimaatio (matchedGeometryEffect) pois, kun samoja kortteja on useita (kaksi pakkaa):
+    /// muuten samalla tunnisteella olevat näkymät ottavat toistensa koon ja paikan.
+    var cardMatchEnabled: Bool {
+        get { self[CardMatchEnabledKey.self] }
+        set { self[CardMatchEnabledKey.self] = newValue }
+    }
+}
+
+private struct CardMatch: ViewModifier {
+    let id: String
+    let namespace: Namespace.ID
+    @Environment(\.cardMatchEnabled) private var enabled
+
+    func body(content: Content) -> some View {
+        if enabled { content.matchedGeometryEffect(id: id, in: namespace) } else { content }
+    }
+}
+
+extension View {
+    func cardMatch(id: String, in namespace: Namespace.ID) -> some View { modifier(CardMatch(id: id, namespace: namespace)) }
 }

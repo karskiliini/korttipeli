@@ -37,7 +37,7 @@ struct TableSeatView: View {
     /// Kertaluonteinen reaktio (voitto/häviö); nil = ei mitään. Idle johdetaan vuorosta.
     var reaction: AvatarReaction?
 
-    static let size = CGSize(width: 92, height: 104)
+    static let size = CGSize(width: 92, height: 114)
 
     var body: some View {
         VStack(spacing: 2) {
@@ -56,11 +56,11 @@ struct TableSeatView: View {
                     Text("\(seat.handCount)").font(.caption2.weight(.bold)).foregroundStyle(.white)
                 }
                 badges
+                if let s = seat.scoreText {
+                    Text("\(s) p", bundle: .module).font(.caption2.weight(.bold)).foregroundStyle(Color(hex: 0xFFD54F))
+                }
             }
             .frame(minHeight: 16)
-            if let s = seat.scoreText {
-                Text("\(s) p", bundle: .module).font(.caption2.weight(.bold)).foregroundStyle(Color(hex: 0xFFD54F))
-            }
             ForEach(Array(seat.infoLines.prefix(2).enumerated()), id: \.offset) { _, line in
                 Text(line).font(.system(size: 9)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7)
             }

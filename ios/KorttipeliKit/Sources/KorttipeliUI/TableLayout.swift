@@ -58,6 +58,13 @@ enum TableLayout {
         return max(4, min(pref, fit))
     }
 
+    /// Keskialue: ylä- ja alapaikan väliin jäävä korkeus; leveys kapenee kun sivupaikkoja on enemmän.
+    static func centerSize(table: CGSize, seatBox: CGSize, seatCount: Int) -> CGSize {
+        let widthFactor: CGFloat = seatCount >= 7 ? 0.4 : (seatCount >= 5 ? 0.5 : 0.62)
+        let between = table.height - 2 * seatBox.height - 8
+        return CGSize(width: table.width * widthFactor, height: max(table.height * 0.4, min(table.height * 0.58, between)))
+    }
+
     static func cardWidth(forTable size: CGSize) -> CGFloat {
         min(54, max(26, min(size.width, size.height) / 11))
     }

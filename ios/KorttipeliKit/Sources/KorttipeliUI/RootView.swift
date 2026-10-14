@@ -21,6 +21,9 @@ public struct RootView: View {
         .task {
             PushRouter.shared.attach(model)
             model.restoreSession()
+            #if DEBUG
+            await model.runDemoIfRequested()
+            #endif
         }
         .overlay(alignment: .top) {
             if let toast = model.toast {
