@@ -76,15 +76,26 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
 .card svg, .card img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 1px 2px #0007); }
 .card.clickable { cursor: pointer; }
 .card.selected { transform: translateY(-16px); }
+.card-hand { width: var(--card-hand); height: calc(var(--card-hand) * 1.4); }
+.card-pile { width: var(--card-pile); height: calc(var(--card-pile) * 1.4); }
+.card-mini { width: var(--card-mini); height: calc(var(--card-mini) * 1.4); }
 .card.dimmed { opacity: 0.45; }
 
-.table-screen { display: flex; flex-direction: column; height: 100vh; }
+.table-screen {
+  display: flex; flex-direction: column; height: 100vh;
+  /* Korttikoot skaalautuvat näkymän leveyden ja korkeuden mukaan (pienempi voittaa). */
+  --card-hand: clamp(72px, min(10vw, 15vh), 140px);
+  --card-pile: clamp(60px, min(7vw, 10vh), 108px);
+  --pile-step: calc(var(--card-pile) * 0.36);
+  --card-mini: clamp(24px, 2.4vw, 34px);
+}
 .table-body { flex: 1; display: flex; min-height: 0; }
 .stage { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 10px 14px; }
 .felt { position: relative; flex: 1 1 auto; min-height: 260px; border-radius: 50% / 46%; background: radial-gradient(ellipse at center, var(--felt) 0%, var(--felt-dark) 100%); border: 10px solid #5a3a1e; box-shadow: inset 0 0 40px #0007, 0 8px 24px #0009; margin: 8px 40px; }
 .felt-center { position: absolute; inset: 22% 22%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
 .piles { display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; align-items: flex-end; }
-.pile-cards { position: relative; height: 62px; }
+.pile-cards { position: relative; height: calc(var(--card-pile) * 1.4); }
+.pile-cards.empty { height: calc(var(--card-pile) * 0.3); }
 .pile-cards > span { position: absolute; top: 0; }
 .pile-label { font-size: 12px; color: #d5ead9; margin-top: 4px; }
 .status-line { background: #0006; padding: 3px 12px; border-radius: 12px; }
@@ -100,15 +111,19 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
 .badge { font-size: 11px; background: #0007; border-radius: 8px; padding: 0 6px; }
 .badge.warn { background: #7a5a12; }
 .badge.turn { background: var(--accent); color: #231b00; }
-.seat-hand { position: relative; height: 28px; width: 70px; }
+.seat-hand { position: relative; height: calc(var(--card-mini) * 1.4); width: calc(var(--card-mini) + 4 * 8px); }
 .seat-hand span { position: absolute; top: 0; }
 .seat-hand b { position: absolute; right: -4px; bottom: -2px; font-size: 12px; text-shadow: 0 1px 2px #000; }
+.seat-infos { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; }
+/* 2–3 pelaajan pöydässä ylä-/alapaikalla on tilaa leveämmälle: tiedot rivittyvät kahdelle riville pystypinon sijaan. */
+.felt[data-seats='2'] .seat-infos, .felt[data-seats='3'] .seat-infos { width: 210px; }
+.felt[data-seats='2'] .felt-center { inset: 31% 14%; }
 .seat-score, .seat-info { font-size: 12px; background: #0006; border-radius: 8px; padding: 0 6px; }
 
 .controls { flex: 0 0 auto; padding-top: 4px; }
 .move-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-height: 40px; justify-content: center; }
-.hand { flex: 0 0 auto; display: flex; justify-content: center; padding: 22px 10px 6px; min-height: 120px; overflow-x: auto; }
-.hand-card { margin: 0 -10px; transform-origin: 50% 120%; }
+.hand { flex: 0 0 auto; display: flex; justify-content: safe center; padding: 22px 10px 6px; min-height: calc(var(--card-hand) * 1.4 + 28px); overflow-x: auto; max-width: 100%; }
+.hand-card { flex: 0 0 auto; margin: 0 calc(var(--card-hand) * -0.28); transform-origin: 50% 120%; }
 
 .side { width: 300px; background: var(--panel); padding: 10px 12px; display: flex; flex-direction: column; min-height: 0; }
 .side ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; font-size: 13px; }
@@ -121,8 +136,12 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
 
 @media (max-width: 900px) {
   .table-body { flex-direction: column; overflow-y: auto; }
-  .side { width: auto; }
-  .felt { margin: 8px 6px; min-height: 380px; }
+  /* Pöytä ei kutistu: sivu vierittyy, jotta isot kortit eivät mene paikkojen/lokin päälle. */
+  .stage { flex: 0 0 auto; }
+  .side { width: auto; flex: 0 0 auto; height: 320px; }
+  .felt { margin: 8px 6px; min-height: 520px; }
+  .felt-center { inset: 26% 20% 24% 20%; }
+  .felt[data-seats='2'] .felt-center { inset: 28% 12%; }
   /* Yläpaikan avatar ulottuu felt-reunan yli ja kupla sen päälle: tilaa, ettei table-bodyn overflow leikkaa. */
   .stage { padding-top: 40px; }
   /* Yläpalkki rivittyy: muuten sivu levenee ja position:fixed -tulosikkuna leikkautuu oikealta. */
@@ -132,6 +151,11 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
   /* Valinnat omalle (toiselle) riville: pieni fontti, rivittyvät tarvittaessa mutta eivät levennä sivua. */
   .topbar-opts { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: -2px; flex: 1 1 100%; order: 3; font-size: 12px; min-width: 0; }
   .topbar .muted:empty { display: none; }
+}
+@media (max-width: 600px) {
+  /* 7–8 pelaajaa kapealla näytöllä: paikkoja myös sivuilla ylhäällä/alhaalla, joten keskialue kapenee ja huopa kasvaa. */
+  .felt[data-seats='7'], .felt[data-seats='8'] { min-height: 620px; }
+  .felt[data-seats='7'] .felt-center, .felt[data-seats='8'] .felt-center { inset: 28% 25% 25% 25%; }
 }
 
 /* ---- Avatarien reaktiot (game/reactions.ts) ---- */

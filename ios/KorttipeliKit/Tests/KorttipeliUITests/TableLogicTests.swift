@@ -19,6 +19,16 @@ struct TableLayoutTests {
         #expect(TableLayout.centerSize(table: table, seatBox: box, seatCount: 2).width == table.width * 0.62)
     }
 
+    @Test func cardSizesScaleWithScreen() {
+        let phone = TableLayout.handCardWidth(available: 374), pad = TableLayout.handCardWidth(available: 800)
+        #expect(phone >= 64 && phone < pad && pad <= 120)
+        #expect(TableLayout.handCardWidth(available: 200) == 64)
+        let small = TableLayout.cardWidth(forTable: CGSize(width: 230, height: 260))
+        let big = TableLayout.cardWidth(forTable: CGSize(width: 900, height: 600))
+        #expect(small >= 44 && small < big && big <= 104)
+        #expect(TableLayout.handHeight(cardWidth: 100) == 170)
+    }
+
     @Test func topSeatBubbleGoesBesideAvatar() {
         let size = CGSize(width: 390, height: 450), seat = CGSize(width: 92, height: 114)
         for n in 2...8 {

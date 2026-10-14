@@ -69,15 +69,19 @@ function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: numb
       {!seat.isMe && seat.handCount > 0 && (
         <div className="seat-hand" title={t('seat.cards', { count: seat.handCount })}>
           {Array.from({ length: Math.min(seat.handCount, 5) }, (_, i) => (
-            <span key={i} style={{ left: i * 7 }}><CardView card={null} fourColor={fourColor} width={20} /></span>
+            <span key={i} style={{ left: i * 8 }}><CardView card={null} fourColor={fourColor} size="mini" /></span>
           ))}
           <b>{seat.handCount}</b>
         </div>
       )}
-      {seat.scoreText !== null && <div className="seat-score">{t('seat.score', { score: seat.scoreText })}</div>}
-      {seat.infoLines.map((l) => (
-        <div key={l} className="seat-info">{l}</div>
-      ))}
+      {(seat.scoreText !== null || seat.infoLines.length > 0) && (
+        <div className="seat-infos">
+          {seat.scoreText !== null && <div className="seat-score">{t('seat.score', { score: seat.scoreText })}</div>}
+          {seat.infoLines.map((l) => (
+            <div key={l} className="seat-info">{l}</div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -86,15 +90,15 @@ function Pile({ pile, finnish, fourColor, pick }: { pile: PileView; finnish: boo
   const shown = pile.cards.slice(-8);
   return (
     <div className="pile" data-pile={pile.id}>
-      <div className="pile-cards" style={{ width: 44 + Math.max(0, shown.length - 1) * 16 }}>
+      <div className={`pile-cards${shown.length === 0 && pile.count === 0 ? ' empty' : ''}`} style={{ width: `calc(var(--card-pile) + ${Math.max(0, shown.length - 1)} * var(--pile-step))` }}>
         {shown.length === 0 && pile.count === 0 && <div className="pile-empty" />}
-        {shown.length === 0 && pile.count > 0 && <CardView card={null} fourColor={fourColor} width={44} />}
+        {shown.length === 0 && pile.count > 0 && <CardView card={null} fourColor={fourColor} size="pile" />}
         {shown.map((c, i) => (
-          <span key={`${c}#${i}`} style={{ left: i * 16 }}>
+          <span key={`${c}#${i}`} style={{ left: `calc(${i} * var(--pile-step))` }}>
             {pick && pick.playable.has(c) ? (
-              <CardView card={c} finnish={finnish} fourColor={fourColor} width={44} selected={pick.selected.includes(i)} onClick={() => pick.toggle(i)} />
+              <CardView card={c} finnish={finnish} fourColor={fourColor} size="pile" selected={pick.selected.includes(i)} onClick={() => pick.toggle(i)} />
             ) : (
-              <CardView card={c} finnish={finnish} fourColor={fourColor} width={44} />
+              <CardView card={c} finnish={finnish} fourColor={fourColor} size="pile" />
             )}
           </span>
         ))}
@@ -328,7 +332,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
       </header>
       <div className="table-body">
         <section className="stage">
-          <div className="felt" aria-label={t('table.felt')}>
+          <div className="felt" data-seats={count} aria-label={t('table.felt')}>
             <div className="felt-center">
               {waiting ? (
                 <div className="waiting">
@@ -387,7 +391,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                         card={c}
                         finnish={finnish}
                         fourColor={fourColor}
-                        width={64}
+                        size="hand"
                         selected={selected.includes(i)}
                         dimmed={isDimmed(c, moves, myTurn)}
                         onClick={() => toggle(i)}
