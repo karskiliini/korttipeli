@@ -111,10 +111,14 @@ Päivitetty: 2026-10-14
   Web headless-Chromella (1280 + 390 px, reduced motion): yläpaikan kupla leikkautui mobiilissa (`.stage` padding-top), React-avaimen
   duplikaatti monisti avatarit jokaisella reaktiolla (korjattu `av-`/`prop-`-avaimilla, regressiotesti). Mobiilin yläpalkki rivittyy
   (levensi sivua → tulosikkuna leikkautui oikealta).
+- **Web i18n fi/en (14.10.):** `web/src/i18n/` (fi lähde, en; monikot `.one`/`.other`), kielivalitsin (oletus selaimen kieli,
+  localStorage), `<html lang>`; pelitapahtumat ja reaktiokuplat käännetty, termit iOS:n mukaiset. Avainpariteettitesti.
+- **Lint korjattu (14.10.):** `.claude/` (agenttien worktreet) ohitetaan ESLintissä ja gitissä.
+- **Testit 14.10. klo 16:40:** TS 1122 (+21 Postgres ohitettu), typecheck ok, lint 0 virhettä.
 - **Testit 14.10. klo 14:** TS 1080 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift-paketti 143 ok, iOS- ja macOS-build ok.
 
 ## Seuraavaksi
-- Animaatiot, jatko: iOS:n yläpaikan kupla uudella sijoittelulla, seiskanvaihto, Reduce Motion. Webissä ei i18n:ää (kuplatekstit vain suomeksi).
+- Animaatiot, jatko: iOS:n yläpaikan kupla uudella sijoittelulla, seiskanvaihto, Reduce Motion (tarkistus käynnissä).
   Emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
