@@ -177,6 +177,8 @@ export interface KasinoState extends BaseState<KasinoConfig> {
   dead: Card[];
   /** Yksiköiden pisteet jaon alussa (noMokkiAfter10). */
   scoresAtDealStart: number[];
+  /** Päättyneiden jakojen pisteyhteenvedot (koko kääntöpakat); paljastetaan vasta jaon/pelin päätyttyä. */
+  dealSummaries?: DealSummary[];
 }
 
 export interface KasinoView extends BaseView {
@@ -361,6 +363,100 @@ export interface RoundScore {
   parts: RoundScoreParts[];
   carryCards: number;
   carrySpades: number;
+}
+
+// ---------- Pisteyhteenveto (jaon/kierroksen loppu) ----------
+
+export type BreakdownKey = 'cards' | 'spades' | 'tenOfDiamonds' | 'twoOfSpades' | 'aces' | 'mokit' | 'bonus';
+
+export interface BreakdownItem {
+  key: BreakdownKey;
+  /** Määrä jossa se on: kortit, padat, ässät, mökit (ruutu-10/pata-2: 0 tai 1). Puuttuu bonuksella. */
+  count?: number;
+  points: number;
+}
+
+/** Yhden yksikön (pelaaja tai pari) pisteyhteenveto yhdestä jaosta/kierroksesta. */
+export interface UnitSummary {
+  unit: number;
+  /** Yksikön paikat (parikasinossa kaksi). */
+  seats: PlayerIndex[];
+  /** KOKO kääntöpakka (sortCards-järjestys). */
+  pile: Card[];
+  /** Pistekortit pakassa: ässät, ruutu-10, pata-2 (sortCards-järjestys). */
+  pointCards: Card[];
+  /** Aina samat rivit samassa järjestyksessä: cards, spades, tenOfDiamonds, twoOfSpades, aces, mokit, (bonus jos >0). */
+  breakdown: BreakdownItem[];
+  /** Jaon pisteet (breakdownin summa). */
+  total: number;
+  /** Kokonaispisteet jaon jälkeen. */
+  cumulative: number;
+}
+
+export interface DealSummary {
+  /** Jaon (kasino) tai kierroksen (laistokasino) numero. */
+  dealNo: number;
+  units: UnitSummary[];
+  /** Syrjään pantu pino (removeEightCards), jaon omat kortit. */
+  removed: Card[];
+  /** Kortit joita kukaan ei saanut. */
+  dead: Card[];
+  /** false = peli päättyi kesken jaon (stopImmediately): kortti-/patapisteitä ei laskettu. */
+  complete: boolean;
+}
+
+/** result.details-rakenne kasinossa ja laistokasinossa. */
+export interface CasinoResultDetails {
+  /** true = pieni pistemäärä on parempi (laistokasino). */
+  lowerIsBetter: boolean;
+  /** Kaikki jaot järjestyksessä; kunkin jaon pakat ovat oma 52 (tai 44) kortin sekoituksensa. */
+  deals: DealSummary[];
+}
+
+export interface DealSummaryInput {
+  dealNo: number;
+  piles: readonly (readonly Card[])[];
+  parts: readonly RoundScoreParts[];
+  points: readonly number[];
+  cumulative: readonly number[];
+  removed: readonly Card[];
+  dead: readonly Card[];
+  config: Pick<KasinoConfig, 'partnership'>;
+  numPlayers: number;
+  complete?: boolean;
+}
+
+export function buildDealSummary(input: DealSummaryInput): DealSummary {
+  const units: UnitSummary[] = input.piles.map((pile, u) => {
+    const parts = input.parts[u];
+    const breakdown: BreakdownItem[] = [
+      { key: 'cards', count: pile.length, points: parts.cards },
+      { key: 'spades', count: pile.filter((c) => suitOf(c) === 'S').length, points: parts.spades },
+      { key: 'tenOfDiamonds', count: pile.includes('TD') ? 1 : 0, points: parts.tenOfDiamonds },
+      { key: 'twoOfSpades', count: pile.includes('2S') ? 1 : 0, points: parts.twoOfSpades },
+      { key: 'aces', count: parts.aces, points: parts.aces },
+      { key: 'mokit', count: parts.mokit, points: parts.mokit },
+    ];
+    if (parts.bonus !== 0) breakdown.push({ key: 'bonus', points: parts.bonus });
+    const seats: PlayerIndex[] = [];
+    for (let p = 0; p < input.numPlayers; p++) if (unitOf(input.config, p) === u) seats.push(p);
+    return {
+      unit: u,
+      seats,
+      pile: sortCards([...pile]),
+      pointCards: sortCards(pile.filter((c) => c === 'TD' || c === '2S' || rankOf(c) === 1)),
+      breakdown,
+      total: breakdown.reduce((a, b) => a + b.points, 0),
+      cumulative: input.cumulative[u] ?? input.points[u],
+    };
+  });
+  return {
+    dealNo: input.dealNo,
+    units,
+    removed: [...input.removed],
+    dead: [...input.dead],
+    complete: input.complete ?? true,
+  };
 }
 
 /** Alustavat (heti varmat) pisteet: ruutu-10, pata-2, ässät, mökit ja lisäpisteet. */
@@ -603,7 +699,13 @@ function unitSeats(config: KasinoConfig, numPlayers: number, unit: number): Play
   return out;
 }
 
-function finish(state: KasinoState, winnerUnits: number[], scores: number[], events: GameEvent[]): void {
+function finish(
+  state: KasinoState,
+  winnerUnits: number[],
+  scores: number[],
+  events: GameEvent[],
+  partial?: DealSummary,
+): void {
   const n = state.numPlayers;
   state.scores = [...scores];
   const winners: PlayerIndex[] = [];
@@ -620,6 +722,10 @@ function finish(state: KasinoState, winnerUnits: number[], scores: number[], eve
     losers,
     scores: perSeat,
     summary: `${who} voitti ${perSeat[winners[0]]} pisteellä`,
+    details: {
+      lowerIsBetter: false,
+      deals: [...(state.dealSummaries ?? []), ...(partial ? [partial] : [])],
+    } satisfies CasinoResultDetails as unknown as Record<string, unknown>,
   };
   events.push({ type: 'gameEnd', winners, scores: perSeat });
 }
@@ -666,7 +772,19 @@ function endDeal(state: KasinoState, events: GameEvent[]): void {
     if (cfg.exactTarget && v > cfg.targetScore) v = Math.max(0, cfg.targetScore - cfg.overshootPenalty);
     return v;
   });
-  events.push({ type: 'dealScore', points: rs.points, parts: rs.parts, scores });
+  const summary = buildDealSummary({
+    dealNo: state.dealNo,
+    piles: state.captured,
+    parts: rs.parts,
+    points: rs.points,
+    cumulative: scores,
+    removed: state.removed ?? [],
+    dead: state.dead,
+    config: cfg,
+    numPlayers: state.numPlayers,
+  });
+  state.dealSummaries = [...(state.dealSummaries ?? []), summary];
+  events.push({ type: 'dealScore', points: rs.points, parts: rs.parts, scores, summary });
   const win = winnerUnits(scores, cfg);
   if (win) {
     finish(state, win, scores, events);
@@ -873,7 +991,29 @@ function apply(state: KasinoState, player: PlayerIndex, move: KasinoMove): Apply
       if (hit) {
         const scores = [...s.scores];
         scores[unit] = prov;
-        finish(s, [unit], scores, events);
+        const rs = scoreRound({
+          piles: s.captured,
+          mokit: s.mokit,
+          bonus: s.bonus,
+          carryCards: 0,
+          carrySpades: 0,
+          splitTies: true,
+          cardPoints: 0,
+          spadePoints: 0,
+        });
+        const partial = buildDealSummary({
+          dealNo: s.dealNo,
+          piles: s.captured,
+          parts: rs.parts,
+          points: rs.points,
+          cumulative: scores,
+          removed: s.removed ?? [],
+          dead: s.dead,
+          config: cfg,
+          numPlayers: s.numPlayers,
+          complete: false,
+        });
+        finish(s, [unit], scores, events, partial);
         return { state: s, events };
       }
     }

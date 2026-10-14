@@ -86,8 +86,13 @@ for (const { name, mod, config, players } of cases) {
             const r = mod.apply(s as never, s.current, move);
             // Uusi jako/kierros sekoittaa kaikki kortit uudelleen: vanhan jaon pakka on silloin purettu.
             const reshuffled = (r.events as GameEvent[]).some((e) => e.type === 'newDeal' || e.type === 'newRound');
+            // dealScore/roundScore on jaon lopun pisteyhteenveto (koko pakka paljastetaan tarkoituksella);
+            // se saa esiintyä vain kun jako on päättynyt (uusi sekoitus tai peli ohi).
+            const ended = (r.events as GameEvent[]).some((e) => e.type === 'dealScore' || e.type === 'roundScore');
+            if (ended && !reshuffled && (r.state as { phase: string }).phase !== 'finished') leaks++;
             if (!reshuffled) {
               for (const e of r.events as GameEvent[]) {
+                if (e.type === 'dealScore' || e.type === 'roundScore') continue;
                 for (const c of before) if (mentions(e, c)) leaks++;
               }
             }
