@@ -141,6 +141,40 @@ final class LiveUITests: XCTestCase {
         print("KASINO options:", sawOptions, "doubleTapped:", doubleTapped)
     }
 
+    /// Kasino/laistokasino loppuun asti: kuvaa jaon/kierroksen yhteenvedot (syrjään pantu, kukaan ei saanut, tulosotsikko, bottien numerointi).
+    /// Käyttö: `TEST_RUNNER_KP_DEMO=laistokasino:eight:2` (oletus). Kuvat: kp-sum-<nimi>-<n>.png.
+    func testKasinoSummary() {
+        let demo = ProcessInfo.processInfo.environment["KP_DEMO"] ?? "laistokasino:eight:2"
+        let tag = demo.replacingOccurrences(of: ":", with: "-")
+        launch(demo)
+        wait(4); shot("sum-\(tag)-start")
+        let end = Date().addingTimeInterval(Double(ProcessInfo.processInfo.environment["KP_TOUR_SECONDS"] ?? "") ?? 300)
+        var shots = 0
+        while Date() < end {
+            if app.staticTexts["Yhteensä"].exists {
+                shots += 1; wait(0.8); shot("sum-\(tag)-\(shots)")
+                // vieritä paneelia alas ja kuvaa uudelleen
+                app.swipeUp(); wait(0.5); shot("sum-\(tag)-\(shots)-b")
+                app.swipeUp(); wait(0.5); shot("sum-\(tag)-\(shots)-c")
+                if app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'pisteellä' OR label CONTAINS 'points'")).count > 0 { break }
+                app.swipeDown(); app.swipeDown()
+                if app.buttons["Sulje"].exists { app.buttons["Sulje"].tap() }
+            }
+            guard app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 3) else { continue }
+            wait(0.8)
+            let hand = handCards()
+            if hand.isEmpty { wait(0.5); continue }
+            for c in hand {
+                c.tap(); wait(0.3)
+                let opt = app.descendants(matching: .any)["capture-option-0"]
+                if opt.exists { opt.tap(); wait(0.2) }
+                if let b = moveButtons().first { b.tap(); break }
+                c.tap()
+            }
+            wait(1.0)
+        }
+    }
+
     func testSwedish() {
         launch("paskahousu:ruotsalainen:2")
         wait(5); shot("ui-swe-1")
