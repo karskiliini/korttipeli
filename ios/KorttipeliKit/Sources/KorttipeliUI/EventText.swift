@@ -83,6 +83,10 @@ enum EventText {
             guard c.count != nil else { return c.L("\(a) nosti kortteja") }
             return c.drew()
         case "draw": return c.L("\(a) nosti kortteja")
+        case "redKingRejected":
+            guard let tried = EventLog.cardsText(c.event["card"]) else { return c.L("\(a) yritti pelata punaisen kurkon – ei sallittu") }
+            guard let first = EventLog.cardsText(c.event["revealed"]?["card"]) else { return c.L("\(a) yritti pelata \(tried) – ei sallittu") }
+            return c.L("\(a) yritti pelata \(tried) – ei sallittu: \(first) on jo pelattu")
         case "gameOver":
             if let summary = c.str("summary") { return c.L("Peli päättyi: \(summary)") }
             return c.L("Peli päättyi")

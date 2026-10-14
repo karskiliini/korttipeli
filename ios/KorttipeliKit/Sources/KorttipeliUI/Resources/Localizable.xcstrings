@@ -3994,6 +3994,70 @@
           }
         }
       }
+    },
+    "%@ yritti pelata punaisen kurkon – ei sallittu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tried to play a red king – not allowed"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ yritti pelata punaisen kurkon – ei sallittu"
+          }
+        }
+      }
+    },
+    "%@ yritti pelata %@ – ei sallittu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tried to play %@ – not allowed"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ yritti pelata %@ – ei sallittu"
+          }
+        }
+      }
+    },
+    "%@ yritti pelata %@ – ei sallittu: %@ on jo pelattu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tried to play %@ – not allowed: %@ has already been played"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ yritti pelata %@ – ei sallittu: %@ on jo pelattu"
+          }
+        }
+      }
+    },
+    "Ei sallittu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not allowed"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ei sallittu"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -122,6 +122,7 @@ struct PileStackView: View {
     let namespace: Namespace.ID
     var showsLabel = true
     @Environment(\.tablePick) private var tablePick
+    @Environment(\.redKingReveal) private var redKingReveal
 
     var body: some View {
         let visible = pile.visibleCards
@@ -137,6 +138,12 @@ struct PileStackView: View {
             HStack(spacing: 0) {
                 if hiddenCount > 0 {
                     backStack(hiddenCount).padding(.trailing, visible.isEmpty ? 0 : cardWidth * 0.25)
+                        .overlay {
+                            if let r = redKingReveal, r.pileID == pile.id {
+                                RedKingFlipCard(reveal: r, width: cardWidth * 1.15, finnishIndex: finnishIndex)
+                            }
+                        }
+                        .zIndex(redKingReveal?.pileID == pile.id ? 1 : 0)
                 }
                 if visible.isEmpty && hiddenCount == 0 {
                     RoundedRectangle(cornerRadius: cardWidth * 0.1)
