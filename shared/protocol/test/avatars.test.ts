@@ -17,6 +17,12 @@ describe('pickBotAvatar', () => {
     expect(new Set(Array.from({ length: 30 }, (_, i) => pickBotAvatar(`t${i}`, 0, new Set()))).size).toBeGreaterThan(3);
     expect(AVATAR_IDS).toContain(pickBotAvatar('t', 0, new Set(AVATAR_IDS)));
   });
+  it('Mannerheim on mukana ja valittavissa botille', () => {
+    expect(AVATAR_IDS).toContain('mannerheim');
+    expect(AVATAR_IDS).toHaveLength(13);
+    const seen = new Set(Array.from({ length: 13 }, (_, i) => pickBotAvatar('mm', i, new Set(AVATAR_IDS.filter((x) => x !== 'mannerheim')))));
+    expect(seen).toEqual(new Set(['mannerheim']));
+  });
   it('hahmolistassa ei kaksoiskappaleita', () => {
     expect(new Set(AVATAR_IDS).size).toBe(AVATAR_IDS.length);
   });

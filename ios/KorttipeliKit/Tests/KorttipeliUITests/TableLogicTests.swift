@@ -93,7 +93,7 @@ struct TableLayoutTests {
     @Test func serverAvatarIdsAreKnownCharacters() {
         // sama lista kuin shared/protocol AVATAR_IDS
         let ids = ["napoleon", "kleopatra", "sibelius", "einstein", "da-vinci", "mozart",
-                   "canth", "curie", "elisabet", "kivi", "shakespeare", "tesla"]
+                   "canth", "curie", "elisabet", "kivi", "shakespeare", "tesla", "mannerheim"]
         #expect(Set(Avatar.all.map(\.id)) == Set(ids))
     }
 

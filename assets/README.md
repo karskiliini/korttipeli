@@ -2,7 +2,7 @@
 
 Tyyli ja hahmot: `docs/characters.md`.
 
-- `avatars/<id>.svg` – 12 hahmoa (viewBox 0 0 128 128, pyöreä tausta). Lähde: `node assets/avatars/generate.mjs`.
+- `avatars/<id>.svg` – 13 hahmoa (viewBox 0 0 128 128, pyöreä tausta). Lähde: `node assets/avatars/generate.mjs`.
 - `cards/<variantti>/<RANK><SUIT>.svg` + `back.svg` – 52 korttia + selkä (viewBox 0 0 250 350, id kuten engine: `AS`, `TD` = 10, `KH`).
   Variantit: `standard` (A/K/Q/J), `finnish` (1/13/12/11), `standard-4color`, `finnish-4color`
   (♠ musta, ♥ punainen, ♦ sininen, ♣ vihreä). Ei jokereita (yksikään peli ei käytä). Generointi: `node assets/cards/generate.mjs`.

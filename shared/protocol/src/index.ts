@@ -23,7 +23,7 @@ export interface UserSummary {
 /** Hahmojen id:t (docs/characters.md); ainoa lähde, asiakkaiden listat testataan tätä vasten. */
 export const AVATAR_IDS: readonly string[] = [
   'napoleon', 'kleopatra', 'sibelius', 'einstein', 'da-vinci', 'mozart',
-  'canth', 'curie', 'elisabet', 'kivi', 'shakespeare', 'tesla',
+  'canth', 'curie', 'elisabet', 'kivi', 'shakespeare', 'tesla', 'mannerheim',
 ];
 
 function hashString(s: string): number {
