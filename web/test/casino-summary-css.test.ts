@@ -17,4 +17,12 @@ describe('kasinon yhteenveto: CSS (visuaalisen tarkistuksen löydökset)', () =>
     const off = Number(/\.cs-card\.spade\.point \{[^}]*outline-offset: (\d+)px/.exec(css)?.[1]);
     expect(off).toBeGreaterThanOrEqual(3); // box-shadow-levitys on 2px
   });
+  it('kapealla näytöllä jaon paneeli alkaa rivittyneen yläpalkin alta', () => {
+    const base = Number(/^\.deal-panel \{[^}]*top: (\d+)px/m.exec(css)?.[1]);
+    const narrow = /@media \(max-width: 600px\) \{\s*\.deal-panel \{[^}]*top: (\d+)px/.exec(css);
+    expect(narrow).not.toBeNull();
+    // yksirivinen yläpalkki ~56 px; kaksirivinen (otsikko + valinnat) vähintään ~100 px
+    expect(Number(narrow?.[1])).toBeGreaterThanOrEqual(110);
+    expect(Number(narrow?.[1])).toBeGreaterThan(base);
+  });
 });
