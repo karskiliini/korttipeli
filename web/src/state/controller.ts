@@ -30,6 +30,8 @@ export interface ControllerDeps {
   connectionOptions?: Partial<ConnectionOptions>;
   /** Web Push -tilaus (oletus: ei mitään). `prompt` = saa kysyä lupaa. Testeissä mock. */
   enablePush?: (token: string, opts: { prompt: boolean }) => Promise<PushOutcome>;
+  /** Peruu Web Push -tilauksen selaimessa (oletus: ei mitään). */
+  disablePush?: () => Promise<unknown>;
 }
 
 export const TOKEN_KEY = 'korttipeli.token';
@@ -38,6 +40,8 @@ export const AVATAR_KEY = 'korttipeli.avatarId';
 export const FINNISH_INDEX_KEY = 'korttipeli.finnishIndex';
 export const FOUR_COLOR_KEY = 'korttipeli.fourColor';
 export const PUSH_ASKED_KEY = 'korttipeli.pushAsked';
+/** '1' = käyttäjä on kytkenyt ilmoitukset pois. */
+export const PUSH_OFF_KEY = 'korttipeli.pushOff';
 
 export interface CreateTableOptions {
   gameType: string;
@@ -142,18 +146,47 @@ export class AppController {
    * uusitaan hiljaa yhteyden muodostuessa.
    */
   private pushDone = false;
+  private pushPromptedThisSession = false;
   private maybeEnablePush(prompt: boolean): void {
     const enable = this.deps.enablePush;
     const token = this.deps.storage.getItem(TOKEN_KEY);
-    if (!enable || !token) return;
+    if (!enable || !token || this.pushEnabled() === false) return;
     if (prompt) {
-      if (this.deps.storage.getItem(PUSH_ASKED_KEY)) return;
-      this.deps.storage.setItem(PUSH_ASKED_KEY, '1');
-    } else if (this.pushDone) {
+      // Kysely vain kerran per sessio; pysyvä merkintä vasta kun käyttäjä todella vastasi
+      // (kyselyn sulkeminen valitsematta → kysytään uudelleen seuraavan session ensimmäisellä pöydällä).
+      if (this.deps.storage.getItem(PUSH_ASKED_KEY) || this.pushPromptedThisSession) return;
+      this.pushPromptedThisSession = true;
+      this.pushDone = true;
+      void enable(token, { prompt }).then((o) => this.markAsked(o), () => {});
       return;
     }
+    if (this.pushDone) return;
     this.pushDone = true;
     void enable(token, { prompt }).catch(() => {});
+  }
+
+  private markAsked(outcome: PushOutcome): void {
+    if (outcome !== 'dismissed') this.deps.storage.setItem(PUSH_ASKED_KEY, '1');
+  }
+
+  /** Onko ilmoitukset käyttäjän puolesta päällä (ei tarkoita että lupa on annettu). */
+  pushEnabled(): boolean {
+    return this.deps.storage.getItem(PUSH_OFF_KEY) !== '1';
+  }
+
+  /** Asetuskytkin: päälle (kysyy luvan tarvittaessa; kutsu käyttäjän klikkauksesta) tai pois (peruu tilauksen). */
+  async setPushEnabled(on: boolean): Promise<PushOutcome | null> {
+    if (!on) {
+      this.deps.storage.setItem(PUSH_OFF_KEY, '1');
+      await this.deps.disablePush?.().catch(() => {});
+      return null;
+    }
+    this.deps.storage.removeItem(PUSH_OFF_KEY);
+    const token = this.deps.storage.getItem(TOKEN_KEY);
+    if (!this.deps.enablePush || !token) return null;
+    const outcome = await this.deps.enablePush(token, { prompt: true }).catch((): PushOutcome => 'error');
+    this.markAsked(outcome);
+    return outcome;
   }
 
   private onConnected(): void {

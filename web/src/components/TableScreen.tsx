@@ -9,6 +9,10 @@ import { FINNISH_INDEX_KEY, FOUR_COLOR_KEY } from '../state/controller.ts';
 import { useAppState, useController, useLocalFlag } from '../state/useApp.ts';
 import { Avatar } from './Avatar.tsx';
 import { CardView } from './CardView.tsx';
+import { PushToggle } from './PushToggle.tsx';
+import { eventsAfter, reactionClass, reactionsForEvents, reactionsForResult } from '../game/reactions.ts';
+import type { Reaction, ReactionKind } from '../game/reactions.ts';
+import type { GameEvent } from '@korttipeli/engine';
 
 function useNow(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -20,15 +24,15 @@ function useNow(active: boolean): number {
   return now;
 }
 
-function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: number; now: number; left: number; top: number; scale: number; fourColor: boolean }) {
-  const { seat, deadline, totalMs, now, left, top, scale, fourColor } = props;
+function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: number; now: number; left: number; top: number; scale: number; fourColor: boolean; reaction?: { kind: ReactionKind; n: number } }) {
+  const { seat, deadline, totalMs, now, left, top, scale, fourColor, reaction } = props;
   const rem = seat.isActive ? remainingMs(deadline, now) : null;
   const progress = rem !== null ? timerProgress(rem, totalMs) : 1;
   const cls = ['seat', seat.isActive ? 'active' : '', seat.isMe ? 'me' : '', seat.isFree ? 'free' : '', !seat.connected ? 'offline' : ''].filter(Boolean).join(' ');
   return (
     <div className={cls} style={{ left: `${left}%`, top: `${top}%`, transform: `translate(-50%, -50%) scale(${scale})` }} data-seat={seat.index} data-active={seat.isActive}>
-      <div className="seat-avatar" style={{ ['--progress' as string]: progress }}>
-        {seat.isFree ? <div className="avatar avatar-fallback free-slot" style={{ width: 52, height: 52 }}>?</div> : <Avatar name={seat.name} avatarId={seat.isBot ? null : seat.avatarId} size={52} />}
+      <div key={reaction?.n ?? 0} className={`seat-avatar ${reactionClass(reaction?.kind)}`} style={{ ['--progress' as string]: progress }}>
+        {seat.isFree ? <div className="avatar avatar-fallback free-slot" style={{ width: 52, height: 52 }}>?</div> : <Avatar name={seat.name} avatarId={seat.isBot ? null : seat.avatarId} size={52} className={seat.isActive ? 'idle-sway' : ''} />}
         {rem !== null && <span className="timer-text">{timerText(rem)}</span>}
       </div>
       <div className="seat-name">{seat.name}</div>
@@ -72,14 +76,26 @@ function Pile({ pile, finnish, fourColor }: { pile: PileView; finnish: boolean; 
   );
 }
 
-function ResultDialog({ session, name, onClose }: { session: TableSession; name: (i: number) => string; onClose: () => void }) {
+function ResultDialog({ session, seats, name, onClose }: { session: TableSession; seats: SeatDisplay[]; name: (i: number) => string; onClose: () => void }) {
   const r = session.result;
   if (!r) return null;
+  const face = (i: number, kind: ReactionKind) => {
+    const s = seats.find((x) => x.index === i);
+    return (
+      <span key={i} className={`result-face react-${kind}`}>
+        <Avatar name={name(i)} avatarId={s && !s.isBot ? s.avatarId : null} size={56} />
+      </span>
+    );
+  };
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Tulos">
       <div className="modal result">
         <h2>Peli päättyi</h2>
         <p>{r.summary}</p>
+        <div className="result-faces" aria-hidden="true">
+          {r.winners.map((i) => face(i, 'win'))}
+          {r.losers.map((i) => face(i, 'lose'))}
+        </div>
         {r.winners.length > 0 && <p>Voittajat: {r.winners.map(name).join(', ')}</p>}
         {r.losers.length > 0 && <p>Häviäjät: {r.losers.map(name).join(', ')}</p>}
         {r.scores && (
@@ -177,6 +193,42 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const now = useNow(deadline !== null);
   const totalMs = (table?.turnTimeoutSec ?? 0) * 1000;
 
+  // Reaktiot: uusista tapahtumista ja pelin päättymisestä (ei toisteta historiaa pöydän avautuessa).
+  const [reactions, setReactions] = useState<Record<number, { kind: ReactionKind; n: number }>>({});
+  const reactionN = useRef(0);
+  const lastEvent = useRef<GameEvent | null | undefined>(undefined);
+  const events = session?.events;
+  const result = session?.result ?? null;
+  const fire = (list: Reaction[]): void => {
+    if (list.length === 0) return;
+    setReactions((cur) => {
+      const next = { ...cur };
+      for (const r of list) next[r.seat] = { kind: r.kind, n: ++reactionN.current };
+      return next;
+    });
+  };
+  useEffect(() => {
+    if (!events) return;
+    if (lastEvent.current === undefined) {
+      lastEvent.current = events[events.length - 1] ?? null; // pöydän avautuessa ei toisteta historiaa
+      return;
+    }
+    const prev = lastEvent.current;
+    lastEvent.current = events[events.length - 1] ?? null;
+    const fresh = eventsAfter(events, prev ?? null);
+    fire(reactionsForEvents(fresh));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events]);
+  useEffect(() => {
+    if (result) fire(reactionsForResult(result));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result]);
+  useEffect(() => {
+    if (Object.keys(reactions).length === 0) return;
+    const id = setTimeout(() => setReactions({}), 1600);
+    return () => clearTimeout(id);
+  }, [reactions]);
+
   if (!session) return null;
 
   const selectedCards = selected.flatMap((i) => (i < hand.length ? [hand[i]] : []));
@@ -205,6 +257,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
         <label className="toggle">
           <input type="checkbox" checked={fourColor} onChange={(e) => setFourColor(e.target.checked)} /> Neliväripakka
         </label>
+        <PushToggle />
         <button type="button" onClick={() => void app.leave(tableId)}>{spectator ? 'Lopeta seuraaminen' : 'Poistu pöydästä'}</button>
       </header>
       <div className="table-body">
@@ -235,7 +288,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
             {seats.map((s) => {
               const slot = order.indexOf(s.index);
               const pos = seatPosition(slot < 0 ? 0 : slot, count);
-              return <Seat key={s.index} seat={s} deadline={deadline} totalMs={totalMs} now={now} left={pos.left} top={pos.top} scale={scale} fourColor={fourColor} />;
+              return <Seat key={s.index} seat={s} deadline={deadline} totalMs={totalMs} now={now} left={pos.left} top={pos.top} scale={scale} fourColor={fourColor} reaction={reactions[s.index]} />;
             })}
           </div>
           {session.message && <p className="error" role="alert">{session.message}</p>}
@@ -279,7 +332,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
         </section>
         <SidePanel session={session} game={base?.game ?? table?.gameType ?? ''} name={nameOf} tableId={tableId} />
       </div>
-      {finished && showResult && <ResultDialog session={session} name={nameOf} onClose={() => setShowResult(false)} />}
+      {finished && showResult && <ResultDialog session={session} seats={seats} name={nameOf} onClose={() => setShowResult(false)} />}
     </div>
   );
 }

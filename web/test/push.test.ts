@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { enableWebPush, urlBase64ToBytes } from '../src/net/push.ts';
+import { disableWebPush, enableWebPush, urlBase64ToBytes } from '../src/net/push.ts';
 import type { PushEnv, PushSubscriptionLike } from '../src/net/push.ts';
-import { AppController, PUSH_ASKED_KEY } from '../src/state/controller.ts';
+import { AppController, PUSH_ASKED_KEY, PUSH_OFF_KEY } from '../src/state/controller.ts';
 import type { StorageLike } from '../src/state/controller.ts';
 
 const subJson = { endpoint: 'https://fcm.googleapis.com/fcm/send/x', expirationTime: null, keys: { p256dh: 'P', auth: 'A' } };
@@ -83,6 +83,10 @@ describe('enableWebPush', () => {
     expect(await enableWebPush('t', { prompt: true, fetchFn: fakeFetch('AQID', 400).f }, fakeEnv('granted').env)).toBe('error');
   });
 
+  it('lupakyselyn sulkeminen valitsematta → dismissed (ei denied)', async () => {
+    expect(await enableWebPush('t', { prompt: true, fetchFn: fakeFetch('AQID').f }, fakeEnv('default', 'default').env)).toBe('dismissed');
+  });
+
   it('urlBase64ToBytes', () => {
     expect([...urlBase64ToBytes('-_8')]).toEqual([251, 255]);
   });
@@ -129,5 +133,82 @@ describe('AppController: Web Push -lupa', () => {
     t.connected();
     t.connected();
     expect(t.calls).toEqual([{ token: 'tok', prompt: false }]);
+  });
+});
+
+describe('disableWebPush', () => {
+  it('peruu olemassa olevan tilauksen', async () => {
+    let unsubscribed = 0;
+    const sub: PushSubscriptionLike = { toJSON: () => subJson, unsubscribe: async () => (++unsubscribed, true) };
+    expect(await disableWebPush(fakeEnv('granted', 'granted', sub).env)).toBe(true);
+    expect(unsubscribed).toBe(1);
+  });
+  it('ei tilausta / ei tukea / virhe → false', async () => {
+    expect(await disableWebPush(fakeEnv('granted').env)).toBe(false);
+    expect(await disableWebPush({ ...fakeEnv('granted').env, supported: () => false })).toBe(false);
+    const broken: PushEnv = { ...fakeEnv('granted').env, pushManager: async () => { throw new Error('x'); } };
+    expect(await disableWebPush(broken)).toBe(false);
+  });
+});
+
+describe('AppController: push-kytkin ja uudelleenkysely', () => {
+  function setup(outcome: 'registered' | 'dismissed' | 'denied' = 'registered') {
+    const data = new Map<string, string>();
+    const storage: StorageLike = { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) };
+    const calls: { prompt: boolean }[] = [];
+    let disabled = 0;
+    const mk = () => new AppController({
+      storage,
+      location: { protocol: 'http:', host: 'x' },
+      login: async (r) => ({ token: 'tok', user: { id: 'u', displayName: r.displayName, avatarId: 'a' } }),
+      fetchTicket: async () => 't',
+      enablePush: async (_t, o) => (calls.push({ prompt: o.prompt }), outcome),
+      disablePush: async () => void disabled++,
+      makeConnection: () => ({ start: () => {}, stop: () => {}, send: () => {}, request: async () => ({ tableId: 'tbl' }) }),
+    });
+    return { mk, calls, data, disabled: () => disabled };
+  }
+
+  it('suljettu lupakysely ei merkitse pushAsked; kysytään uudelleen seuraavassa sessiossa, ei saman session toisella pöydällä', async () => {
+    const t = setup('dismissed');
+    const a = t.mk();
+    await a.signInAsGuest('Maija', 'x');
+    await a.join('t1');
+    await a.join('t2');
+    expect(t.calls).toEqual([{ prompt: true }]);
+    expect(t.data.get(PUSH_ASKED_KEY)).toBeUndefined();
+    const b = t.mk(); // uusi sessio
+    await b.signInAsGuest('Maija', 'x');
+    await b.join('t1');
+    expect(t.calls).toHaveLength(2);
+  });
+
+  it('vastattu kysely (denied) merkitään pysyvästi', async () => {
+    const t = setup('denied');
+    const a = t.mk();
+    await a.signInAsGuest('Maija', 'x');
+    await a.join('t1');
+    expect(t.data.get(PUSH_ASKED_KEY)).toBe('1');
+    const b = t.mk();
+    await b.signInAsGuest('Maija', 'x');
+    await b.join('t1');
+    expect(t.calls).toHaveLength(1);
+  });
+
+  it('pois-kytkin: peruu tilauksen, estää kyselyt ja hiljaiset uusinnat; päälle kysyy luvan', async () => {
+    const t = setup();
+    const a = t.mk();
+    await a.signInAsGuest('Maija', 'x');
+    expect(a.pushEnabled()).toBe(true);
+    await a.setPushEnabled(false);
+    expect(t.disabled()).toBe(1);
+    expect(t.data.get(PUSH_OFF_KEY)).toBe('1');
+    expect(a.pushEnabled()).toBe(false);
+    await a.join('t1');
+    expect(t.calls).toEqual([]);
+    await a.setPushEnabled(true);
+    expect(t.data.has(PUSH_OFF_KEY)).toBe(false);
+    expect(t.calls).toEqual([{ prompt: true }]);
+    expect(t.data.get(PUSH_ASKED_KEY)).toBe('1');
   });
 });

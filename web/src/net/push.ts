@@ -5,6 +5,7 @@ import type { RegisterPushRequest, VapidPublicKeyResponse } from '@korttipeli/pr
 
 export interface PushSubscriptionLike {
   toJSON(): { endpoint?: string; keys?: Record<string, string> };
+  unsubscribe?(): Promise<boolean>;
 }
 
 export interface PushEnv {
@@ -18,7 +19,7 @@ export interface PushEnv {
   }>;
 }
 
-export type PushOutcome = 'registered' | 'unsupported' | 'disabled' | 'denied' | 'not-asked' | 'error';
+export type PushOutcome = 'registered' | 'unsupported' | 'disabled' | 'denied' | 'not-asked' | 'dismissed' | 'error';
 
 export function urlBase64ToBytes(s: string): Uint8Array<ArrayBuffer> {
   const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
@@ -67,7 +68,10 @@ export async function enableWebPush(token: string, opts: EnablePushOptions, env:
     const key = await fetchVapidPublicKey(opts.base, opts.fetchFn);
     if (!key) return 'disabled';
     if (env.permission() !== 'granted') {
-      if ((await env.requestPermission()) !== 'granted') return 'denied';
+      const answer = await env.requestPermission();
+      // Kyselyn sulkeminen valitsematta jättää luvan tilaan 'default' → kysytään myöhemmin uudelleen.
+      if (answer === 'default') return 'dismissed';
+      if (answer !== 'granted') return 'denied';
     }
     const pm = await env.pushManager();
     const sub = (await pm.getSubscription()) ?? (await pm.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToBytes(key) }));
@@ -75,6 +79,20 @@ export async function enableWebPush(token: string, opts: EnablePushOptions, env:
     return 'registered';
   } catch {
     return 'error';
+  }
+}
+
+/**
+ * Kytkee Web Pushin pois: peruu selaimen tilauksen. Palvelimelle ei ilmoiteta (ei poistoreittiä):
+ * palvelin poistaa tilauksen itse kun push-palvelu vastaa 404/410.
+ */
+export async function disableWebPush(env: PushEnv): Promise<boolean> {
+  try {
+    if (!env.supported()) return false;
+    const sub = await (await env.pushManager()).getSubscription();
+    return sub?.unsubscribe ? await sub.unsubscribe() : false;
+  } catch {
+    return false;
   }
 }
 
