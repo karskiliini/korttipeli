@@ -14,3 +14,9 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+  swift:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+        working-directory: ios/KorttipeliKit
