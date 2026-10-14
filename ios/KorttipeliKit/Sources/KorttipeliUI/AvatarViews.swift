@@ -33,17 +33,23 @@ public struct AvatarBadge: View {
     let name: String
     let size: CGFloat
     let reaction: AvatarReaction
+    let reactionToken: Int
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(avatarId: String, name: String = "", size: CGFloat = 40, reaction: AvatarReaction = .none) {
-        self.avatarId = avatarId; self.name = name; self.size = size; self.reaction = reaction
+        self.init(avatarId: avatarId, name: name, size: size, reaction: reaction, reactionToken: 0)
+    }
+
+    init(avatarId: String, name: String = "", size: CGFloat = 40, reaction: AvatarReaction, reactionToken: Int) {
+        self.avatarId = avatarId; self.name = name; self.size = size
+        self.reaction = reaction; self.reactionToken = reactionToken
     }
 
     public var body: some View {
         content
             .overlay { reactionOverlay }
-            .modifier(ReactionMotion(reaction: reaction, reduceMotion: reduceMotion))
+            .modifier(ReactionMotion(reaction: reaction, token: reactionToken, reduceMotion: reduceMotion))
     }
 
     @ViewBuilder
@@ -90,6 +96,7 @@ public struct AvatarBadge: View {
 /// Liike-animaatiot SwiftUI-transformeina. Reduce Motion: ei liikettä (vain väri/kehä).
 private struct ReactionMotion: ViewModifier {
     let reaction: AvatarReaction
+    let token: Int
     let reduceMotion: Bool
 
     private struct Frame {
@@ -108,8 +115,8 @@ private struct ReactionMotion: ViewModifier {
             }
         } else {
             content
-                .overlay { if reaction == .win { Sparkles(trigger: reaction) } }
-                .keyframeAnimator(initialValue: Frame(), trigger: reaction) { view, f in
+                .overlay { if reaction == .win { Sparkles(trigger: reaction).id(token) } }
+                .keyframeAnimator(initialValue: Frame(), trigger: ReactionTrigger(reaction: reaction, token: token)) { view, f in
                     view.scaleEffect(f.scale).offset(x: f.dx, y: f.dy).rotationEffect(.degrees(f.angle))
                 } keyframes: { _ in
                     // Raidat ovat samat molemmille reaktioille; arvot nollautuvat kun reaktio ei vaadi liikettä.

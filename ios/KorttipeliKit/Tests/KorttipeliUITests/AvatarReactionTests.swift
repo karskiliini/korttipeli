@@ -54,4 +54,16 @@ struct AvatarReactionTests {
         #expect(ReactionMapper.displayed(transient: nil, isActive: false) == .none)
         #expect(ReactionMapper.displayed(transient: .idle, isActive: false) == .none)
     }
+
+    @Test func repeatedReactionGetsFreshToken() {
+        var t = ReactionTokens()
+        #expect(t[0] == 0)
+        t.bump([0])
+        let first = t[0]
+        t.bump([0])
+        #expect(t[0] != first)
+        #expect(ReactionTrigger(reaction: .win, token: first) != ReactionTrigger(reaction: .win, token: t[0]))
+        t.bump([1, 2])
+        #expect(t[1] != t[2])
+    }
 }

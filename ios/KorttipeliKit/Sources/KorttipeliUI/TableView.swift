@@ -33,6 +33,7 @@ struct TableView: View {
     @State private var reportTarget: ChatMessage?
     @State private var blockTarget: UserSummary?
     @State private var reactions: [Int: AvatarReaction] = [:]
+    @State private var reactionTokens = ReactionTokens()
     @State private var reactionTask: Task<Void, Never>?
     @Namespace private var cardNS
 
@@ -118,6 +119,7 @@ struct TableView: View {
     private func react(_ new: [Int: AvatarReaction]) {
         guard !new.isEmpty else { return }
         reactions.merge(new) { _, b in b }
+        reactionTokens.bump(new.keys.sorted())
         reactionTask?.cancel()
         reactionTask = Task {
             try? await Task.sleep(for: .seconds(ReactionMapper.duration))
@@ -192,7 +194,7 @@ struct TableView: View {
                     if let seat = seats.first(where: { $0.index == seatIndex }) {
                         TableSeatView(seat: seat, deadline: session.turn.deadline,
                                       turnTotal: TimeInterval(session.table?.turnTimeoutSec ?? 0),
-                                      showFan: !seat.isMe, reaction: reactions[seat.index])
+                                      showFan: !seat.isMe, reaction: reactions[seat.index], reactionToken: reactionTokens[seat.index])
                             .scaleEffect(scale)
                             .frame(width: seatBox.width, height: seatBox.height)
                             .position(TableLayout.position(slot: slot, count: n, in: size, seatSize: seatBox))

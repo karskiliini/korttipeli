@@ -62,7 +62,10 @@ enum TableLayout {
     static func centerSize(table: CGSize, seatBox: CGSize, seatCount: Int) -> CGSize {
         let widthFactor: CGFloat = seatCount >= 7 ? 0.4 : (seatCount >= 5 ? 0.5 : 0.62)
         let between = table.height - 2 * seatBox.height - 8
-        return CGSize(width: table.width * widthFactor, height: max(table.height * 0.4, min(table.height * 0.58, between)))
+        // Sivupaikat (3+ pelaajaa) ovat soikion reunoilla: keskialue ei saa ulottua niiden alle.
+        let sideSafe = seatCount >= 3 ? table.width - 2 * seatBox.width - 8 : table.width
+        let width = min(table.width * widthFactor, max(table.width * 0.3, sideSafe))
+        return CGSize(width: width, height: max(table.height * 0.4, min(table.height * 0.58, between)))
     }
 
     static func cardWidth(forTable size: CGSize) -> CGFloat {

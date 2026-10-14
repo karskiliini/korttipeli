@@ -78,6 +78,8 @@ final class LiveUITests: XCTestCase {
             shot(String(format: "anim-%03d", i))
             if app.staticTexts["Sinun vuorosi"].exists {
                 if app.buttons["Nosta pino"].exists { app.buttons["Nosta pino"].tap(); continue }
+                // Ilman valintaa tarjolla oleva siirtopainike (esim. ramina: Pelaa/Huilaa) painetaan suoraan.
+                if let b = moveButtons().first { b.tap(); wait(0.5); continue }
                 let hand = handCards()
                 for c in hand {
                     c.tap(); wait(0.2)

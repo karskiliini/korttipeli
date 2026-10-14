@@ -54,3 +54,22 @@ enum ReactionMapper {
         return isActive ? .idle : .none
     }
 }
+
+/// Jokaiselle reaktiotapahtumalle uniikki liipaisin paikkaa kohti, jotta peräkkäinen sama reaktio
+/// (esim. kaksi voittoa) käynnistää animaation uudelleen vaikka reaktioarvo ei muutu.
+struct ReactionTokens: Equatable {
+    private(set) var counter = 0
+    private(set) var tokens: [Int: Int] = [:]
+
+    mutating func bump<S: Sequence>(_ seats: S) where S.Element == Int {
+        for s in seats { counter += 1; tokens[s] = counter }
+    }
+
+    subscript(seat: Int) -> Int { tokens[seat] ?? 0 }
+}
+
+/// Animaation liipaisin: muuttuu kun reaktio tai tapahtuman token muuttuu.
+struct ReactionTrigger: Equatable {
+    var reaction: AvatarReaction
+    var token: Int
+}

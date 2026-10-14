@@ -12,6 +12,13 @@ private func move(_ type: String, cards: [String] = [], extra: [String: JSONValu
 
 @Suite("Pöydän asettelu")
 struct TableLayoutTests {
+    @Test func centerAvoidsSideSeats() {
+        let table = CGSize(width: 410, height: 450), box = CGSize(width: 94, height: 114)
+        let c3 = TableLayout.centerSize(table: table, seatBox: box, seatCount: 3)
+        #expect(c3.width <= table.width - 2 * box.width)
+        #expect(TableLayout.centerSize(table: table, seatBox: box, seatCount: 2).width == table.width * 0.62)
+    }
+
     @Test func rotationPutsMySeatFirst() {
         #expect(TableLayout.displayOrder(count: 4, mySeat: 2) == [2, 3, 0, 1])
         #expect(TableLayout.displayOrder(count: 3, mySeat: nil) == [0, 1, 2])
