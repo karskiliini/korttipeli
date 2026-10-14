@@ -33,7 +33,7 @@ Päivitetty: 2026-10-14
 - **3.5:** pelikohtaiset tapahtumatekstit (`EventText.swift`), String Catalog fi (lähde) + en.
 - **3.6:** push-lupa ensimmäisen pöydän yhteydessä, APNs-rekisteröinti → `POST /push/register`, deep link
   `korttipeli://table/<id>`, `table.notice`-toastit, istunnon vanheneminen (4401) → kirjautumisnäkymä, 4000 → ei uudelleenyhdistystä.
-- **Testit yhteensä:** TS 803 + 9 Postgres-testiä (engine + palvelin + protokolla + web), Swift 101+. Swift-integraatiotesti
+- **Testit yhteensä:** TS 805 + 9 Postgres-testiä (engine + palvelin + protokolla + web), Swift 105. Swift-integraatiotesti
   ajettu oikeaa palvelinta vasten (`KORTTIPELI_SERVER`). macOS- ja iOS Simulator -buildit onnistuvat (`CODE_SIGNING_ALLOWED=NO`).
   CI: Node-testit + Swift-pakettitestit (macOS-ajuri).
 - **4.1 Hahmot ja tyyliopas:** `docs/characters.md` — 12 hahmoa (6 uutta: Curie, Canth, Kivi, Shakespeare, Tesla, Elisabet I),
@@ -61,12 +61,15 @@ Päivitetty: 2026-10-14
 - **Uudet muunnelmat (14.10.):** paskahousu `faceDownTableCards` (preset "Ruotsalainen", 2–4 pelaajaa),
   kasino `buildingCasino` (preset "Rakennuskasino", 21 p). Tapahtumatekstit webiin ja iOS:iin.
 - **Botit:** paskahousun kakkossykli (livelock, pelit eivät päättyneet) katkaistu bottien valinnassa + regressiotesti.
-- **Web:** bottipaikoille avatarit, DOM-komponenttitestit (jsdom + Testing Library). **iOS:** loput tekstit String Catalogiin.
+- **Bottiavatarit:** palvelin valitsee (`SeatInfo.botAvatarId`, `pickBotAvatar` protokollassa), web ja iOS näyttävät saman.
+- **Web:** DOM-komponenttitestit (jsdom + Testing Library). **iOS:** loput tekstit String Catalogiin.
 
 ## Seuraavaksi
 - Animaatioiden silmämääräinen tarkistus iOS-simulaattorissa (CoreSimulator vanhentunut tässä ympäristössä).
 - Asiakkaat: kirjautumisnäkymiin Sign in with Apple / sähköposti (Supabase) → `POST /auth/exchange` (vaatii Supabase-projektin ja Apple-tiimin).
 - Postgres-ajo oikeaa Supabasea vasten (SSL); `findOrCreateExternalUser` Postgres-testi ajamatta (ei Dockeria tässä ympäristössä).
+- Bottiavatar voi vaihtua palvelimen uudelleenkäynnistyksessä, jos ihminen poistui kesken (pysyvyys vaatisi sarakkeen `seats`-tauluun).
+- iOS: ruotsalaisen paskahousun pöytäkeskus (2 pinoa/paikka) voi olla ahdas — tarkista simulaattorissa.
 - iOS: `EventText.swift` (~100 tekstiä) on vain suomeksi — englanti vaatii muotoilurakenteen muutoksen.
 - 5.2: varsinainen julkaisu vaatii käyttäjän päätökset (hosting-palvelu, verkkotunnus, salaisuudet). Railway-ohjeen
   build target -kohta (`RAILWAY_DOCKERFILE_TARGET`) on tarkistamatta.
