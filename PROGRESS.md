@@ -137,3 +137,4 @@ Päivitetty: 2026-10-14
 - Laistokasino: noMokkiAfter10 pois; käytä sääntöä "mökkiä ei tule kun pakka loppunut".
 - Marjapussi: pidetään mukana perussäännöillä.
 - Hahmot: oikeuksien tarkistus tehdään ennen julkaisua, ei nyt; Mannerheim mukaan kunnioittavana karikatyyrinä.
+- Kasino (normaali) JA laistokasino: mökkiä ei tule enää, kun pakka on loppunut. Toteuta molempiin (oletuksena päällä).
