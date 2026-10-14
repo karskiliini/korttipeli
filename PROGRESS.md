@@ -75,14 +75,23 @@ Päivitetty: 2026-10-14
 - **Sign in with Apple -tokenin mitätöinti (5.1.1(v), 14.10.):** `server/src/apple-signin.ts`: client secret (ES256), `authorizationCode` → refresh token `/auth/exchange`:ssa (id_tokenin sub/aud tarkistetaan), `apple_tokens`-taulu (sqlite + pg, selväkielinen), `/auth/revoke` `DELETE /account`:ssa (virhe ei estä poistoa). Päällä vain env-muuttujilla `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_SIGNIN_PRIVATE_KEY[_FILE]`. iOS lähettää authorizationCoden. Postgres-testit ajettu (Docker): 210/210. Ei ajettu oikeaa Applea vasten.
 - **Ristikontra: akka = mikä tahansa rouva (käyttäjän päätös 14.10.):** likaisuus jokaisesta rouvan sisältävästä tikistä, molemmat puolueet voivat olla likaisia, punainen kurko puhdistaa puolueen kaikki akat; kusi edelleen 1 (13.10. vahvistus), akkamäärä näkyy vain tiedoksi (`details.queens`). Result-kentät `dirtyTeams`/`cleansedTeams`.
 - **Hahmot: Mannerheim mukaan (käyttäjän päätös 14.10.):** 13. hahmo — docs/characters.md, SVG generaattorilla, iOS asset catalog, `AVATAR_IDS` (protokolla → bottipooli), web. Sävy tarkistettava ennen julkaisua.
-- **Testit 14.10. iltapäivä:** TS 994 + 16 Postgres-testiä (pg-ajona palvelin 210/210), Swift 135.
+- **Rakennuskasino piilotettu (14.10.):** `hidden`-avain, esiasetus pois käyttäjiltä.
+- **Paskahousu ruotsalainen = espanjalainen (käyttäjän säännöt 14.10.):** avoimia pöytäkortteja saa lyödä useita
+  samanarvoisia (`playTable { tableCards }`), kovat/nollaavat kakkoset ja kaatokortit yksitellen, piilokortit yksitellen,
+  tyhjään pöytään lyöty kaatokortti nostetaan (seuraava menettää vuoron). Web valitsee pöytäkortit, iOS näyttää painikkeina.
+- **Valepaska: kaikki voivat epäillä (14.10.):** `GameModule.turnPlayers` + `turnSeats()`; `activePlayers` sisältää
+  vuoron ulkopuoliset epäilijät. Palvelin: vuoroaika, push, aikakatkaisu, autopilot ja botit vain vuoropaikoille;
+  protokollassa `TurnInfo.turnSeats` (valinnainen, yhteensopiva). Vuoron ulkopuolinen botti epäilee vain oman käden
+  perusteella varmasti mahdotonta ilmoitusta. Web + iOS: Valetta!-painike vuoron ulkopuolelle, tekstit fi/en.
+- **Mökit viimeisessä jaossa:** kasinossa ja laistokasinossa `mokkiInLastDeal` oletuksena pois (käyttäjän sääntö) — tarkistettu.
+- **Testit 14.10. klo 13:** TS 1066 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), Swift 139 (85 + 30 + 24), macOS-build ok.
 
 ## Seuraavaksi
 - Animaatioiden silmämääräinen tarkistus iOS-simulaattorissa (CoreSimulator vanhentunut tässä ympäristössä).
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
-- Sign in with Apple -tokenin mitätöinti: verifioi oikeaa Applea vasten kun Apple-tiimi on käytössä; harkitse refresh tokenin salausta levossa.
-- iOS: ruotsalaisen paskahousun pöytäkeskus (2 pinoa/paikka) voi olla ahdas — tarkista simulaattorissa.
+- Sign in with Apple -tokenin mitätöinti: verifioi oikeaa Applea vasten kun Apple-tiimi on käytössä (refresh tokenit salattu levossa AES-256-GCM:llä 14.10.).
+- iOS: pöytänäkymän asettelu korjattu simulaattorikuvien perusteella 14.10. (`-demoTable`); valepaskan vuoron ulkopuolinen Valetta! kannattaa kokeilla simulaattorissa.
 - 5.2: varsinainen julkaisu vaatii käyttäjän päätökset (hosting-palvelu, verkkotunnus, salaisuudet). Railway-ohjeen
   build target -kohta (`RAILWAY_DOCKERFILE_TARGET`) on tarkistamatta.
 - iOS: livetestaus simulaattorissa/laitteella (tässä ympäristössä CoreSimulator on vanhentunut → vain buildit), Sign in with Apple,
@@ -92,20 +101,17 @@ Päivitetty: 2026-10-14
 
 ## Pois jätetyt muunnelmat (myöhemmin)
 - Paskahousu: Paha Risti -bluffimuunnelma (käyttäjä 14.10.: ei tarvita tähän versioon).
-- Marjapussi (yritetty 14.10. kahdesti, WebFetch ja WebSearch estetty → lähteitä ei saatu; tarvitaan lupa hakea pagat/Wikipedia tai säännöt käyttäjältä): 2 pelaajaa (avomarjapussi), `strongLeadForTrump`, `strongAceRule`, `askingBreaksPairs`, `winBy=matsAsPoints`, `laistoAt12`, `huutopussi`.
+- Marjapussi (käyttäjä 14.10.: vain perussäännöt tähän versioon): avomarjapussi (2 p.), `strongLeadForTrump`, `strongAceRule`, `askingBreaksPairs`, `winBy=matsAsPoints`, `laistoAt12`, `huutopussi`.
+- Kasino: rakennuskasino toteutettu mutta piilotettu (`hidden`), koska säännöt ovat muistinvaraisia.
 
 ## Avoimet kysymykset
-- Ristikontra: jos samalla puolueella on useita puhdistumattomia akkoja, onko kusi silti 1 (nyt) vai yksi per akka?
-- Marjapussi: mitä `strongLeadForTrump`, `strongAceRule` ja `askingBreaksPairs` tarkoittavat täsmälleen?
-- Hahmot: Sibelius (k. 1957) ja Einstein (nimen kaupalliset oikeudet) kannattaa tarkistaa ennen julkaisua.
-- Rakennuskasino: säännöt muistinvaraisia (pagat ei haettavissa) — vahvista korotus, monirakennus ja omistajan pakko.
-- Paskahousu ruotsalainen: pöytäkortit yksi kerrallaan, piilokortit vasta kun kaikki pöytäkortit pelattu — ok?
-- Paskahousu ruotsalainen: vaihtovaihe on vuorottainen (engine tukee yhtä vuorossa olevaa) — riittääkö, vai halutaanko samanaikainen?
-- Pitäisikö ulkoisen JWT:n kelvata suoraan Bearerina (nyt vain exchange)?
-- Valepaska: epäillä voi vain seuraava pelaaja (engine: yksi vuorossa oleva) — riittääkö? Ilmoitettu kaato vaatii `accept`-siirron (lisäsiirto per kaato) — ok? Lyönnissä kortit aina samanarvoisia — sallitaanko sekalaiset?
+- Hahmot: Sibelius (k. 1957), Einstein (nimen kaupalliset oikeudet) ja Mannerheimin sävy kannattaa tarkistaa ennen julkaisua.
+- Paskahousu ruotsalainen: piilokortit vasta kun kaikki pöytäkortit pelattu — ok? Vaihtovaihe on vuorottainen — riittääkö, vai samanaikainen?
+- Paskahousu ruotsalainen, iOS: pöytäkorttien moniliikkeet näkyvät painikkeina (3 samaa → 6–7 painiketta) — tehdäänkö korttivalinta kuten webissä?
+- Valepaska: ilmoitettu kaato vaatii vuorossa olevalta `accept`-siirron (lisäsiirto per kaato) — ok? Pitäisikö bottien epäillä myös epävarmoissa tilanteissa (nyt vain varmasti mahdoton ilmoitus)?
 - Laistokasino: onko `noMokkiAfter10` tarpeellinen laistossa?
-- Marjapussi: avomarjapussin (2 p.), `winBy=matsAsPoints` ja `laistoAt12` säännöt — salli WebFetch tai kuvaa säännöt.
-- (Ratkaistu 13.10.) Ristikontran tikki- ja tappiosäännöt, ks. rules/ristikontra.md.
+- Marjapussi: perussäännöt riittävän varmat (rules/marjapussi.md)? Jos eivät, peli voidaan piilottaa kuten rakennuskasino.
+- (Ratkaistu 14.10.) Ristikontran kusi aina 1; valepaskassa kaikki voivat epäillä ja kortit samanarvoisia; ulkoinen JWT vain exchangen kautta; marjapussin vaikeat muunnelmat pois; rakennuskasino piiloon.
 
 ## Huomiot
 - CI:n Node 24 vs. paikallinen Node 26: palvelin käyttää `node:sqlite`a (vakaa Node 24:ssä); CI:tä ei ole ajettu GitHubissa.
@@ -113,7 +119,7 @@ Päivitetty: 2026-10-14
 - Lint = `tsc --noEmit` toistaiseksi (ei ESLintiä).
 - Ei verkkotunnusvarauksia, ei julkaisuja.
 
-## Käyttäjän vastaukset 14.10.2026 (kaikki toteutettu/kirjattu)
+## Käyttäjän vastaukset 14.10.2026 (kaikki toteutettu 14.10. klo 13 mennessä)
 - Ristikontra: akka = MIKÄ TAHANSA rouva (Q), ei vain ♠Q. → tehty.
 - Paskahousu: pinon saa nostaa vapaaehtoisesti (nykyinen toteutus ok). → ei muutoksia.
 - Hahmot: Mannerheim otetaan mukaan. → tehty.
