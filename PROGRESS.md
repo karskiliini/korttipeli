@@ -159,6 +159,12 @@ Päivitetty: 2026-10-14
   `deleted` (`DELETED_USER_ID`, luodaan skeemassa idempotentisti, ei voi kirjautua). server/README + tietosuojaseloste päivitetty.
   Testit: TS 1186 ok (+25 pg ohitettu), Postgres-ajo Dockerissa 259/259 (server), typecheck + lint ok.
 
+- **Ristikontra: toinen punainen kurko (vaatimus 20.33, engine 14.10. klo 20:45):** kun yksi punainen kurko on pelattu,
+  toista ei saa pelata ennen kahta viimeistä tikkiä (`cleanseTricks`); pakasta sokkona tuleva sallitaan. Uusi siirto
+  `tryRedKing { cards: [kortti] }` (kerran per vuoro, ei muuta tilaa) → julkinen tapahtuma `redKingRejected { player, card,
+  revealed: { card, seat, team } }` (seat/team null jos kurko vielä tikissä). Botit/autopilot eivät valitse sitä.
+  23 + 2 uutta testiä, TS 1211 ok. Web- ja iOS-animaatiot työn alla.
+
 ## Seuraavaksi
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
