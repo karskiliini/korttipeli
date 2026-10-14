@@ -29,20 +29,48 @@ enum FlightAnchors {
 
 // MARK: Näkymät
 
+/// Edellisen asettelun muisti: lennon lähtöpaikka on se, missä kohde oli juuri ennen pelinäkymän päivitystä.
+final class FlightRects {
+    private var cur: [String: CGRect] = [:]
+    private var prev: [String: CGRect] = [:]
+    private var changedAt: [String: Date] = [:]
+    /// Edellinen paikka kelpaa lähteeksi näin kauan muutoksen jälkeen.
+    static let memory: TimeInterval = 0.4
+
+    func update(_ rects: [String: CGRect], now: Date = Date()) {
+        for (k, v) in rects where cur[k] != v {
+            prev[k] = cur[k] ?? v
+            cur[k] = v
+            changedAt[k] = now
+        }
+    }
+
+    func source(_ k: String, now: Date = Date()) -> CGRect? {
+        if let p = prev[k], let t = changedAt[k], now.timeIntervalSince(t) < Self.memory { return p }
+        return cur[k]
+    }
+
+    func target(_ k: String) -> CGRect? { cur[k] }
+}
+
 /// Pöydän päälle piirrettävä kerros: kaikki aktiiviset lentoerät. Ei estä syötettä.
 struct FlightOverlay: View {
     let batches: [FlightBatch]
     let anchors: [String: Anchor<CGRect>]
     let mySeat: Int?
     var finnishIndex = false
+    var onLand: (_ batch: Int, _ flight: Int) -> Void = { _, _ in }
+    @State private var rects = FlightRects()
 
     var body: some View {
         GeometryReader { geo in
+            let resolved = anchors.mapValues { geo[$0] }
+            let _ = rects.update(resolved)
             ZStack {
                 ForEach(batches) { batch in
                     ForEach(batch.flights) { flight in
-                        if let a = point(flight.from, geo), let b = point(flight.to, geo) {
-                            FlyingCardView(flight: flight, from: a, to: b, finnishIndex: finnishIndex)
+                        if let a = point(flight.from, source: true), let b = point(flight.to, source: false) {
+                            FlyingCardView(flight: flight, from: a, to: b, finnishIndex: finnishIndex) { onLand(batch.id, flight.id) }
                         }
                     }
                 }
@@ -53,12 +81,9 @@ struct FlightOverlay: View {
         .accessibilityHidden(true)
     }
 
-    private func point(_ e: FlightEndpoint, _ geo: GeometryProxy) -> CGPoint? {
+    private func point(_ e: FlightEndpoint, source: Bool) -> CGPoint? {
         for k in FlightAnchors.key(e, mySeat: mySeat) {
-            if let anchor = anchors[k] {
-                let r = geo[anchor]
-                return CGPoint(x: r.midX, y: r.midY)
-            }
+            if let r = source ? rects.source(k) : rects.target(k) { return CGPoint(x: r.midX, y: r.midY) }
         }
         return nil
     }
@@ -69,8 +94,11 @@ struct FlyingCardView: View {
     let from: CGPoint
     let to: CGPoint
     var finnishIndex = false
+    var onLand: () -> Void = {}
     /// 0 = odottaa, 1 = lähdössä (näkyy lähteellä), 2 = perillä, 3 = valmis.
     @State private var phase = 0
+    /// Lähtöpaikka lukitaan lennon alussa (asettelun muutos ei saa siirtää korttia kesken lennon).
+    @State private var frozenFrom: CGPoint?
     private let width: CGFloat = 34
 
     var body: some View {
@@ -82,19 +110,54 @@ struct FlyingCardView: View {
             }
         }
         .scaleEffect(phase == 2 ? 0.8 : 1.1)
-        .position(phase >= 2 ? to : from)
+        .position(phase >= 2 ? to : (frozenFrom ?? from))
         .opacity(phase == 1 || phase == 2 ? 1 : 0)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .task {
             try? await Task.sleep(for: .seconds(flight.delay))
             guard !Task.isCancelled else { return }
+            frozenFrom = from
             phase = 1
             try? await Task.sleep(for: .milliseconds(30))
             withAnimation(.easeInOut(duration: FlightPlanner.flightTime)) { phase = 2 }
             try? await Task.sleep(for: .seconds(FlightPlanner.flightTime))
             phase = 3
+            onLand()
         }
+    }
+}
+
+/// Kortit, jotka ovat vielä lentämässä kohteeseensa: kohdepino/käsi piilottaa ne (opacity 0) kunnes lento laskeutuu.
+struct HiddenArrivals: Equatable, Sendable {
+    /// Pinon tunniste (tai "hand") -> piilotettavat kortit.
+    var cards: [String: Set<Card>] = [:]
+
+    func isHidden(_ card: Card, in key: String) -> Bool { cards[key]?.contains(card) == true }
+
+    static func make(batches: [FlightBatch], landed: Set<String>, mySeat: Int?) -> HiddenArrivals {
+        var d: [String: Set<Card>] = [:]
+        for b in batches {
+            for f in b.flights where !landed.contains(landedKey(b.id, f.id)) {
+                guard let card = f.card else { continue }
+                switch f.to {
+                case .pile(let id): d[id, default: []].insert(card)
+                case .seat(let s) where s == mySeat: d["hand", default: []].insert(card)
+                default: break
+                }
+            }
+        }
+        return HiddenArrivals(cards: d)
+    }
+
+    static func landedKey(_ batch: Int, _ flight: Int) -> String { "\(batch)-\(flight)" }
+}
+
+private struct HiddenArrivalsKey: EnvironmentKey { static let defaultValue = HiddenArrivals() }
+extension EnvironmentValues {
+    var hiddenArrivals: HiddenArrivals {
+        get { self[HiddenArrivalsKey.self] }
+        set { self[HiddenArrivalsKey.self] = newValue }
     }
 }
 
@@ -119,6 +182,7 @@ struct CaptureChooserView: View {
     let options: [CaptureOption]
     @Binding var preview: Int?
     var finnishIndex = false
+    var onHoverChange: (Bool) -> Void = { _ in }
     let confirm: (CaptureOption) -> Void
 
     var body: some View {
@@ -139,6 +203,7 @@ struct CaptureChooserView: View {
         }
         .padding(.vertical, 5)
         .background(Color.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .onHover { onHoverChange($0) }
         .accessibilityElement(children: .contain)
     }
 

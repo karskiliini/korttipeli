@@ -48,6 +48,11 @@ struct TableView: View {
     @State private var flightCounter = 0
     /// Valittu (esikatseltava) ottokombinaatio.
     @State private var previewIndex: Int?
+    /// Lennot, jotka ovat jo laskeutuneet (kohdekortit piilotetaan laskeutumiseen asti).
+    @State private var landedFlights: Set<String> = []
+    /// Hiiren alla oleva käsikortti (macOS/iPad-osoitin): näyttää ottovaihtoehdot heti ilman valintaa.
+    @State private var hoverIndex: Int?
+    @State private var hoverClearTask: Task<Void, Never>?
 
     private var base: BaseView? { session.view?.base }
     private var moves: [LabeledMove] { session.view?.legalMoves ?? [] }
@@ -81,9 +86,12 @@ struct TableView: View {
     private var gameType: String { session.table?.gameType ?? base?.game ?? "" }
     /// Kasino/laistokasino: valitulla käsikortilla useita ottokombinaatioita -> valintanapit pöydän päällä.
     private var captureOptions: [CaptureOption] {
-        guard myTurn, CaptureChoice.supports(game: gameType), selectedCards.count == 1, selectedTable.isEmpty else { return [] }
-        let o = CaptureChoice.options(for: selectedCards[0], in: moves)
+        guard myTurn, CaptureChoice.supports(game: gameType), selectedTable.isEmpty, let card = optionCard else { return [] }
+        let o = CaptureChoice.options(for: card, in: moves)
         return CaptureChoice.isActive(o) ? o : []
+    }
+    private var optionCard: Card? {
+        CaptureChoice.optionCard(selected: selectedCards, hovered: hoverIndex.flatMap { $0 < hand.count ? hand[$0] : nil })
     }
     private var previewOption: CaptureOption? {
         let o = captureOptions
@@ -121,8 +129,11 @@ struct TableView: View {
         .environment(\.redKingReveal, redKingReveal)
         .onChange(of: session.seq) { _, _ in selected = []; selectedTable = []; previewIndex = nil }
         .onChange(of: selected) { _, _ in previewIndex = nil }
+        .onChange(of: hoverIndex) { _, _ in previewIndex = nil }
         .overlayPreferenceValue(FlightAnchorKey.self) { anchors in
-            FlightOverlay(batches: flightBatches, anchors: anchors, mySeat: mySeat, finnishIndex: finnishIndex)
+            FlightOverlay(batches: flightBatches, anchors: anchors, mySeat: mySeat, finnishIndex: finnishIndex) { b, f in
+                landedFlights.insert(HiddenArrivals.landedKey(b, f))
+            }
         }
         .onChange(of: session.eventCount) { old, new in
             let n = min(max(new - old, 0), session.events.count)
@@ -156,6 +167,7 @@ struct TableView: View {
         #endif
         // Kortin liike hoidetaan lentokerroksella (FlightOverlay), ei matchedGeometryEffectillä (ei kaksoisanimaatiota).
         .environment(\.cardMatchEnabled, false)
+        .environment(\.hiddenArrivals, HiddenArrivals.make(batches: flightBatches, landed: landedFlights, mySeat: mySeat))
         .environment(\.captureHighlight, previewOption.map { CaptureHighlight(preview: $0) })
     }
 
@@ -170,6 +182,20 @@ struct TableView: View {
         Task {
             try? await Task.sleep(for: .seconds(batch.duration + 0.2))
             flightBatches.removeAll { $0.id == id }
+            landedFlights = landedFlights.filter { !$0.hasPrefix("\(id)-") }
+        }
+    }
+
+    /// Hover-ottovaihtoehdot pysyvät hetken näkyvissä, jotta osoittimen ehtii siirtää käsikortilta valintanapille.
+    private func holdHover(card index: Int?, on: Bool) {
+        hoverClearTask?.cancel()
+        if on {
+            if let index { hoverIndex = index }
+        } else {
+            hoverClearTask = Task {
+                try? await Task.sleep(for: .milliseconds(900))
+                if !Task.isCancelled { hoverIndex = nil }
+            }
         }
     }
 
@@ -273,12 +299,15 @@ struct TableView: View {
                     .flightAnchor("center")
                     .position(x: size.width / 2, y: size.height / 2)
                 if !captureOptions.isEmpty {
-                    CaptureChooserView(options: captureOptions, preview: $previewIndex, finnishIndex: finnishIndex) { opt in
+                    // Alareunan oman paikan alueelle: keskialueen pöytäkortit jäävät näkyviin myös pienellä ruudulla.
+                    CaptureChooserView(options: captureOptions, preview: $previewIndex, finnishIndex: finnishIndex,
+                                       onHoverChange: { holdHover(card: nil, on: $0) }) { opt in
                         previewIndex = nil
+                        hoverIndex = nil
                         play(opt.move)
                     }
-                    .frame(width: min(size.width - 24, center.width + 40))
-                    .position(x: size.width / 2, y: size.height / 2 + center.height / 2 - 20)
+                    .frame(width: min(size.width - 24, 360))
+                    .position(x: size.width / 2, y: size.height - min(seatBox.height, 76) / 2 - 2)
                     .zIndex(4)
                 }
                 ForEach(Array(order.enumerated()), id: \.element) { slot, seatIndex in
@@ -442,6 +471,17 @@ struct TableView: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// Kortin tuplanapautus: kasinossa lyönti pöytään (tai valittu ottoyhdistelmä) – ottoa ei koskaan pakoteta;
+    /// muissa peleissä pikasiirto, jos yksiselitteinen.
+    private func doubleTapMove(for card: Card) -> LabeledMove? {
+        if CaptureChoice.supports(game: gameType) { return CaptureChoice.doubleTapMove(for: card, preview: previewOption, in: moves) }
+        return MoveSelection.quickMove(for: card, in: moves)
+    }
+
+    private var hiddenHand: Set<Card> {
+        HiddenArrivals.make(batches: flightBatches, landed: landedFlights, mySeat: mySeat).cards["hand"] ?? []
+    }
+
     private func play(_ move: LabeledMove) {
         selected = []
         selectedTable = []
@@ -471,16 +511,18 @@ struct TableView: View {
                             .cardMatch(id: pair.0, in: cardNS)
                             .rotationEffect(.degrees(a), anchor: .bottom)
                             .offset(x: CGFloat(i) * st.step, y: (isSel ? 0 : 16) + CGFloat(abs(a)) * 0.35)
+                            .opacity(hiddenHand.contains(card) ? 0 : 1)
                             .onTapGesture {
                                 if selected.contains(i) { selected.remove(i) } else { selected.insert(i) }
                             }
                             .simultaneousGesture(TapGesture(count: 2).onEnded {
-                                if myTurn, let m = MoveSelection.quickMove(for: card, in: moves) { play(m) }
+                                if myTurn, let m = doubleTapMove(for: card) { play(m) }
                             })
+                            .onHover { inside in if myTurn { holdHover(card: i, on: inside) } }
                             .accessibilityAddTraits(isSel ? .isSelected : [])
                             .accessibilityHint(myTurn ? Text("Napauta valitaksesi", bundle: .module) : Text(verbatim: ""))
                             .accessibilityAction(named: Text("Pelaa kortti", bundle: .module)) {
-                                if let m = MoveSelection.quickMove(for: card, in: moves) { play(m) }
+                                if let m = doubleTapMove(for: card) { play(m) }
                             }
                             .zIndex(Double(i))
                     }

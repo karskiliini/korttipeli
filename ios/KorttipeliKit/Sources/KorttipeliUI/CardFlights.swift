@@ -274,6 +274,24 @@ enum CaptureChoice {
         moves.filter { $0.move["type"]?.stringValue != "capture" }
     }
 
+    /// Kortin "lyö pöytään" -siirto (trail), jos laillinen.
+    static func trailMove(for card: Card, in moves: [LabeledMove]) -> LabeledMove? {
+        moves.first { $0.move["type"]?.stringValue == "trail" && MoveSelection.sameCards(MoveSelection.cards(of: $0), [card]) }
+    }
+
+    /// Käsikortin tuplanapautus kasinossa: valittu ottoyhdistelmä (jos sen käsikortti on tämä) tai muuten lyönti pöytään.
+    /// Ottoa ei koskaan pakoteta: ilman valittua yhdistelmää pelataan vain trail.
+    static func doubleTapMove(for card: Card, preview: CaptureOption?, in moves: [LabeledMove]) -> LabeledMove? {
+        if let preview, MoveSelection.sameCards(MoveSelection.cards(of: preview.move), [card]) { return preview.move }
+        return trailMove(for: card, in: moves)
+    }
+
+    /// Kortti, jonka ottovaihtoehdot näytetään: yksi valittu käsikortti, tai (valinnan puuttuessa) kortti jonka päällä hiiri on.
+    static func optionCard(selected: [Card], hovered: Card?) -> Card? {
+        if selected.count == 1 { return selected[0] }
+        return selected.isEmpty ? hovered : nil
+    }
+
     enum Mark: Equatable { case taken, left }
 
     /// Pöytäkortin korostus esikatselussa: otettava korostuu, pöytään jäävä himmenee; ei esikatselua -> nil.

@@ -46,6 +46,29 @@ struct CaptureChoiceTests {
         #expect(rest.map { $0.move["type"]?.stringValue } == ["trail"])
     }
 
+    @Test func doubleTapTrailsUnlessCombinationChosen() {
+        let card = Card("7H")!
+        let o = CaptureChoice.options(for: card, in: moves)
+        // Ei valittua yhdistelmää: lyönti pöytään, ei koskaan ottoa.
+        #expect(CaptureChoice.doubleTapMove(for: card, preview: nil, in: moves)?.move["type"]?.stringValue == "trail")
+        // Valittu yhdistelmä: sen siirto.
+        #expect(CaptureChoice.doubleTapMove(for: card, preview: o[1], in: moves)?.move["type"]?.stringValue == "capture")
+        // Esikatselu toiselle kortille ei vaikuta.
+        let other = CaptureChoice.options(for: Card("9H")!, in: moves)[0]
+        #expect(CaptureChoice.doubleTapMove(for: card, preview: other, in: moves)?.move["type"]?.stringValue == "trail")
+        // Jos trail ei ole laillinen (vain otto): ei siirtoa.
+        let onlyCapture = [capture("7H", ["3C", "4D"]), capture("7H", ["7S"])]
+        #expect(CaptureChoice.doubleTapMove(for: card, preview: nil, in: onlyCapture) == nil)
+    }
+
+    @Test func hoverShowsOptionsWithoutSelection() {
+        let a = Card("7H")!, b = Card("9H")!
+        #expect(CaptureChoice.optionCard(selected: [], hovered: a) == a)
+        #expect(CaptureChoice.optionCard(selected: [b], hovered: a) == b)
+        #expect(CaptureChoice.optionCard(selected: [a, b], hovered: a) == nil)
+        #expect(CaptureChoice.optionCard(selected: [], hovered: nil) == nil)
+    }
+
     @Test func highlightsTakenAndDimsRest() {
         let o = CaptureChoice.options(for: Card("7H")!, in: moves)
         #expect(CaptureChoice.mark(Card("3C")!, preview: o[0]) == .taken)
@@ -174,6 +197,30 @@ struct CardFlightPlanTests {
         #expect(Set(f.map(\.id)).count == f.count)
         let b = FlightPlanner.batch(id: 1, events: [ev(["type": "play", "player": 1, "cards": cards("5S")])], context: c, reduceMotion: false)
         #expect(b != nil && b!.duration > FlightPlanner.flightTime)
+    }
+
+    @Test func destinationCardsHiddenUntilLanded() {
+        let c = ctx("kasino", piles: ["table", "deck", "taken-0"])
+        let b = FlightPlanner.batch(id: 7, events: [ev(["type": "trail", "player": 1, "card": "5S"]), ev(["type": "draw", "player": 0, "card": "AS", "visibleTo": .array([0])])],
+                                    context: c, reduceMotion: false)!
+        let h = HiddenArrivals.make(batches: [b], landed: [], mySeat: 0)
+        #expect(h.isHidden(Card("5S")!, in: "table") && h.isHidden(Card("AS")!, in: "hand"))
+        #expect(!h.isHidden(Card("5S")!, in: "hand"))
+        let after = HiddenArrivals.make(batches: [b], landed: [HiddenArrivals.landedKey(7, 0)], mySeat: 0)
+        #expect(!after.isHidden(Card("5S")!, in: "table") && after.isHidden(Card("AS")!, in: "hand"))
+        // Selkäpuoliset (piilotieto) eivät piilota mitään.
+        let back = FlightPlanner.batch(id: 8, events: [ev(["type": "draw", "player": 1, "count": 1])], context: c, reduceMotion: false)!
+        #expect(HiddenArrivals.make(batches: [back], landed: [], mySeat: 0).cards.isEmpty)
+    }
+
+    @Test func sourceUsesPreviousLayoutBrieflyAfterChange() {
+        let r = FlightRects()
+        let t0 = Date()
+        r.update(["pile:table": CGRect(x: 0, y: 0, width: 100, height: 100)], now: t0)
+        r.update(["pile:table": CGRect(x: 0, y: 0, width: 200, height: 100)], now: t0.addingTimeInterval(1))
+        #expect(r.source("pile:table", now: t0.addingTimeInterval(1.1))?.width == 100) // edellinen asettelu
+        #expect(r.source("pile:table", now: t0.addingTimeInterval(2))?.width == 200)   // muisti vanhentunut
+        #expect(r.target("pile:table")?.width == 200)
     }
 
     @Test func reduceMotionDisablesFlights() {

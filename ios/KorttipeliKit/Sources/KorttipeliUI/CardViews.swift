@@ -124,6 +124,7 @@ struct PileStackView: View {
     @Environment(\.tablePick) private var tablePick
     @Environment(\.redKingReveal) private var redKingReveal
     @Environment(\.captureHighlight) private var captureHighlight
+    @Environment(\.hiddenArrivals) private var hiddenArrivals
 
     var body: some View {
         let visible = pile.visibleCards
@@ -187,6 +188,7 @@ struct PileStackView: View {
                             RoundedRectangle(cornerRadius: cardWidth * 0.1, style: .continuous).strokeBorder(Color.yellow, lineWidth: 3)
                         }
                     }
+                    .opacity(hiddenArrivals.isHidden(pair.1, in: pile.id) ? 0 : 1)
                     .cardMatch(id: pair.0, in: namespace)
                     .offset(x: CGFloat(i) * step, y: isSel || mark == .taken ? -cardWidth * 0.25 : 0)
                     .transition(.asymmetric(insertion: .scale(scale: 1.35).combined(with: .opacity), removal: .opacity))
@@ -235,6 +237,7 @@ private struct TablePickGesture: ViewModifier {
 
 /// Rivit (ristiseiska: id alkaa "row"): jokaisella rivillä otsikko ja limittäiset kortit.
 struct PileRowView: View {
+    @Environment(\.hiddenArrivals) private var hiddenArrivals
     let pile: PileView
     let cardWidth: CGFloat
     let maxWidth: CGFloat
@@ -257,6 +260,7 @@ struct PileRowView: View {
                 }
                 ForEach(Array(zip(ids, cards).enumerated()), id: \.element.0) { i, pair in
                     CardFaceView(card: pair.1, width: cardWidth, finnishIndex: finnishIndex)
+                        .opacity(hiddenArrivals.isHidden(pair.1, in: pile.id) ? 0 : 1)
                         .cardMatch(id: pair.0, in: namespace)
                         .offset(x: CGFloat(i) * step)
                         .transition(.asymmetric(insertion: .scale(scale: 1.35).combined(with: .opacity), removal: .opacity))
