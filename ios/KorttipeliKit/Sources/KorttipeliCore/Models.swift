@@ -223,8 +223,10 @@ public struct ConfigPreset: Codable, Hashable, Sendable, Identifiable {
     public var id: String
     public var name: String
     public var config: VariantConfig
-    public init(id: String, name: String, config: VariantConfig = [:]) {
-        self.id = id; self.name = name; self.config = config
+    /// Oletuspaikkamäärä tällä esiasetuksella (nil = pelin oletus).
+    public var players: Int?
+    public init(id: String, name: String, config: VariantConfig = [:], players: Int? = nil) {
+        self.id = id; self.name = name; self.config = config; self.players = players
     }
 }
 
@@ -233,16 +235,19 @@ public struct GameInfo: Codable, Hashable, Sendable, Identifiable {
     public var name: String
     public var minPlayers: Int
     public var maxPlayers: Int
+    /// Uuden pöydän oletuspaikkamäärä (nil = vanha käytäntö: min(4, maxPlayers)).
+    public var defaultPlayers: Int?
     public var configSchema: ConfigSchema
     public var presets: [ConfigPreset]
 
-    public init(id: String, name: String, minPlayers: Int, maxPlayers: Int,
+    public init(id: String, name: String, minPlayers: Int, maxPlayers: Int, defaultPlayers: Int? = nil,
                 configSchema: ConfigSchema, presets: [ConfigPreset] = []) {
         self.id = id; self.name = name; self.minPlayers = minPlayers; self.maxPlayers = maxPlayers
+        self.defaultPlayers = defaultPlayers
         self.configSchema = configSchema; self.presets = presets
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, minPlayers, maxPlayers, configSchema, presets }
+    enum CodingKeys: String, CodingKey { case id, name, minPlayers, maxPlayers, defaultPlayers, configSchema, presets }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -250,6 +255,7 @@ public struct GameInfo: Codable, Hashable, Sendable, Identifiable {
         name = try c.decodeIfPresent(String.self, forKey: .name) ?? id
         minPlayers = try c.decodeIfPresent(Int.self, forKey: .minPlayers) ?? 2
         maxPlayers = try c.decodeIfPresent(Int.self, forKey: .maxPlayers) ?? minPlayers
+        defaultPlayers = try c.decodeIfPresent(Int.self, forKey: .defaultPlayers)
         configSchema = try c.decodeIfPresent(ConfigSchema.self, forKey: .configSchema) ?? ConfigSchema(properties: [:])
         presets = try c.decodeIfPresent([ConfigPreset].self, forKey: .presets) ?? []
     }

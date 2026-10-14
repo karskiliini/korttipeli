@@ -776,3 +776,36 @@ describe('kasino: rakennuskasino (buildingCasino)', () => {
     expect(multis + incs).toBeGreaterThan(0);
   });
 });
+
+describe('kasino: ottaminen ei pakollista', () => {
+  it('kortin saa aina pöytää, vaikka sillä voisi ottaa', () => {
+    const s = setup({}, 2, [['7C', '9C'], ['3C']], ['7H', 'KD'], { deck: ['2C'] });
+    const moves = kasino.legalMoves(s, 0);
+    expect(moves).toContainEqual(cap('7C', ['7H']));
+    expect(moves).toContainEqual(trail('7C'));
+    expect(moves).toContainEqual(trail('9C'));
+    expect(kasino.apply(s, 0, trail('7C')).state.table).toEqual(['7H', 'KD', '7C']);
+  });
+});
+
+describe('kasino: kahdeksan korttia syrjään (removeEightCards)', () => {
+  it('oletuksena pois; vain kaksinpelissä', () => {
+    expect(defaultConfig<KasinoConfig>(kasino.configSchema).removeEightCards).toBe(false);
+    expect(() => kasino.init(def({ removeEightCards: true }), 3, 1)).toThrow(ConfigError);
+    expect(() => kasino.init(def({ removeEightCards: true }), 4, 1)).toThrow(ConfigError);
+    expect(() => kasino.init(def({ removeEightCards: true }), 2, 1)).not.toThrow();
+  });
+  it('8 korttia pois pakasta, allCards säilyttää 52 korttia ja pino näkyy vain määränä', () => {
+    const s = kasino.init(def({ removeEightCards: true }), 2, 5);
+    expect(s.removed).toHaveLength(8);
+    expect(s.deck).toHaveLength(52 - 8 - 8 - 4);
+    expect(new Set(kasino.allCards(s)).size).toBe(52);
+    const v = kasino.view(s, 0);
+    expect(v.piles.find((p) => p.id === 'removed')).toMatchObject({ cards: [], count: 8 });
+    const json = JSON.stringify(v);
+    for (const c of s.removed ?? []) expect(json).not.toContain(`"${c}"`);
+  });
+  it('satunnaispelit: korttien säilyvyys ja päättyminen', () => {
+    runStandardPlayouts(kasino, def({ removeEightCards: true }), [2], 5);
+  });
+});

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { summarizeConfig } from '@korttipeli/engine';
 import type { GameInfo } from '@korttipeli/protocol';
-import { configFor, currentPreset, CUSTOM_PRESET, DEFAULT_PRESET, TIMEOUTS } from '../game/config.ts';
+import { configFor, currentPreset, defaultSeats, CUSTOM_PRESET, DEFAULT_PRESET, TIMEOUTS } from '../game/config.ts';
 import type { ConfigValues } from '../game/config.ts';
 import { useI18n } from '../i18n/react.ts';
 import { useAppState, useController } from '../state/useApp.ts';
@@ -25,7 +25,7 @@ export function CreateTable(props: { initialGame: string | null; onClose: () => 
   const pick = (g: GameInfo): void => {
     setGameId(g.id);
     setValues(configFor(g, null));
-    setSeats(Math.min(g.maxPlayers, Math.max(g.minPlayers, Math.min(4, g.maxPlayers))));
+    setSeats(defaultSeats(g, null));
   };
 
   // Valitaan oletuspeli heti kun pelilista on ladattu (tilan säätö renderöinnin aikana)
@@ -65,7 +65,12 @@ export function CreateTable(props: { initialGame: string | null; onClose: () => 
                     <select
                       id="ct-preset"
                       value={preset}
-                      onChange={(e) => e.target.value !== CUSTOM_PRESET && setValues(configFor(game, e.target.value === DEFAULT_PRESET ? null : e.target.value))}
+                      onChange={(e) => {
+                        if (e.target.value === CUSTOM_PRESET) return;
+                        const id = e.target.value === DEFAULT_PRESET ? null : e.target.value;
+                        setValues(configFor(game, id));
+                        setSeats(defaultSeats(game, id));
+                      }}
                     >
                       {preset === CUSTOM_PRESET && <option value={CUSTOM_PRESET}>{t('create.presetCustom')}</option>}
                       <option value={DEFAULT_PRESET}>{t('create.presetDefaults')}</option>
@@ -78,7 +83,13 @@ export function CreateTable(props: { initialGame: string | null; onClose: () => 
                 {Object.keys(game.configSchema.properties).length > 0 && (
                   <fieldset>
                     <legend>{t('create.rules')}</legend>
-                    <RuleEditor schema={game.configSchema} values={values} onChange={setValues} />
+                    <RuleEditor schema={game.configSchema} values={values} onChange={(v) => {
+                      // Pareittain-asetus vaatii 4 paikkaa.
+                      if (v.partnership === true && values.partnership !== true && game.minPlayers <= 4 && game.maxPlayers >= 4) setSeats(4);
+                      // Kasinon 8 syrjään pantua korttia vain kaksinpelissä.
+                      if (game.id === 'kasino' && v.removeEightCards === true && values.removeEightCards !== true) setSeats(2);
+                      setValues(v);
+                    }} />
                   </fieldset>
                 )}
                 <fieldset>

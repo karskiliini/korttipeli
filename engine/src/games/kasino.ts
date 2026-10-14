@@ -3,6 +3,21 @@
 // jotta Laistokasino voi rakentua tämän päälle vaihtamalla ottopakon ja pisteytyksen suunnan.
 //
 // Tulkinnat:
+// - removeEightCards (oletuksena pois, vain kaksinpelissä: 44 korttia jakautuu tasan 5 jakoon): jokaisen
+//   jaon alussa 8 korttia pannaan syrjään kuvapuoli alas (state.removed, kuuluu allCardsiin). Näkymässä
+//   pino `removed` näkyy vain korttimääränä; kortit paljastetaan kaikille vasta pelin päätyttyä (viimeisen
+//   jaon pino, koska jokainen jako sekoitetaan uudelleen). Tapahtumat eivät mainitse niitä.
+// - Kääntöpakka: otetut kortit (otto: käsikortti + otetut pöytäkortit, jäännös) menevät pelaajan omaan
+//   pakkaan kuvapuoli alas, eikä sitä saa katsoa pelin aikana. view() ei paljasta otettujen korttien
+//   identiteettejä kenellekään (ei omistajalle, vastustajalle eikä katsojalle) eikä johdettuja tietoja
+//   (korttimäärä-ero ei ole sama kuin pakan koko: pakan koko näkyy kuten oikean pelin pinon paksuus,
+//   mutta ei patoja, ässiä, isoja/pikkuja eikä alustavia pisteitä). Pelaajan `info` sisältää vain mökit
+//   (mökki on julkinen tapahtuma). `score` ja `unitScores` ovat aiempien jakojen pisteet (julkisia, kun
+//   jako on päättynyt). Tapahtumissa kortit näkyvät vain ottosiirrossa (käsikortti + otetut pöytäkortit
+//   olivat julkisia sillä hetkellä). Jaon lopun dealScore-tapahtuma ja pelin päätyttyä pakat
+//   (taken-pinojen cards) paljastetaan normaalisti. stopImmediately (oletuksena pois) päättää pelin kesken
+//   jaon alustavilla pisteillä; se on vapaaehtoinen muunnelma ja paljastaa pakat vasta päättyessään.
+// - Oletuspaikkamäärä on 2 (defaultPlayers); 3–4 valittavissa, parikasino vaatii 4.
 // - Arvot: kädessä A=14, pata-2=15, ruutu-10=16, muut numerokortit omalla arvollaan, J/Q/K 11/12/13.
 //   Pöydässä A=1, pata-2=2, ruutu-10=10. Ottoryhmän (yksi tai useampi pöytäkortti) summan pitää
 //   olla täsmälleen pelatun käsikortin arvo. Käsiässä (14) ottaa siis pöydästä esim. 5+9.
@@ -108,6 +123,7 @@ export interface KasinoConfig {
   noMokkiAfter10: boolean;
   partnership: boolean;
   buildingCasino: boolean;
+  removeEightCards: boolean;
 }
 
 export interface KasinoBuild {
@@ -141,6 +157,8 @@ export interface KasinoState extends BaseState<KasinoConfig> {
   /** Rakennukset (vain buildingCasino). */
   builds: KasinoBuild[];
   deck: Card[];
+  /** Jaon alussa syrjään pantu 8 kortin pino kuvapuoli alas (removeEightCards); paljastetaan pelin päätyttyä. */
+  removed?: Card[];
   /** Otetut kortit yksiköittäin (yksikkö = paikka tai parikasinossa joukkue seat % 2). */
   captured: Card[][];
   /** Tämän jaon mökit yksiköittäin. */
@@ -174,6 +192,7 @@ export interface KasinoView extends BaseView {
 export const MAX_CAPTURE_OPTIONS = 300;
 const MAX_TABLE_CONSIDERED = 30;
 export const HAND_SIZE = 4;
+export const REMOVED_COUNT = 8;
 export const TABLE_START = 4;
 
 export function isFace(c: Card): boolean {
@@ -267,6 +286,25 @@ export function captureOptions(
     return ka < kb ? -1 : ka > kb ? 1 : 0;
   });
   return out;
+}
+
+/**
+ * Pelaajan (parikasinossa parin) kääntöpakka: otetut kortit ovat kuvapuoli alaspäin, eikä niitä saa
+ * katsoa pelin aikana. Korttien identiteetit paljastetaan vasta kun peli on päättynyt; pakan koko näkyy.
+ */
+export function takenPileView(unit: number, cards: readonly Card[], partnership: boolean, reveal: boolean): PileView {
+  return {
+    id: `taken-${unit}`,
+    label: partnership ? `Kääntöpakka (joukkue ${unit + 1})` : `Kääntöpakka (paikka ${unit + 1})`,
+    cards: reveal ? [...cards] : [],
+    count: cards.length,
+  };
+}
+
+/** Syrjään pantu pino (removeEightCards): kuvapuoli alas, kortit paljastetaan vasta pelin päätyttyä. */
+export function removedPileView(cards: readonly Card[], reveal: boolean): PileView | null {
+  if (cards.length === 0) return null;
+  return { id: 'removed', label: 'Syrjään pantu (kuvapuoli alas)', cards: reveal ? [...cards] : [], count: cards.length };
 }
 
 export interface MokkiOptions {
@@ -494,6 +532,12 @@ const configSchema: ConfigSchema = {
       description: 'Pelaaja, jolla on jo 10 pistettä, ei saa mökkejä.',
       default: false,
     },
+    removeEightCards: {
+      type: 'boolean',
+      title: 'Kahdeksan korttia syrjään',
+      description: 'Vain kaksinpelissä: jaon alussa 8 korttia pannaan syrjään kuvapuoli alas ja paljastetaan pelin päätyttyä.',
+      default: false,
+    },
     partnership: {
       type: 'boolean',
       title: 'Pareittain',
@@ -540,6 +584,9 @@ function startDeal(state: KasinoState): void {
   state.table = d.table;
   state.builds = [];
   state.deck = d.deck;
+  state.removed = state.config.removeEightCards
+    ? state.deck.splice(state.deck.length - REMOVED_COUNT, REMOVED_COUNT)
+    : [];
   const u = numUnits(state.config, n);
   state.captured = Array.from({ length: u }, () => []);
   state.mokit = Array.from({ length: u }, () => 0);
@@ -738,6 +785,9 @@ function init(partialConfig: KasinoConfig, numPlayers: number, seed: Seed): Kasi
   if (config.partnership && numPlayers !== 4) {
     throw new ConfigError('Kasino: pareittain voi pelata vain neljällä pelaajalla');
   }
+  if (config.removeEightCards && numPlayers !== 2) {
+    throw new ConfigError('Kasino: kahdeksan syrjään pantua korttia vain kaksinpelissä');
+  }
   const units = numUnits(config, numPlayers);
   const state: KasinoState = {
     game: 'kasino',
@@ -750,6 +800,7 @@ function init(partialConfig: KasinoConfig, numPlayers: number, seed: Seed): Kasi
     table: [],
     builds: [],
     deck: [],
+    removed: [],
     captured: [],
     mokit: [],
     bonus: [],
@@ -854,14 +905,11 @@ function view(state: KasinoState, viewer: Viewer): KasinoView {
   const cfg = state.config;
   const players: PlayerView[] = state.hands.map((h, p) => {
     const u = unitOf(cfg, p);
-    const spades = state.captured[u].filter((c) => suitOf(c) === 'S').length;
     const pv: PlayerView = {
       handCount: h.length,
       score: state.scores[u],
       info: {
         'Mökit': state.mokit[u],
-        'Otetut kortit': state.captured[u].length,
-        'Padat': spades,
       },
     };
     if (viewer === p) pv.hand = sortCards(h);
@@ -880,13 +928,10 @@ function view(state: KasinoState, viewer: Viewer): KasinoView {
     });
   }
   state.captured.forEach((cs, u) => {
-    piles.push({
-      id: `taken-${u}`,
-      label: cfg.partnership ? `Otetut (joukkue ${u + 1})` : `Otetut (paikka ${u + 1})`,
-      cards: [...cs],
-      count: cs.length,
-    });
+    piles.push(takenPileView(u, cs, cfg.partnership, state.phase === 'finished'));
   });
+  const removedPile = removedPileView(state.removed ?? [], state.phase === 'finished');
+  if (removedPile) piles.push(removedPile);
   if (state.dead.length > 0) {
     piles.push({ id: 'dead', label: 'Ottamatta jääneet', cards: [...state.dead], count: state.dead.length });
   }
@@ -919,6 +964,7 @@ export const kasino: GameModule<KasinoConfig, KasinoState, KasinoMove, KasinoVie
   name: 'Kasino',
   minPlayers: 2,
   maxPlayers: 4,
+  defaultPlayers: 2,
   configSchema,
   presets,
   fullDeck: () => standardDeck(),
@@ -932,6 +978,7 @@ export const kasino: GameModule<KasinoConfig, KasinoState, KasinoMove, KasinoVie
     ...state.table,
     ...(state.builds ?? []).flatMap((b) => b.cards),
     ...state.deck,
+    ...(state.removed ?? []),
     ...state.captured.flat(),
     ...state.dead,
   ],

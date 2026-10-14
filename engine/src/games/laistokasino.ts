@@ -3,7 +3,15 @@
 // tasatilanteiden säännöt, kierros- tai pisteisiin asti -lopetus ja 8 kortin poisto.
 //
 // Tulkinnat:
-// - Ottopakko: jos millä tahansa käsikortilla on laillinen otto, pöytääminen (trail) ei ole laillista.
+// - Ottaminen ei ole pakollista (mustCapture oletuksena false): kortin saa aina laittaa pöytään (trail),
+//   vaikka sillä voisi ottaa. Valittavana on edelleen muunnelma mustCapture=true (esiasetus "Ottopakko").
+// - Kääntöpakka: kuten kasinossa (ks. kasino.ts): otetut kortit ovat omassa pakassa kuvapuoli alas, view()
+//   ei paljasta niitä eikä johdettuja tietoja (padat, korttimäärävertailu, pistetilanne) kenellekään ennen
+//   kierroksen/pelin päättymistä; pakan koko ja mökit (julkinen tapahtuma) näkyvät. Pisteet (`scores`)
+//   ovat päättyneiden kierrosten pisteitä. Pelin päätyttyä pakat paljastetaan.
+// - Oletuspaikkamäärä on 2 (defaultPlayers). Esiasetus "Pareittain" vaatii 4 pelaajaa (parit 0+2, 1+3),
+//   joten sen `players` on 4: muuten oletuspöytä ei kävisi esiasetukseen.
+// - Ottopakko (vain mustCapture=true): jos millä tahansa käsikortilla on laillinen otto, pöytääminen (trail) ei ole laillista.
 //   Otettava on siis jollakin kortilla, mutta ei välttämättä maksimiottoa: kaikki kelvolliset
 //   ottovaihtoehdot (myös osittaiset) ovat sallittuja ja valinta on vapaa.
 // - Pisteet: kasinon pisteytys (ruutu-10 2, pata-2 1, ässät 1/kpl, eniten kortteja 1, eniten patoja 2,
@@ -16,8 +24,9 @@
 //   (kenenkään ei häviä).
 // - toScore: kierroksia kunnes yksikäsitteisellä kärjellä on >= loseAtScore pistettä; hän häviää.
 //   Jos kärki on tasan, pelataan uusi kierros (kuten kasinon tasapisteissä).
-// - removeEightCards: jokaisen kierroksen alussa poistetaan 8 korttia pakan lopusta. Ne ovat tilan
-//   kentässä `removed`, eivät näy näkymissä, mutta allCards sisältää ne. Koska 8 poisto voi jättää
+// - removeEightCards: jokaisen kierroksen alussa poistetaan 8 korttia pakan lopusta (kuvapuoli alas). Ne ovat
+//   tilan kentässä `removed`; näkymässä pino `removed` näkyy vain korttimääränä ja kortit paljastetaan
+//   kaikille vasta pelin päätyttyä (toScore: viimeisen kierroksen pino). allCards sisältää ne. Koska 8 poisto voi jättää
 //   jaon epätasaiseksi (esim. 3 pelaajaa), viimeinen vajaa jako annetaan kortti kerrallaan kiertäen
 //   jakajan jälkeisestä paikasta (erot enintään 1 kortti); ilman kortteja jäävä paikka ohitetaan.
 // - Mökit: kasinon muunnelmat mokkiMode (normal | none | onlyOne) ja mokkiInLastDeal toimivat kuten
@@ -72,8 +81,10 @@ import {
   HAND_SIZE,
   mokkiAfterSweep,
   numUnits,
+  removedPileView,
   scoreRound,
   TABLE_START,
+  takenPileView,
   unitOf,
 } from './kasino.ts';
 
@@ -178,7 +189,7 @@ const configSchema: ConfigSchema = {
     removeEightCards: {
       type: 'boolean',
       title: 'Poista 8 korttia',
-      description: 'Kierroksen alussa 8 korttia poistetaan pelistä näkymättöminä.',
+      description: 'Kierroksen alussa 8 korttia pannaan syrjään kuvapuoli alas; ne paljastetaan pelin päätyttyä.',
       default: false,
     },
     endCondition: {
@@ -200,9 +211,8 @@ const configSchema: ConfigSchema = {
     mustCapture: {
       type: 'boolean',
       title: 'Ottopakko',
-      description: 'Jos voi ottaa, on otettava. Kiinteä.',
-      default: true,
-      readOnly: true,
+      description: 'Jos voi ottaa, on otettava. Oletuksena pois: kortin saa aina pelata pöytään.',
+      default: false,
     },
     mokkiMode: {
       type: 'string',
@@ -250,7 +260,8 @@ const presets: ConfigPreset<LaistokasinoConfig>[] = [
   { id: 'toScore16', name: 'Pisteisiin 16', config: { endCondition: 'toScore' } },
   { id: 'eight', name: 'Kahdeksan pois', config: { removeEightCards: true } },
   { id: 'noMokki', name: 'Ei mökkejä', config: { mokkiMode: 'none' } },
-  { id: 'partnership', name: 'Pareittain (4 pelaajaa)', config: { partnership: true } },
+  { id: 'mustCapture', name: 'Ottopakko', config: { mustCapture: true } },
+  { id: 'partnership', name: 'Pareittain (4 pelaajaa)', config: { partnership: true }, players: 4 },
 ];
 
 // ---------- Kierros ja tilanmuutokset ----------
@@ -467,8 +478,6 @@ function view(state: LaistokasinoState, viewer: Viewer): LaistokasinoView {
       score: state.scores[u],
       info: {
         'Mökit': state.mokit[u],
-        'Otetut kortit': state.captured[u].length,
-        'Padat': state.captured[u].filter((c) => suitOf(c) === 'S').length,
       },
     };
     if (viewer === p) pv.hand = sortCards(h);
@@ -479,8 +488,10 @@ function view(state: LaistokasinoState, viewer: Viewer): LaistokasinoView {
     { id: 'deck', label: 'Pakka', cards: [], count: state.deck.length },
   ];
   state.captured.forEach((cs, p) => {
-    piles.push({ id: `taken-${p}`, label: cfg.partnership ? `Otetut (joukkue ${p + 1})` : `Otetut (paikka ${p + 1})`, cards: [...cs], count: cs.length });
+    piles.push(takenPileView(p, cs, cfg.partnership, state.phase === 'finished'));
   });
+  const removedPile = removedPileView(state.removed, state.phase === 'finished');
+  if (removedPile) piles.push(removedPile);
   if (state.dead.length > 0) {
     piles.push({ id: 'dead', label: 'Ottamatta jääneet', cards: [...state.dead], count: state.dead.length });
   }
@@ -509,6 +520,7 @@ export const laistokasino: GameModule<LaistokasinoConfig, LaistokasinoState, Lai
   name: 'Laistokasino',
   minPlayers: 2,
   maxPlayers: 4,
+  defaultPlayers: 2,
   configSchema,
   presets,
   fullDeck: () => standardDeck(),

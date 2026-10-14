@@ -47,6 +47,7 @@ export function gameInfos(): GameInfo[] {
     name: g.name,
     minPlayers: g.minPlayers,
     maxPlayers: g.maxPlayers,
+    ...(g.defaultPlayers !== undefined ? { defaultPlayers: g.defaultPlayers } : {}),
     configSchema: g.configSchema,
     presets: g.presets as GameInfo['presets'],
   }));
