@@ -180,7 +180,10 @@ Päivitetty: 2026-10-14
   (+25 pg ohitettu), typecheck ok, lint 0 virhettä. Ei uutta ilman käyttäjää tehtävää työtä.
 - **Bottien viive 1–2 s (vaatimus 23.14, 14.10. klo 23:15):** `botDelayMs` oletus 1000 + `botDelayJitterMs` 0–1000 (tasajakauma); testit antavat oman viiveen ilman jitteriä. Server 239 ok.
 - **iOS: ottokombinaatiot + lentävät kortit (14.10. klo 23:23):** `CardFlights.swift` (tapahtuma → lento kaikille 8 pelille, piilokortit selkä ylöspäin, Reduce Motion ei lentoja), `FlightLayer.swift`, ottonapit pöydän päällä (esikatselu korostaa/himmentää, vahvistus lähettää). Swift 195 ok. Simulaattorissa katsomatta.
-- **Kesken (14.10. klo 23:25):** web: ottonapit + animaatiokerros + 23.16/23.17; iOS: 23.16/23.17 + tuplakopion korjaus lennon aikana + simulaattoritarkistus; engine: kääntöpakkabugi 23.18 juurisyy + pisteyhteenveto. Tulosnäkymä 23.19 web + iOS engine-korjauksen jälkeen.
+- **Web: ottokombinaatiot + lentävät kortit (14.10. klo 23:30):** `web/src/game/flights.ts`, `flightDom.ts`, `useFlights.ts`, `FlightLayer.tsx`, `TakeOptions.tsx`: ottonapit pöydän päällä (hover/fokus korostaa otettavat ja himmentää muut), käsikortin hover näyttää vaihtoehdot heti (23.17), tuplaklikkaus lyö pöytään (23.16), lennot kaikkien 8 pelin tapahtumista, kohdekortti piilossa laskeutumiseen asti, reduced motion ilman lentoja. 30 uutta testiä.
+- **iOS 23.16/23.17 (14.10. klo 23:34):** tuplanapautus = trail (tai esikatseltu otto), macOS hover näyttää vaihtoehdot, kohdekortti piiloon lennon ajaksi, lähde edellisestä asettelusta, ottonapit alareunaan; livetesti `testKasino` simulaattorissa (iPhone 17). Swift 199 ok.
+- **Testit 14.10. klo 23:34:** TS 1263 ok (+25 pg ohitettu; täysajossa kuormasta johtuva satunnainen 5 s aikakatkaisu kasinon satunnaispelitestissä), typecheck ok, lint 0 virhettä, Swift 199 ok.
+- **Kesken:** engine: kääntöpakkabugi 23.18 juurisyy + pisteyhteenveto. Sen jälkeen tulosnäkymä 23.19 web + iOS + webin visuaalitarkistus (Playwright).
 
 ## Seuraavaksi
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
