@@ -123,6 +123,8 @@ Päivitetty: 2026-10-14
   vaihtovaihe: ei vuotoja näkymissä, laillisissa siirroissa, tapahtumissa, vuorotiedoissa, autoMove-vihjeessä, katsojapolussa
   eikä boteissa. Lukitsevat testit `engine/test/games/paskahousu-hiddeninfo.test.ts` (5). Webin englanti kielentarkistettu
   (4 tekstiä; `ev.verb.*` sidottu iOS-katalogiin pariteettitestillä). Testit: TS 1127 (+21 Postgres ohitettu), typecheck ok.
+- **iOS String Catalog valmis (14.10. klo 17):** viimeiset 15 kiinteää tekstiä (paikan ja kortin VoiceOver-tekstit,
+  asetusyhteenvedon kyllä/ei, pöydän otsikko) fi/en; kortin nimi englanniksi "queen of hearts". Swift 156 ok, iOS Simulator -build ok.
 - **Testit 14.10. klo 14:** TS 1080 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift-paketti 143 ok, iOS- ja macOS-build ok.
 
 ## Seuraavaksi
@@ -131,7 +133,8 @@ Päivitetty: 2026-10-14
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
 - Sign in with Apple -tokenin mitätöinti: verifioi oikeaa Applea vasten kun Apple-tiimi on käytössä (refresh tokenit salattu levossa AES-256-GCM:llä 14.10.).
 - 5.2: varsinainen julkaisu vaatii käyttäjän päätökset (hosting-palvelu, verkkotunnus, salaisuudet). Railway-ohjeen
-  build target -kohta (`RAILWAY_DOCKERFILE_TARGET`) on tarkistamatta.
+  build target -kohta ja `VOLUME`-käskyn tuki ovat tarkistamatta (14.10. klo 17 yritys: verkkohaku estetty istunnossa;
+  lähteet docs.railway.com/reference/dockerfiles ja /reference/volumes).
 - iOS: livetestaus laitteella, Sign in with Apple,
   oikeat avatarit, animaatioiden hienosäätö.
 - Vaatii käyttäjän: Apple Developer -tiimi (allekirjoitus, APNs .p8 -avain, TestFlight), hosting (Fly.io/Railway), verkkotunnus.
