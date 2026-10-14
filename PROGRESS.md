@@ -33,7 +33,7 @@ Päivitetty: 2026-10-14
 - **3.5:** pelikohtaiset tapahtumatekstit (`EventText.swift`), String Catalog fi (lähde) + en.
 - **3.6:** push-lupa ensimmäisen pöydän yhteydessä, APNs-rekisteröinti → `POST /push/register`, deep link
   `korttipeli://table/<id>`, `table.notice`-toastit, istunnon vanheneminen (4401) → kirjautumisnäkymä, 4000 → ei uudelleenyhdistystä.
-- **Testit yhteensä:** TS 701 + 8 Postgres-testiä (engine + palvelin + protokolla + web), Swift 94. Swift-integraatiotesti
+- **Testit yhteensä:** TS 713 + 8 Postgres-testiä (engine + palvelin + protokolla + web), Swift 101. Swift-integraatiotesti
   ajettu oikeaa palvelinta vasten (`KORTTIPELI_SERVER`). macOS- ja iOS Simulator -buildit onnistuvat (`CODE_SIGNING_ALLOWED=NO`).
   CI: Node-testit + Swift-pakettitestit (macOS-ajuri).
 - **4.1 Hahmot ja tyyliopas:** `docs/characters.md` — 12 hahmoa (6 uutta: Curie, Canth, Kivi, Shakespeare, Tesla, Elisabet I),
@@ -51,12 +51,13 @@ Päivitetty: 2026-10-14
   fly.toml.example, README). Kokeiltu paikallisesti Colimalla: sqlite + postgres, WS-lippu proxyn läpi, lippu ei näy lokissa.
 - **Tietoturva:** selaimen WS-yhteys kertakäyttöisellä 30 s lipulla (`POST /ws-ticket`; ei sessiotokenia URL:ssa),
   lippujen kokonaisraja häätää vanhimman (ei globaalia DoS:ää), XFF luetaan viimeisestä arvosta, Caddy ei luota saapuvaan XFF:ään.
+- **Reaktiot:** avatarien idle/voitto/häviö-animaatiot iOS:ssä (SwiftUI, Reduce Motion) ja webissä (CSS,
+  prefers-reduced-motion) pelitapahtumista; Einstein ja Mozart eroteltu. Web: manifest + ikonit, ilmoituskytkin.
 - **Protokolla:** `shared/protocol/src/index.ts` (WS-viestit, lobby/pöytä/vuoro-tyypit, REST-tyypit).
 
 ## Seuraavaksi
-- Avatarien animaatiot (idle/voitto/häviö, docs/characters.md); Einsteinin tukka muistuttaa Mozartin peruukkia → erottelu.
-- Web: web-manifest (iOS Safari -push vaatii Koti-valikkoon lisäyksen), push-kytkin asetuksiin, animaatiot,
-  DOM-/selaintestit (Playwright-MCP:n käyttölupa puuttui → testattu CDP-skriptillä), bottipaikoille avatarit.
+- Animaatioiden silmämääräinen tarkistus iOS-simulaattorissa (CoreSimulator vanhentunut tässä ympäristössä).
+- Web: DOM-/selaintestit (Playwright-MCP:n käyttölupa puuttui → testattu CDP-skriptillä), bottipaikoille avatarit.
 - Palvelin: Supabase Auth / Sign in with Apple -verifier (stubit valmiina); Postgres-ajo oikeaa Supabasea vasten (SSL).
 - 5.2: varsinainen julkaisu vaatii käyttäjän päätökset (hosting-palvelu, verkkotunnus, salaisuudet). Railway-ohjeen
   build target -kohta (`RAILWAY_DOCKERFILE_TARGET`) on tarkistamatta.
