@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import WebSocket from 'ws';
 import { TokenAuth, validateAvatarId, validateDisplayName, AuthError } from '../src/auth.ts';
 import { SqliteStore } from '../src/store.ts';
 import { guest, startServer, TestClient } from './helpers.ts';
@@ -70,6 +71,25 @@ describe('HTTP/WS-autentikointi', () => {
       expect(welcome.user.id).toBe(a.user.id);
       expect(welcome.games.length).toBeGreaterThan(0);
       await c.close();
+    } finally {
+      await server.close();
+      await store.close();
+    }
+  });
+
+  it('WS hyväksyy tokenin Authorization-otsakkeessa (ei URL:ssa)', async () => {
+    const { server, store } = await startServer();
+    const open = (token: string) =>
+      new Promise<number>((resolve) => {
+        const ws = new WebSocket(`ws://127.0.0.1:${server.address.port}/ws`, { headers: { authorization: `Bearer ${token}` } });
+        ws.on('open', () => { ws.close(); resolve(101); });
+        ws.on('unexpected-response', (_req, res) => resolve(res.statusCode ?? 0));
+        ws.on('error', () => {});
+      });
+    try {
+      const a = await guest(server, 'Anna');
+      expect(await open(a.token)).toBe(101);
+      expect(await open(a.token + 'x')).toBe(401);
     } finally {
       await server.close();
       await store.close();

@@ -19,17 +19,17 @@ public enum TransportError: Error, Equatable, Sendable {
     case closed(code: Int, reason: String?)
 }
 
-public typealias TransportFactory = @Sendable (URL) -> any WebSocketTransport
+public typealias TransportFactory = @Sendable (URLRequest) -> any WebSocketTransport
 
 public final class URLSessionTransport: WebSocketTransport {
     private let task: URLSessionWebSocketTask
 
-    public init(url: URL, session: URLSession = .shared) {
-        task = session.webSocketTask(with: url)
+    public init(request: URLRequest, session: URLSession = .shared) {
+        task = session.webSocketTask(with: request)
         task.maximumMessageSize = 4 * 1024 * 1024
     }
 
-    public static let factory: TransportFactory = { URLSessionTransport(url: $0) }
+    public static let factory: TransportFactory = { URLSessionTransport(request: $0) }
 
     public func open() async throws { task.resume() }
 

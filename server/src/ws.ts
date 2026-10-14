@@ -1,4 +1,4 @@
-// WebSocket-kerros: yhteys /ws?token=…, viestien validointi, rate limit, ping/pong,
+// WebSocket-kerros: yhteys /ws (Authorization: Bearer <token>; selaimille ?token=…), viestien validointi, rate limit, ping/pong,
 // reitytys TableManagerille ja Lobbylle. Asiakkaaseen ei luoteta: kaikki kentät tarkistetaan.
 
 import type { IncomingMessage, Server } from 'node:http';
@@ -141,7 +141,10 @@ export function attachWebSocket(opts: WsOptions): WsHandle {
       return reject('400 Bad Request');
     }
     if (url.pathname !== '/ws') return reject('404 Not Found');
-    const token = url.searchParams.get('token');
+    // Ensisijaisesti Authorization-otsake (natiiviasiakkaat). ?token= jää selaimille, jotka eivät voi
+    // asettaa WS-otsakkeita; TODO web-asiakas: lyhytikäinen kertakäyttölippu URL:iin pitkän tokenin sijaan.
+    const header = req.headers.authorization ?? '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : url.searchParams.get('token');
     if (!token) return reject('401 Unauthorized');
     opts.auth
       .verify(token)

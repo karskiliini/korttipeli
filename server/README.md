@@ -21,7 +21,7 @@ Testit ja tyypit: `npx vitest run server --maxWorkers=2`, `npx tsc -p server`.
 
 ## Rajapinta
 - REST: `GET /health`, `GET /games`, `GET /tables[?gameType=]` (julkiset pöydät), `POST /auth/guest {displayName, avatarId?}` → `{token, user}`, `POST /push/register` (Bearer-token; tallentaa push-tokenin).
-- WebSocket: `/ws?token=…`, protokolla `shared/protocol/src/index.ts`. Viesti ≤ 16 kB, JSON; virheet `error`-viesteinä (`reqId` kaiutetaan). Pyyntö, jolla on `reqId`, saa `ok`- tai `error`-vastauksen.
+- WebSocket: `/ws`, token otsakkeessa `Authorization: Bearer <token>` (selaimille varalla `?token=`; ei suositella, URL voi päätyä proxyjen lokeihin), protokolla `shared/protocol/src/index.ts`. Viesti ≤ 16 kB, JSON; virheet `error`-viesteinä (`reqId` kaiutetaan). Pyyntö, jolla on `reqId`, saa `ok`- tai `error`-vastauksen.
 
 ## Rakenne
 - `store.ts` + `schema.sql`: `Store`-rajapinta (async, jotta Postgres/Supabase-toteutus on mahdollinen) ja `SqliteStore`.

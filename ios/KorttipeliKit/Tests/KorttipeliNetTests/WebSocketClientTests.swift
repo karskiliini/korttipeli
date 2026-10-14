@@ -19,7 +19,8 @@ struct WebSocketClientTests {
         let events = EventCollector(client.events)
         await client.start(token: "tok")
         let t = try await hub.transport(0)
-        #expect(t.url.absoluteString == "ws://localhost:8080/ws?token=tok")
+        #expect(t.url.absoluteString == "ws://localhost:8080/ws")
+        #expect(t.authorization == "Bearer tok")
         try await eventually { await events.states.contains(.connected) ? true : nil }
         try await eventually { await events.messages.isEmpty ? nil : true }
         guard case .welcome(let w) = await events.messages[0] else { Issue.record("ei welcome"); return }
@@ -184,14 +185,16 @@ struct EndpointTests {
         #expect(ws.restBase.absoluteString == "http://localhost:8080")
         #expect(ws.restURL("auth/guest").absoluteString == "http://localhost:8080/auth/guest")
         #expect(ws.restURL("tables", query: [URLQueryItem(name: "gameType", value: "kasino")]).absoluteString == "http://localhost:8080/tables?gameType=kasino")
-        #expect(ws.webSocketURL(token: "a.b_c-d").absoluteString == "ws://localhost:8080/ws?token=a.b_c-d")
+        let req = ws.webSocketRequest(token: "a.b_c-d")
+        #expect(req.url?.absoluteString == "ws://localhost:8080/ws")
+        #expect(req.value(forHTTPHeaderField: "Authorization") == "Bearer a.b_c-d")
 
         let wss = try #require(ServerEndpoint("  wss://peli.example.fi/ "))
         #expect(wss.restBase.absoluteString == "https://peli.example.fi")
-        #expect(wss.webSocketURL(token: "t").absoluteString == "wss://peli.example.fi/ws?token=t")
+        #expect(wss.webSocketURL.absoluteString == "wss://peli.example.fi/ws")
 
         let http = try #require(ServerEndpoint("http://192.168.1.5:9000"))
-        #expect(http.webSocketURL(token: "t").absoluteString == "ws://192.168.1.5:9000/ws?token=t")
+        #expect(http.webSocketURL.absoluteString == "ws://192.168.1.5:9000/ws")
         let bare = try #require(ServerEndpoint("localhost:8787"))
         #expect(bare.restBase.absoluteString == "http://localhost:8787")
         #expect(ServerEndpoint("") == nil)

@@ -57,11 +57,14 @@ public struct ServerEndpoint: Hashable, Sendable {
         return comps.url!
     }
 
-    /// wss://host/ws?token=…
-    public func webSocketURL(token: String) -> URL {
-        var comps = URLComponents(url: wsBase.appendingPathComponent("ws"), resolvingAgainstBaseURL: false)!
-        comps.queryItems = [URLQueryItem(name: "token", value: token)]
-        return comps.url!
+    /// wss://host/ws
+    public var webSocketURL: URL { wsBase.appendingPathComponent("ws") }
+
+    /// WS-kättelypyyntö; token kulkee Authorization-otsakkeessa eikä URL:ssa (ei päädy proxyjen lokeihin).
+    public func webSocketRequest(token: String) -> URLRequest {
+        var req = URLRequest(url: webSocketURL)
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        return req
     }
 }
 

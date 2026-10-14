@@ -16,7 +16,7 @@ Päivitetty: 2026-10-14
 - **[O] Katselmointi vaihe 1:** ei vakavia sääntövirheitä; korjattu paskahousun 10/2-säännöt, config-täydennys
   initissä, 1-pohjaiset paikkanumerot, laistokasinon vajaa jako; `engine/test/core/registry.test.ts` (kaikki pelit).
 - **2.1–2.2 Palvelin (`server/`):** vieraskirjautuminen (HMAC-token + sessio kannassa), `Store`-rajapinta + node:sqlite,
-  lobby + WS (`/ws?token=`), pelisessio (siirrot jonossa, event log ennen lähetystä, replay käynnistyksessä),
+  lobby + WS (`/ws` (token `Authorization: Bearer` -otsakkeessa)), pelisessio (siirrot jonossa, event log ennen lähetystä, replay käynnistyksessä),
   uudelleenyhdistys, chat, botit. Ks. `server/README.md`.
 - **2.4–2.6 Palvelin:** katsojaviive (`spectatorDelayMoves`), vuoroaikaraja + muistutus + aikakatkaisun bottisiirto,
   autopilot 3 aikakatkaisun jälkeen, kesken pelin poistuminen → botti, APNs-push (.p8 JWT, HTTP/2; NoopSender ilman

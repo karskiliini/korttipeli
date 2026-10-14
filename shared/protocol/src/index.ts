@@ -2,7 +2,7 @@
 // jokainen viesti on { type, ...kentät }. Asiakkaan pyynnöissä on valinnainen `reqId`, jonka
 // palvelin kaiuttaa vastaukseen (`ok` tai `error`), jotta asiakas voi yhdistää vastaukset.
 //
-// Yhteys: wss://<host>/ws?token=<sessiotoken>. Token saadaan REST-kutsulla POST /auth/guest
+// Yhteys: wss://<host>/ws, otsake Authorization: Bearer <sessiotoken> (selaimet: ?token=, varalla). Token saadaan REST-kutsulla POST /auth/guest
 // (kehitys) tai POST /auth/apple / Supabase-JWT (tuotanto).
 
 import type { BaseMove, ClientView, ConfigPreset, ConfigSchema, GameEvent, GameResult, PlayerIndex } from '@korttipeli/engine';

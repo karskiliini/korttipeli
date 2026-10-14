@@ -13,6 +13,7 @@ final class MockTransport: WebSocketTransport, @unchecked Sendable {
     private let continuation: AsyncThrowingStream<String, Error>.Continuation
     nonisolated(unsafe) private var iterator: AsyncThrowingStream<String, Error>.AsyncIterator
     let url: URL
+    var authorization: String?
 
     init(url: URL, autoWelcome: Bool) {
         self.url = url
@@ -44,8 +45,9 @@ final class MockTransportHub: @unchecked Sendable {
     var autoWelcome = true
 
     var factory: TransportFactory {
-        { [self] url in
-            let t = MockTransport(url: url, autoWelcome: autoWelcome)
+        { [self] request in
+            let t = MockTransport(url: request.url!, autoWelcome: autoWelcome)
+            t.authorization = request.value(forHTTPHeaderField: "Authorization")
             lock.withLock { _transports.append(t) }
             return t
         }

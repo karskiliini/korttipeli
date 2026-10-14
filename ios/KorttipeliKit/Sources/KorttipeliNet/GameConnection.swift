@@ -81,8 +81,8 @@ public actor WebSocketClient: GameConnection {
 
     public func start(token: String) {
         runTask?.cancel()
-        let url = endpoint.webSocketURL(token: token)
-        runTask = Task { await self.runLoop(url: url) }
+        let request = endpoint.webSocketRequest(token: token)
+        runTask = Task { await self.runLoop(request: request) }
     }
 
     public func stop() {
@@ -138,11 +138,11 @@ public actor WebSocketClient: GameConnection {
         for id in Array(pending.keys) { resolve(id, .failure(error)) }
     }
 
-    private func runLoop(url: URL) async {
+    private func runLoop(request: URLRequest) async {
         var attempt = 0
         while !Task.isCancelled {
             setState(.connecting(attempt: attempt))
-            let t = transportFactory(url)
+            let t = transportFactory(request)
             transport = t
             var finalReason: CloseReason?
             do {
