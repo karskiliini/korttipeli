@@ -84,7 +84,12 @@ Päivitetty: 2026-10-14
   protokollassa `TurnInfo.turnSeats` (valinnainen, yhteensopiva). Vuoron ulkopuolinen botti epäilee vain oman käden
   perusteella varmasti mahdotonta ilmoitusta. Web + iOS: Valetta!-painike vuoron ulkopuolelle, tekstit fi/en.
 - **Mökit viimeisessä jaossa:** kasinossa ja laistokasinossa `mokkiInLastDeal` oletuksena pois (käyttäjän sääntö) — tarkistettu.
-- **Testit 14.10. klo 13:** TS 1066 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), Swift 139 (85 + 30 + 24), macOS-build ok.
+- **Laistokasino `noMokkiAfter10` poistettu (päätös 13.11):** vanha tallennettu avain pudotetaan initissä; pakan loputtua ei mökkiä.
+- **Valepaska (päätös 13.11):** ilmoitettu kaato hyväksytään automaattisesti 4 s kuluttua, jos kukaan ei epäile
+  (`GameModule.autoMove`-vihje, palvelimen ajastin, accept tallentuu event logiin → replay identtinen; ajastin
+  asetetaan myös restoren jälkeen). Käsin tehtävä accept säilyy. Botit epäilevät maltillisesti todennäköisyyden
+  perusteella (hypergeometrinen arvio omasta kädestä ja lyöjän käsikoosta, katto 60 %), myös vuoron ulkopuolelta.
+- **Testit 14.10. klo 13.40:** TS 1078 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift 139 (edellinen ajo).
 
 ## Seuraavaksi
 - Animaatioiden silmämääräinen tarkistus iOS-simulaattorissa (CoreSimulator vanhentunut tässä ympäristössä).
@@ -106,11 +111,8 @@ Päivitetty: 2026-10-14
 
 ## Avoimet kysymykset
 - Hahmot: Sibelius (k. 1957), Einstein (nimen kaupalliset oikeudet) ja Mannerheimin sävy kannattaa tarkistaa ennen julkaisua.
-- Paskahousu ruotsalainen: piilokortit vasta kun kaikki pöytäkortit pelattu — ok? Vaihtovaihe on vuorottainen — riittääkö, vai samanaikainen?
-- Valepaska: ilmoitettu kaato vaatii vuorossa olevalta `accept`-siirron (lisäsiirto per kaato) — ok? Pitäisikö bottien epäillä myös epävarmoissa tilanteissa (nyt vain varmasti mahdoton ilmoitus)?
-- Laistokasino: onko `noMokkiAfter10` tarpeellinen laistossa?
-- Marjapussi: perussäännöt riittävän varmat (rules/marjapussi.md)? Jos eivät, peli voidaan piilottaa kuten rakennuskasino.
 - (Ratkaistu 14.10.) Ristikontran kusi aina 1; valepaskassa kaikki voivat epäillä ja kortit samanarvoisia; ulkoinen JWT vain exchangen kautta; marjapussin vaikeat muunnelmat pois; rakennuskasino piiloon.
+- (Ratkaistu 13.11, toteutettu) Ruotsalaisen piilokortit/vaihtovaihe ok; valepaskan automaattinen accept + todennäköisyysepäily; laistokasinon noMokkiAfter10 pois; marjapussi perussäännöillä mukana.
 
 ## Huomiot
 - CI:n Node 24 vs. paikallinen Node 26: palvelin käyttää `node:sqlite`a (vakaa Node 24:ssä); CI:tä ei ole ajettu GitHubissa.
@@ -130,7 +132,7 @@ Päivitetty: 2026-10-14
 - Laistokasino (ja kasino): mökkiä ei tule enää, kun pakka on loppunut (viimeinen jako).
 - Tekninen: ulkoinen JWT vain /auth/exchange-vaihdon kautta (nykyinen ok).
 
-## Päätökset 14.10. klo 13.11 (Korttipeli-botti, käyttäjän aiempien vastausten pohjalta — älä kysy näitä uudelleen)
+## Päätökset 14.10. klo 13.11 (Korttipeli-botti, käyttäjän aiempien vastausten pohjalta — älä kysy näitä uudelleen; kaikki toteutettu 13.40 mennessä)
 - Ruotsalainen/espanjalainen paskahousu: piilokortit vasta kun avoimet pöytäkortit pelattu (ok). Vaihtovaihe vuorottain riittää.
 - iOS: pöytäkorttien moniliikkeet korttivalinnalla kuten webissä.
 - Valepaska: ilmoitetun kaadon accept-siirto saa jäädä, mutta tee siitä automaattinen jos kukaan ei epäile. Botit saavat epäillä myös todennäköisyyksien perusteella (maltillisesti).
