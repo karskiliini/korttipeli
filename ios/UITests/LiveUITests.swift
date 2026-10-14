@@ -16,6 +16,10 @@ final class LiveUITests: XCTestCase {
     func launch(_ demo: String, lang: String = "fi") {
         app = XCUIApplication()
         app.launchArguments = ["-demoTable", demo, "-AppleLanguages", "(\(lang))", "-AppleLocale", lang == "fi" ? "fi_FI" : "en_US"]
+        // KP_REDUCE_MOTION=1: pakottaa Reduce Motionin (DEBUG-ohitus, ks. MotionPreference).
+        if ProcessInfo.processInfo.environment["KP_REDUCE_MOTION"] == "1" { app.launchArguments.append("-kpReduceMotion") }
+        // KP_DEMO_REACTIONS=1: voitto/häviö-reaktiot kaikille paikoille 3 s välein (DEBUG, ks. TableView).
+        if ProcessInfo.processInfo.environment["KP_DEMO_REACTIONS"] == "1" { app.launchArguments.append("-kpDemoReactions") }
         app.launch()
     }
 

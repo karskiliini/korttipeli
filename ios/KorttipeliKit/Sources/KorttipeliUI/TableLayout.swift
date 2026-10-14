@@ -69,9 +69,11 @@ enum TableLayout {
     }
 
     /// Reaktiokuplan paikka: oletuksena avatarin yläpuolella (ei peitä kasvoja). Jos paikan yläpuolella ei ole
-    /// tilaa (`seatTop` = paikan yläreunan y huovassa, `needed` = kuplan vaatima tila), kupla piirretään avatarin alle.
-    static func propPlacement(seatCenterY: CGFloat, seatHeight: CGFloat, needed: CGFloat) -> PropPlacement {
-        seatCenterY - seatHeight / 2 >= needed ? .above : .below
+    /// tilaa (`seatCenter.y - seatHeight/2 < needed`), kupla piirretään avatarin viereen huovan keskustaa kohti
+    /// (alle se peittäisi nimen; sivulle mahtuu, koska sivuilla on huopaa). Paikat ruudun keskilinjalla: oikealle.
+    static func propPlacement(seatCenter: CGPoint, seatHeight: CGFloat, needed: CGFloat, tableWidth: CGFloat) -> PropPlacement {
+        if seatCenter.y - seatHeight / 2 >= needed { return .above }
+        return seatCenter.x > tableWidth / 2 + 1 ? .left : .right
     }
 
     static func cardWidth(forTable size: CGSize) -> CGFloat {
@@ -103,7 +105,7 @@ extension TableLayout {
 }
 
 /// Reaktiokuplan sijainti avatariin nähden.
-enum PropPlacement: Equatable { case above, below }
+enum PropPlacement: Equatable { case above, left, right }
 
 /// Yhden paikan näyttötiedot (johdettu pöydästä + pelinäkymästä).
 struct SeatDisplay: Identifiable, Equatable {

@@ -28,6 +28,7 @@ struct TableView: View {
     @State private var showResult = true
     /// Pidättää tulosikkunan hetken, kun peli päättyy katsottaessa, jotta voitto/häviö-reaktiot ehtivät näkyä himmentämättöminä.
     @State private var resultHeld = false
+    @Environment(\.kpReduceMotion) private var reduceMotion
     @State private var panelOpen = false
     @State private var chatText = ""
     @State private var reportTarget: ChatMessage?
@@ -86,9 +87,9 @@ struct TableView: View {
             panel
         }
         .padding(.horizontal, 8).padding(.bottom, 6)
-        .animation(.snappy(duration: 0.35), value: session.seq)
-        .animation(.snappy(duration: 0.25), value: selected)
-        .animation(.snappy(duration: 0.25), value: selectedTable)
+        .animation(.snappy(duration: 0.35).unless(reduceMotion), value: session.seq)
+        .animation(.snappy(duration: 0.25).unless(reduceMotion), value: selected)
+        .animation(.snappy(duration: 0.25).unless(reduceMotion), value: selectedTable)
         .environment(\.tablePick, tablePick)
         .onChange(of: session.seq) { _, _ in selected = []; selectedTable = [] }
         .onChange(of: session.eventCount) { old, new in
@@ -101,11 +102,23 @@ struct TableView: View {
                 resultHeld = true
                 Task {
                     try? await Task.sleep(for: .seconds(ReactionMapper.duration))
-                    withAnimation(.easeInOut(duration: 0.3)) { resultHeld = false }
+                    withAnimation(.easeInOut(duration: 0.3).unless(reduceMotion)) { resultHeld = false }
                 }
             }
         }
         .overlay { if let r = session.result, showResult, !resultHeld { resultOverlay(r) } }
+        #if DEBUG
+        .task {
+            // Simulaattoritarkistus: `-kpDemoReactions` laukaisee voitto/häviö-reaktion kaikille paikoille 3 s välein.
+            guard ProcessInfo.processInfo.arguments.contains("-kpDemoReactions") else { return }
+            var win = true
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(3))
+                react(Dictionary(uniqueKeysWithValues: seats.map { ($0.index, win ? AvatarReaction.win : .lose) }))
+                win.toggle()
+            }
+        }
+        #endif
         .environment(\.cardMatchEnabled, !hasDuplicateCards)
     }
 
@@ -152,7 +165,7 @@ struct TableView: View {
             }
         }
         .padding(.top, 4)
-        .animation(.easeInOut(duration: 0.3), value: myTurn)
+        .animation(.easeInOut(duration: 0.3).unless(reduceMotion), value: myTurn)
     }
 
     private func chip(_ text: String, systemImage: String, color: Color) -> some View {
@@ -197,7 +210,7 @@ struct TableView: View {
                         TableSeatView(seat: seat, deadline: session.turn.deadline,
                                       turnTotal: TimeInterval(session.table?.turnTimeoutSec ?? 0),
                                       showFan: !seat.isMe, reaction: reactions[seat.index], reactionToken: reactionTokens[seat.index],
-                                      propPlacement: TableLayout.propPlacement(seatCenterY: pos.y, seatHeight: seatBox.height, needed: bubbleRoom))
+                                      propPlacement: TableLayout.propPlacement(seatCenter: pos, seatHeight: seatBox.height, needed: bubbleRoom, tableWidth: size.width))
                             .scaleEffect(scale)
                             .frame(width: seatBox.width, height: seatBox.height)
                             .position(pos)

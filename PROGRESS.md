@@ -114,12 +114,15 @@ Päivitetty: 2026-10-14
 - **Web i18n fi/en (14.10.):** `web/src/i18n/` (fi lähde, en; monikot `.one`/`.other`), kielivalitsin (oletus selaimen kieli,
   localStorage), `<html lang>`; pelitapahtumat ja reaktiokuplat käännetty, termit iOS:n mukaiset. Avainpariteettitesti.
 - **Lint korjattu (14.10.):** `.claude/` (agenttien worktreet) ohitetaan ESLintissä ja gitissä.
-- **Testit 14.10. klo 16:40:** TS 1122 (+21 Postgres ohitettu), typecheck ok, lint 0 virhettä.
+- **Testit 14.10. klo 16:40:** TS 1122 (+21 Postgres ohitettu), typecheck ok, lint 0 virhettä; Swift 154 ok, iOS Simulator -build ok.
+- **Seiskanvaihto + Reduce Motion iOS-simulaattorissa (14.10.):** seiskanvaihto 3 ja 4 p. (iPhone 17 Pro, pysty): kortit/rivit eivät mene paikkojen päälle,
+  tilarivi ei typisty, tulosikkuna ei peitä reaktiota. Löytö: yläpaikan kupla avatarin alla peitti nimen -> kupla nyt avatarin viereen
+  keskustaa kohti (`PropPlacement.left/.right`). Reduce Motion: `MotionPreference` (järjestelmä TAI DEBUG `-kpReduceMotion`/`KP_REDUCE_MOTION=1`),
+  kortti-/valinta-/vuoroanimaatiot pois; reaktiot staattisina. DEBUG `-kpDemoReactions` laukaisee reaktiot kaikille paikoille (KP_DEMO_REACTIONS=1).
 - **Testit 14.10. klo 14:** TS 1080 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift-paketti 143 ok, iOS- ja macOS-build ok.
 
 ## Seuraavaksi
-- Animaatiot, jatko: iOS:n yläpaikan kupla uudella sijoittelulla, seiskanvaihto, Reduce Motion (tarkistus käynnissä).
-  Emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
+- Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi. Webin englanti kielentarkistettava.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
 - Sign in with Apple -tokenin mitätöinti: verifioi oikeaa Applea vasten kun Apple-tiimi on käytössä (refresh tokenit salattu levossa AES-256-GCM:llä 14.10.).
