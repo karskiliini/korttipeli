@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS tables (
   status           TEXT NOT NULL,                -- waiting | playing | finished
   created_by       TEXT NOT NULL REFERENCES users(id),
   turn_timeout_sec INTEGER NOT NULL DEFAULT 0,
+  spectator_delay_moves INTEGER NOT NULL DEFAULT 0,
   created_at       TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS tables_status ON tables(status);

@@ -13,6 +13,8 @@ import {
 } from '@korttipeli/engine';
 import type { ServerMessage, SeatInfo, TableSummary, UserSummary, Visibility } from '@korttipeli/protocol';
 import type { Client, Hub } from './hub.ts';
+import type { Clock, TimerHandle } from './clock.ts';
+import { deepLinkFor, turnText, type PushSender } from './push.ts';
 import type { Lobby } from './lobby.ts';
 import type { GameRow, SeatRow, Store, TableRow } from './store.ts';
 import { Serial, ServerError, type Logger } from './errors.ts';
@@ -26,6 +28,9 @@ export interface TableManagerOptions {
   lobby: Lobby;
   logger: Logger;
   now: () => number;
+  /** Ajastimet vuoroajalle (testeissä ManualClock). */
+  clock: Clock;
+  push: PushSender;
   /** Botin ajatteluviive ms (testeissä 0). */
   botDelayMs: number;
   /** Kuinka kauan valmis pöytä pysyy lobbyssa/muistissa. */
@@ -47,9 +52,31 @@ interface TableRec {
   lock: Serial;
   botTimers: Set<ReturnType<typeof setTimeout>>;
   botPending: Set<number>;
+  /** Pöydän järjestysnumero ("pöytä 3"). */
+  number: number;
+  /** Aktiiviset ihmispaikat: vuoroaikaraja, muistutus ja ilmoitustila. */
+  turns: Map<number, TurnRec>;
+  /** Peräkkäiset aikakatkaisut paikoittain. */
+  timeouts: Map<number, number>;
+  /** Paikat, joita botti pelaa väliaikaisesti (3 peräkkäistä aikakatkaisua). */
+  autopilot: Set<number>;
   removeTimer: ReturnType<typeof setTimeout> | null;
   removed: boolean;
 }
+
+interface TurnRec {
+  seq: number;
+  /** ms-aikaleima tai null (ei aikarajaa). */
+  deadline: number | null;
+  remind: TimerHandle | null;
+  expire: TimerHandle | null;
+  /** Mitkä push-lajit tälle vuorolle on jo lähetetty (max 1 / laji / vuoro). */
+  pushed: Set<string>;
+}
+
+/** Peräkkäisten aikakatkaisujen määrä, jonka jälkeen paikka siirtyy autopilotille. */
+export const AUTOPILOT_AFTER_TIMEOUTS = 3;
+const MAX_SPECTATOR_DELAY = 100;
 
 export interface CreateTableRequest {
   gameType: string;
@@ -58,6 +85,7 @@ export interface CreateTableRequest {
   visibility: Visibility;
   turnTimeoutSec: number;
   fillWithBots: boolean;
+  spectatorDelayMoves?: number;
 }
 
 const MAX_OPEN_TABLES_PER_USER = 5;
@@ -69,6 +97,7 @@ export class TableManager {
   private o: TableManagerOptions;
   private pickBot: BotPicker;
   private closed = false;
+  private nextNumber = 1;
 
   constructor(options: TableManagerOptions) {
     this.o = options;
@@ -83,6 +112,7 @@ export class TableManager {
       user: s.user,
       isBot: s.isBot,
       connected: s.isBot || (s.user !== null && this.o.hub.isConnected(s.user.id)),
+      ...(rec.autopilot.has(index) ? { autopilot: true } : {}),
     }));
     return {
       id: rec.row.id,
@@ -95,6 +125,8 @@ export class TableManager {
       status: rec.row.status,
       spectatorCount: rec.spectators.size,
       turnTimeoutSec: rec.row.turnTimeoutSec,
+      spectatorDelayMoves: rec.row.spectatorDelayMoves ?? 0,
+      number: rec.number,
       createdBy: rec.row.createdBy,
       createdAt: rec.row.createdAt,
     };
@@ -157,6 +189,10 @@ export class TableManager {
     if (!Number.isInteger(req.turnTimeoutSec) || req.turnTimeoutSec < 0 || req.turnTimeoutSec > MAX_TURN_TIMEOUT_SEC) {
       throw new ServerError('bad_request', 'Virheellinen vuoroaikaraja');
     }
+    const delay = req.spectatorDelayMoves ?? 0;
+    if (!Number.isInteger(delay) || delay < 0 || delay > MAX_SPECTATOR_DELAY) {
+      throw new ServerError('bad_request', 'Virheellinen katsojaviive');
+    }
     let config: object;
     try {
       checkPlayerCount(module, req.seats);
@@ -180,6 +216,7 @@ export class TableManager {
       status: 'waiting',
       createdBy: client.user.id,
       turnTimeoutSec: req.turnTimeoutSec,
+      spectatorDelayMoves: delay,
       createdAt: new Date(this.o.now()).toISOString(),
     };
     const slots: Slot[] = Array.from({ length: req.seats }, () => ({ user: null, isBot: false }));
@@ -201,7 +238,8 @@ export class TableManager {
   private makeRec(row: TableRow, module: GameModule, slots: Slot[]): TableRec {
     return {
       row, module, slots, spectators: new Set(), session: null, lock: new Serial(),
-      botTimers: new Set(), botPending: new Set(), removeTimer: null, removed: false,
+      botTimers: new Set(), botPending: new Set(), number: this.nextNumber++,
+      turns: new Map(), timeouts: new Map(), autopilot: new Set(), removeTimer: null, removed: false,
     };
   }
 
@@ -264,7 +302,22 @@ export class TableManager {
       }
       const index = this.seatOf(rec, uid);
       if (index < 0) throw new ServerError('not_seated', 'Et ole tässä pöydässä');
-      // TODO: kesken pelin poistuminen (luovutus / botin vaihto) vuoroaikarajan yhteydessä (2.5).
+      if (rec.row.status === 'playing') {
+        // Kesken pelin: paikka siirtyy botille, peli jatkuu.
+        await this.o.store.setSeat({ tableId: rec.row.id, index, userId: null, isBot: true });
+        rec.slots[index] = { user: null, isBot: true };
+        this.clearTurn(rec, index);
+        rec.timeouts.delete(index);
+        rec.autopilot.delete(index);
+        this.o.hub.sendToUser(uid, {
+          type: 'table.notice', tableId: rec.row.id, kind: 'replaced_by_bot', seat: index,
+          message: 'Poistuit pelistä: paikkasi siirtyi botille.',
+        });
+        this.o.hub.sendToUser(uid, { type: 'table.state', table: this.summary(rec), mySeat: null, spectating: false });
+        this.changed(rec);
+        if (rec.session && !rec.session.finished) this.scheduleBots(rec, rec.session.turnInfo().activeSeats);
+        return;
+      }
       this.requireWaiting(rec);
       await this.o.store.setSeat({ tableId: rec.row.id, index, userId: null, isBot: false });
       rec.slots[index] = { user: null, isBot: false };
@@ -340,7 +393,8 @@ export class TableManager {
           if (uid) this.o.hub.sendToUser(uid, msg);
         }
       },
-      onTurnChanged: (active) => this.scheduleBots(rec, active),
+      onTurnChanged: (active, lastMover) => this.onTurn(rec, active, lastMover, true),
+      currentDeadline: () => this.currentDeadline(rec),
       onOver: () => {
         void this.finishTable(rec).catch((e) => this.o.logger.error('finishTable epäonnistui', e));
       },
@@ -354,6 +408,7 @@ export class TableManager {
       config: rec.row.variantConfig,
       game,
       numPlayers: rec.row.seats,
+      spectatorDelay: rec.row.spectatorDelayMoves ?? 0,
       hooks: this.hooksFor(rec),
       pickBot: this.pickBot,
       now: this.o.now,
@@ -372,8 +427,8 @@ export class TableManager {
     rec.row.status = 'playing';
     rec.session = session;
     this.changed(rec);
+    this.onTurn(rec, session.turnInfo().activeSeats, null, true);
     this.sendAllViews(rec);
-    this.scheduleBots(rec, session.turnInfo().activeSeats);
   }
 
   private sendAllViews(rec: TableRec): void {
@@ -384,6 +439,7 @@ export class TableManager {
 
   private async finishTable(rec: TableRec): Promise<void> {
     rec.row.status = 'finished';
+    for (const seat of [...rec.turns.keys()]) this.clearTurn(rec, seat);
     await this.o.store.updateTableStatus(rec.row.id, 'finished');
     this.changed(rec);
     this.scheduleRemoval(rec);
@@ -403,12 +459,12 @@ export class TableManager {
   private scheduleBots(rec: TableRec, active: number[]): void {
     if (this.closed) return;
     for (const seat of active) {
-      if (!rec.slots[seat]?.isBot || rec.botPending.has(seat)) continue;
+      if (!this.botPlays(rec, seat) || rec.botPending.has(seat)) continue;
       rec.botPending.add(seat);
       const timer = setTimeout(() => {
         rec.botTimers.delete(timer);
         rec.botPending.delete(seat);
-        if (this.closed || !rec.session) return;
+        if (this.closed || !rec.session || !this.botPlays(rec, seat)) return;
         rec.session.botMove(seat).catch((e) => {
           if (!this.closed) this.o.logger.error('Botin siirto epäonnistui', e);
         });
@@ -418,12 +474,149 @@ export class TableManager {
     }
   }
 
+  /** Pelaako botti paikkaa (oikea botti tai autopilot). */
+  private botPlays(rec: TableRec, seat: number): boolean {
+    return (rec.slots[seat]?.isBot ?? false) || rec.autopilot.has(seat);
+  }
+
+  // ---------- Vuoroaika, muistutus ja push (2.5) ----------
+
+  private currentDeadline(rec: TableRec): string | null {
+    let min: number | null = null;
+    for (const t of rec.turns.values()) if (t.deadline !== null && (min === null || t.deadline < min)) min = t.deadline;
+    return min === null ? null : new Date(min).toISOString();
+  }
+
+  private clearTurn(rec: TableRec, seat: number): void {
+    const t = rec.turns.get(seat);
+    if (!t) return;
+    if (t.remind !== null) this.o.clock.clearTimeout(t.remind);
+    if (t.expire !== null) this.o.clock.clearTimeout(t.expire);
+    rec.turns.delete(seat);
+  }
+
+  /**
+   * Vuoro vaihtui (siirron jälkeen, pelin alussa tai restoren jälkeen): päivittää vuoroajat,
+   * lähettää vuoroilmoituksen ja ajoittaa botit. `notify` = false restoressa (ei pushia uudelleenkäynnistyksessä).
+   */
+  private onTurn(rec: TableRec, active: number[], lastMover: number | null, notify: boolean): void {
+    if (this.closed || !rec.session) return;
+    for (const seat of [...rec.turns.keys()]) {
+      if (!active.includes(seat) || seat === lastMover) this.clearTurn(rec, seat);
+    }
+    const seq = rec.session.seq;
+    for (const seat of active) {
+      const slot = rec.slots[seat];
+      if (!slot?.user || this.botPlays(rec, seat) || rec.turns.has(seat)) continue;
+      this.startTurn(rec, seat, seq, notify);
+    }
+    this.scheduleBots(rec, active);
+  }
+
+  private startTurn(rec: TableRec, seat: number, seq: number, notify: boolean): void {
+    const t: TurnRec = { seq, deadline: null, remind: null, expire: null, pushed: new Set() };
+    rec.turns.set(seat, t);
+    const sec = rec.row.turnTimeoutSec;
+    if (sec > 0) {
+      const ms = sec * 1000;
+      t.deadline = this.o.clock.now() + ms;
+      t.remind = this.o.clock.setTimeout(() => this.onRemind(rec, seat, t), Math.floor(ms / 2));
+      t.expire = this.o.clock.setTimeout(() => this.onExpire(rec, seat, t), ms);
+    }
+    if (notify) this.pushTurn(rec, seat, t, 'turn');
+  }
+
+  private onRemind(rec: TableRec, seat: number, t: TurnRec): void {
+    if (this.closed || rec.turns.get(seat) !== t) return;
+    t.remind = null;
+    const uid = rec.slots[seat]?.user?.id;
+    if (uid) {
+      this.o.hub.sendToUser(uid, {
+        type: 'table.notice', tableId: rec.row.id, kind: 'turn_reminder', seat,
+        message: 'Vuoroaikaa on jäljellä puolet.',
+      });
+    }
+    this.pushTurn(rec, seat, t, 'turn_reminder');
+  }
+
+  /** Aikarajan umpeutuessa palvelin pelaa siirron bottilogiikalla; 3 peräkkäisen jälkeen autopilot. */
+  private onExpire(rec: TableRec, seat: number, t: TurnRec): void {
+    if (this.closed || rec.turns.get(seat) !== t || !rec.session) return;
+    this.clearTurn(rec, seat);
+    const uid = rec.slots[seat]?.user?.id;
+    const count = (rec.timeouts.get(seat) ?? 0) + 1;
+    rec.timeouts.set(seat, count);
+    if (uid) {
+      this.o.hub.sendToUser(uid, {
+        type: 'table.notice', tableId: rec.row.id, kind: 'turn_timeout', seat,
+        message: 'Vuoroaika umpeutui: botti pelasi siirron puolestasi.',
+      });
+    }
+    if (count >= AUTOPILOT_AFTER_TIMEOUTS && !rec.autopilot.has(seat)) {
+      rec.autopilot.add(seat);
+      if (uid) {
+        this.o.hub.sendToUser(uid, {
+          type: 'table.notice', tableId: rec.row.id, kind: 'autopilot_on', seat,
+          message: 'Kolme aikakatkaisua peräkkäin: botti pelaa puolestasi kunnes teet siirron tai yhdistät uudelleen.',
+        });
+      }
+      this.changed(rec);
+    }
+    rec.session.botMove(seat, t.seq).catch((e) => {
+      if (!this.closed) this.o.logger.error('Aikakatkaisusiirto epäonnistui', e);
+    });
+  }
+
+  /** Lähettää vuoro-/muistutuspushin, jos käyttäjä ei ole WS-yhteydessä; max 1 / laji / vuoro. */
+  private pushTurn(rec: TableRec, seat: number, t: TurnRec, kind: 'turn' | 'turn_reminder'): void {
+    const user = rec.slots[seat]?.user;
+    const game = rec.session?.game;
+    if (!user || !game || t.pushed.has(kind) || this.o.hub.isConnected(user.id)) return;
+    t.pushed.add(kind);
+    const text = turnText(rec.module.name, rec.number);
+    const message = {
+      body: kind === 'turn' ? text : `Vuorosi odottaa – ${rec.module.name}, pöytä ${rec.number}`,
+      deepLink: deepLinkFor(rec.row.id),
+      tableId: rec.row.id,
+      kind,
+    };
+    void (async () => {
+      const tokens = (await this.o.store.getPushTokens(user.id)).filter((x) => x.platform === 'apns'); // TODO: Web Push
+      if (tokens.length === 0) return;
+      await this.o.store.addNotification({
+        id: randomUUID(), userId: user.id, gameId: game.id, kind, sentAt: new Date(this.o.now()).toISOString(),
+      });
+      for (const token of tokens) {
+        const r = await this.o.push.send(token, message);
+        if (r === 'invalid') await this.o.store.deletePushToken(user.id, token.token);
+      }
+    })().catch((e) => this.o.logger.error('Push-lähetys epäonnistui', e));
+  }
+
   async move(client: Client, tableId: string, move: BaseMove, seq: number): Promise<void> {
     const rec = this.get(tableId);
     const seat = this.seatOf(rec, client.user.id);
     if (seat < 0) throw new ServerError('not_seated', 'Et istu tässä pöydässä');
     if (!rec.session) throw new ServerError('conflict', 'Peli ei ole alkanut');
-    await rec.session.applyMove(seat, move, seq);
+    // Oma siirto nollaa aikakatkaisulaskurin ja palauttaa paikan autopilotilta.
+    const wasAuto = rec.autopilot.delete(seat);
+    const prevTimeouts = rec.timeouts.get(seat);
+    rec.timeouts.delete(seat);
+    try {
+      await rec.session.applyMove(seat, move, seq);
+    } catch (e) {
+      if (wasAuto) rec.autopilot.add(seat);
+      if (prevTimeouts !== undefined && !rec.timeouts.has(seat)) rec.timeouts.set(seat, prevTimeouts);
+      throw e;
+    }
+    if (wasAuto) this.autopilotOff(rec, seat, client.user.id);
+  }
+
+  private autopilotOff(rec: TableRec, seat: number, uid: string): void {
+    this.o.hub.sendToUser(uid, {
+      type: 'table.notice', tableId: rec.row.id, kind: 'autopilot_off', seat, message: 'Autopilot pois: pelaat taas itse.',
+    });
+    this.changed(rec);
   }
 
   resync(client: Client, tableId: string): void {
@@ -456,6 +649,12 @@ export class TableManager {
     for (const rec of this.tables.values()) {
       const seat = this.seatOf(rec, client.user.id);
       if (seat < 0) continue;
+      if (rec.autopilot.delete(seat)) {
+        // Uudelleenyhdistys palauttaa paikan pelaajalle.
+        rec.timeouts.delete(seat);
+        this.autopilotOff(rec, seat, client.user.id);
+        if (rec.session && !rec.session.finished) this.onTurn(rec, rec.session.turnInfo().activeSeats, null, false);
+      }
       client.send(this.stateMsg(rec, client.user.id));
       if (rec.session) client.send(rec.session.viewMessage(rec.row.id, seat));
       if (first) this.broadcastExcept(rec, client.user.id);
@@ -532,7 +731,7 @@ export class TableManager {
       this.tables.set(row.id, rec);
     }
     for (const rec of this.tables.values()) {
-      if (rec.session && !rec.session.finished) this.scheduleBots(rec, rec.session.turnInfo().activeSeats);
+      if (rec.session && !rec.session.finished) this.onTurn(rec, rec.session.turnInfo().activeSeats, null, false);
     }
   }
 
@@ -540,6 +739,7 @@ export class TableManager {
     this.closed = true;
     for (const rec of this.tables.values()) {
       for (const t of rec.botTimers) clearTimeout(t);
+      for (const seat of [...rec.turns.keys()]) this.clearTurn(rec, seat);
       if (rec.removeTimer) clearTimeout(rec.removeTimer);
       rec.botTimers.clear();
     }

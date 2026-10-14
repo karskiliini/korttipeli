@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { GAMES } from '@korttipeli/engine';
+import { guest, startServer, TestClient } from './helpers.ts';
+
+describe('botit palvelimen kautta kaikissa peleissä', () => {
+  for (const game of GAMES) {
+    it(`${game.id}: fillWithBots + yksi bottilogiikalla pelaava ihminen pelaa loppuun`, async () => {
+      const { server } = await startServer({ rateLimitPerSec: 100000, rateBurst: 100000 });
+      try {
+        const ca = await TestClient.connect(server, (await guest(server, 'Aino')).token);
+        const seats = Math.min(Math.max(game.minPlayers, 3), game.maxPlayers);
+        const created = await ca.request({
+          type: 'table.create', gameType: game.id, variantConfig: {}, seats, visibility: 'public', turnTimeoutSec: 0, fillWithBots: true,
+        });
+        expect(created, JSON.stringify(created)).toMatchObject({ type: 'ok' });
+        const tableId = created.tableId as string;
+        const state = await ca.waitFor((m) => m.type === 'table.state' && m.table.status === 'playing');
+        expect(state.table.seats.filter((s: { isBot: boolean }) => s.isBot)).toHaveLength(seats - 1);
+        ca.autoplay = true;
+        ca.kick(tableId);
+        const over = await ca.waitFor((m) => m.type === 'game.over', 30000);
+        expect(over.result.summary).toBeTruthy();
+      } finally {
+        await server.close();
+      }
+    }, 40000);
+  }
+});

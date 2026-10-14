@@ -30,6 +30,8 @@ export interface TableRow {
   status: 'waiting' | 'playing' | 'finished';
   createdBy: string;
   turnTimeoutSec: number;
+  /** Katsojaviive siirtoina (puuttuu = 0). */
+  spectatorDelayMoves?: number;
   createdAt: string;
 }
 
@@ -106,6 +108,7 @@ export interface Store {
   // push & notifications (2.5)
   upsertPushToken(token: PushTokenRow): Promise<void>;
   getPushTokens(userId: string): Promise<PushTokenRow[]>;
+  deletePushToken(userId: string, token: string): Promise<void>;
   addNotification(n: NotificationRow): Promise<void>;
   getNotifications(userId: string): Promise<NotificationRow[]>;
   close(): Promise<void>;
@@ -121,6 +124,11 @@ export class SqliteStore implements Store {
     this.db.exec('PRAGMA foreign_keys = ON');
     if (path !== ':memory:') this.db.exec('PRAGMA journal_mode = WAL');
     this.db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
+    // Kevyt migraatio: sarake lisätty vaiheessa 2.4 (vanhoissa tietokannoissa puuttuu).
+    const cols = this.db.prepare('PRAGMA table_info(tables)').all() as { name: string }[];
+    if (!cols.some((c) => c.name === 'spectator_delay_moves')) {
+      this.db.exec('ALTER TABLE tables ADD COLUMN spectator_delay_moves INTEGER NOT NULL DEFAULT 0');
+    }
   }
 
   private run(sql: string, ...params: Params): void {
@@ -170,7 +178,7 @@ export class SqliteStore implements Store {
     return {
       id: r.id, gameType: r.game_type, variantConfig: JSON.parse(r.variant_config), seats: r.seats,
       visibility: r.visibility, status: r.status, createdBy: r.created_by,
-      turnTimeoutSec: r.turn_timeout_sec, createdAt: r.created_at,
+      turnTimeoutSec: r.turn_timeout_sec, spectatorDelayMoves: r.spectator_delay_moves ?? 0, createdAt: r.created_at,
     };
   }
   private transaction(fn: () => void): void {
@@ -186,8 +194,8 @@ export class SqliteStore implements Store {
   async insertTable(t: TableRow, seats: SeatRow[]): Promise<void> {
     this.transaction(() => {
       this.run(
-        'INSERT INTO tables (id, game_type, variant_config, seats, visibility, status, created_by, turn_timeout_sec, created_at) VALUES (?,?,?,?,?,?,?,?,?)',
-        t.id, t.gameType, JSON.stringify(t.variantConfig), t.seats, t.visibility, t.status, t.createdBy, t.turnTimeoutSec, t.createdAt,
+        'INSERT INTO tables (id, game_type, variant_config, seats, visibility, status, created_by, turn_timeout_sec, spectator_delay_moves, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
+        t.id, t.gameType, JSON.stringify(t.variantConfig), t.seats, t.visibility, t.status, t.createdBy, t.turnTimeoutSec, t.spectatorDelayMoves ?? 0, t.createdAt,
       );
       for (const s of seats) {
         this.run('INSERT INTO seats (table_id, idx, user_id, is_bot) VALUES (?,?,?,?)', s.tableId, s.index, s.userId, s.isBot ? 1 : 0);
@@ -266,6 +274,9 @@ export class SqliteStore implements Store {
       'INSERT INTO push_tokens (user_id, platform, token, environment, created_at) VALUES (?,?,?,?,?) ON CONFLICT (user_id, token) DO UPDATE SET platform = excluded.platform, environment = excluded.environment',
       t.userId, t.platform, t.token, t.environment, t.createdAt,
     );
+  }
+  async deletePushToken(userId: string, token: string): Promise<void> {
+    this.run('DELETE FROM push_tokens WHERE user_id = ? AND token = ?', userId, token);
   }
   async getPushTokens(userId: string): Promise<PushTokenRow[]> {
     return this.all('SELECT * FROM push_tokens WHERE user_id = ? ORDER BY created_at, token', userId).map((r) => ({

@@ -91,6 +91,7 @@ export function parseClientMessage(text: string): ClientMessage {
         visibility: o.visibility,
         turnTimeoutSec: int(o, 'turnTimeoutSec'),
         fillWithBots: o.fillWithBots as boolean | undefined,
+        spectatorDelayMoves: optInt(o, 'spectatorDelayMoves'),
       };
     }
     case 'table.join':
@@ -226,7 +227,7 @@ export function attachWebSocket(opts: WsOptions): WsHandle {
         opts.lobby.unsubscribe(client.id);
         return;
       case 'table.create':
-        return opts.tables.create(client, { ...msg, fillWithBots: msg.fillWithBots === true });
+        return opts.tables.create(client, { ...msg, fillWithBots: msg.fillWithBots === true, spectatorDelayMoves: msg.spectatorDelayMoves });
       case 'table.join':
         await opts.tables.join(client, msg.tableId, msg.seat);
         return msg.tableId;

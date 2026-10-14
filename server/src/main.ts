@@ -1,6 +1,8 @@
 // Käynnistys: PORT, HOST, DB_PATH, AUTH_SECRET.
 import { createServer } from './app.ts';
 import { generateDevSecret } from './auth.ts';
+import { consoleLogger } from './errors.ts';
+import { pushSenderFromEnv } from './push.ts';
 import { SqliteStore } from './store.ts';
 
 const port = Number(process.env.PORT ?? 8080);
@@ -13,7 +15,8 @@ if (!authSecret) {
 }
 
 const store = new SqliteStore(dbPath);
-const server = await createServer({ store, port, host, authSecret });
+const pushSender = pushSenderFromEnv(process.env, consoleLogger);
+const server = await createServer({ store, port, host, authSecret, pushSender });
 console.log(`Korttipelipalvelin kuuntelee ${server.address.host}:${server.address.port} (DB: ${dbPath})`);
 
 let stopping = false;
@@ -21,6 +24,7 @@ async function shutdown(): Promise<void> {
   if (stopping) return;
   stopping = true;
   await server.close();
+  await pushSender.close?.();
   await store.close();
   process.exit(0);
 }

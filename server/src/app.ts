@@ -11,6 +11,8 @@ import { gameInfos, Lobby } from './lobby.ts';
 import type { Store } from './store.ts';
 import { TableManager } from './tables.ts';
 import { attachWebSocket } from './ws.ts';
+import { resolveClock, type Clock } from './clock.ts';
+import { NoopSender, type PushSender } from './push.ts';
 import { createBotPicker, type BotPicker } from './bots.ts';
 
 export interface ServerOptions {
@@ -19,7 +21,10 @@ export interface ServerOptions {
   port: number;
   host?: string;
   authSecret: string;
-  clock?: { now(): number };
+  /** Kello + ajastin vuoroajoille (testeissä ManualClock). Pelkkä `{ now }` kelpaa, ajastimet ovat silloin oikeita. */
+  clock?: { now(): number } & Partial<Clock>;
+  /** Push-lähettäjä (oletus NoopSender; main.ts antaa env-pohjaisen). */
+  pushSender?: PushSender;
   logger?: Logger;
   /** Botin ajatteluviive (ms). Oletus 800; testeissä 0. */
   botDelayMs?: number;
@@ -70,14 +75,16 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 
 export async function createServer(options: ServerOptions): Promise<RunningServer> {
   const logger = options.logger ?? consoleLogger;
-  const now = () => (options.clock ?? Date).now();
+  const clock = resolveClock(options.clock);
+  const now = () => clock.now();
   const { store } = options;
   const tokenAuth = new TokenAuth(store, options.authSecret, now);
   const auth = new CompositeVerifier([tokenAuth, new SupabaseJwtVerifier(), new AppleIdentityVerifier(), ...(options.extraVerifiers ?? [])]);
   const hub = new Hub();
   const lobby = new Lobby();
   const tables = new TableManager({
-    store, hub, lobby, logger, now,
+    store, hub, lobby, logger, now, clock,
+    push: options.pushSender ?? new NoopSender(),
     botDelayMs: options.botDelayMs ?? 800,
     finishedLingerMs: options.finishedLingerMs ?? 30_000,
     botPicker: options.botPicker ?? createBotPicker(),

@@ -13,20 +13,33 @@ PORT=8080 DB_PATH=./korttipeli.sqlite AUTH_SECRET=<väh. 16 merkkiä> npm start 
 | `PORT` | 8080 | HTTP/WS-portti |
 | `HOST` | 0.0.0.0 | Kuunteluosoite |
 | `DB_PATH` | ./korttipeli.sqlite | SQLite-tiedosto (`:memory:` sallittu) |
+| `APNS_KEY_P8`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID` | – | APNs token-pohjainen push (.p8 PEM-sisältö; `\n` sallittu). Jos jokin puuttuu, käytetään NoopSenderiä ja lokiin tulee rivi |
 | `AUTH_SECRET` | satunnainen (varoitus lokiin) | Tokenien HMAC-avain; pakollinen tuotannossa, muuten tokenit mitätöityvät uudelleenkäynnistyksessä |
 
 Testit ja tyypit: `npx vitest run server --maxWorkers=2`, `npx tsc -p server`.
 
 ## Rajapinta
-- REST: `GET /health`, `GET /games`, `GET /tables[?gameType=]` (julkiset pöydät), `POST /auth/guest {displayName, avatarId?}` → `{token, user}`, `POST /push/register` (Bearer-token; tallentaa push-tokenin, lähetys tulee vaiheessa 2.5).
+- REST: `GET /health`, `GET /games`, `GET /tables[?gameType=]` (julkiset pöydät), `POST /auth/guest {displayName, avatarId?}` → `{token, user}`, `POST /push/register` (Bearer-token; tallentaa push-tokenin).
 - WebSocket: `/ws?token=…`, protokolla `shared/protocol/src/index.ts`. Viesti ≤ 16 kB, JSON; virheet `error`-viesteinä (`reqId` kaiutetaan). Pyyntö, jolla on `reqId`, saa `ok`- tai `error`-vastauksen.
 
 ## Rakenne
 - `store.ts` + `schema.sql`: `Store`-rajapinta (async, jotta Postgres/Supabase-toteutus on mahdollinen) ja `SqliteStore`.
 - `auth.ts`: vieraskirjautuminen, `TokenAuth` (HMAC-SHA256, sessio tallennettu kantaan → mitätöitävissä), `AuthVerifier`-liitoskohta (Supabase/Apple-stubit, TODO).
 - `tables.ts`: pöydän elinkaari, paikat, katsojat, botit, aloitus, restore käynnistyksessä. `lobby.ts`: lobby-tilaukset ja jakelu. `hub.ts`: yhteysrekisteri.
-- `session.ts`: `GameSession` = `init(seed)` + siirrot. Jokainen siirto: seq-tarkistus → `apply` (laillisuus) → tallennus event logiin → lähetys (oma `clientView` per paikka, katsojalle `spectator`, `game.event` suodatettuna `visibleTo`:n mukaan). Koukku `onTurnChanged(activeSeats)` vuoroajalle/pushille (2.5).
+- `session.ts`: `GameSession` = `init(seed)` + siirrot. Jokainen siirto: seq-tarkistus → `apply` (laillisuus) → tallennus event logiin → lähetys (oma `clientView` per paikka, katsojalle `spectator`, `game.event` suodatettuna `visibleTo`:n mukaan). Koukku `onTurnChanged(activeSeats, lastMover)` vuoroajalle/pushille/boteille (kutsutaan ennen näkymän lähetystä, jotta `TurnInfo.deadline` on tuore). Katsojalle pidetään historiaa (`spectatorDelayMoves`+1 tilaa).
+- `clock.ts`: `Clock` (now/setTimeout/clearTimeout), `systemClock`, `ManualClock` (testit; `createServer({clock})`). `push.ts`: `PushSender`, `ApnsSender` (JWT ES256 `node:crypto`, HTTP/2 `node:http2`), `NoopSender`, `MemoryPushSender`, `pushSenderFromEnv`.
 - `ws.ts`: yhteydet, validointi, rate limit (oletus 20 viesti/s, purske 40), ping/pong. `bots.ts`: botti. `app.ts`: `createServer(...)`. `main.ts`: käynnistys.
 
 ## Pelin kulku
 Paikkamäärä on kiinteä; peli alkaa heti kun kaikki paikat on täytetty (ihminen tai botti). Isäntä voi `table.start`-viestillä täyttää loput paikat boteilla ja aloittaa. Palvelimen käynnistyessä käynnissä olevat pelit toistetaan tietokannasta (siemen + siirrot) ja botit jatkavat. Valmis pöytä poistuu lobbystä `finishedLingerMs` (30 s) kuluttua.
+
+## Katsojat (2.4)
+`table.create {spectatorDelayMoves?: 0..100}` (oletus 0): katsojan `game.view`/`game.event` kuvaavat tilaa N siirtoa jäljessä (`seq` = viivästetty seq). Katsoja saa vain `spectator`-näkymän ja `visibleTo`-suodatetut (julkiset) tapahtumat. Pelin päättyessä viiveessä olevat tapahtumat ja lopputila toimitetaan heti ja `game.over` lähetetään. Katsojamäärä (`TableSummary.spectatorCount`) päivittyy lobbyyn liittyessä, poistuessa ja yhteyden katketessa.
+
+## Vuoroaika ja push (2.5)
+- `turnTimeoutSec > 0`: `TurnInfo.deadline` (ISO) asetetaan. Puolen välin kohdalla pelaaja saa `table.notice {kind:'turn_reminder'}` (+ push jos offline). Aikarajan umpeuduttua palvelin pelaa siirron `bots.ts`-logiikalla (`turn_timeout`-notice). 3 peräkkäisen aikakatkaisun jälkeen paikka on autopilotilla (`SeatInfo.autopilot`, `autopilot_on`): botti pelaa kunnes pelaaja tekee siirron itse tai yhdistää uudelleen (`autopilot_off`). Deadline on null autopilot-/bottivuoroilla. Restoren jälkeen vuoroajat alkavat alusta (ei pushia).
+- `table.leave` kesken pelin: paikka siirtyy botille (`isBot`), poistuja saa `table.notice {kind:'replaced_by_bot'}` + `table.state` (`mySeat:null`), peli jatkuu.
+- Push: lähetetään vain jos käyttäjällä ei ole yhtään WS-yhteyttä. Teksti "Sinun vuorosi – <Peli>, pöytä <n>", payloadissa `deepLink: korttipeli://table/<id>`. Enintään yksi `turn`- ja yksi `turn_reminder`-ilmoitus per vuoro; tallennetaan `notifications`-tauluun. APNs 410/BadDeviceToken poistaa tokenin. Web Push: TODO (rajapinta on, lähetys puuttuu).
+
+## Botit (2.6)
+`createBotPicker`: satunnainen laillinen siirto, mutta `pickUp`/`draw`/`pass` vältetään jos muuta on. `table.create {fillWithBots:true}` täyttää kaikki muut paikat boteilla ja aloittaa heti. `test/allgames.test.ts` pelaa kaikki 8 peliä palvelimen kautta (1 ihminen + botit) loppuun.

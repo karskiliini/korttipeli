@@ -134,3 +134,12 @@ export class TestClient {
 export function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
+
+/** Pollaa ehtoa kunnes se on tosi (oikea aika, lyhyt). */
+export async function until(cond: () => boolean, timeoutMs = 8000, what = 'ehto'): Promise<void> {
+  const start = Date.now();
+  while (!cond()) {
+    if (Date.now() - start > timeoutMs) throw new Error(`until timeout: ${what}`);
+    await sleep(3);
+  }
+}

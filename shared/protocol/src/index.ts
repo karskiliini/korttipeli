@@ -26,6 +26,11 @@ export interface SeatInfo {
   isBot: boolean;
   /** Onko pelaaja nyt yhteydessä (bottien osalta aina true). */
   connected: boolean;
+  /**
+   * (2.5, valinnainen) true = paikkaa pelaa väliaikaisesti botti, koska pelaaja ohitti kolme
+   * vuoroaikarajaa peräkkäin. Palaa falseksi kun pelaaja tekee siirron itse tai yhdistää uudelleen.
+   */
+  autopilot?: boolean;
 }
 
 export interface TableSummary {
@@ -41,6 +46,10 @@ export interface TableSummary {
   status: TableStatus;
   spectatorCount: number;
   turnTimeoutSec: number;
+  /** (2.4, valinnainen; puuttuu = 0) Katsojien viive siirtoina. */
+  spectatorDelayMoves?: number;
+  /** (2.5, valinnainen) Pöydän järjestysnumero palvelimen sisällä ("pöytä 3"); ei pysy samana uudelleenkäynnistyksessä. */
+  number?: number;
   createdBy: string;
   createdAt: string;
 }
@@ -57,7 +66,11 @@ export interface GameInfo {
 export interface TurnInfo {
   /** Paikat, joiden vuoro on. */
   activeSeats: PlayerIndex[];
-  /** ISO-aikaleima, jolloin vuoroaika umpeutuu (null = ei rajaa). */
+  /**
+   * ISO-aikaleima, jolloin vuoroaika umpeutuu (null = ei rajaa, vuoro on botilla/autopilotilla
+   * tai viewer on katsoja). Usean aktiivisen paikan pelissä aikaisin määräaika. Umpeutuessa
+   * palvelin pelaa siirron pelaajan puolesta bottilogiikalla.
+   */
   deadline: string | null;
 }
 
@@ -77,6 +90,13 @@ export type ClientMessage =
       turnTimeoutSec: number;
       /** Täytä tyhjät paikat boteilla heti. */
       fillWithBots?: boolean;
+      /**
+       * (2.4, valinnainen, oletus 0, 0..100) Katsojat näkevät pelin N siirtoa jäljessä: heidän
+       * game.view/game.event-viestinsä (seq mukaan lukien) kuvaavat tilaa seq-N. Katsojat saavat
+       * vain 'spectator'-näkymän ja julkiset tapahtumat. Pelin päättyessä katsojille lähetetään
+       * loput tapahtumat ja game.over heti.
+       */
+      spectatorDelayMoves?: number;
     }
   | { type: 'table.join'; reqId?: string; tableId: string; seat?: number }
   | { type: 'table.leave'; reqId?: string; tableId: string }
@@ -110,7 +130,17 @@ export type ServerMessage =
   | { type: 'game.event'; tableId: string; seq: number; events: GameEvent[] }
   | { type: 'game.over'; tableId: string; result: GameResult }
   | { type: 'chat.message'; tableId: string; from: UserSummary; text: string; at: string }
+  /**
+   * (2.5, uusi) Tiedotus pelaajalle omasta paikasta. Vanhat asiakkaat voivat ohittaa tuntemattoman tyypin.
+   * kind: 'turn_reminder' (puolet vuoroajasta kulunut; seat = oma paikka),
+   * 'turn_timeout' (aikakatkaisu, botti pelasi puolestasi),
+   * 'autopilot_on' (3 peräkkäistä aikakatkaisua, botti pelaa kunnes teet siirron tai yhdistät uudelleen),
+   * 'autopilot_off', 'replaced_by_bot' (table.leave kesken pelin: paikka siirtyi botille, peli jatkuu).
+   */
+  | { type: 'table.notice'; tableId: string; kind: TableNoticeKind; seat: number; message: string }
   | { type: 'pong' };
+
+export type TableNoticeKind = 'turn_reminder' | 'turn_timeout' | 'autopilot_on' | 'autopilot_off' | 'replaced_by_bot';
 
 export type ErrorCode =
   | 'bad_request'
@@ -143,4 +173,16 @@ export interface RegisterPushRequest {
   token: string;
   /** APNs: 'sandbox' | 'production'. */
   environment?: string;
+}
+
+/**
+ * Push-ilmoituksen payload (APNs): aps.alert.body = "Sinun vuorosi – <Peli>, pöytä <n>",
+ * lisäksi mukana kentät `deepLink` ("korttipeli://table/<tableId>"), `tableId` ja `kind`
+ * ('turn' | 'turn_reminder'). Asiakas avaa pöydän deepLinkistä ja tekee yhteyden WS:llä.
+ * Push lähetetään vain jos käyttäjällä ei ole WS-yhteyttä.
+ */
+export interface PushPayloadFields {
+  deepLink: string;
+  tableId: string;
+  kind: 'turn' | 'turn_reminder';
 }

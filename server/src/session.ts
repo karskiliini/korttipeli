@@ -28,10 +28,13 @@ export interface SessionHooks {
   /** Lähetä viesti paikalle tai katsojille. */
   send(target: number | 'spectator', msg: ServerMessage): void;
   /**
-   * Koukku vuoroajalle ja pushille (SPEC 2.5) sekä boteille: kutsutaan pelin alussa, restoren
-   * jälkeen ja jokaisen siirron jälkeen, kun peli jatkuu. TurnInfo.deadline = null toistaiseksi.
+   * Koukku vuoroajalle, pushille ja boteille: kutsutaan jokaisen siirron jälkeen kun peli jatkuu
+   * (ENNEN kuin uusi näkymä lähetetään, jotta TurnInfo.deadline on ajan tasalla). `lastMover` =
+   * juuri siirtänyt paikka (null pelin alussa/restoren jälkeen).
    */
-  onTurnChanged(activeSeats: number[]): void;
+  onTurnChanged(activeSeats: number[], lastMover: number | null): void;
+  /** Pelaajien näkymissä näytettävä määräaika (ISO) nykyiselle vuorolle; null = ei rajaa. */
+  currentDeadline(): string | null;
   /** Kutsutaan kun peli on päättynyt ja Game.result on tallennettu. */
   onOver(result: GameResult): void;
 }
@@ -47,6 +50,15 @@ export interface SessionInit {
   pickBot: BotPicker;
   now: () => number;
   logger: Logger;
+  /** Katsojaviive siirtoina (0 = ei viivettä). */
+  spectatorDelay?: number;
+}
+
+/** Historiamerkintä: tila `seq` siirron jälkeen ja viimeisimmän siirron tapahtumat. */
+interface HistEntry {
+  seq: number;
+  state: BaseState<any>;
+  events: GameEvent[];
 }
 
 export class GameSession {
@@ -60,8 +72,12 @@ export class GameSession {
   private now: () => number;
   private logger: Logger;
   private queue = new Serial();
+  private delay: number;
+  /** Viimeiset delay+1 tilaa (vain jos delay > 0); hist[0] = katsojan näkemä tila. */
+  private hist: HistEntry[] = [];
 
-  constructor(init: SessionInit) {
+  constructor(init: SessionInit, hist?: HistEntry[]) {
+    this.delay = Math.max(0, init.spectatorDelay ?? 0);
     this.module = init.module;
     this.game = init.game;
     this.state = init.state;
@@ -71,6 +87,7 @@ export class GameSession {
     this.pickBot = init.pickBot;
     this.now = init.now;
     this.logger = init.logger;
+    this.hist = hist ?? [{ seq: init.seq, state: init.state, events: [] }];
   }
 
   static start(init: Omit<SessionInit, 'state' | 'seq'> & { numPlayers: number }): GameSession {
@@ -85,12 +102,17 @@ export class GameSession {
       throw new Error(`Pelin ${game.id} engineVersion ${game.engineVersion} != ${ENGINE_VERSION}`);
     }
     let state = module.init(init.config, init.numPlayers, game.seed);
+    const delay = Math.max(0, init.spectatorDelay ?? 0);
+    const hist: HistEntry[] = [{ seq: 0, state, events: [] }];
     const moves = await store.getMoves(game.id);
     moves.forEach((m, i) => {
       if (m.seq !== i) throw new Error(`Pelin ${game.id} siirtologissa aukko kohdassa ${i}`);
-      state = module.apply(state, m.seatIndex, m.payload as BaseMove).state;
+      const r = module.apply(state, m.seatIndex, m.payload as BaseMove);
+      state = r.state;
+      hist.push({ seq: i + 1, state, events: r.events });
+      if (hist.length > delay + 1) hist.shift();
     });
-    return new GameSession({ ...init, state, seq: moves.length });
+    return new GameSession({ ...init, state, seq: moves.length }, hist);
   }
 
   get finished(): boolean {
@@ -98,10 +120,25 @@ export class GameSession {
   }
 
   turnInfo(): TurnInfo {
-    return { activeSeats: this.module.activePlayers(this.state), deadline: null };
+    return { activeSeats: this.module.activePlayers(this.state), deadline: this.hooks.currentDeadline() };
+  }
+
+  /** Katsojan (viivästetty) tila; ilman viivettä sama kuin todellinen tila. */
+  private spectatorEntry(): HistEntry {
+    return this.hist[0];
   }
 
   viewMessage(tableId: string, viewer: Viewer): ServerMessage {
+    if (viewer === 'spectator') {
+      const e = this.spectatorEntry();
+      return {
+        type: 'game.view',
+        tableId,
+        seq: e.seq,
+        view: clientView(this.module, e.state, 'spectator'),
+        turn: { activeSeats: this.module.activePlayers(e.state), deadline: null },
+      };
+    }
     return {
       type: 'game.view',
       tableId,
@@ -117,9 +154,10 @@ export class GameSession {
   }
 
   /** Botin siirto: valinta tehdään jonon sisällä tuoreesta tilasta. */
-  botMove(seat: number): Promise<void> {
+  botMove(seat: number, onlyAtSeq?: number): Promise<void> {
     return this.queue.run(async () => {
       if (this.finished || !this.module.activePlayers(this.state).includes(seat)) return;
+      if (onlyAtSeq !== undefined && onlyAtSeq !== this.seq) return;
       await this.commit(seat, this.pickBot(this.module, this.state, seat), this.seq);
     });
   }
@@ -131,7 +169,7 @@ export class GameSession {
 
   /** Lähettää nykyisen näkymän (game.view) paikalle tai katsojille. */
   sendView(tableId: string, target: number | 'spectator'): void {
-    this.hooks.send(target, this.viewMessage(tableId, target === 'spectator' ? 'spectator' : target));
+    this.hooks.send(target, this.viewMessage(tableId, target));
   }
 
   private async commit(seat: number, move: BaseMove, seq: number): Promise<void> {
@@ -154,6 +192,10 @@ export class GameSession {
     });
     this.state = next.state;
     this.seq += 1;
+    this.hist.push({ seq: this.seq, state: next.state, events: next.events });
+    if (this.hist.length > this.delay + 1) this.hist.shift();
+    // Vuoroaika/botit ensin, jotta game.view'n TurnInfo.deadline on tuore.
+    if (!this.finished) this.hooks.onTurnChanged(this.module.activePlayers(this.state), seat);
     this.deliver(next.events);
 
     if (this.finished) {
@@ -163,11 +205,21 @@ export class GameSession {
       } catch (e) {
         this.logger.error('finishGame epäonnistui', e);
       }
+      this.flushSpectators();
       for (const t of this.targets()) this.hooks.send(t, { type: 'game.over', tableId: this.game.tableId, result });
       this.hooks.onOver(result);
-    } else {
-      this.hooks.onTurnChanged(this.module.activePlayers(this.state));
     }
+  }
+
+  /** Pelin päättyessä katsojille toimitetaan viiveellä olevat loput tapahtumat ja lopputila. */
+  private flushSpectators(): void {
+    if (this.delay === 0) return;
+    const tableId = this.game.tableId;
+    const pending = this.hist.slice(1); // hist[0] on jo toimitettu
+    const events = pending.flatMap((h) => h.events).filter((e) => e.visibleTo === undefined);
+    if (events.length > 0) this.hooks.send('spectator', { type: 'game.event', tableId, seq: this.seq, events });
+    this.hist = [this.hist[this.hist.length - 1]];
+    this.hooks.send('spectator', this.viewMessage(tableId, 'spectator'));
   }
 
   private targets(): (number | 'spectator')[] {
@@ -180,14 +232,22 @@ export class GameSession {
   private deliver(events: GameEvent[]): void {
     const tableId = this.game.tableId;
     for (const target of this.targets()) {
-      // Suodatus visibleTo:n mukaan; katsoja näkee vain julkiset tapahtumat.
-      const visible = events.filter((e) =>
-        e.visibleTo === undefined ? true : target !== 'spectator' && e.visibleTo.includes(target),
-      );
+      if (target === 'spectator') {
+        // Katsoja: viivästetty tila ja sen siirron julkiset tapahtumat. Viiveen aikana alussa (seq <= delay)
+        // ei ole mitään uutta näytettävää.
+        if (this.delay > 0 && this.seq <= this.delay) continue;
+        const e = this.spectatorEntry();
+        const pub = e.events.filter((ev) => ev.visibleTo === undefined);
+        if (pub.length > 0) this.hooks.send('spectator', { type: 'game.event', tableId, seq: e.seq, events: pub });
+        this.hooks.send('spectator', this.viewMessage(tableId, 'spectator'));
+        continue;
+      }
+      // Suodatus visibleTo:n mukaan.
+      const visible = events.filter((e) => e.visibleTo === undefined || e.visibleTo.includes(target));
       if (visible.length > 0) {
         this.hooks.send(target, { type: 'game.event', tableId, seq: this.seq, events: visible });
       }
-      this.hooks.send(target, this.viewMessage(tableId, target === 'spectator' ? 'spectator' : target));
+      this.hooks.send(target, this.viewMessage(tableId, target));
     }
   }
 }
