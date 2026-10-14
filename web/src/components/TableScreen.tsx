@@ -23,6 +23,8 @@ import { PushToggle } from './PushToggle.tsx';
 import { bubbleContent, characterReaction, eventsAfter, reactionClass, reactionsForEvents, reactionsForResult } from '../game/reactions.ts';
 import type { Reaction, ReactionKind } from '../game/reactions.ts';
 import type { GameEvent } from '@korttipeli/engine';
+import type { DealSummary, UnitSummary } from '../../../engine/src/games/kasino.ts';
+import { CasinoResultView, DealSummaryView, casinoDetails, summaryOfEvent } from './CasinoSummary.tsx';
 
 function useNow(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -100,12 +102,18 @@ function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: numb
   );
 }
 
-function Pile({ pile, finnish, fourColor, pick, rk, take, hidden }: { pile: PileView; finnish: boolean; fourColor: boolean; rk?: { anim: RedKingAnim; flip: boolean }; pick?: { playable: Set<string>; selected: number[]; toggle: (i: number) => void }; take?: Set<string>; hidden?: ReadonlySet<string> }) {
+/** Pinon näkyvä korttimäärä pelinaikaisessa pino-näkymässä (päällimmäiset); `all` näyttää kaikki. */
+const PILE_VIEW_LIMIT = 8;
+
+function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all }: { pile: PileView; finnish: boolean; fourColor: boolean; rk?: { anim: RedKingAnim; flip: boolean }; pick?: { playable: Set<string>; selected: number[]; toggle: (i: number) => void }; take?: Set<string>; hidden?: ReadonlySet<string>; all?: boolean }) {
   const { t } = useI18n();
-  const shown = pile.cards.slice(-8);
+  const shown = all ? pile.cards : pile.cards.slice(-PILE_VIEW_LIMIT);
+  // Yli 8 kortin pino tiivistyy samaan leveyteen kuin 8 kortin pino, jotta kaikki kortit mahtuvat.
+  const compact = shown.length > PILE_VIEW_LIMIT;
+  const stepVar = compact ? `calc(var(--pile-step) * ${PILE_VIEW_LIMIT - 1} / ${shown.length - 1})` : undefined;
   return (
     <div className={`pile${rk && !rk.flip ? ' rk-glow' : ''}`} data-pile={pile.id}>
-      <div className={`pile-cards${shown.length === 0 && pile.count === 0 ? ' empty' : ''}`} style={{ width: `calc(var(--card-pile) + ${Math.max(0, shown.length - 1)} * var(--pile-step))` }}>
+      <div className={`pile-cards${shown.length === 0 && pile.count === 0 ? ' empty' : ''}`} style={{ ...(stepVar ? { ['--pile-step' as string]: stepVar } : {}), width: `calc(var(--card-pile) + ${Math.max(0, shown.length - 1)} * var(--pile-step))` }}>
         {shown.length === 0 && pile.count === 0 && <div className="pile-empty" />}
         {shown.length === 0 && pile.count > 0 && <CardView card={null} fourColor={fourColor} size="pile" />}
         {shown.map((c, i) => (
@@ -128,10 +136,11 @@ function Pile({ pile, finnish, fourColor, pick, rk, take, hidden }: { pile: Pile
   );
 }
 
-function ResultDialog({ session, seats, name, onClose }: { session: TableSession; seats: SeatDisplay[]; name: (i: number) => string; onClose: () => void }) {
+function ResultDialog({ session, seats, name, onClose, finnish, fourColor }: { session: TableSession; seats: SeatDisplay[]; name: (i: number) => string; onClose: () => void; finnish: boolean; fourColor: boolean }) {
   const { t } = useI18n();
   const r = session.result;
   if (!r) return null;
+  const casino = casinoDetails(r.details);
   const face = (i: number, kind: ReactionKind) => {
     const s = seats.find((x) => x.index === i);
     return (
@@ -145,7 +154,7 @@ function ResultDialog({ session, seats, name, onClose }: { session: TableSession
   };
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={t('result.aria')}>
-      <div className="modal result">
+      <div className={`modal result${casino ? ' wide' : ''}`}>
         <h2>{t('result.title')}</h2>
         <p>{r.summary}</p>
         <div className="result-faces" aria-hidden="true">
@@ -166,10 +175,29 @@ function ResultDialog({ session, seats, name, onClose }: { session: TableSession
             </tbody>
           </table>
         )}
+        {casino && <CasinoResultView details={casino} unitName={(u) => unitLabel(u, name)} finnish={finnish} fourColor={fourColor} />}
         <div className="modal-actions">
           <button type="button" onClick={onClose}>{t('result.watchTable')}</button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function unitLabel(u: UnitSummary, name: (i: number) => string): string {
+  return u.seats.map(name).join(' + ');
+}
+
+/** Jaon lopun yhteenveto pelin aikana (ei estä pelaamista); sulkeutuu käyttäjän toimesta tai korvautuu seuraavalla. */
+function DealPanel({ summary, lowerIsBetter, name, onClose, finnish, fourColor }: { summary: DealSummary; lowerIsBetter: boolean; name: (i: number) => string; onClose: () => void; finnish: boolean; fourColor: boolean }) {
+  const { t } = useI18n();
+  return (
+    <div className="deal-panel" role="dialog" aria-label={t('cs.panelAria')}>
+      <div className="deal-panel-head">
+        <h3>{t(lowerIsBetter ? 'cs.roundOver' : 'cs.dealOver', { n: summary.dealNo })}</h3>
+        <button type="button" onClick={onClose}>{t('cs.close')}</button>
+      </div>
+      <DealSummaryView summary={summary} unitName={(u) => unitLabel(u, name)} lowerIsBetter={lowerIsBetter} finnish={finnish} fourColor={fourColor} />
     </div>
   );
 }
@@ -238,6 +266,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const [fourColor, setFourColor] = useLocalFlag(FOUR_COLOR_KEY);
   const [selected, setSelected] = useState<number[]>([]);
   const [showResult, setShowResult] = useState(true);
+  const [dismissedDeal, setDismissedDeal] = useState<number | null>(null);
   const [selectedTable, setSelectedTable] = useState<number[]>([]);
   const [previewTake, setPreviewTake] = useState<string[] | null>(null);
   const [hoverCard, setHoverCard] = useState<number | null>(null);
@@ -334,10 +363,15 @@ export function TableScreen({ tableId }: { tableId: string }) {
 
   if (!session) return null;
 
+  // Kasino/laisto: viimeisin jaon/kierroksen yhteenveto tapahtumista (näytetään kunnes suljetaan tai pelin tulos korvaa).
+  let dealSummary: DealSummary | null = null;
+  for (let i = (events?.length ?? 0) - 1; i >= 0 && !dealSummary; i--) dealSummary = summaryOfEvent(events![i]);
+  const showDealPanel = !!dealSummary && !finished && dismissedDeal !== dealSummary.dealNo;
+
   const selectedCards = selected.flatMap((i) => (i < hand.length ? [hand[i]] : []));
   // Omat avoimet pöytäkortit (ruotsalainen paskahousu): valittavissa omalla vuorolla, jos jokin pöytäkorttisiirto on laillinen.
   const myTablePile = mySeat !== null ? base?.piles.find((p) => p.id === `table-${mySeat}`) : undefined;
-  const tableCardsShown = myTablePile ? myTablePile.cards.slice(-8) : [];
+  const tableCardsShown = myTablePile ? myTablePile.cards : [];
   const selectedTableCards = selectedTable.flatMap((i) => (i < tableCardsShown.length ? [tableCardsShown[i]] : []));
   const buttons = canAct ? moveButtons(moves, selectedCards, selectedTableCards) : [];
   // Kasino/laistokasino: useat ottokombinaatiot omina nappeinaan pöydän päällä (loput siirrot siirtopalkissa).
@@ -415,6 +449,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                         pick={myTurn && p.id === myTablePile?.id ? { playable: playableTableCards(moves), selected: selectedTable, toggle: toggleTable } : undefined}
                         take={p.id === 'table' || p.id.startsWith('build-') ? takeHighlight : undefined}
                         hidden={hidden}
+                        all={finished || p.id === myTablePile?.id || (isKasino && (p.id === 'table' || p.id.startsWith('build-')))}
                       />
                     ))}
                   </div>
@@ -473,7 +508,10 @@ export function TableScreen({ tableId }: { tableId: string }) {
         <SidePanel session={session} game={base?.game ?? table?.gameType ?? ''} name={nameOf} tableId={tableId} />
       </div>
       <FlightLayer flights={flights} done={flightDone} finnish={finnish} fourColor={fourColor} />
-      {finished && showResult && <ResultDialog session={session} seats={seats} name={nameOf} onClose={() => setShowResult(false)} />}
+      {showDealPanel && dealSummary && (
+        <DealPanel summary={dealSummary} lowerIsBetter={base?.game === 'laistokasino'} name={nameOf} onClose={() => setDismissedDeal(dealSummary.dealNo)} finnish={finnish} fourColor={fourColor} />
+      )}
+      {finished && showResult && <ResultDialog session={session} seats={seats} name={nameOf} onClose={() => setShowResult(false)} finnish={finnish} fourColor={fourColor} />}
     </div>
   );
 }
