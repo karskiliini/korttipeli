@@ -435,16 +435,16 @@ describe('ristikontra: pisteet ja tappiotyypit', () => {
     expect(c.result!.details).toMatchObject({ kind: 'lappi', cleansedTeams: [1] });
   });
 
-  it('useampi akka samassa tikissä: kusia akkojen määrä', () => {
+  it('useampi akka samassa tikissä: silti 1 kusi', () => {
     const r = finalState([...t0Big, trick(1, 'QS', 'QH', 'KS', 'JC')], FILL_LAST);
-    expect(r.result!.details).toMatchObject({ loserTeam: 1, kind: 'kusi', kusiValue: 2, queens: [0, 2] });
-    expect(r.result!.summary).toContain('kusi (2 kusta)');
+    expect(r.result!.details).toMatchObject({ loserTeam: 1, kind: 'kusi', kusiValue: 1, queens: [0, 2] });
+    expect(r.result!.summary).toContain('kusi (1 kusi)');
   });
 
   it('akat eri tikeissä summautuvat, yksi punainen kurkko puhdistaa kaikki', () => {
     const h = [...t0Big, trick(1, 'QS', 'KC', 'KS', 'JC'), trick(3, 'QD', '2D', '3D', '4D'), trick(1, 'QC', '5D', '6D', '7D')];
     const r = finalState(h, FILL_LAST);
-    expect(r.result!.details).toMatchObject({ kind: 'kusi', kusiValue: 3, queens: [0, 3] });
+    expect(r.result!.details).toMatchObject({ kind: 'kusi', kusiValue: 1, queens: [0, 3] });
     const c = finalState([...h, trick(3, 'KH', '2H', '3H', '4H')], FILL_LAST);
     expect(c.result!.details).toMatchObject({ kind: null, kusiValue: 0, cleansedTeams: [1] });
   });

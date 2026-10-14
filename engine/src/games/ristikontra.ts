@@ -29,8 +29,9 @@
 //   akan sisältävän tikin; akkoja voi olla yhdessä tikissä useita ja molemmat joukkueet voivat
 //   olla likaisia. Joukkueen likainen tila puhdistuu kokonaan (kaikki sen akat), jos se voittaa
 //   tikin, jossa on punainen kuningas (♥K tai ♦K), jossakin cleanseTricks viimeisestä tikistä.
-//   Kusi lasketaan akoittain: häviäjän puhdistumattomat akat = sama määrä kusia (1–4).
-//   Kusilapin ja lapin arvo on edelleen lappiValueInKusi (ei kerry akoista).
+//   Kusi ei kerry akoista: likainen ja puhdistumaton häviäjä saa aina 1 kuden (vahvistettu
+//   13.10.2026), vaikka akkoja olisi useita. Akkojen määrä näkyy vain tiedoksi (queens).
+//   Kusilapin ja lapin arvo on lappiValueInKusi.
 // - Tulos: enemmän pisteitä voittaa. Tasatilanne: tieBreak "cards" = enemmän kortteja
 //   voittaneet voittaa (sama määrä = tasapeli), "draw" = tasapeli. Tappiotyyppi määräytyy vain
 //   pisteissä hävinneelle joukkueelle: lappi (pisteet < lappiThreshold), kusi (likainen ja
@@ -310,8 +311,7 @@ function computeResult(state: RistikontraState): GameResult {
   }
   const loserTeam = 1 - winnerTeam;
   const lappi = points[loserTeam] < cfg.lappiThreshold;
-  const loserQueens = dirty.includes(loserTeam) && !cleansed.includes(loserTeam) ? queens[loserTeam] : 0;
-  const kusi = loserQueens > 0;
+  const kusi = dirty.includes(loserTeam) && !cleansed.includes(loserTeam);
   let kind: 'kusi' | 'lappi' | 'kusilappi' | null = null;
   let kusiValue = 0;
   if (lappi && kusi) {
@@ -322,7 +322,7 @@ function computeResult(state: RistikontraState): GameResult {
     kusiValue = cfg.lappiValueInKusi;
   } else if (kusi) {
     kind = 'kusi';
-    kusiValue = loserQueens;
+    kusiValue = 1;
   }
   details.loserTeam = loserTeam;
   details.kind = kind;
@@ -332,7 +332,7 @@ function computeResult(state: RistikontraState): GameResult {
   let summary = `${teamName(winnerTeam)} voitti ${points[winnerTeam]}–${points[loserTeam]}.`;
   if (kind === 'kusilappi') summary += ` ${teamName(loserTeam)}: kusilappi (${kusiValue} kusta).`;
   else if (kind === 'lappi') summary += ` ${teamName(loserTeam)}: lappi (${kusiValue} kusta).`;
-  else if (kind === 'kusi') summary += ` ${teamName(loserTeam)}: kusi (${loserQueens} ${loserQueens === 1 ? 'kusi' : 'kusta'}).`;
+  else if (kind === 'kusi') summary += ` ${teamName(loserTeam)}: kusi (1 kusi).`;
   else summary += ` ${teamName(loserTeam)} hävisi.`;
 
   const seats = (t: number): PlayerIndex[] => [t, t + 2];
