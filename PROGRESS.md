@@ -18,14 +18,24 @@ Päivitetty: 2026-10-14
 - **2.1–2.2 Palvelin (`server/`):** vieraskirjautuminen (HMAC-token + sessio kannassa), `Store`-rajapinta + node:sqlite,
   lobby + WS (`/ws?token=`), pelisessio (siirrot jonossa, event log ennen lähetystä, replay käynnistyksessä),
   uudelleenyhdistys, chat, botit. Ks. `server/README.md`.
+- **2.4–2.6 Palvelin:** katsojaviive (`spectatorDelayMoves`), vuoroaikaraja + muistutus + aikakatkaisun bottisiirto,
+  autopilot 3 aikakatkaisun jälkeen, kesken pelin poistuminen → botti, APNs-push (.p8 JWT, HTTP/2; NoopSender ilman
+  env-muuttujia), botit pelaavat kaikki 8 peliä loppuun palvelimen kautta.
+- **[O] Tietoturvakatselmointi palvelin:** ei piilotietovuotoja tai auth-ohituksia; korjattu DoS-rajat
+  (`server/src/limits.ts`), APNs-tokenin validointi, `TRUST_PROXY`, session vanheneminen sulkee WS:n.
+- **3.1–3.3 iOS/macOS (`ios/`):** Swift-paketti KorttipeliKit (Core: protokollamallit, kortit, config-yhteenveto;
+  Net: REST + WS reqId:llä ja uudelleenyhdistyksellä; UI: AppModel, kirjautuminen, lobby-ruudukko + sääntöpopover,
+  sääntöeditori skeemasta), XcodeGen-projekti (multiplatform iOS 17 / macOS 14). 51 Swift-testiä.
 - **Protokolla:** `shared/protocol/src/index.ts` (WS-viestit, lobby/pöytä/vuoro-tyypit, REST-tyypit).
 
 ## Käynnissä
-- 2.4 katsojaviive, 2.5 vuoroaikaraja + APNs + kesken pelin poistuminen (botti jatkaa), 2.6 botit kaikille peleille.
-- 3.1–3.3 SwiftUI-asiakas: KorttipeliKit (Core/Net/UI), kirjautuminen, lobby + sääntöpopover, sääntöeditori skeemasta.
+- 3.4 pöytänäkymä (pyöreä huopa, paikat, kortit, siirtojen valinta, animaatiot, chat).
+- 3.6 push-ilmoitukset + deep link asiakkaassa, istunnon vanhenemisen käsittely.
 
 ## Seuraavaksi
-- 3.4 pöytänäkymä (pyöreä huopa, paikat, kortit, animaatiot), 3.5 toimintopainikkeet/lokalisaatio, 3.6 push + deep link.
+- 3.5 pelikohtaiset toimintopainikkeet/lokalisaatio.
+- Vaihe 4 (grafiikka, hahmot) ja 5 (web-asiakas, hosting) — hosting/domain/TestFlight vaativat käyttäjän päätökset.
+- Web Push (VAPID) palvelimelle.
 - Postgres/Supabase-toteutus `Store`-rajapinnalle, Sign in with Apple / Supabase Auth -verifier (vaatii tilit → käyttäjä).
 
 ## Pois jätetyt muunnelmat (myöhemmin)
