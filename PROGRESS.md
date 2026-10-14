@@ -129,3 +129,11 @@ Päivitetty: 2026-10-14
 - Valepaska: kaikki pelaajat voivat epäillä; lyötyjen korttien oltava samanarvoisia.
 - Laistokasino (ja kasino): mökkiä ei tule enää, kun pakka on loppunut (viimeinen jako).
 - Tekninen: ulkoinen JWT vain /auth/exchange-vaihdon kautta (nykyinen ok).
+
+## Päätökset 14.10. klo 13.11 (Korttipeli-botti, käyttäjän aiempien vastausten pohjalta — älä kysy näitä uudelleen)
+- Ruotsalainen/espanjalainen paskahousu: piilokortit vasta kun avoimet pöytäkortit pelattu (ok). Vaihtovaihe vuorottain riittää.
+- iOS: pöytäkorttien moniliikkeet korttivalinnalla kuten webissä.
+- Valepaska: ilmoitetun kaadon accept-siirto saa jäädä, mutta tee siitä automaattinen jos kukaan ei epäile. Botit saavat epäillä myös todennäköisyyksien perusteella (maltillisesti).
+- Laistokasino: noMokkiAfter10 pois; käytä sääntöä "mökkiä ei tule kun pakka loppunut".
+- Marjapussi: pidetään mukana perussäännöillä.
+- Hahmot: oikeuksien tarkistus tehdään ennen julkaisua, ei nyt; Mannerheim mukaan kunnioittavana karikatyyrinä.
