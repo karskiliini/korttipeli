@@ -211,6 +211,15 @@ function cardTable(type: string, c: Ctx): string | null {
       return c.said('otti', c.card ? c.card + (take ? ` (${take})` : '') : undefined);
     }
     case 'trail': return c.said('jätti pöytään', c.card);
+    case 'build': {
+      const v = c.int('value');
+      const what = c.ev.multi ? 'monirakennuksen' : 'rakennuksen';
+      return c.said(`teki ${what}${v !== undefined ? ` ${v}` : ''}`, c.card);
+    }
+    case 'buildIncrease': {
+      const v = c.int('value');
+      return c.said(`korotti rakennuksen${v !== undefined ? ` arvoon ${v}` : ''}`, c.card);
+    }
     case 'mokki': return c.said('teki mökin');
     case 'sweepRest': return c.said('korjasi pöydän');
     case 'draw': return c.said('nosti kortteja');

@@ -35,7 +35,36 @@
 //   tavoitteen (kortti- ja patapisteitä ei lasketa kesken jaon).
 // - exactTarget: tavoite pitää osua tasan; jos jaon lopussa pistemäärä ylittää tavoitteen, se
 //   pudotetaan arvoon tavoite − overshootPenalty (vähintään 0).
-// - buildingCasino (rakennuskasino) jätetty pois.
+// - buildingCasino (rakennuskasino, lähde pagat.com/fishing/casino.html + rules/casino.md): lisäsiirrot
+//   "build". Tulkinnat (pagat-sivua ei voitu hakea, säännöt pagatin Casino-säännöistä muistinvaraisesti):
+//   * Rakennus = pöydällä oleva yhteen sidottu korttijoukko, jolla on arvo (pöytäarvojen summa) ja
+//     omistaja (paikka). Rakennuksia ei voi purkaa; ne ovat state.builds-listassa, irtokortit state.table:ssa.
+//     Näkymässä jokainen rakennus on oma pino `build-<omistajan paikka>` (kortit + arvo + omistaja otsikossa).
+//   * Uusi rakennus: pelataan käsikortti (pöytäarvolla A=1, pata-2=2, ruutu-10=10) vähintään yhden
+//     irtopöytäkortin päälle; summa on rakennuksen arvo V. Pelaajalla pitää jäädä käteen toinen kortti,
+//     jonka käsiarvo = V (jolla rakennus voidaan kaapata). Kuvakortit ovat rakennussummissa vain jos
+//     faceCardsNumeric. Rakennuksen arvo on enintään 16 (suurin käsiarvo).
+//   * Monirakennus: omistaja voi lisätä oman rakennuksensa kanssa samanarvoisen uuden joukon (käsikortti +
+//     irtokortit, summa = V); joukot yhdistyvät yhdeksi rakennukseksi (parts kasvaa). Vain omistaja voi
+//     lisätä; vastustaja ei voi lisätä samanarvoista joukkoa toisen rakennukseen.
+//   * Korotus: käsikortilla voi korottaa yksittäisen (parts=1) rakennuksen arvoa (V + pöytäarvo); toisen
+//     rakennuksen korottaja ottaa omistajuuden. Monirakennusta ei voi korottaa. Omaakin yksittäistä
+//     rakennusta voi korottaa. Korottajalla pitää jäädä käteen kortti uudella arvolla.
+//   * Jokaisella paikalla on enintään yksi oma rakennus: omistaessaan rakennuksen ei voi tehdä eriarvoista
+//     uutta rakennusta eikä korottaa toisen rakennusta.
+//   * Kaappaus: käsikortti ottaa rakennuksen, jonka arvo = käsikortin arvo (kokonaisena; rakennus ei osallistu
+//     summaan muun arvoisena), samalla siirrolla irtokorttien ottojoukkojen kanssa. Kuka tahansa voi kaapata
+//     minkä tahansa rakennuksen.
+//   * Omistajan pakko: jos pelaajalla on oma rakennus, hänen vuoronsa pitää kaapata se (ottosiirto joka
+//     sisältää sen) tai laajentaa/korottaa sitä (monirakennus/korotus). Pöytääminen, muu otto ja toisen
+//     rakennuksen korotus eivät ole sallittuja, joten rakennusta ei voi jättää heittämällä korttia.
+//     Invariantti: omistajalla on aina kaappauskortti kädessä.
+//   * Mökki syntyy vain jos sekä irtokortit että rakennukset loppuvat pöydältä.
+//   * Pisteytys: eniten kortteja 3 p, eniten patoja 1 p (tasapelissä piste kertyy seuraavalle jaolle kuten
+//     ennenkin, arvoina 3 ja 1), ässät 1, pata-2 1, ruutu-10 2, mökit 1 (kuten pagat: Big/Little Casino,
+//     aces, sweeps). targetScore 21 tulee presetistä "Rakennuskasino"; 16 on silti valittavissa.
+//   * Tapahtumat: build {player, card, take, value, multi}, buildIncrease {player, card, onto, value};
+//     capture-tapahtumassa lisäkenttä builds (kaapattujen rakennusten määrä).
 
 import type { Card } from '../core/cards.ts';
 import { cardName, rankOf, removeCards, sortCards, standardDeck, suitOf } from '../core/cards.ts';
@@ -76,19 +105,39 @@ export interface KasinoConfig {
   mokkiInLastDeal: boolean;
   noMokkiAfter10: boolean;
   partnership: boolean;
+  buildingCasino: boolean;
+}
+
+export interface KasinoBuild {
+  /** Rakennuksen kortit. */
+  cards: Card[];
+  /** Rakennuksen arvo (pöytäarvojen summa). */
+  value: number;
+  owner: PlayerIndex;
+  /** Joukkojen määrä (>1 = monirakennus). */
+  parts: number;
 }
 
 export interface KasinoMove extends BaseMove {
-  type: 'capture' | 'trail';
+  type: 'capture' | 'trail' | 'build';
   /** Pelattu käsikortti (yksi kortti). */
   cards: Card[];
   /** Otettavat pöytäkortit (vain capture). */
   take?: Card[];
+  /** build: rakennuksen arvo korttien lisäyksen jälkeen. */
+  value?: number;
+  /** build: korotettavan rakennuksen omistajan paikka (puuttuu = uusi rakennus / monirakennus). */
+  onto?: PlayerIndex;
+  /** build: true = lisäys omaan rakennukseen samalla arvolla (monirakennus). */
+  multi?: true;
 }
 
 export interface KasinoState extends BaseState<KasinoConfig> {
   hands: Card[][];
+  /** Irtokortit pöydällä (rakennukset erikseen builds-listassa). */
   table: Card[];
+  /** Rakennukset (vain buildingCasino). */
+  builds: KasinoBuild[];
   deck: Card[];
   /** Otetut kortit yksiköittäin (yksikkö = paikka tai parikasinossa joukkue seat % 2). */
   captured: Card[][];
@@ -114,6 +163,8 @@ export interface KasinoView extends BaseView {
   dealNo: number;
   /** Pisteet yksiköittäin (pareittain 2 kpl). */
   unitScores: number[];
+  /** Pöydän rakennukset (tyhjä jos muunnelma pois). */
+  builds: KasinoBuild[];
 }
 
 // ---------- Yhteinen logiikka (uudelleenkäytettävä) ----------
@@ -248,6 +299,10 @@ export interface RoundScoreInput {
   carryCards: number;
   carrySpades: number;
   splitTies: boolean;
+  /** Eniten kortteja -piste (oletus 1; rakennuskasino 3). */
+  cardPoints?: number;
+  /** Eniten patoja -piste (oletus 2; rakennuskasino 1). */
+  spadePoints?: number;
 }
 
 export interface RoundScoreParts {
@@ -290,6 +345,8 @@ function leaders(counts: readonly number[]): number[] {
  */
 export function scoreRound(input: RoundScoreInput): RoundScore {
   const units = input.piles.length;
+  const cardPts = input.cardPoints ?? 1;
+  const spadePts = input.spadePoints ?? 2;
   const parts: RoundScoreParts[] = [];
   for (let u = 0; u < units; u++) {
     const pile = input.piles[u];
@@ -307,19 +364,19 @@ export function scoreRound(input: RoundScoreInput): RoundScore {
   let carrySpades = input.carrySpades;
   const cardLeaders = leaders(input.piles.map((p) => p.length));
   if (cardLeaders.length === 1) {
-    parts[cardLeaders[0]].cards = 1 + carryCards;
+    parts[cardLeaders[0]].cards = cardPts + carryCards;
     carryCards = 0;
   } else if (cardLeaders.length > 1) {
-    if (input.splitTies) for (const u of cardLeaders) parts[u].cards = 1 + carryCards;
+    if (input.splitTies) for (const u of cardLeaders) parts[u].cards = cardPts + carryCards;
     if (input.splitTies) carryCards = 0;
-    else carryCards += 1;
+    else carryCards += cardPts;
   }
   const spadeLeaders = leaders(input.piles.map((p) => p.filter((c) => suitOf(c) === 'S').length));
   if (spadeLeaders.length === 1) {
-    parts[spadeLeaders[0]].spades = 2 + carrySpades;
+    parts[spadeLeaders[0]].spades = spadePts + carrySpades;
     carrySpades = 0;
   } else if (spadeLeaders.length > 1) {
-    if (input.splitTies) for (const u of spadeLeaders) parts[u].spades = 2 + carrySpades;
+    if (input.splitTies) for (const u of spadeLeaders) parts[u].spades = spadePts + carrySpades;
     if (input.splitTies) carrySpades = 0;
     else carrySpades += 2;
   }
@@ -441,6 +498,12 @@ const configSchema: ConfigSchema = {
       description: 'Vain 4 pelaajalla: paikat 1+3 ja 2+4 ovat pareja.',
       default: false,
     },
+    buildingCasino: {
+      type: 'boolean',
+      title: 'Rakennuskasino',
+      description: 'Rakennukset käytössä: kortit 3 p, padat 1 p (perinteisesti peli 21 pisteeseen).',
+      default: false,
+    },
   },
 };
 
@@ -448,6 +511,7 @@ const presets: ConfigPreset<KasinoConfig>[] = [
   { id: 'traditional', name: 'Perinteinen', config: {} },
   { id: 'deck', name: 'Pakkakasino', config: { refillImmediately: true } },
   { id: 'to21', name: '21 pisteeseen', config: { targetScore: 21 } },
+  { id: 'building', name: 'Rakennuskasino', config: { buildingCasino: true, targetScore: 21 } },
 ];
 
 // ---------- Moduuli ----------
@@ -471,6 +535,7 @@ function startDeal(state: KasinoState): void {
   state.rng = d.rng;
   state.hands = d.hands;
   state.table = d.table;
+  state.builds = [];
   state.deck = d.deck;
   const u = numUnits(state.config, n);
   state.captured = Array.from({ length: u }, () => []);
@@ -522,16 +587,18 @@ function winnerUnits(scores: readonly number[], config: KasinoConfig): number[] 
 
 function endDeal(state: KasinoState, events: GameEvent[]): void {
   const cfg = state.config;
-  if (state.table.length > 0) {
+  const leftover = [...state.table, ...(state.builds ?? []).flatMap((b) => b.cards)];
+  if (leftover.length > 0) {
     if (state.lastCapturer !== null) {
       const u = unitOf(cfg, state.lastCapturer);
-      state.captured[u].push(...state.table);
+      state.captured[u].push(...leftover);
       if (cfg.lastCaptureScores) state.bonus[u] += 1;
-      events.push({ type: 'sweepRest', player: state.lastCapturer, cards: [...state.table] });
+      events.push({ type: 'sweepRest', player: state.lastCapturer, cards: [...leftover] });
     } else {
-      state.dead.push(...state.table);
+      state.dead.push(...leftover);
     }
     state.table = [];
+    state.builds = [];
   }
   const rs = scoreRound({
     piles: state.captured,
@@ -540,6 +607,7 @@ function endDeal(state: KasinoState, events: GameEvent[]): void {
     carryCards: state.carryCards,
     carrySpades: state.carrySpades,
     splitTies: cfg.splitTies,
+    ...(cfg.buildingCasino ? { cardPoints: 3, spadePoints: 1 } : {}),
   });
   state.carryCards = rs.carryCards;
   state.carrySpades = rs.carrySpades;
@@ -567,14 +635,96 @@ function dealEvents(state: KasinoState): GameEvent[] {
   return ev;
 }
 
+const MAX_BUILD_VALUE = 16;
+const MAX_BUILD_OPTIONS = 200;
+
+/** Voiko kortin pöytäarvoa käyttää rakennussummassa. */
+function summable(c: Card, cfg: KasinoConfig): boolean {
+  return cfg.faceCardsNumeric || !isFace(c);
+}
+
+/** Irtokorttien epätyhjät joukot (sortCards-järjestys), joiden pöytäarvojen summa = target. */
+function setsWithSum(table: readonly Card[], target: number, cfg: KasinoConfig): Card[][] {
+  const cards = table.slice(0, MAX_TABLE_CONSIDERED).filter((c) => summable(c, cfg));
+  const out: Card[][] = [];
+  const dfs = (pos: number, remaining: number, picked: Card[]): void => {
+    if (out.length >= MAX_BUILD_OPTIONS) return;
+    if (remaining === 0) {
+      if (picked.length > 0) out.push(sortCards(picked));
+      return;
+    }
+    for (let k = pos; k < cards.length; k++) {
+      const v = tableValue(cards[k]);
+      if (v <= remaining) dfs(k + 1, remaining - v, [...picked, cards[k]]);
+    }
+  };
+  dfs(0, target, []);
+  return out;
+}
+
+function captureMoves(state: KasinoState, c: Card, ownBuild: KasinoBuild | undefined): KasinoMove[] {
+  const builds = (state.builds ?? []).filter((b) => b.value === handValue(c));
+  const loose = captureOptions(state.table, c, state.config);
+  if (builds.length === 0 && !ownBuild) return loose.map((take) => ({ type: 'capture', cards: [c], take }));
+  const options: Card[][] = [];
+  const looseOpts: Card[][] = [[], ...loose];
+  for (let mask = 0; mask < 1 << builds.length; mask++) {
+    const bcards: Card[] = [];
+    builds.forEach((b, i) => {
+      if (mask & (1 << i)) bcards.push(...b.cards);
+    });
+    if (ownBuild && !ownBuild.cards.every((x) => bcards.includes(x))) continue;
+    for (const l of looseOpts) {
+      if (bcards.length === 0 && l.length === 0) continue;
+      options.push(sortCards([...bcards, ...l]));
+    }
+  }
+  options.sort((a, b) => {
+    const ka = canonicalJson(a);
+    const kb = canonicalJson(b);
+    return ka < kb ? -1 : ka > kb ? 1 : 0;
+  });
+  return options.map((take) => ({ type: 'capture', cards: [c], take }));
+}
+
+function buildMoves(state: KasinoState, player: PlayerIndex, c: Card, ownBuild: KasinoBuild | undefined): KasinoMove[] {
+  const cfg = state.config;
+  if (!summable(c, cfg)) return [];
+  const rest = state.hands[player].filter((x) => x !== c);
+  const holds = (v: number): boolean => v <= MAX_BUILD_VALUE && rest.some((x) => handValue(x) === v);
+  const tv = tableValue(c);
+  const out: KasinoMove[] = [];
+  // Uusi rakennus tai monirakennus irtokorteista.
+  const values = ownBuild
+    ? holds(ownBuild.value) ? [ownBuild.value] : []
+    : [...new Set(rest.map(handValue))].sort((a, b) => a - b);
+  for (const v of values) {
+    if (v <= tv || v > MAX_BUILD_VALUE) continue;
+    for (const take of setsWithSum(state.table, v - tv, cfg)) {
+      const m: KasinoMove = { type: 'build', cards: [c], take, value: v };
+      if (ownBuild) m.multi = true;
+      out.push(m);
+    }
+  }
+  // Korotus: yksittäinen rakennus (oma tai toisen); korottaja ei saa omistaa muuta rakennusta.
+  for (const b of state.builds ?? []) {
+    if (b.parts !== 1) continue;
+    if (ownBuild && b !== ownBuild) continue;
+    const nv = b.value + tv;
+    if (holds(nv)) out.push({ type: 'build', cards: [c], value: nv, onto: b.owner });
+  }
+  return out;
+}
+
 function legal(state: KasinoState, player: PlayerIndex): KasinoMove[] {
   if (state.phase !== 'playing' || player !== state.current) return [];
   const out: KasinoMove[] = [];
+  const building = state.config.buildingCasino;
+  const ownBuild = building ? (state.builds ?? []).find((b) => b.owner === player) : undefined;
   for (const c of sortCards(state.hands[player])) {
-    for (const take of captureOptions(state.table, c, state.config)) {
-      out.push({ type: 'capture', cards: [c], take });
-    }
-    out.push({ type: 'trail', cards: [c] });
+    out.push(...captureMoves(state, c, ownBuild));
+    if (building) out.push(...buildMoves(state, player, c, ownBuild));
+    if (!ownBuild) out.push({ type: 'trail', cards: [c] });
   }
   return out;
 }
@@ -595,6 +745,7 @@ function init(partialConfig: KasinoConfig, numPlayers: number, seed: Seed): Kasi
     result: null,
     hands: [],
     table: [],
+    builds: [],
     deck: [],
     captured: [],
     mokit: [],
@@ -621,16 +772,38 @@ function apply(state: KasinoState, player: PlayerIndex, move: KasinoMove): Apply
   const card = m.cards[0];
   s.hands[player] = removeCards(s.hands[player], [card]);
   const unit = unitOf(cfg, player);
-  if (m.type === 'trail') {
+  s.builds = s.builds ?? [];
+  if (m.type === 'build') {
+    if (m.onto !== undefined) {
+      const b = s.builds.find((x) => x.owner === m.onto) as KasinoBuild;
+      b.cards.push(card);
+      b.value = m.value as number;
+      b.owner = player;
+      events.push({ type: 'buildIncrease', player, card, onto: m.onto, value: b.value });
+    } else {
+      const take = m.take as Card[];
+      s.table = removeCards(s.table, take);
+      const own = s.builds.find((x) => x.owner === player);
+      if (own) {
+        own.cards.push(card, ...take);
+        own.parts += 1;
+      } else {
+        s.builds.push({ cards: [card, ...take], value: m.value as number, owner: player, parts: 1 });
+      }
+      events.push({ type: 'build', player, card, take: [...take], value: m.value as number, multi: own !== undefined });
+    }
+  } else if (m.type === 'trail') {
     s.table.push(card);
     events.push({ type: 'trail', player, card });
   } else {
     const take = m.take as Card[];
-    s.table = removeCards(s.table, take);
+    const takenBuilds = s.builds.filter((b) => b.cards.every((x) => take.includes(x)));
+    s.builds = s.builds.filter((b) => !takenBuilds.includes(b));
+    s.table = removeCards(s.table, take.filter((x) => !takenBuilds.some((b) => b.cards.includes(x))));
     s.captured[unit].push(card, ...take);
     s.lastCapturer = player;
-    events.push({ type: 'capture', player, card, take: [...take] });
-    if (s.table.length === 0) {
+    events.push({ type: 'capture', player, card, take: [...take], ...(takenBuilds.length > 0 ? { builds: takenBuilds.length } : {}) });
+    if (s.table.length === 0 && s.builds.length === 0) {
       const lastDeal = s.deck.length === 0;
       const blocked =
         (lastDeal && !cfg.mokkiInLastDeal) || (cfg.noMokkiAfter10 && s.scoresAtDealStart[unit] >= 10);
@@ -695,6 +868,14 @@ function view(state: KasinoState, viewer: Viewer): KasinoView {
     { id: 'table', label: 'Pöytä', cards: [...state.table], count: state.table.length },
     { id: 'deck', label: 'Pakka', cards: [], count: state.deck.length },
   ];
+  for (const b of state.builds ?? []) {
+    piles.push({
+      id: `build-${b.owner}`,
+      label: `Rakennus ${b.value}${b.parts > 1 ? ' (monirakennus)' : ''}, paikka ${b.owner + 1}`,
+      cards: [...b.cards],
+      count: b.cards.length,
+    });
+  }
   state.captured.forEach((cs, u) => {
     piles.push({
       id: `taken-${u}`,
@@ -722,6 +903,7 @@ function view(state: KasinoState, viewer: Viewer): KasinoView {
     status,
     dealNo: state.dealNo,
     unitScores: [...state.scores],
+    builds: (state.builds ?? []).map((b) => ({ ...b, cards: [...b.cards] })),
   };
 }
 
@@ -745,12 +927,20 @@ export const kasino: GameModule<KasinoConfig, KasinoState, KasinoMove, KasinoVie
   allCards: (state) => [
     ...state.hands.flat(),
     ...state.table,
+    ...(state.builds ?? []).flatMap((b) => b.cards),
     ...state.deck,
     ...state.captured.flat(),
     ...state.dead,
   ],
-  moveLabel: (move) =>
-    move.type === 'trail'
-      ? `Pöytää ${cardName(move.cards[0])}`
-      : `${cardName(move.cards[0])} ottaa: ${(move.take ?? []).map(cardName).join(', ')}`,
+  moveLabel: (move) => {
+    if (move.type === 'trail') return `Pöytää ${cardName(move.cards[0])}`;
+    if (move.type === 'build') {
+      if (move.onto !== undefined) {
+        return `${cardName(move.cards[0])} korottaa rakennuksen (paikka ${move.onto + 1}) arvoon ${move.value}`;
+      }
+      const parts = [move.cards[0], ...(move.take ?? [])].map(cardName).join(' + ');
+      return `${move.multi ? 'Monirakennus' : 'Rakentaa'} ${move.value}: ${parts}`;
+    }
+    return `${cardName(move.cards[0])} ottaa: ${(move.take ?? []).map(cardName).join(', ')}`;
+  },
 };

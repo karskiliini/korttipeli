@@ -13,6 +13,7 @@ import { defaultConfig, resolveConfig } from '../../src/core/config.ts';
 import { runStandardPlayouts } from '../../src/core/testing.ts';
 import { IllegalMoveError, ConfigError } from '../../src/core/types.ts';
 import { seedRng } from '../../src/core/rng.ts';
+import { cardName as cardNameOf } from '../../src/core/cards.ts';
 
 const def = (over: Partial<KasinoConfig> = {}): KasinoConfig =>
   resolveConfig<KasinoConfig>(kasino.configSchema, over);
@@ -507,4 +508,264 @@ describe('kasino: satunnaispelit', () => {
   it('pareittain', () => runStandardPlayouts(kasino, def({ partnership: true }), [4], 10));
   it('pareittain + pakkakasino', () =>
     runStandardPlayouts(kasino, def({ partnership: true, refillImmediately: true }), [4], 5));
+});
+
+describe('kasino: rakennuskasino (buildingCasino)', () => {
+  const B = { buildingCasino: true } as const;
+  const bld = (card: string, take: string[], value: number, extra: Partial<KasinoMove> = {}): KasinoMove => ({
+    type: 'build',
+    cards: [card],
+    take,
+    value,
+    ...extra,
+  });
+  const inc = (card: string, onto: number, value: number): KasinoMove => ({ type: 'build', cards: [card], value, onto });
+  const build = (cards: string[], value: number, owner: number, parts = 1) => ({ cards, value, owner, parts });
+  const has = (s: KasinoState, p: number, m: KasinoMove) =>
+    kasino.legalMoves(s, p).some((x) => JSON.stringify(x) === JSON.stringify(m));
+
+  it('konfiguraatio: oletus pois, preset ja tavoite 21', () => {
+    expect(def().buildingCasino).toBe(false);
+    expect(kasino.init(def({ ...B, targetScore: 16 }), 2, 1).config.targetScore).toBe(16);
+    expect(kasino.presets.find((p) => p.name === 'Rakennuskasino')?.config).toMatchObject({ buildingCasino: true, targetScore: 21 });
+    expect(kasino.init(def(), 2, 1).config.targetScore).toBe(16);
+  });
+  it('ilman muunnelmaa ei rakennussiirtoja', () => {
+    const s = setup({}, 2, [['4H', '9C'], ['2H']], ['5S']);
+    expect(kasino.legalMoves(s, 0).some((m) => m.type === 'build')).toBe(false);
+  });
+
+  it('rakennus: käsikortti pöytäkortin päälle, arvo = summa, kädessä oltava kaappauskortti', () => {
+    const s = setup(B, 2, [['4H', '9C'], ['2H', '3D']], ['5S', 'KD']);
+    expect(has(s, 0, bld('4H', ['5S'], 9))).toBe(true);
+    // kuvakorttia ei summata
+    expect(kasino.legalMoves(s, 0).some((m) => m.type === 'build' && (m.take ?? []).includes('KD'))).toBe(false);
+    const r = kasino.apply(s, 0, bld('4H', ['5S'], 9));
+    expect(r.state.builds).toEqual([build(['4H', '5S'], 9, 0)]);
+    expect(r.state.table).toEqual(['KD']);
+    expect(r.state.hands[0]).toEqual(['9C']);
+    expect(r.events[0]).toMatchObject({ type: 'build', player: 0, card: '4H', take: ['5S'], value: 9, multi: false });
+    // ei kaappauskorttia -> ei rakennusta
+    const noHold = setup(B, 2, [['4H', '8C'], ['2H']], ['5S']);
+    expect(noHold.hands[0]).toHaveLength(2);
+    expect(kasino.legalMoves(noHold, 0).some((m) => m.type === 'build')).toBe(false);
+    expect(() => kasino.apply(noHold, 0, bld('4H', ['5S'], 9))).toThrow(IllegalMoveError);
+  });
+  it('ässä rakentaa pöytäarvolla 1, käsiässä (14) kaappaa arvon 14', () => {
+    const s = setup(B, 2, [['AH', 'AC'], ['2H']], ['6D', '7S', 'KD']);
+    // A(1)+6+7 = 14, kädessä toinen ässä
+    expect(has(s, 0, bld('AH', ['6D', '7S'], 14))).toBe(true);
+  });
+
+  it('omistajan pakko: oman rakennuksen voi kaapata, laajentaa tai korottaa, ei vain heittää korttia', () => {
+    let s = setup(B, 2, [['4H', '9C', '3D'], ['2H', '6D', 'KS']], ['5S', 'KD']);
+    s = kasino.apply(s, 0, bld('4H', ['5S'], 9)).state;
+    s = kasino.apply(s, 1, trail('6D')).state;
+    const mv = kasino.legalMoves(s, 0);
+    expect(mv.some((m) => m.type === 'trail')).toBe(false);
+    expect(has(s, 0, cap('9C', ['4H', '5S']))).toBe(true);
+    // 3D ei saa ottaa mitään eikä pöytää
+    expect(mv.filter((m) => m.cards?.[0] === '3D' && m.type !== 'build')).toEqual([]);
+    expect(() => kasino.apply(s, 0, trail('3D'))).toThrow(IllegalMoveError);
+    // muu otto ilman rakennusta on laiton: 9C ei voi ottaa pelkkää KD:ta (eikä se ole otettavissa)
+    for (const m of mv) if (m.type === 'capture') expect(m.take).toEqual(expect.arrayContaining(['4H', '5S']));
+  });
+  it('omistajan pakko: otto ilman omaa rakennusta on laiton vaikka toinen otto olisi mahdollinen', () => {
+    // p0 omistaa rakennuksen 9; kädessä myös 7C joka voisi ottaa irto-7:n
+    const s = setup(B, 2, [['9C', '7C'], ['2H']], ['7D'], { builds: [build(['4H', '5S'], 9, 0)] });
+    expect(has(s, 0, cap('7C', ['7D']))).toBe(false);
+    expect(has(s, 0, cap('9C', ['4H', '5S']))).toBe(true);
+    expect(has(s, 0, trail('7C'))).toBe(false);
+  });
+
+  it('rakennuksen kasvatus: vastustaja korottaa yksittäisen rakennuksen ja saa omistajuuden', () => {
+    const s = setup(B, 2, [['9C', '3S'], ['2D', 'JC']], [], { builds: [build(['4H', '5S'], 9, 0)], current: 1 });
+    const m = inc('2D', 0, 11);
+    expect(has(s, 1, m)).toBe(true);
+    const r = kasino.apply(s, 1, m);
+    expect(r.state.builds).toEqual([build(['4H', '5S', '2D'], 11, 1)]);
+    expect(r.events[0]).toMatchObject({ type: 'buildIncrease', player: 1, onto: 0, value: 11 });
+    // vanha omistaja ei enää ole sidottu: saa heittää
+    expect(has({ ...r.state, current: 0 }, 0, trail('3S'))).toBe(true);
+    // ilman kaappauskorttia uudelle arvolle ei korotusta
+    const s2 = setup(B, 2, [['9C', '3S'], ['2D', 'QC']], [], { builds: [build(['4H', '5S'], 9, 0)], current: 1 });
+    expect(s2.hands[1]).toHaveLength(2);
+    expect(has(s2, 1, inc('2D', 0, 11))).toBe(false);
+  });
+  it('omistaja voi korottaa omaa yksittäistä rakennustaan', () => {
+    const s = setup(B, 2, [['2D', 'JC'], ['3S']], [], { builds: [build(['4H', '5S'], 9, 0)] });
+    const r = kasino.apply(s, 0, inc('2D', 0, 11));
+    expect(r.state.builds[0]).toMatchObject({ value: 11, owner: 0, parts: 1 });
+  });
+
+  it('monirakennus: omistaja lisää samanarvoisen joukon; sitä ei voi korottaa', () => {
+    const s = setup(B, 2, [['3C', '9C'], ['AD', '2D', 'TH']], ['6D'], { builds: [build(['4H', '5S'], 9, 0)] });
+    const m = bld('3C', ['6D'], 9, { multi: true });
+    expect(has(s, 0, m)).toBe(true);
+    const r = kasino.apply(s, 0, m);
+    expect(r.state.builds).toEqual([build(['4H', '5S', '3C', '6D'], 9, 0, 2)]);
+    expect(r.state.table).toEqual([]);
+    expect(r.events[0]).toMatchObject({ type: 'build', multi: true, value: 9 });
+    // vastustaja ei voi korottaa monirakennusta eikä lisätä siihen
+    const opp = { ...r.state, current: 1 } as KasinoState;
+    expect(kasino.legalMoves(opp, 1).some((x) => x.type === 'build')).toBe(false);
+    // vastustaja voi kaapata kokonaan, ja sekin on mökki
+    const r2 = kasino.apply({ ...opp, hands: [opp.hands[0], ['9H', 'TH']] }, 1, cap('9H', ['3C', '4H', '5S', '6D']));
+    expect(r2.state.builds).toEqual([]);
+    expect(r2.state.captured[1]).toHaveLength(5);
+  });
+  it('monirakennus vaatii vielä kaappauskortin kädessä', () => {
+    const s = setup(B, 2, [['3C', '9C'], ['2H']], ['6D'], { builds: [build(['4H', '5S'], 9, 0)] });
+    // 3C pelataan; 9C jää -> ok. Jos 9C olisi ainoa pelattava, ei rakennusta:
+    const t = setup(B, 2, [['3C'], ['2H']], ['6D'], { builds: [build(['4H', '5S'], 9, 0)] });
+    expect(kasino.legalMoves(t, 0)).toEqual([]);
+    expect(has(s, 0, bld('3C', ['6D'], 9, { multi: true }))).toBe(true);
+  });
+  it('omistaja ei voi tehdä eriarvoista uutta rakennusta', () => {
+    const s = setup(B, 2, [['2C', '9C', '5H'], ['3S']], ['3D'], { builds: [build(['4H', '5S'], 9, 0)] });
+    expect(kasino.legalMoves(s, 0).some((m) => m.type === 'build' && m.value === 5 && m.onto === undefined)).toBe(false);
+  });
+  it('vastustajalla voi olla oma samanarvoinenkin erillinen rakennus (enintään yksi per paikka)', () => {
+    const s = setup(B, 2, [['3C', '9C'], ['4D', '9D', '5C']], ['6D', '5D'], {
+      builds: [build(['4H', '5S'], 9, 0)],
+      current: 1,
+    });
+    expect(has(s, 1, bld('4D', ['5D'], 9))).toBe(true);
+    const r = kasino.apply(s, 1, bld('4D', ['5D'], 9));
+    expect(r.state.builds.map((b) => b.owner)).toEqual([0, 1]);
+  });
+
+  it('kaappaus rakennuksesta: käsikortin arvo = rakennuksen arvo, voi ottaa irtokortteja mukaan', () => {
+    const s = setup(B, 2, [['2H'], ['9C', 'TH']], ['9D', '4C', '5C'], { builds: [build(['4H', '5S'], 9, 0)], current: 1 });
+    const mv = kasino.legalMoves(s, 1).filter((m) => m.type === 'capture' && m.cards[0] === '9C');
+    const takes = mv.map((m) => (m.take ?? []).join(','));
+    expect(takes).toContain('4H,5S');
+    expect(takes).toContain('4H,5S,9D');
+    expect(takes).toContain('4C,4H,5C,5S');
+    expect(takes).toContain('9D');
+    // 10 ei ota arvon 9 rakennusta
+    expect(kasino.legalMoves(s, 1).some((m) => m.cards?.[0] === 'TH' && m.type === 'capture' && (m.take ?? []).includes('4H'))).toBe(false);
+    const r = kasino.apply(s, 1, cap('9C', ['4H', '5S', '9D']));
+    expect(r.state.builds).toEqual([]);
+    expect(r.state.table).toEqual(['4C', '5C']);
+    expect(r.events[0]).toMatchObject({ type: 'capture', builds: 1 });
+  });
+  it('rakennusta ei voi ottaa osittain eikä summana toisen arvoisena', () => {
+    const s = setup(B, 2, [['2H'], ['TH', '5C']], ['AC'], { builds: [build(['4H', '5S'], 9, 0)], current: 1 });
+    // 10 = rakennus(9)+A(1) ei sallittu
+    expect(kasino.legalMoves(s, 1).some((m) => (m.take ?? []).includes('4H'))).toBe(false);
+  });
+  it('mökki vain jos myös rakennukset loppuvat; rakennuksen kaappaus tyhjentävänä on mökki', () => {
+    const s = setup(B, 2, [['2H', '3H'], ['9C', 'TH']], [], { builds: [build(['4H', '5S'], 9, 0)], current: 1, deck: ['2C'] });
+    const r = kasino.apply(s, 1, cap('9C', ['4H', '5S']));
+    expect(r.state.mokit[1]).toBe(1);
+    // loppuun jäävä rakennus: irtokortit otetaan, mökkiä ei
+    const s2 = setup(B, 2, [['2H', '3H'], ['7C', 'TH']], ['7D'], { builds: [build(['4H', '5S'], 9, 0)], current: 1, deck: ['2C'] });
+    const r2 = kasino.apply(s2, 1, cap('7C', ['7D']));
+    expect(r2.state.table).toEqual([]);
+    expect(r2.state.mokit[1]).toBe(0);
+  });
+
+  it('näkymä: rakennukset omina pinoinaan (kortit, arvo, omistaja)', () => {
+    const s = setup(B, 3, [['9C'], ['2H'], ['3H']], ['KD'], { builds: [build(['4H', '5S'], 9, 1)] });
+    const v = kasino.view(s, 'spectator');
+    const p = v.piles.find((x) => x.id === 'build-1')!;
+    expect(p.cards).toEqual(['4H', '5S']);
+    expect(p.count).toBe(2);
+    expect(p.label).toContain('9');
+    expect(p.label).toContain('paikka 2');
+    expect(v.piles.find((x) => x.id === 'table')!.cards).toEqual(['KD']);
+    expect(v.builds).toEqual([build(['4H', '5S'], 9, 1)]);
+  });
+  it('moveLabel suomeksi rakennussiirroille', () => {
+    expect(kasino.moveLabel(bld('4H', ['5S'], 9))).toBe(`Rakentaa 9: ${cardNameOf('4H')} + ${cardNameOf('5S')}`);
+    expect(kasino.moveLabel(bld('3C', ['6D'], 9, { multi: true }))).toContain('Monirakennus 9');
+    expect(kasino.moveLabel(inc('2D', 0, 11))).toContain('korottaa rakennuksen (paikka 1) arvoon 11');
+  });
+
+  it('pisteytys: kortit 3 p, padat 1 p, tasapeli kertyy 3 / 1', () => {
+    const r = scoreRound({
+      piles: [['3C', '4C', '5C', '6S'], ['3H', '4H', '7S', '8S']],
+      mokit: [0, 0],
+      carryCards: 0,
+      carrySpades: 0,
+      splitTies: false,
+      cardPoints: 3,
+      spadePoints: 1,
+    });
+    expect(r.parts[0].cards).toBe(0);
+    expect(r.parts[1].spades).toBe(1);
+    expect(r.carryCards).toBe(3);
+    const r2 = scoreRound({
+      piles: [['3C', '4C', '5C'], ['3H']],
+      mokit: [0, 0],
+      carryCards: r.carryCards,
+      carrySpades: 0,
+      splitTies: false,
+      cardPoints: 3,
+      spadePoints: 1,
+    });
+    expect(r2.parts[0].cards).toBe(6);
+  });
+  it('jaon lopussa pisteet 3/1 + ässät/erikoiskortit/mökit, peli jatkuu 21:een asti', () => {
+    const s = setup({ ...B, targetScore: 21 }, 2, [['9C'], ['8C']], ['KH'], {
+      captured: [['3C', '4C', '5C', '6C', '7C', 'AH', 'TD'], ['3H']],
+      mokit: [1, 0],
+      scores: [10, 0],
+    });
+    const r = kasino.apply(kasino.apply(s, 0, trail('9C')).state, 1, trail('8C'));
+    const ev = r.events.find((e) => e.type === 'dealScore')!;
+    // p0: TD 2 + A 1 + kortit 3 + padat 0 (ei patoja) + mökki 1 = 7 ; p1: 0
+    expect(ev.points).toEqual([7, 0]);
+    expect(r.state.phase).toBe('playing');
+    expect(r.state.scores).toEqual([17, 0]);
+  });
+  it('perinteinen pisteytys ennallaan ilman muunnelmaa', () => {
+    const r = scoreRound({ piles: [['3S', '4S'], ['3H']], mokit: [0, 0], carryCards: 0, carrySpades: 0, splitTies: false });
+    expect(r.parts[0]).toMatchObject({ cards: 1, spades: 2 });
+  });
+
+  it('satunnaispelit: invariantit (korttien säilyvyys, view) muunnelma päällä', () => {
+    for (const cfg of [
+      B,
+      { ...B, refillImmediately: true },
+      { ...B, faceCardsNumeric: true },
+      { ...B, stopImmediately: true, splitTies: true },
+    ] as Partial<KasinoConfig>[]) {
+      runStandardPlayouts(kasino, def(cfg), [2, 3, 4], 8);
+    }
+    runStandardPlayouts(kasino, def({ ...B, partnership: true }), [4], 8);
+  });
+  it('satunnaispeleissä rakennuksia syntyy ja omistajalla on aina kaappauskortti, enintään yksi rakennus/paikka', () => {
+    let builds = 0;
+    let multis = 0;
+    let incs = 0;
+    for (const n of [2, 3, 4]) {
+      for (let seed = 1; seed <= 12; seed++) {
+        let s = kasino.init(def(B), n, seed);
+        let r = seed * 7919;
+        let guard = 0;
+        while (s.phase !== 'finished' && guard++ < 5000) {
+          r = (r * 1103515245 + 12345) & 0x7fffffff;
+          const p = kasino.activePlayers(s)[0];
+          const mv = kasino.legalMoves(s, p);
+          const m = mv[r % mv.length];
+          const res = kasino.apply(s, p, m);
+          s = res.state;
+          for (const e of res.events) {
+            if (e.type === 'build') (e.multi ? multis++ : builds++);
+            if (e.type === 'buildIncrease') incs++;
+          }
+          const owners = s.builds.map((b) => b.owner);
+          expect(new Set(owners).size).toBe(owners.length);
+          for (const b of s.builds) {
+            expect(s.hands[b.owner].some((c) => handValue(c) === b.value)).toBe(true);
+          }
+        }
+        expect(s.phase).toBe('finished');
+      }
+    }
+    expect(builds).toBeGreaterThan(0);
+    expect(multis + incs).toBeGreaterThan(0);
+  });
 });
