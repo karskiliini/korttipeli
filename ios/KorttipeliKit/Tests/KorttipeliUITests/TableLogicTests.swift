@@ -54,6 +54,19 @@ struct TableLayoutTests {
         }
     }
 
+    @Test func captureChooserStaysAboveOwnSeat() {
+        // Pieni iPhone SE, iPhone ja iPad: valitsimen alareuna on oman paikan yläreunan yläpuolella eikä ylitä huovan yläreunaa.
+        for size in [CGSize(width: 320, height: 330), CGSize(width: 390, height: 450), CGSize(width: 820, height: 700)] {
+            let scale = TableLayout.seatScale(forTable: size, count: 4)
+            let seatH = TableSeatView.size.height * scale
+            let h = CaptureChooserView.height
+            let y = TableLayout.captureChooserCenterY(tableHeight: size.height, seatHeight: seatH, chooserHeight: h)
+            let mySeat = TableLayout.position(slot: 0, count: 4, in: size, seatSize: CGSize(width: 10, height: seatH))
+            #expect(y + h / 2 <= mySeat.y - seatH / 2)
+            #expect(y - h / 2 >= 0)
+        }
+    }
+
     @Test func reduceMotionOverride() {
         #expect(MotionPreference.resolve(system: true, arguments: [], environment: [:]))
         #expect(MotionPreference.resolve(system: false, arguments: ["-kpReduceMotion"], environment: [:]))

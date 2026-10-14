@@ -311,7 +311,7 @@ struct TableView: View {
                     .flightAnchor("center")
                     .position(x: size.width / 2, y: size.height / 2)
                 if !captureOptions.isEmpty {
-                    // Alareunan oman paikan alueelle: keskialueen pöytäkortit jäävät näkyviin myös pienellä ruudulla.
+                    // Oman paikan yläpuolelle (ei peitä nimeä/avataria eikä "Napauta uudelleen" -vihjettä sen päälle).
                     CaptureChooserView(options: captureOptions, preview: $previewIndex, finnishIndex: finnishIndex,
                                        onHoverChange: { holdHover(card: nil, on: $0) }) { opt in
                         previewIndex = nil
@@ -319,7 +319,7 @@ struct TableView: View {
                         play(opt.move)
                     }
                     .frame(width: min(size.width - 24, 360))
-                    .position(x: size.width / 2, y: size.height - min(seatBox.height, 76) / 2 - 2)
+                    .position(x: size.width / 2, y: TableLayout.captureChooserCenterY(tableHeight: size.height, seatHeight: seatBox.height, chooserHeight: CaptureChooserView.height))
                     .zIndex(4)
                 }
                 ForEach(Array(order.enumerated()), id: \.element) { slot, seatIndex in

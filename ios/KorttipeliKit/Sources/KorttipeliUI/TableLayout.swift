@@ -84,6 +84,12 @@ enum TableLayout {
         return seatCenter.x > tableWidth / 2 + 1 ? .left : .right
     }
 
+    /// Ottokombinaatioiden valitsimen keskipisteen y: valitsin istuu oman paikan (alin slotti) yläreunan päällä, jottei se peitä
+    /// omaa nimeä tai avataria. Ei mene huovan yläreunan yli.
+    static func captureChooserCenterY(tableHeight: CGFloat, seatHeight: CGFloat, chooserHeight: CGFloat) -> CGFloat {
+        max(chooserHeight / 2, tableHeight - seatHeight - chooserHeight / 2 - 2)
+    }
+
     /// Pöydän keskialueen korttien leveys: skaalautuu keskialueen koon mukaan (iPhone ≈ 65, iPad/Mac ≤ 104).
     /// Jos pinoja on paljon, `ScaledToFit` pienentää sisällön tarvittaessa.
     static func cardWidth(forTable center: CGSize) -> CGFloat {

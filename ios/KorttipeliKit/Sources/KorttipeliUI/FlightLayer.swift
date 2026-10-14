@@ -179,6 +179,8 @@ extension EnvironmentValues {
 /// Pöydän päälle: jokainen ottokombinaatio omana valintanappinaan.
 /// iOS: ensimmäinen napautus (tai pitkä painallus) esikatselee, toinen napautus vahvistaa. macOS: hover esikatselee, klikkaus vahvistaa.
 struct CaptureChooserView: View {
+    /// Valitsimen likimääräinen korkeus (otsikko/vihje + napit); asettelu varaa tämän oman paikan yläpuolelta.
+    static let height: CGFloat = 66
     let options: [CaptureOption]
     @Binding var preview: Int?
     var finnishIndex = false
@@ -187,19 +189,22 @@ struct CaptureChooserView: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Text("Ota kortit", bundle: .module)
-                .font(.caption2.weight(.semibold)).foregroundStyle(.white)
+            #if os(iOS)
+            if preview != nil {
+                Text("Napauta uudelleen vahvistaaksesi", bundle: .module)
+                    .font(.caption2.weight(.semibold)).foregroundStyle(.yellow).lineLimit(1).minimumScaleFactor(0.7)
+            } else {
+                Text("Ota kortit", bundle: .module).font(.caption2.weight(.semibold)).foregroundStyle(.white)
+            }
+            #else
+            Text("Ota kortit", bundle: .module).font(.caption2.weight(.semibold)).foregroundStyle(.white)
+            #endif
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach(Array(options.enumerated()), id: \.offset) { i, opt in button(i, opt) }
                 }
                 .padding(.horizontal, 6)
             }
-            #if os(iOS)
-            if preview != nil {
-                Text("Napauta uudelleen vahvistaaksesi", bundle: .module).font(.caption2).foregroundStyle(.white.opacity(0.85))
-            }
-            #endif
         }
         .padding(.vertical, 5)
         .background(Color.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
