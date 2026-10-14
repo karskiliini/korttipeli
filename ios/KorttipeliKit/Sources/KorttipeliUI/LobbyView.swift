@@ -32,7 +32,7 @@ struct LobbyView: View {
                     }
                 }
                 if groups.isEmpty && model.isConnected {
-                    Text("Ei avoimia pöytiä. Perusta ensimmäinen!")
+                    Text("Ei avoimia pöytiä. Perusta ensimmäinen!", bundle: .module)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 8)
@@ -40,7 +40,7 @@ struct LobbyView: View {
             }
             .padding()
         }
-        .navigationTitle("Lobby")
+        .navigationTitle(String(localized: "Lobby", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { showSettings = true } label: {
@@ -50,7 +50,7 @@ struct LobbyView: View {
                         Image(systemName: "gearshape")
                     }
                 }
-                .accessibilityLabel("Asetukset")
+                .accessibilityLabel(String(localized: "Asetukset", bundle: .module))
             }
         }
         .sheet(isPresented: $showSettings) { SettingsView() }
@@ -62,7 +62,7 @@ struct LobbyView: View {
     private var gameFilter: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                chip("Kaikki", selected: model.gameFilter == nil) { model.gameFilter = nil }
+                chip(String(localized: "Kaikki", bundle: .module), selected: model.gameFilter == nil) { model.gameFilter = nil }
                 ForEach(model.games) { game in
                     chip(game.name, selected: model.gameFilter == game.id) { model.gameFilter = game.id }
                 }
@@ -89,8 +89,8 @@ struct CreateTableCard: View {
         Button(action: action) {
             VStack(spacing: 8) {
                 Image(systemName: "plus.circle.fill").font(.system(size: 34))
-                Text("Perusta peli").font(.headline)
-                Text("Valitse peli ja säännöt").font(.caption).foregroundStyle(.secondary)
+                Text("Perusta peli", bundle: .module).font(.headline)
+                Text("Valitse peli ja säännöt", bundle: .module).font(.caption).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, minHeight: 140)
             .padding()
@@ -130,7 +130,7 @@ struct TableCardView: View {
                 Button { showSummary.toggle() } label: { Image(systemName: "info.circle") }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel("Säännöt")
+                    .accessibilityLabel(String(localized: "Säännöt", bundle: .module))
             }
 
             HStack(spacing: -6) {
@@ -196,9 +196,9 @@ struct StatusPill: View {
 
     private var label: String {
         switch status {
-        case .waiting: return "Odottaa"
-        case .playing: return "Käynnissä"
-        case .finished: return "Päättynyt"
+        case .waiting: return String(localized: "Odottaa", bundle: .module)
+        case .playing: return String(localized: "Käynnissä", bundle: .module)
+        case .finished: return String(localized: "Päättynyt", bundle: .module)
         }
     }
 
@@ -221,11 +221,11 @@ struct SeatDot: View {
             } else if seat.isBot {
                 Circle().fill(Color.gray.gradient).frame(width: 32, height: 32)
                     .overlay(Image(systemName: "cpu").font(.system(size: 14)).foregroundStyle(.white))
-                    .accessibilityLabel("Botti")
+                    .accessibilityLabel(String(localized: "Botti", bundle: .module))
             } else {
                 Circle().strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [3])).foregroundStyle(.secondary)
                     .frame(width: 32, height: 32)
-                    .accessibilityLabel("Vapaa paikka")
+                    .accessibilityLabel(String(localized: "Vapaa paikka", bundle: .module))
             }
         }
         .overlay(Circle().stroke(Color(white: 0.5, opacity: 0.0)))
@@ -241,7 +241,7 @@ struct ConfigSummaryView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Säännöt: \(title)").font(.headline)
             if lines.isEmpty {
-                Text("Ei lisäsääntöjä.").foregroundStyle(.secondary)
+                Text("Ei lisäsääntöjä.", bundle: .module).foregroundStyle(.secondary)
             } else {
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                     Text(line).font(.callout)

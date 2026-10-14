@@ -33,8 +33,8 @@ public struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: model.toast)
-        .alert("Virhe", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
-            Button("OK", role: .cancel) {}
+        .alert(String(localized: "Virhe", bundle: .module), isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+            Button(role: .cancel) {} label: { Text("OK", bundle: .module) }
         } message: {
             Text(model.errorMessage ?? "")
         }

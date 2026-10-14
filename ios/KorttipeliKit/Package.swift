@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "KorttipeliKit",
+    defaultLocalization: "fi",
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         .library(name: "KorttipeliCore", targets: ["KorttipeliCore"]),
@@ -12,7 +13,8 @@ let package = Package(
     targets: [
         .target(name: "KorttipeliCore"),
         .target(name: "KorttipeliNet", dependencies: ["KorttipeliCore"]),
-        .target(name: "KorttipeliUI", dependencies: ["KorttipeliCore", "KorttipeliNet"]),
+        .target(name: "KorttipeliUI", dependencies: ["KorttipeliCore", "KorttipeliNet"],
+                resources: [.process("Resources")]),
         .testTarget(
             name: "KorttipeliCoreTests",
             dependencies: ["KorttipeliCore"],

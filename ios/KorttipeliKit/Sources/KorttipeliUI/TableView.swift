@@ -61,14 +61,14 @@ struct TableView: View {
 
     private var statusLine: some View {
         HStack(spacing: 8) {
-            if isSpectator { chip("Katsoja", systemImage: "eye", color: .gray) }
+            if isSpectator { chip(String(localized: "Katsoja", bundle: .module), systemImage: "eye", color: .gray) }
             if let t = session.table { StatusPill(status: t.status) }
-            if myTurn { chip("Sinun vuorosi", systemImage: "hand.point.right.fill", color: .yellow) }
+            if myTurn { chip(String(localized: "Sinun vuorosi", bundle: .module), systemImage: "hand.point.right.fill", color: .yellow) }
             Text(base?.status ?? "")
                 .font(.callout).lineLimit(2).minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if session.result != nil, !showResult {
-                Button("Tulos") { showResult = true }.buttonStyle(.bordered).controlSize(.small)
+                Button { showResult = true } label: { Text("Tulos", bundle: .module) }.buttonStyle(.bordered).controlSize(.small)
             }
         }
         .padding(.top, 4)
@@ -87,11 +87,11 @@ struct TableView: View {
         VStack(spacing: 4) {
             if session.mySeat != nil {
                 HStack {
-                    Button("Aloita (täytä boteilla)", action: actions.start).buttonStyle(.borderedProminent)
-                    Button("Lisää botti", action: actions.addBot).buttonStyle(.bordered)
+                    Button(action: actions.start) { Text("Aloita (täytä boteilla)", bundle: .module) }.buttonStyle(.borderedProminent)
+                    Button(action: actions.addBot) { Text("Lisää botti", bundle: .module) }.buttonStyle(.bordered)
                 }
             }
-            Text("Peli alkaa automaattisesti, kun kaikki paikat on täytetty.").font(.caption).foregroundStyle(.secondary)
+            Text("Peli alkaa automaattisesti, kun kaikki paikat on täytetty.", bundle: .module).font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -166,7 +166,7 @@ struct TableView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            Text(session.table?.status == .waiting ? "Odotetaan pelaajia…" : "Odotetaan pelin tilaa…")
+            Text(session.table?.status == .waiting ? String(localized: "Odotetaan pelaajia…", bundle: .module) : String(localized: "Odotetaan pelin tilaa…", bundle: .module))
                 .font(.callout).foregroundStyle(.white.opacity(0.8))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -180,9 +180,9 @@ struct TableView: View {
         return VStack(spacing: 4) {
             if myTurn {
                 if !sel.isEmpty && shown.isEmpty {
-                    Text("Ei laillista siirtoa valituilla korteilla.").font(.caption).foregroundStyle(.secondary)
+                    Text("Ei laillista siirtoa valituilla korteilla.", bundle: .module).font(.caption).foregroundStyle(.secondary)
                 } else if sel.isEmpty && shown.isEmpty && MoveSelection.hasCardMoves(moves) {
-                    Text("Valitse kortti tai kortteja.").font(.caption).foregroundStyle(.secondary)
+                    Text("Valitse kortti tai kortteja.", bundle: .module).font(.caption).foregroundStyle(.secondary)
                 }
                 FlowLayout(spacing: 8) {
                     ForEach(Array(shown.enumerated()), id: \.offset) { _, move in
@@ -191,7 +191,7 @@ struct TableView: View {
                             .lineLimit(2)
                     }
                     if !sel.isEmpty {
-                        Button("Tyhjennä valinta") { selected = [] }.buttonStyle(.bordered)
+                        Button { selected = [] } label: { Text("Tyhjennä valinta", bundle: .module) }.buttonStyle(.bordered)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -258,7 +258,7 @@ struct TableView: View {
     private var panel: some View {
         DisclosureGroup(isExpanded: $panelOpen) {
             VStack(alignment: .leading, spacing: 6) {
-                let log = EventLog.lines(session.events, limit: 5, name: seatName)
+                let log = EventText.lines(game: session.table?.gameType ?? "", events: session.events, limit: 5, name: seatName)
                 ForEach(Array(log.enumerated()), id: \.offset) { _, l in
                     Text(l).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 }
@@ -270,12 +270,12 @@ struct TableView: View {
                     TextField("Viesti", text: $chatText)
                         .textFieldStyle(.roundedBorder)
                         .onSubmit(sendChat)
-                    Button("Lähetä", action: sendChat).disabled(chatText.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Button(action: sendChat) { Text("Lähetä", bundle: .module) }.disabled(chatText.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } label: {
-            Label("Loki ja chat", systemImage: "text.bubble").font(.callout)
+            Label { Text("Loki ja chat", bundle: .module) } icon: { Image(systemName: "text.bubble") }.font(.callout)
         }
         .padding(8)
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
@@ -294,7 +294,7 @@ struct TableView: View {
         ZStack {
             Color.black.opacity(0.55).ignoresSafeArea()
             VStack(spacing: 10) {
-                Text("Peli päättyi").font(.title2.bold())
+                Text("Peli päättyi", bundle: .module).font(.title2.bold())
                 Text(r.summary).multilineTextAlignment(.center)
                 if !r.winners.isEmpty {
                     Text("Voittajat: " + r.winners.map(seatName).joined(separator: ", ")).font(.callout.bold()).foregroundStyle(.green)
@@ -311,8 +311,8 @@ struct TableView: View {
                     .padding(8).background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
                 }
                 HStack {
-                    Button("Näytä pöytä") { showResult = false }.buttonStyle(.bordered)
-                    Button("Takaisin lobbyyn", action: actions.back).buttonStyle(.borderedProminent)
+                    Button { showResult = false } label: { Text("Näytä pöytä", bundle: .module) }.buttonStyle(.bordered)
+                    Button(action: actions.back) { Text("Takaisin lobbyyn", bundle: .module) }.buttonStyle(.borderedProminent)
                 }
             }
             .padding(20)

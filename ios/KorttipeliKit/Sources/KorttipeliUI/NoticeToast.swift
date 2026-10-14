@@ -12,11 +12,11 @@ public enum NoticeText {
     /// Lyhyt suomenkielinen teksti ilmoituslajille; tuntemattomalle käytetään palvelimen viestiä.
     public static func text(for notice: TableNotice) -> String? {
         switch notice.kind {
-        case .turnReminder: return "Vuorosi odottaa – pian aikaraja!"
-        case .turnTimeout: return "Aika loppui – botti pelasi siirtosi."
-        case .autopilotOn: return "Autopilotti päällä: botti pelaa puolestasi."
-        case .autopilotOff: return "Autopilotti pois päältä."
-        case .replacedByBot: return "Paikkasi siirtyi botille."
+        case .turnReminder: return String(localized: "Vuorosi odottaa – pian aikaraja!", bundle: .module)
+        case .turnTimeout: return String(localized: "Aika loppui – botti pelasi siirtosi.", bundle: .module)
+        case .autopilotOn: return String(localized: "Autopilotti päällä: botti pelaa puolestasi.", bundle: .module)
+        case .autopilotOff: return String(localized: "Autopilotti pois päältä.", bundle: .module)
+        case .replacedByBot: return String(localized: "Paikkasi siirtyi botille.", bundle: .module)
         case .unknown: return notice.message.isEmpty ? nil : notice.message
         }
     }

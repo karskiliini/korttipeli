@@ -20,17 +20,17 @@ struct TableScreen: View {
                     addBot: { Task { await model.addBot(tableId) } },
                     back: { model.navigationPath.removeAll { $0 == tableId } }))
             } else {
-                ProgressView("Avataan pöytää…").frame(maxHeight: .infinity)
+                ProgressView { Text("Avataan pöytää…", bundle: .module) }.frame(maxHeight: .infinity)
             }
         }
-        .navigationTitle(session?.table?.title ?? "Pöytä")
+        .navigationTitle(session?.table?.title ?? String(localized: "Pöytä", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
-                    Toggle("Suomalaiset indeksit (1, 11–13)", isOn: $finnishIndex)
-                    Button("Poistu pöydästä", role: .destructive) { Task { await model.leave(tableId) } }
+                    Toggle(isOn: $finnishIndex) { Text("Suomalaiset indeksit (1, 11–13)", bundle: .module) }
+                    Button(role: .destructive) { Task { await model.leave(tableId) } } label: { Text("Poistu pöydästä", bundle: .module) }
                 } label: {
-                    Label("Valinnat", systemImage: "ellipsis.circle")
+                    Label { Text("Valinnat", bundle: .module) } icon: { Image(systemName: "ellipsis.circle") }
                 }
             }
         }

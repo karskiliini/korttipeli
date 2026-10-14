@@ -91,14 +91,15 @@ struct PushTests {
         #expect(h.model.navigationPath == ["xyz"])
     }
 
-    @Test func noticeShowsFinnishToast() {
+    @Test func noticeShowsLocalizedToast() {
+        // Teksti tulee String Catalogista (lähde fi, käännös en); odotettu arvo haetaan samasta katalogista.
         let h = Harness()
         h.model.handle(.tableNotice(TableNotice(tableId: "A", kind: .turnReminder, seat: 0, message: "x")))
-        #expect(h.model.toast?.text == "Vuorosi odottaa – pian aikaraja!")
+        #expect(h.model.toast?.text == String(localized: "Vuorosi odottaa – pian aikaraja!", bundle: .module))
         #expect(h.model.toast?.tableId == "A")
         let id = h.model.toast!.id
         h.model.handle(.tableNotice(TableNotice(tableId: "A", kind: .autopilotOn, seat: 0, message: "")))
-        #expect(h.model.toast?.text == "Autopilotti päällä: botti pelaa puolestasi.")
+        #expect(h.model.toast?.text == String(localized: "Autopilotti päällä: botti pelaa puolestasi.", bundle: .module))
         h.model.dismissToast(id: id)   // vanha id ei sulje uutta
         #expect(h.model.toast != nil)
         h.model.dismissToast()

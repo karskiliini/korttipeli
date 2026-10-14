@@ -13,13 +13,13 @@ struct LoginView: View {
             VStack(spacing: 24) {
                 VStack(spacing: 6) {
                     Image(systemName: "suit.spade.fill").font(.system(size: 54)).foregroundStyle(.green)
-                    Text("Korttipeli").font(.largeTitle.bold())
-                    Text("Suomalaiset korttipelit verkossa").foregroundStyle(.secondary)
+                    Text("Korttipeli", bundle: .module).font(.largeTitle.bold())
+                    Text("Suomalaiset korttipelit verkossa", bundle: .module).foregroundStyle(.secondary)
                 }
                 .padding(.top, 32)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Nimesi").font(.headline)
+                    Text("Nimesi", bundle: .module).font(.headline)
                     TextField("Esim. Pelaaja", text: $name)
                         .textFieldStyle(.roundedBorder)
                         .onSubmit(signIn)
@@ -29,7 +29,7 @@ struct LoginView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Hahmosi").font(.headline)
+                    Text("Hahmosi", bundle: .module).font(.headline)
                     AvatarPicker(selection: $avatarId)
                 }
 
@@ -37,7 +37,7 @@ struct LoginView: View {
                     Button(action: signIn) {
                         HStack {
                             if model.isBusy { ProgressView().controlSize(.small) }
-                            Text("Kirjaudu vieraana").frame(maxWidth: .infinity)
+                            Text("Kirjaudu vieraana", bundle: .module).frame(maxWidth: .infinity)
                         }
                         .padding(.vertical, 6)
                     }
@@ -47,13 +47,13 @@ struct LoginView: View {
 
                     // TODO (vaihe 2.1/5): Sign in with Apple (AuthenticationServices) kun palvelimen /auth/apple on valmis.
                     Button {} label: {
-                        Label("Kirjaudu Apple-tunnuksella", systemImage: "apple.logo")
+                        Label { Text("Kirjaudu Apple-tunnuksella", bundle: .module) } icon: { Image(systemName: "apple.logo") }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 6)
                     }
                     .buttonStyle(.bordered)
                     .disabled(true)
-                    Text("Apple-kirjautuminen tulossa myöhemmin.").font(.caption).foregroundStyle(.secondary)
+                    Text("Apple-kirjautuminen tulossa myöhemmin.", bundle: .module).font(.caption).foregroundStyle(.secondary)
                 }
 
                 DisclosureGroup("Palvelin", isExpanded: $showServer) {
@@ -65,7 +65,7 @@ struct LoginView: View {
                             .textInputAutocapitalization(.never)
                             .keyboardType(.URL)
                             #endif
-                        Text("Osoite muodossa ws://osoite:portti tai wss://osoite.").font(.caption).foregroundStyle(.secondary)
+                        Text("Osoite muodossa ws://osoite:portti tai wss://osoite.", bundle: .module).font(.caption).foregroundStyle(.secondary)
                     }
                     .padding(.top, 6)
                 }
