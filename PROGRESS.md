@@ -118,3 +118,9 @@ Päivitetty: 2026-10-14
 - Paskahousu: pinon saa nostaa vapaaehtoisesti (nykyinen toteutus ok). → ei muutoksia.
 - Hahmot: Mannerheim otetaan mukaan. → tehty.
 - Valepaska: "Paha Risti" ei tarvita tähän versioon. → kysymys suljettu.
+- Marjapussi: vain perussäännöt; vaikeat/epäselvät muunnelmat (avomarjapussi, laistoAt12, matsAsPoints, strong*-säännöt, askingBreaksPairs) pois. Jos perussäännötkin liian epävarmat, peli voidaan jättää pois.
+- Rakennuskasino: käyttäjä ei tunne, saa jättää pois/piilottaa.
+- Ruotsalainen paskahousu = espanjalainen: 3 piilokorttia + 3 avointa. Piilokortit aina yksitellen. Avoimia voi pelata monta kerrallaan, PAITSI kovat kakkoset ja nollaavat kakkoset vain yksi kerrallaan. Kaatokortit aina yksi kerrallaan. Tyhjään pöytään lyöty kaatokortti: seuraava pelaaja nostaa sen ja menettää vuoronsa.
+- Valepaska: kaikki pelaajat voivat epäillä; lyötyjen korttien oltava samanarvoisia.
+- Laistokasino (ja kasino): mökkiä ei tule enää, kun pakka on loppunut (viimeinen jako).
+- Tekninen: ulkoinen JWT vain /auth/exchange-vaihdon kautta (nykyinen ok).
