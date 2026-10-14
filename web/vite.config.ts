@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import type { ServerResponse } from 'node:http';
 import { cpSync, existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const assetsDir = resolve(dirname(fileURLToPath(import.meta.url)), '../assets');
 const assetPlugin = () => ({
   name: 'korttipeli-assets',
-  configureServer(server: { middlewares: { use: (fn: (req: { url?: string }, res: any, next: () => void) => void) => void } }) {
+  configureServer(server: { middlewares: { use: (fn: (req: { url?: string }, res: ServerResponse, next: () => void) => void) => void } }) {
     server.middlewares.use((req, res, next) => {
       const url = (req.url ?? '').split('?')[0];
       if (/^\/(avatars|cards)\/[\w./-]+\.svg$/.test(url)) {

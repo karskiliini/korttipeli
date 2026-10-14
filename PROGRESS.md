@@ -130,6 +130,9 @@ Päivitetty: 2026-10-14
 - **Julkaisudokumentit ajan tasalle (14.10. klo 17:30):** `docs/app-store-review.md` (tilin poisto, Sign in with Apple, Mannerheim,
   täysi englanti, review-muistiinpanot UI-tekstien mukaan; koodipuolella ei enää lähetyksen estäjiä), `ios/App/PrivacyInfo.xcprivacy`
   + EmailAddress (Supabase-kirjautuminen), `docs/privacy-policy.md` koodin mukaiseksi (GDPR-rakenne, paikkamerkit käyttäjälle).
+- **Web: React-hook-varoitukset korjattu (14.10. klo 17:30):** setState-effectit → tilan säätö renderöinnin aikana
+  (CreateTable oletuspeli, TableScreen valinnan nollaus + tulosikkuna), `useNameOf` vakaalla avaimella (ei React Compiler -estoa),
+  vite.config `any` pois. Lint 0 virhettä, 22 varoitusta (vain tarkoitukselliset `any`t engine/serverissä). TS 1127 ok, web-build ok.
 - **Testit 14.10. klo 14:** TS 1080 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift-paketti 143 ok, iOS- ja macOS-build ok.
 
 ## Seuraavaksi

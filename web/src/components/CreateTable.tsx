@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { summarizeConfig } from '@korttipeli/engine';
 import type { GameInfo } from '@korttipeli/protocol';
 import { configFor, currentPreset, CUSTOM_PRESET, DEFAULT_PRESET, TIMEOUTS } from '../game/config.ts';
@@ -28,10 +28,8 @@ export function CreateTable(props: { initialGame: string | null; onClose: () => 
     setSeats(Math.min(g.maxPlayers, Math.max(g.minPlayers, Math.min(4, g.maxPlayers))));
   };
 
-  useEffect(() => {
-    if (!game && games.length > 0) pick(games.find((g) => g.id === props.initialGame) ?? games[0]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [games]);
+  // Valitaan oletuspeli heti kun pelilista on ladattu (tilan säätö renderöinnin aikana)
+  if (!game && games.length > 0) pick(games.find((g) => g.id === props.initialGame) ?? games[0]);
 
   const submit = async (): Promise<void> => {
     if (!game) return;

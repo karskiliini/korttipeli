@@ -28,6 +28,15 @@ function useNow(active: boolean): number {
 }
 
 /** Hahmokohtainen rekvisiittakupla (ei pyöri avatarin mukana: sisarelementti). */
+// Vakaa nimifunktio paikkojen nimistä (avain = JSON [[index, nimi], ...]),
+// jottei SidePanelin tapahtumarivejä lasketa joka renderöinnillä uudelleen
+function useNameOf(seatNamesKey: string, t: ReturnType<typeof useI18n>['t']): (i: number) => string {
+  return useMemo(() => {
+    const names = new Map<number, string>(JSON.parse(seatNamesKey) as [number, string][]);
+    return (i: number): string => names.get(i) ?? t('seat.name', { n: i + 1 });
+  }, [seatNamesKey, t]);
+}
+
 function ReactionProp({ avatarId, kind }: { avatarId: string | null | undefined; kind: ReactionKind }) {
   const cr = characterReaction(avatarId, kind);
   const content = bubbleContent(cr);
@@ -222,21 +231,22 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const waiting = table?.status === 'waiting' || !base;
 
   // Valinta nollataan kun käsi muuttuu
-  const handKey = hand.join(',');
-  useEffect(() => {
+  const selectionKey = `${hand.join(',')}|${session?.seq}`;
+  const [prevSelectionKey, setPrevSelectionKey] = useState(selectionKey);
+  if (prevSelectionKey !== selectionKey) {
+    setPrevSelectionKey(selectionKey);
     setSelected([]);
     setSelectedTable([]);
-  }, [handKey, session?.seq]);
-  useEffect(() => {
+  }
+  // Tulosikkuna näytetään uudelleen kun peli päättyy
+  const [prevFinished, setPrevFinished] = useState(finished);
+  if (prevFinished !== finished) {
+    setPrevFinished(finished);
     if (finished) setShowResult(true);
-  }, [finished]);
+  }
 
   const seats = makeSeatDisplays({ table, base, activeSeats: turnSeats, mySeat, playing: !finished && !waiting });
-  const nameOf = useMemo(() => {
-    const names = new Map(seats.map((s) => [s.index, s.name]));
-    return (i: number): string => names.get(i) ?? t('seat.name', { n: i + 1 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(seats.map((s) => [s.index, s.name])), t]);
+  const nameOf = useNameOf(JSON.stringify(seats.map((s) => [s.index, s.name])), t);
 
   const deadline = session?.turn.deadline ?? null;
   const now = useNow(deadline !== null);
