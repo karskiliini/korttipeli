@@ -125,6 +125,8 @@ Päivitetty: 2026-10-14
   (4 tekstiä; `ev.verb.*` sidottu iOS-katalogiin pariteettitestillä). Testit: TS 1127 (+21 Postgres ohitettu), typecheck ok.
 - **iOS String Catalog valmis (14.10. klo 17):** viimeiset 15 kiinteää tekstiä (paikan ja kortin VoiceOver-tekstit,
   asetusyhteenvedon kyllä/ei, pöydän otsikko) fi/en; kortin nimi englanniksi "queen of hearts". Swift 156 ok, iOS Simulator -build ok.
+- **Tilannetarkistus 14.10. klo 17:05:** TS 1127 ok (+21 Postgres ohitettu), typecheck ok, lint 0 virhettä (27 varoitusta),
+  Swift 156 ok. Kaikki ilman käyttäjää tehtävissä oleva SPEC-työ on tehty; Railway-tarkistus estyi taas (WebFetch-lupa puuttuu).
 - **Testit 14.10. klo 14:** TS 1080 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift-paketti 143 ok, iOS- ja macOS-build ok.
 
 ## Seuraavaksi
@@ -133,8 +135,8 @@ Päivitetty: 2026-10-14
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
 - Sign in with Apple -tokenin mitätöinti: verifioi oikeaa Applea vasten kun Apple-tiimi on käytössä (refresh tokenit salattu levossa AES-256-GCM:llä 14.10.).
 - 5.2: varsinainen julkaisu vaatii käyttäjän päätökset (hosting-palvelu, verkkotunnus, salaisuudet). Railway-ohjeen
-  build target -kohta ja `VOLUME`-käskyn tuki ovat tarkistamatta (14.10. klo 17 yritys: verkkohaku estetty istunnossa;
-  lähteet docs.railway.com/reference/dockerfiles ja /reference/volumes).
+  build target -kohta ja `VOLUME`-käskyn tuki ovat tarkistamatta (yritetty 14.10. klo 17 ja 17:05: verkkohaku/WebFetch
+  ei sallittu istunnossa; lähteet docs.railway.com/reference/dockerfiles ja /reference/volumes). Vaatii WebFetch-luvan.
 - iOS: livetestaus laitteella, Sign in with Apple,
   oikeat avatarit, animaatioiden hienosäätö.
 - Vaatii käyttäjän: Apple Developer -tiimi (allekirjoitus, APNs .p8 -avain, TestFlight), hosting (Fly.io/Railway), verkkotunnus.
