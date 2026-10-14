@@ -183,7 +183,8 @@ Päivitetty: 2026-10-14
 - **Web: ottokombinaatiot + lentävät kortit (14.10. klo 23:30):** `web/src/game/flights.ts`, `flightDom.ts`, `useFlights.ts`, `FlightLayer.tsx`, `TakeOptions.tsx`: ottonapit pöydän päällä (hover/fokus korostaa otettavat ja himmentää muut), käsikortin hover näyttää vaihtoehdot heti (23.17), tuplaklikkaus lyö pöytään (23.16), lennot kaikkien 8 pelin tapahtumista, kohdekortti piilossa laskeutumiseen asti, reduced motion ilman lentoja. 30 uutta testiä.
 - **iOS 23.16/23.17 (14.10. klo 23:34):** tuplanapautus = trail (tai esikatseltu otto), macOS hover näyttää vaihtoehdot, kohdekortti piiloon lennon ajaksi, lähde edellisestä asettelusta, ottonapit alareunaan; livetesti `testKasino` simulaattorissa (iPhone 17). Swift 199 ok.
 - **Testit 14.10. klo 23:34:** TS 1263 ok (+25 pg ohitettu; täysajossa kuormasta johtuva satunnainen 5 s aikakatkaisu kasinon satunnaispelitestissä), typecheck ok, lint 0 virhettä, Swift 199 ok.
-- **Kesken:** engine: kääntöpakkabugi 23.18 juurisyy + pisteyhteenveto. Sen jälkeen tulosnäkymä 23.19 web + iOS + webin visuaalitarkistus (Playwright).
+- **Kääntöpakkabugi 23.18 (engine, 14.10. klo 23:35):** juurisyyt: (1) engine nollasi `captured`-pakat jokaisen jaon alussa, joten tulos näytti vain viimeisen jaon; (2) web rajasi pinon 8 viimeiseen korttiin (`TableScreen.tsx` `slice(-8)`) → käyttäjän "8 + 8 korttia". Engine: jakokohtainen `DealSummary` (koko pakka, pistekortit, erittely, summa, kumulatiivinen) `dealScore`/`roundScore`-tapahtumassa ja `result.details.deals`; `casino-summary.test.ts` (24). Engine 817 ok.
+- **Kesken (14.10. klo 23:36):** tulosnäkymä 23.19 + 8 kortin rajauksen korjaus web ja iOS (rinnakkain), webin visuaalitarkistus.
 
 ## Seuraavaksi
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
