@@ -143,8 +143,13 @@ Päivitetty: 2026-10-14
 - **Tilannetarkistus 14.10. klo 17:50:** TS 1180 ok (+22 pg ohitettu), typecheck ok. `rules/casino.md` ja `rules/laistocasino.md`
   päivitetty vastaamaan toteutusta (oletus 2 pelaajaa, kääntöpakka piilossa, 8 syrjään pantua paljastetaan lopussa).
   Kaikki käyttäjän vaatimukset (17.25–17.28) on toteutettu; jäljellä vain käyttäjää vaativat kohdat alla.
+- **[O] Katselmointi kasino/laisto-yhdistämisistä (14.10. klo 17:55):** ei virheitä — neljä rinnakkain tehtyä muutosta
+  eivät kumoa toisiaan, ei piilotietovuotoja (view, lailliset siirrot, tapahtumat, katsoja), 44 kortin pisteytys ok,
+  botit eivät jumitu kun ottaminen on vapaaehtoista, `removeEightCards` > 2 pelaajalla → `config_error`. TS 1180 ok, typecheck ok.
 
 ## Seuraavaksi
+- Pieni UX-korjaus: kasinon `removeEightCards` asettaa luontidialogissa 2 paikkaa, mutta paikkamäärää voi sen jälkeen nostaa
+  (palvelin hylkää `config_error`illa). Paikkamäärä kannattaa lukita 2:een, kun asetus on päällä (web + iOS).
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
