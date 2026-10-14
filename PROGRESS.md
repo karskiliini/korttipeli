@@ -109,3 +109,9 @@ Päivitetty: 2026-10-14
 - Swift-paketti on tehty Swift 6.4 / Xcode 27:llä; GitHubin `macos-latest`-ajurin Xcode voi olla vanhempi.
 - Lint = `tsc --noEmit` toistaiseksi (ei ESLintiä).
 - Ei verkkotunnusvarauksia, ei julkaisuja.
+
+## Käyttäjän vastaukset 14.10.2026 (toteuta nämä)
+- Ristikontra: akka = MIKÄ TAHANSA rouva (Q), ei vain ♠Q. Korjaa engine ja testit.
+- Paskahousu: pinon saa nostaa vapaaehtoisesti (nykyinen toteutus ok).
+- Hahmot: Mannerheim otetaan mukaan.
+- Valepaska: "Paha Risti" ei tarvita tähän versioon.
