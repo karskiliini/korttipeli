@@ -3214,6 +3214,126 @@
           }
         }
       }
+    },
+    "%@ löi %lld korttia kuvapuoli alas: %@": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ played %lld card face down: %@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ played %lld cards face down: %@"
+                }
+              }
+            }
+          }
+        },
+        "fi": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ löi %lld kortin kuvapuoli alas: %@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ löi %lld korttia kuvapuoli alas: %@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@ epäili pelaajan %@ ilmoitusta: Valetta!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ challenged %@'s claim: Bluff!"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ epäili pelaajan %@ ilmoitusta: Valetta!"
+          }
+        }
+      }
+    },
+    "%@ epäili: Valetta!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ challenged: Bluff!"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ epäili: Valetta!"
+          }
+        }
+      }
+    },
+    "%@ ei epäillyt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ did not challenge"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ei epäillyt"
+          }
+        }
+      }
+    },
+    "%@ jäi kiinni valheesta: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ was caught lying: %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ jäi kiinni valheesta: %@"
+          }
+        }
+      }
+    },
+    "%@ puhui totta: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ told the truth: %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ puhui totta: %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

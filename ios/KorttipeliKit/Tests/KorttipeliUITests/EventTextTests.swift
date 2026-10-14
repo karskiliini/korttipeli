@@ -26,6 +26,28 @@ struct EventTextTests {
         #expect(text("paskahousu", ev("out", ["player": 2])) == "P3 pääsi pois")
     }
 
+    @Test func paskahousuValepaska() {
+        let one = ev("play", ["player": 0, "count": 1, "claim": .string("K"), "faceDown": .bool(true)])
+        #expect(text("paskahousu", one) == "P1 löi 1 kortin kuvapuoli alas: K")
+        #expect(en("paskahousu", one) == "P1 played 1 card face down: K")
+        let two = ev("play", ["player": 1, "count": 2, "claim": .string("T"), "faceDown": .bool(true)])
+        #expect(text("paskahousu", two) == "P2 löi 2 korttia kuvapuoli alas: 10")
+        #expect(en("paskahousu", two) == "P2 played 2 cards face down: 10")
+        let ch = ev("challenge", ["player": 1, "target": 0])
+        #expect(text("paskahousu", ch) == "P2 epäili pelaajan P1 ilmoitusta: Valetta!")
+        #expect(en("paskahousu", ch) == "P2 challenged P1's claim: Bluff!")
+        #expect(text("paskahousu", ev("challenge", ["player": 1])) == "P2 epäili: Valetta!")
+        #expect(en("paskahousu", ev("challenge", ["player": 1])) == "P2 challenged: Bluff!")
+        #expect(text("paskahousu", ev("accept", ["player": 1])) == "P2 ei epäillyt")
+        #expect(en("paskahousu", ev("accept", ["player": 1])) == "P2 did not challenge")
+        let lie = ev("reveal", ["player": 0, "cards": .array([.string("7H")]), "claim": .string("K"), "lie": .bool(true)])
+        #expect(text("paskahousu", lie) == "P1 jäi kiinni valheesta: ♥7")
+        #expect(en("paskahousu", lie) == "P1 was caught lying: ♥7")
+        let truth = ev("reveal", ["player": 0, "cards": .array([.string("7H")]), "claim": .string("7"), "lie": .bool(false)])
+        #expect(text("paskahousu", truth) == "P1 puhui totta: ♥7")
+        #expect(en("paskahousu", truth) == "P1 told the truth: ♥7")
+    }
+
     @Test func paskahousuTableCardSwap() {
         let swap = ev("swap", ["player": 0, "cards": .array([.string("7H"), .string("KS")])])
         #expect(text("paskahousu", swap) == "P1 vaihtoi ♥7 ↔ ♠K")

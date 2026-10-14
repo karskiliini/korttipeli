@@ -37,14 +37,26 @@ enum EventText {
     private static func paskahousu(_ type: String, _ c: Ctx) -> String? {
         let a = c.actor
         switch type {
-        case "play": return c.withCard({ "\(a) pelasi \($0)" }, else: "\(a) pelasi")
+        case "play":
+            if c.bool("faceDown"), let n = c.count {
+                return c.L("\(a) löi \(n) korttia kuvapuoli alas: \(c.claim)")
+            }
+            return c.withCard({ "\(a) pelasi \($0)" }, else: "\(a) pelasi")
+        case "challenge":
+            if let t = c.int("target") { return c.L("\(a) epäili pelaajan \(c.resolve(t)) ilmoitusta: Valetta!") }
+            return c.L("\(a) epäili: Valetta!")
+        case "accept": return c.L("\(a) ei epäillyt")
         case "draw": return c.drew()
         case "drawn": return c.L("\(a) nosti kortteja")          // yksityinen: kortit eivät näy muille
         case "burn": return c.L("Pino kaatui!")
         case "pickUp": return c.L("\(a) nosti pinon")
         case "deadPile": return c.L("\(a) pelasi kuolleen pinon")
         case "out": return c.L("\(a) pääsi pois")
-        case "reveal": return c.withCard({ "\(a) paljasti \($0)" }, else: "\(a) paljasti")
+        case "reveal":
+            if let lie = c.event["lie"]?.boolValue, let shown = c.card {
+                return lie ? c.L("\(a) jäi kiinni valheesta: \(shown)") : c.L("\(a) puhui totta: \(shown)")
+            }
+            return c.withCard({ "\(a) paljasti \($0)" }, else: "\(a) paljasti")
         case "swap":
             if let pair = c.cardPair { return c.L("\(a) vaihtoi \(pair.0) ↔ \(pair.1)") }
             return c.L("\(a) vaihtoi pöytäkortin")
@@ -292,6 +304,9 @@ private struct Ctx {
     }
 
     var count: Int? { int("count") }
+
+    /// Valepaskan ilmoitettu arvo (rank-merkki A,2..9,T,J,Q,K) näytettäväksi.
+    var claim: String { str("claim").map { $0 == "T" ? "10" : $0 } ?? "?" }
     var suit: String? { str("suit").map { Suit(rawValue: $0).map(loc.suitName) ?? $0 } }
 
     private var isPrivate: Bool { event["visibleTo"] != nil }

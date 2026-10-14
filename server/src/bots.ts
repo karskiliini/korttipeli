@@ -60,6 +60,40 @@ function chooseSwapMove(moves: BaseMove[]): BaseMove | null {
   return best ?? ready;
 }
 
+/** Valepaskan botille annettava (julkisesti pääteltävissä oleva) tieto. */
+export interface ValepaskaInfo {
+  /** Epäiltävä lyönti on mahdoton: ilmoitettua arvoa on kädessä + lyödyissä korteissa yli 4. */
+  impossible?: boolean;
+}
+
+/**
+ * Valepaska (bluffMode): botti epäilee varmasti mahdottoman ilmoituksen, muuten silloin tällöin
+ * (kaatoilmoitusta useammin); lyö useimmiten rehellisesti (pienin arvo, eniten kortteja) mutta bluffaa
+ * joskus, ja nostaa pinon vain jos lyötävää ei ole. Termination: bluffi on harvinainen ja epäily
+ * muuttaa pinon käden korteiksi, joten kädet tyhjenevät lopulta.
+ */
+function chooseValepaskaMove(moves: BaseMove[], random: () => number, info: ValepaskaInfo): BaseMove {
+  const challenge = moves.find((m) => m.type === 'challenge')!;
+  const accept = moves.find((m) => m.type === 'accept');
+  if (info.impossible) return challenge;
+  if (accept) return random() < 0.35 ? challenge : accept;
+  const plays = moves.filter((m) => m.type === 'play');
+  if (plays.length === 0) {
+    // Ei lyötävää (kuollut pino): nosta tai epäile.
+    return random() < 0.4 ? challenge : (moves.find((m) => m.type === 'pickUp') ?? challenge);
+  }
+  if (random() < 0.15) return challenge;
+  const honest = plays.filter((m) => m.cards?.[0]?.[0] === (m as BaseMove & { claim?: string }).claim);
+  const bluffs = plays.filter((m) => m.cards?.[0]?.[0] !== (m as BaseMove & { claim?: string }).claim);
+  if (bluffs.length > 0 && (honest.length === 0 || random() < 0.2)) {
+    // Bluffi: yksi kortti, satunnainen laillinen ilmoitus.
+    const singles = bluffs.filter((m) => m.cards?.length === 1);
+    const pool = singles.length > 0 ? singles : bluffs;
+    return pool[Math.floor(random() * pool.length)];
+  }
+  return lowestRankMostCards(honest);
+}
+
 /**
  * Paskahousun siirtovalinta. Täysin satunnainen pelaaja ei pääse eroon korteistaan (peli voi kestää
  * kymmeniätuhansia siirtoja), joten useimmiten pelataan pienin sopiva arvo ja siitä mahdollisimman
@@ -69,7 +103,8 @@ function chooseSwapMove(moves: BaseMove[]): BaseMove | null {
  * livelock ruotsalaisella muunnelmalla) → silloin useimmiten nostetaan pino.
  * Jaettu testiasiakkaan (server/test/helpers.ts) kanssa.
  */
-export function choosePaskahousuMove(moves: BaseMove[], pileSize: number, random: () => number): BaseMove {
+export function choosePaskahousuMove(moves: BaseMove[], pileSize: number, random: () => number, info: ValepaskaInfo = {}): BaseMove {
+  if (moves.some((m) => m.type === 'challenge')) return chooseValepaskaMove(moves, random, info);
   const swap = chooseSwapMove(moves);
   if (swap) return swap;
   const active = moves.filter((m) => !PASSIVE_TYPES.has(m.type));
@@ -95,8 +130,18 @@ export function createBotPicker(random: () => number = createBotRandom()): BotPi
     const pool = active.length > 0 ? active : moves;
     if (module.id === 'paskahousu') {
       const pile = (state as unknown as { pile: string[] }).pile;
-      return choosePaskahousuMove(moves, pile.length, random);
+      return choosePaskahousuMove(moves, pile.length, random, valepaskaInfo(state, seat));
     }
     return pool[Math.floor(random() * pool.length)];
   };
+}
+
+/** Valepaska: onko viimeisin ilmoitus mahdoton botin oman käden perusteella (ei kurkita pinoon). */
+function valepaskaInfo(state: BaseState<any>, seat: number): ValepaskaInfo {
+  const s = state as unknown as { config: { bluffMode?: string }; hands: string[][]; claims?: number[]; lastPlay?: { count: number } | null };
+  if (s.config.bluffMode !== 'valepaska' || !s.lastPlay || !s.claims?.length) return {};
+  const claim = s.claims[s.claims.length - 1];
+  const ch = 'A23456789TJQK'[claim - 1];
+  const own = s.hands[seat].filter((c) => c[0] === ch).length;
+  return { impossible: own + s.lastPlay.count > 4 };
 }
