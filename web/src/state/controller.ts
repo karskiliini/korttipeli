@@ -31,6 +31,7 @@ export const TOKEN_KEY = 'korttipeli.token';
 export const NAME_KEY = 'korttipeli.displayName';
 export const AVATAR_KEY = 'korttipeli.avatarId';
 export const FINNISH_INDEX_KEY = 'korttipeli.finnishIndex';
+export const FOUR_COLOR_KEY = 'korttipeli.fourColor';
 
 export interface CreateTableOptions {
   gameType: string;

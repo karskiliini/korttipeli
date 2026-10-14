@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { displayOrder, fanAngles, makeSeatDisplays, remainingMs, seatPosition, timerProgress, timerText } from '../src/game/layout.ts';
+import { displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, timerProgress, timerText, turnStatusText } from '../src/game/layout.ts';
 import { eventLine, eventLines } from '../src/game/eventText.ts';
 
 describe('pöytäasettelu', () => {
@@ -39,6 +39,37 @@ describe('pöytäasettelu', () => {
     expect(seats[0]).toMatchObject({ name: 'Ann', isMe: true, handCount: 5, scoreText: '3', infoLines: ['flag', 'mökit: 2'] });
     expect(seats[1]).toMatchObject({ name: 'Botti', isBot: true, isActive: true });
     expect(seats[2]).toMatchObject({ name: 'Vapaa', isFree: true });
+  });
+});
+
+describe('pelin tilarivi', () => {
+  const seats = makeSeatDisplays({
+    table: { seats: [
+      { index: 0, user: { id: 'u', displayName: 'Ann', avatarId: 'curie' }, isBot: false, connected: true },
+      { index: 1, user: null, isBot: true, connected: true },
+      { index: 2, user: null, isBot: false, connected: false },
+    ] } as never,
+    base: { numPlayers: 3, players: [] } as never,
+    activeSeats: [], mySeat: 0,
+  });
+  const nameOf = (i: number): string | null => playerName(seats, i);
+
+  it('nimi paikalta; vapaa paikka ja tuntematon paikka eivät anna nimeä', () => {
+    expect(playerName(seats, 0)).toBe('Ann');
+    expect(playerName(seats, 1)).toBe('Botti');
+    expect(playerName(seats, 2)).toBeNull();
+    expect(playerName(seats, 7)).toBeNull();
+  });
+  it('oma vuoro: "Sinun vuorosi"', () => {
+    expect(turnStatusText('Paikan 1 vuoro: pöytä tyhjä', 0, nameOf)).toBe('Sinun vuorosi: pöytä tyhjä');
+  });
+  it('toisen paikan vuoro: pelaajan nimi, muuten alkuperäinen teksti', () => {
+    expect(turnStatusText('Paikan 2 vuoro: päällä ♥7', 0, nameOf)).toBe('Vuorossa Botti: päällä ♥7');
+    expect(turnStatusText('Paikan 3 vuoro: pöytä tyhjä', 0, nameOf)).toBe('Paikan 3 vuoro: pöytä tyhjä');
+  });
+  it('katsojalle (mySeat null) kaikki muut paikat nimettyinä; muu teksti ennallaan', () => {
+    expect(turnStatusText('Paikan 1 vuoro: x', null, nameOf)).toBe('Vuorossa Ann: x');
+    expect(turnStatusText('Kierros 2, pisteet 3 – 4', 0, nameOf)).toBe('Kierros 2, pisteet 3 – 4');
   });
 });
 

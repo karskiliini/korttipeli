@@ -17,6 +17,11 @@ export function rankText(card: string, finnish: boolean): string {
   return finnish ? String(rank) : RANK_LABELS[rank - 1];
 }
 
+/** Kortti-SVG:n hakemisto: standard | finnish, nelivärisenä lisäpääte "-4color". */
+export function cardVariant(finnish: boolean, fourColor: boolean): string {
+  return (finnish ? 'finnish' : 'standard') + (fourColor ? '-4color' : '');
+}
+
 /** Kuvakortin iso kirjain keskelle (J/Q/K), muuten null. */
 export function faceLetter(card: string): string | null {
   const rank = rankOf(card);

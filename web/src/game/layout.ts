@@ -100,6 +100,28 @@ export function makeSeatDisplays(args: {
   });
 }
 
+/** Paikan pelaajan nimi näyttöä varten; null jos paikalla ei ole pelaajaa (vapaa tai tuntematon). */
+export function playerName(seats: SeatDisplay[], index: number): string | null {
+  const s = seats.find((x) => x.index === index);
+  return s && !s.isFree ? s.name : null;
+}
+
+const TURN_STATUS = /^Paikan (\d+) vuoro: ([\s\S]*)$/;
+
+/**
+ * Pelin tilarivin "Paikan N vuoro: …" -alku käännetään: oma vuoro → "Sinun vuorosi: …",
+ * muu paikka → "Vuorossa <nimi>: …" jos nimi tiedossa, muuten teksti sellaisenaan.
+ */
+export function turnStatusText(status: string, mySeat: number | null, nameOf: (seat: number) => string | null): string {
+  const m = TURN_STATUS.exec(status);
+  if (!m) return status;
+  const seat = Number(m[1]) - 1;
+  const rest = m[2];
+  if (seat === mySeat) return `Sinun vuorosi: ${rest}`;
+  const name = nameOf(seat);
+  return name ? `Vuorossa ${name}: ${rest}` : status;
+}
+
 /** Jäljellä oleva aika millisekunteina (null = ei rajaa). */
 export function remainingMs(deadline: string | null, nowMs: number): number | null {
   if (!deadline) return null;

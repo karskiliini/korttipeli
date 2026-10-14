@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LabeledMove, PileView } from '@korttipeli/engine';
 import type { TableSession } from '../state/reducer.ts';
 import { eventLines } from '../game/eventText.ts';
-import { displayOrder, fanAngles, makeSeatDisplays, remainingMs, seatPosition, timerProgress, timerText } from '../game/layout.ts';
+import { displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, timerProgress, timerText, turnStatusText } from '../game/layout.ts';
 import type { SeatDisplay } from '../game/layout.ts';
 import { hasCardMoves, isDimmed, moveButtons, quickMove, uniqueIds } from '../game/moves.ts';
-import { FINNISH_INDEX_KEY } from '../state/controller.ts';
+import { FINNISH_INDEX_KEY, FOUR_COLOR_KEY } from '../state/controller.ts';
 import { useAppState, useController, useLocalFlag } from '../state/useApp.ts';
 import { Avatar } from './Avatar.tsx';
 import { CardView } from './CardView.tsx';
@@ -20,8 +20,8 @@ function useNow(active: boolean): number {
   return now;
 }
 
-function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: number; now: number; left: number; top: number; scale: number }) {
-  const { seat, deadline, totalMs, now, left, top, scale } = props;
+function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: number; now: number; left: number; top: number; scale: number; fourColor: boolean }) {
+  const { seat, deadline, totalMs, now, left, top, scale, fourColor } = props;
   const rem = seat.isActive ? remainingMs(deadline, now) : null;
   const progress = rem !== null ? timerProgress(rem, totalMs) : 1;
   const cls = ['seat', seat.isActive ? 'active' : '', seat.isMe ? 'me' : '', seat.isFree ? 'free' : '', !seat.connected ? 'offline' : ''].filter(Boolean).join(' ');
@@ -41,7 +41,7 @@ function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: numb
       {!seat.isMe && seat.handCount > 0 && (
         <div className="seat-hand" title={`${seat.handCount} korttia`}>
           {Array.from({ length: Math.min(seat.handCount, 5) }, (_, i) => (
-            <span key={i} style={{ left: i * 7 }}><CardView card={null} width={20} /></span>
+            <span key={i} style={{ left: i * 7 }}><CardView card={null} fourColor={fourColor} width={20} /></span>
           ))}
           <b>{seat.handCount}</b>
         </div>
@@ -54,16 +54,16 @@ function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: numb
   );
 }
 
-function Pile({ pile, finnish }: { pile: PileView; finnish: boolean }) {
+function Pile({ pile, finnish, fourColor }: { pile: PileView; finnish: boolean; fourColor: boolean }) {
   const shown = pile.cards.slice(-8);
   return (
     <div className="pile" data-pile={pile.id}>
       <div className="pile-cards" style={{ width: 44 + Math.max(0, shown.length - 1) * 16 }}>
         {shown.length === 0 && pile.count === 0 && <div className="pile-empty" />}
-        {shown.length === 0 && pile.count > 0 && <CardView card={null} width={44} />}
+        {shown.length === 0 && pile.count > 0 && <CardView card={null} fourColor={fourColor} width={44} />}
         {shown.map((c, i) => (
           <span key={`${c}#${i}`} style={{ left: i * 16 }}>
-            <CardView card={c} finnish={finnish} width={44} />
+            <CardView card={c} finnish={finnish} fourColor={fourColor} width={44} />
           </span>
         ))}
       </div>
@@ -143,6 +143,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const state = useAppState();
   const session = state.sessions[tableId];
   const [finnish, setFinnish] = useLocalFlag(FINNISH_INDEX_KEY);
+  const [fourColor, setFourColor] = useLocalFlag(FOUR_COLOR_KEY);
   const [selected, setSelected] = useState<number[]>([]);
   const [showResult, setShowResult] = useState(true);
 
@@ -201,6 +202,9 @@ export function TableScreen({ tableId }: { tableId: string }) {
         <label className="toggle">
           <input type="checkbox" checked={finnish} onChange={(e) => setFinnish(e.target.checked)} /> Suomalaiset indeksit
         </label>
+        <label className="toggle">
+          <input type="checkbox" checked={fourColor} onChange={(e) => setFourColor(e.target.checked)} /> Neliväripakka
+        </label>
         <button type="button" onClick={() => void app.leave(tableId)}>{spectator ? 'Lopeta seuraaminen' : 'Poistu pöydästä'}</button>
       </header>
       <div className="table-body">
@@ -221,17 +225,17 @@ export function TableScreen({ tableId }: { tableId: string }) {
                 <>
                   <div className="piles">
                     {base?.piles.map((p) => (
-                      <Pile key={p.id} pile={p} finnish={finnish} />
+                      <Pile key={p.id} pile={p} finnish={finnish} fourColor={fourColor} />
                     ))}
                   </div>
-                  {base?.status && <div className="status-line">{base.status}</div>}
+                  {base?.status && <div className="status-line">{turnStatusText(base.status, mySeat, (i) => playerName(seats, i))}</div>}
                 </>
               )}
             </div>
             {seats.map((s) => {
               const slot = order.indexOf(s.index);
               const pos = seatPosition(slot < 0 ? 0 : slot, count);
-              return <Seat key={s.index} seat={s} deadline={deadline} totalMs={totalMs} now={now} left={pos.left} top={pos.top} scale={scale} />;
+              return <Seat key={s.index} seat={s} deadline={deadline} totalMs={totalMs} now={now} left={pos.left} top={pos.top} scale={scale} fourColor={fourColor} />;
             })}
           </div>
           {session.message && <p className="error" role="alert">{session.message}</p>}
@@ -256,6 +260,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                       <CardView
                         card={c}
                         finnish={finnish}
+                        fourColor={fourColor}
                         width={64}
                         selected={selected.includes(i)}
                         dimmed={isDimmed(c, moves, myTurn)}

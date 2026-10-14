@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { faceLetter, isRed, pipPositions, rankOf, rankText, SUIT_NAME, SUIT_SYMBOL, suitOf } from '../game/cards.ts';
+import { cardVariant, faceLetter, isRed, pipPositions, rankOf, rankText, SUIT_NAME, SUIT_SYMBOL, suitOf } from '../game/cards.ts';
 
 export interface CardViewProps {
   /** Kortti "7H"; null = selkäpuoli. */
   card: string | null;
   finnish?: boolean;
+  /** Nelivärinen pakka (kuvakortit ja selkäpuoli). */
+  fourColor?: boolean;
   width?: number;
   selected?: boolean;
   dimmed?: boolean;
@@ -65,16 +67,16 @@ export function CardBack() {
 }
 
 /** Valmis kortti-SVG (/cards/<variantti>/<kortti>.svg, ks. assets/); jos kuvaa ei löydy, piirretään kortti itse. */
-export function CardImage({ card, finnish = false }: { card: string | null; finnish?: boolean }) {
+export function CardImage({ card, finnish = false, fourColor = false }: { card: string | null; finnish?: boolean; fourColor?: boolean }) {
   const [failed, setFailed] = useState(false);
   if (failed) return card ? <CardFace card={card} finnish={finnish} /> : <CardBack />;
-  const src = `/cards/${finnish ? 'finnish' : 'standard'}/${card ?? 'back'}.svg`;
+  const src = `/cards/${cardVariant(finnish, fourColor)}/${card ?? 'back'}.svg`;
   return <img src={src} alt={card ? `${card}` : 'Kortti selkäpuoli'} draggable={false} onError={() => setFailed(true)} style={{ width: '100%', height: '100%', display: 'block' }} />;
 }
 
-export function CardView({ card, finnish, width = 54, selected, dimmed, onClick, onDoubleClick }: CardViewProps) {
+export function CardView({ card, finnish, fourColor, width = 54, selected, dimmed, onClick, onDoubleClick }: CardViewProps) {
   const cls = ['card', selected ? 'selected' : '', dimmed ? 'dimmed' : '', onClick ? 'clickable' : ''].filter(Boolean).join(' ');
-  const inner = <CardImage card={card} finnish={finnish} />;
+  const inner = <CardImage card={card} finnish={finnish} fourColor={fourColor} />;
   const style = { width, height: width * 1.4 };
   if (!onClick) return <div className={cls} style={style}>{inner}</div>;
   return (

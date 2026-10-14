@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CardBack, CardFace, CardView } from '../src/components/CardView.tsx';
-import { faceLetter, pipPositions, rankText, symbolLabel } from '../src/game/cards.ts';
+import { cardVariant, faceLetter, pipPositions, rankText, symbolLabel } from '../src/game/cards.ts';
 import { colorFor, initials } from '../src/game/avatars.ts';
 
 describe('korttiesitys', () => {
@@ -28,6 +28,13 @@ describe('korttiesitys', () => {
   it('CardView osoittaa valmiin kortti-SVG:n polkuun', () => {
     expect(renderToStaticMarkup(<CardView card="TD" finnish />)).toContain('/cards/finnish/TD.svg');
     expect(renderToStaticMarkup(<CardView card={null} />)).toContain('/cards/standard/back.svg');
+  });
+  it('nelivärinen pakka valitsee -4color-variantin', () => {
+    expect([cardVariant(false, false), cardVariant(true, false), cardVariant(false, true), cardVariant(true, true)])
+      .toEqual(['standard', 'finnish', 'standard-4color', 'finnish-4color']);
+    expect(renderToStaticMarkup(<CardView card="KH" fourColor />)).toContain('/cards/standard-4color/KH.svg');
+    expect(renderToStaticMarkup(<CardView card="7S" finnish fourColor />)).toContain('/cards/finnish-4color/7S.svg');
+    expect(renderToStaticMarkup(<CardView card={null} fourColor />)).toContain('/cards/standard-4color/back.svg');
   });
   it('avatarin nimikirjaimet ja väri', () => {
     expect(initials('Da Vinci')).toBe('DV');
