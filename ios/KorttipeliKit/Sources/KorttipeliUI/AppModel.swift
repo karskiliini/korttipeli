@@ -99,7 +99,7 @@ public final class AppModel {
 
     public func signInAsGuest(displayName: String, avatarId: String) async {
         let name = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { errorMessage = "Anna nimi."; return }
+        guard !name.isEmpty else { errorMessage = String(localized: "Anna nimi.", bundle: .module); return }
         guard let ep = endpoint() else { errorMessage = NetError.badURL.errorDescription; return }
         isBusy = true
         defer { isBusy = false }
@@ -139,7 +139,7 @@ public final class AppModel {
     /// Tallennettu token on mitätöity/vanhentunut: poista se ja palaa kirjautumiseen.
     func expireSession() {
         signOut()
-        errorMessage = "Istunto vanheni, kirjaudu uudelleen"
+        errorMessage = String(localized: "Istunto vanheni, kirjaudu uudelleen", bundle: .module)
     }
 
     /// Palvelinosoitteen vaihdon jälkeen: yhdistää uudelleen jos kirjautuneena.
@@ -178,7 +178,7 @@ public final class AppModel {
                 expireSession()
             case .replaced:
                 // Ei automaattista uudelleenyhdistystä: toinen laite/ikkuna sulki tämän yhteyden.
-                errorMessage = "Yhteys suljettiin, koska tili on käytössä liian monessa paikassa. Yhdistä uudelleen asetuksista."
+                errorMessage = String(localized: "Yhteys suljettiin, koska tili on käytössä liian monessa paikassa. Yhdistä uudelleen asetuksista.", bundle: .module)
             }
         case .message(let m):
             handle(m)

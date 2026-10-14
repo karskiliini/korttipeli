@@ -19,9 +19,9 @@ struct ConnectionBanner: View {
 
     private var text: String {
         switch model.connection {
-        case .connecting(let n) where n > 0: return "Yhdistetään uudelleen… (yritys \(n + 1))"
-        case .connecting: return "Yhdistetään palvelimeen…"
-        default: return "Ei yhteyttä palvelimeen. Yritetään uudelleen…"
+        case .connecting(let n) where n > 0: return String(localized: "Yhdistetään uudelleen… (yritys \(n + 1))", bundle: .module)
+        case .connecting: return String(localized: "Yhdistetään palvelimeen…", bundle: .module)
+        default: return String(localized: "Ei yhteyttä palvelimeen. Yritetään uudelleen…", bundle: .module)
         }
     }
 }
@@ -37,7 +37,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 if let user = model.user {
-                    Section("Tili") {
+                    Section(String(localized: "Tili", bundle: .module)) {
                         HStack(spacing: 12) {
                             AvatarBadge(avatarId: user.avatarId, name: user.displayName, size: 44)
                             Text(user.displayName).font(.headline)
@@ -57,23 +57,23 @@ struct SettingsView: View {
                         .textInputAutocapitalization(.never)
                         .keyboardType(.URL)
                         #endif
-                    Button("Yhdistä uudelleen") { model.reconnect() }
+                    Button { model.reconnect() } label: { Text("Yhdistä uudelleen", bundle: .module) }
                 } header: {
-                    Text("Palvelin")
+                    Text("Palvelin", bundle: .module)
                 } footer: {
-                    Text("Kehityksessä: ws://localhost:8080. Osoitteen vaihto tulee voimaan yhdistettäessä uudelleen.")
+                    Text("Kehityksessä: ws://localhost:8080. Osoitteen vaihto tulee voimaan yhdistettäessä uudelleen.", bundle: .module)
                 }
                 Section {
-                    Button("Kirjaudu ulos", role: .destructive) {
+                    Button(role: .destructive) {
                         dismiss()
                         model.signOut()
-                    }
+                    } label: { Text("Kirjaudu ulos", bundle: .module) }
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle("Asetukset")
+            .navigationTitle(String(localized: "Asetukset", bundle: .module))
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Valmis") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(String(localized: "Valmis", bundle: .module)) { dismiss() } }
             }
         }
         #if os(macOS)

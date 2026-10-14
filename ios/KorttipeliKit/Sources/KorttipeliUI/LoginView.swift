@@ -20,7 +20,7 @@ struct LoginView: View {
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Nimesi", bundle: .module).font(.headline)
-                    TextField("Esim. Pelaaja", text: $name)
+                    TextField(String(localized: "Esim. Pelaaja", bundle: .module), text: $name)
                         .textFieldStyle(.roundedBorder)
                         .onSubmit(signIn)
                         #if os(iOS)

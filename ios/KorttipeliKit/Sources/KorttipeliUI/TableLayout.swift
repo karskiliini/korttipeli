@@ -117,7 +117,7 @@ struct SeatDisplay: Identifiable, Equatable {
             var d = SeatDisplay(index: i, name: "", avatarId: seat?.user?.avatarId)
             if let user = seat?.user { d.name = user.displayName }
             else if seat?.isBot == true { d.name = "Botti" }
-            else if seat != nil { d.name = "Vapaa"; d.isFree = true }
+            else if seat != nil { d.name = String(localized: "Vapaa", bundle: .module); d.isFree = true }
             else { d.name = "Paikka \(i + 1)" }
             d.isBot = seat?.isBot ?? false
             d.connected = seat.map { $0.isBot || $0.user == nil || $0.connected } ?? true

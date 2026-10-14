@@ -25,16 +25,16 @@ struct CreateTableView: View {
         NavigationStack {
             Form {
                 if model.games.isEmpty {
-                    Section { HStack { ProgressView(); Text("Ladataan pelejä…") } }
+                    Section { HStack { ProgressView(); Text("Ladataan pelejä…", bundle: .module) } }
                 } else {
-                    Section("Peli") {
-                        Picker("Peli", selection: $gameId) {
+                    Section(String(localized: "Peli", bundle: .module)) {
+                        Picker(String(localized: "Peli", bundle: .module), selection: $gameId) {
                             ForEach(model.games) { Text($0.name).tag($0.id) }
                         }
                         if let game, !game.presets.isEmpty {
-                            Picker("Esiasetus", selection: presetBinding(game)) {
-                                if currentPreset(game) == Self.customTag { Text("Mukautettu").tag(Self.customTag) }
-                                Text("Oletukset").tag(Self.defaultTag)
+                            Picker(String(localized: "Esiasetus", bundle: .module), selection: presetBinding(game)) {
+                                if currentPreset(game) == Self.customTag { Text("Mukautettu", bundle: .module).tag(Self.customTag) }
+                                Text("Oletukset", bundle: .module).tag(Self.defaultTag)
                                 ForEach(game.presets) { Text($0.name).tag($0.id) }
                             }
                         }
@@ -47,20 +47,20 @@ struct CreateTableView: View {
                         }
                         Section("Pöytä") {
                             if game.seatRange.lowerBound < game.seatRange.upperBound {
-                                Stepper("Paikkoja: \(seats)", value: $seats, in: game.seatRange)
+                                Stepper(value: $seats, in: game.seatRange) { Text("Paikkoja: \(seats)", bundle: .module) }
                             } else {
-                                LabeledContent("Paikkoja", value: "\(game.minPlayers)")
+                                LabeledContent(String(localized: "Paikkoja", bundle: .module), value: "\(game.minPlayers)")
                             }
-                            Picker("Näkyvyys", selection: $visibility) {
-                                Text("Julkinen").tag(TableVisibility.public)
-                                Text("Yksityinen").tag(TableVisibility.private)
+                            Picker(String(localized: "Näkyvyys", bundle: .module), selection: $visibility) {
+                                Text("Julkinen", bundle: .module).tag(TableVisibility.public)
+                                Text("Yksityinen", bundle: .module).tag(TableVisibility.private)
                             }
-                            Picker("Vuoroaikaraja", selection: $turnTimeout) {
+                            Picker(String(localized: "Vuoroaikaraja", bundle: .module), selection: $turnTimeout) {
                                 ForEach(Self.timeouts, id: \.0) { Text($0.1).tag($0.0) }
                             }
-                            Toggle("Täytä boteilla", isOn: $fillWithBots)
+                            Toggle(String(localized: "Täytä boteilla", bundle: .module), isOn: $fillWithBots)
                         }
-                        Section("Yhteenveto") {
+                        Section(String(localized: "Yhteenveto", bundle: .module)) {
                             ForEach(Array(summary(game).enumerated()), id: \.offset) { _, line in
                                 Text(line).font(.callout)
                             }
@@ -69,11 +69,11 @@ struct CreateTableView: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle("Perusta peli")
+            .navigationTitle(String(localized: "Perusta peli", bundle: .module))
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Peruuta") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Peruuta", bundle: .module)) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Perusta pöytä", action: create)
+                    Button(String(localized: "Perusta pöytä", bundle: .module), action: create)
                         .disabled(game == nil || busy || !model.isConnected)
                 }
             }

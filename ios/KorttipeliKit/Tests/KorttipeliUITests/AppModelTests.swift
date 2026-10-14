@@ -28,7 +28,7 @@ struct AppModelTests {
         #expect(h.model.errorMessage == "Nimi puuttuu")
         #expect(h.tokens.load() == nil)
         await h.model.signInAsGuest(displayName: "   ", avatarId: "mozart")
-        #expect(h.model.errorMessage == "Anna nimi.")
+        #expect(h.model.errorMessage == String(localized: "Anna nimi.", bundle: .module))
     }
 
     @Test func restoreAndSignOut() async throws {

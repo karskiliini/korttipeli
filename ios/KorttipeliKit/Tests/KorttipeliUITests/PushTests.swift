@@ -71,7 +71,7 @@ struct PushTests {
         h.model.didRegisterForRemoteNotifications(deviceToken: Data(repeating: 1, count: 32))
         try await eventually { h.model.phase == .signedOut ? true : nil }
         #expect(h.tokens.load() == nil)
-        #expect(h.model.errorMessage == "Istunto vanheni, kirjaudu uudelleen")
+        #expect(h.model.errorMessage == String(localized: "Istunto vanheni, kirjaudu uudelleen", bundle: .module))
     }
 
     @Test func foregroundPresentationSuppressedForOpenTable() {
@@ -117,7 +117,7 @@ struct PushTests {
         h.model.handle(.closed(.unauthorized))
         #expect(h.model.phase == .signedOut)
         #expect(h.tokens.load() == nil)
-        #expect(h.model.errorMessage == "Istunto vanheni, kirjaudu uudelleen")
+        #expect(h.model.errorMessage == String(localized: "Istunto vanheni, kirjaudu uudelleen", bundle: .module))
     }
 
     @Test func closedReplacedKeepsSessionAndShowsMessage() {

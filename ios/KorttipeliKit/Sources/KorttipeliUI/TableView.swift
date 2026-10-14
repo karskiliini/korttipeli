@@ -287,7 +287,7 @@ struct TableView: View {
                     (Text(m.from.displayName + ": ").bold() + Text(m.text)).font(.caption)
                 }
                 HStack {
-                    TextField("Viesti", text: $chatText)
+                    TextField(String(localized: "Viesti", bundle: .module), text: $chatText)
                         .textFieldStyle(.roundedBorder)
                         .onSubmit(sendChat)
                     Button(action: sendChat) { Text("Lähetä", bundle: .module) }.disabled(chatText.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -317,10 +317,10 @@ struct TableView: View {
                 Text("Peli päättyi", bundle: .module).font(.title2.bold())
                 Text(r.summary).multilineTextAlignment(.center)
                 if !r.winners.isEmpty {
-                    Text("Voittajat: " + r.winners.map(seatName).joined(separator: ", ")).font(.callout.bold()).foregroundStyle(.green)
+                    Text("Voittajat: \(r.winners.map(seatName).joined(separator: ", "))", bundle: .module).font(.callout.bold()).foregroundStyle(.green)
                 }
                 if !r.losers.isEmpty {
-                    Text("Häviäjät: " + r.losers.map(seatName).joined(separator: ", ")).font(.callout.bold()).foregroundStyle(.red)
+                    Text("Häviäjät: \(r.losers.map(seatName).joined(separator: ", "))", bundle: .module).font(.callout.bold()).foregroundStyle(.red)
                 }
                 if let sc = r.scores {
                     VStack(alignment: .leading, spacing: 2) {

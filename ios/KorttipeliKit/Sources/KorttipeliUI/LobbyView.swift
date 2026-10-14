@@ -123,7 +123,7 @@ struct TableCardView: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(table.gameName).font(.headline)
-                    if let n = table.number { Text("Pöytä \(n)").font(.caption).foregroundStyle(.secondary) }
+                    if let n = table.number { Text("Pöytä \(n)", bundle: .module).font(.caption).foregroundStyle(.secondary) }
                 }
                 Spacer()
                 StatusPill(status: table.status)
@@ -138,21 +138,21 @@ struct TableCardView: View {
             }
 
             HStack {
-                Label("\(table.filledSeats)/\(table.seats.count) paikkaa", systemImage: "person.2")
+                Label { Text("\(table.filledSeats)/\(table.seats.count) paikkaa", bundle: .module) } icon: { Image(systemName: "person.2") }
                 Spacer()
                 Label("\(table.spectatorCount)", systemImage: "eye")
-                    .accessibilityLabel("\(table.spectatorCount) katsojaa")
+                    .accessibilityLabel(Text("\(table.spectatorCount) katsojaa", bundle: .module))
             }
             .font(.caption)
             .foregroundStyle(.secondary)
 
             HStack {
                 if mySeated {
-                    Button("Avaa") { model.openTable(table.id, resync: true) }.buttonStyle(.borderedProminent)
+                    Button { model.openTable(table.id, resync: true) } label: { Text("Avaa", bundle: .module) }.buttonStyle(.borderedProminent)
                 } else if table.status == .waiting && table.freeSeats > 0 {
-                    Button("Liity") { Task { await model.join(table.id) } }.buttonStyle(.borderedProminent)
+                    Button { Task { await model.join(table.id) } } label: { Text("Liity", bundle: .module) }.buttonStyle(.borderedProminent)
                 }
-                Button("Seuraa") { Task { await model.spectate(table.id) } }.buttonStyle(.bordered)
+                Button { Task { await model.spectate(table.id) } } label: { Text("Seuraa", bundle: .module) }.buttonStyle(.bordered)
                     .disabled(mySeated)
             }
         }
@@ -239,7 +239,7 @@ struct ConfigSummaryView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Säännöt: \(title)").font(.headline)
+            Text("Säännöt: \(title)", bundle: .module).font(.headline)
             if lines.isEmpty {
                 Text("Ei lisäsääntöjä.", bundle: .module).foregroundStyle(.secondary)
             } else {

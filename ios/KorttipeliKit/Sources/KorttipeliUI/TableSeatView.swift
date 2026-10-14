@@ -59,7 +59,7 @@ struct TableSeatView: View {
             }
             .frame(minHeight: 16)
             if let s = seat.scoreText {
-                Text("\(s) p").font(.caption2.weight(.bold)).foregroundStyle(Color(hex: 0xFFD54F))
+                Text("\(s) p", bundle: .module).font(.caption2.weight(.bold)).foregroundStyle(Color(hex: 0xFFD54F))
             }
             ForEach(Array(seat.infoLines.prefix(2).enumerated()), id: \.offset) { _, line in
                 Text(line).font(.system(size: 9)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7)
@@ -109,7 +109,7 @@ struct TableSeatView: View {
             Image(systemName: "cpu").font(.system(size: 10)).foregroundStyle(.white.opacity(0.85))
         }
         if seat.autopilot {
-            Text("AP").font(.system(size: 9, weight: .heavy)).padding(.horizontal, 3)
+            Text("AP", bundle: .module).font(.system(size: 9, weight: .heavy)).padding(.horizontal, 3)
                 .background(Color.orange, in: Capsule()).foregroundStyle(.black)
         }
         if !seat.connected {

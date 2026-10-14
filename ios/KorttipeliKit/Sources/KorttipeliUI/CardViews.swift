@@ -143,7 +143,7 @@ struct PileStackView: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(pile.label), \(pile.count) korttia")
+        .accessibilityLabel(Text("\(pile.label), \(pile.count) korttia", bundle: .module))
     }
 
     private func backStack(_ n: Int) -> some View {
@@ -208,7 +208,7 @@ struct PileRowView: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(pile.label), \(cards.count) korttia")
+        .accessibilityLabel(Text("\(pile.label), \(cards.count) korttia", bundle: .module))
     }
 }
 
