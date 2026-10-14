@@ -19,6 +19,23 @@ struct TableLayoutTests {
         #expect(TableLayout.centerSize(table: table, seatBox: box, seatCount: 2).width == table.width * 0.62)
     }
 
+    @Test func topSeatBubbleGoesBelowAvatar() {
+        let size = CGSize(width: 390, height: 450), seat = CGSize(width: 92, height: 114)
+        for n in 2...8 {
+            for slot in 0..<n {
+                let p = TableLayout.position(slot: slot, count: n, in: size, seatSize: seat)
+                let placement = TableLayout.propPlacement(seatCenterY: p.y, seatHeight: seat.height, needed: 26)
+                // Paikan yläreuna huovassa: kupla ylös vain jos sen yläpuolella on tilaa.
+                #expect((placement == .above) == (p.y - seat.height / 2 >= 26))
+            }
+        }
+        // Ylin paikka (2 pelaajaa) on huovan reunassa -> kupla alle; oma paikka alhaalla -> kupla ylös.
+        let top = TableLayout.position(slot: 1, count: 2, in: size, seatSize: seat)
+        #expect(TableLayout.propPlacement(seatCenterY: top.y, seatHeight: seat.height, needed: 26) == .below)
+        let me = TableLayout.position(slot: 0, count: 2, in: size, seatSize: seat)
+        #expect(TableLayout.propPlacement(seatCenterY: me.y, seatHeight: seat.height, needed: 26) == .above)
+    }
+
     @Test func rotationPutsMySeatFirst() {
         #expect(TableLayout.displayOrder(count: 4, mySeat: 2) == [2, 3, 0, 1])
         #expect(TableLayout.displayOrder(count: 3, mySeat: nil) == [0, 1, 2])

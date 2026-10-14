@@ -68,6 +68,12 @@ enum TableLayout {
         return CGSize(width: width, height: max(table.height * 0.4, min(table.height * 0.58, between)))
     }
 
+    /// Reaktiokuplan paikka: oletuksena avatarin yläpuolella (ei peitä kasvoja). Jos paikan yläpuolella ei ole
+    /// tilaa (`seatTop` = paikan yläreunan y huovassa, `needed` = kuplan vaatima tila), kupla piirretään avatarin alle.
+    static func propPlacement(seatCenterY: CGFloat, seatHeight: CGFloat, needed: CGFloat) -> PropPlacement {
+        seatCenterY - seatHeight / 2 >= needed ? .above : .below
+    }
+
     static func cardWidth(forTable size: CGSize) -> CGFloat {
         min(54, max(26, min(size.width, size.height) / 11))
     }
@@ -95,6 +101,9 @@ extension TableLayout {
         (piles.filter { $0.id.hasPrefix("row") }, piles.filter { !$0.id.hasPrefix("row") })
     }
 }
+
+/// Reaktiokuplan sijainti avatariin nähden.
+enum PropPlacement: Equatable { case above, below }
 
 /// Yhden paikan näyttötiedot (johdettu pöydästä + pelinäkymästä).
 struct SeatDisplay: Identifiable, Equatable {
