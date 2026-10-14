@@ -189,3 +189,4 @@ Päivitetty: 2026-10-14
 - Hahmot: oikeuksien tarkistus tehdään ennen julkaisua, ei nyt; Mannerheim mukaan kunnioittavana karikatyyrinä.
 - Kasino (normaali) JA laistokasino: mökkiä ei tule enää, kun pakka on loppunut. Toteuta molempiin (oletuksena päällä).
 - (17.16) Englanninkieliset ev.verb.*-tekstit: jätetään myöhemmäksi, korjataan web ja iOS kerralla ennen julkaisua.
+- (17.24) Katsojien chat: yhteinen chat kaikille, ei rajoitusta pelin aikana (käyttäjän päätös).
