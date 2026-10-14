@@ -7,4 +7,4 @@
 - **Useat kortit:** samoja numeroita saa lyödä useita kerralla (usein vain alle 8).
 - **Loppu:** Pakan loputtua pelataan kädet tyhjiksi; viimeinen kortillinen häviää = paskahousu.
 ## Muunnelmat (sääntöasetukset)
-`handSize` 5|6 · `aceIsHigh14` (ässä ei kaada, 10 kaataa kaiken) · `hardTwo` bool · `anyOnTwo` bool · `multiCardMaxRank` (esim. 7) · `minRankForFaceCards` (esim. 7) · `fourOfKindBurns` bool · `faceDownTableCards` (ruotsalainen/espanjalainen: pöytäkortit + piilokortit) · `tableCardSwap` bool (oletus true; pöytäkorttien vaihto käsikorttien kanssa ennen alkua) · `bluffMode` (Kusihousu/valepaska, Paha Risti).
+`handSize` 5|6 · `aceIsHigh14` (ässä ei kaada, 10 kaataa kaiken) · `hardTwo` bool · `anyOnTwo` bool · `multiCardMaxRank` (esim. 7) · `minRankForFaceCards` (esim. 7) · `fourOfKindBurns` bool · `faceDownTableCards` (ruotsalainen/espanjalainen: pöytäkortit + piilokortit) · `tableCardSwap` bool (oletus true; pöytäkorttien vaihto käsikorttien kanssa ennen alkua) · `bluffMode` none|valepaska (toteutettu: kortit kuvapuoli alas + ilmoitus + epäily "Valetta!", ks. engine/src/games/paskahousu.ts; Paha Risti jätetty pois, avoin).

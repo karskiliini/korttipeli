@@ -95,16 +95,36 @@ function drawLine(c: Ctx, single = 'nosti kortin'): string {
   return n === undefined ? c.said(single) : c.said(`nosti ${n} korttia`);
 }
 
+/** Valepaskan ilmoitettu arvo (rank-merkki A,2..9,T,J,Q,K) näytettäväksi. */
+function claimLabel(ch: string | undefined): string {
+  return ch === 'T' ? '10' : (ch ?? '?');
+}
+
 function paskahousu(type: string, c: Ctx): string | null {
   switch (type) {
-    case 'play': return c.said('pelasi', c.card);
+    case 'play':
+      if (c.bool('faceDown')) {
+        const n = c.count;
+        const claim = claimLabel(c.str('claim'));
+        return n === 1 ? `${c.actor} löi kortin kuvapuoli alas: ${claim}` : `${c.actor} löi ${n ?? ''} korttia kuvapuoli alas: ${claim}`.replace('  ', ' ');
+      }
+      return c.said('pelasi', c.card);
+    case 'challenge': {
+      const t = c.int('target');
+      return t === undefined ? `${c.actor} epäili: Valetta!` : `${c.actor} epäili pelaajan ${c.resolve(t)} ilmoitusta: Valetta!`;
+    }
+    case 'accept': return c.said('ei epäillyt');
     case 'draw': return drawLine(c);
     case 'drawn': return c.said('nosti kortteja');
     case 'burn': return 'Pino kaatui!';
     case 'pickUp': return c.said('nosti pinon');
     case 'deadPile': return c.said('pelasi kuolleen pinon');
     case 'out': return c.said('pääsi pois');
-    case 'reveal': return c.said('paljasti', c.card);
+    case 'reveal':
+      if (typeof c.ev.lie === 'boolean') {
+        return c.ev.lie ? `${c.actor} jäi kiinni valheesta: ${c.cards ?? ''}`.trim() : `${c.actor} puhui totta: ${c.cards ?? ''}`.trim();
+      }
+      return c.said('paljasti', c.card);
     case 'swap': {
       const cs = Array.isArray(c.ev.cards) ? c.ev.cards.map((x) => cardsText(x)) : [];
       return cs.length === 2 && cs[0] && cs[1] ? c.said(`vaihtoi ${cs[0]} ↔ ${cs[1]}`) : c.said('vaihtoi pöytäkortin');

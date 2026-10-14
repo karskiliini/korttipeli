@@ -81,6 +81,12 @@ describe('tapahtumatekstit', () => {
     expect(eventLine('paskahousu', { type: 'play', player: 0, cards: ['7H'] }, name)).toBe('P1 pelasi ♥7');
     expect(eventLine('paskahousu', { type: 'swap', player: 0, cards: ['7H', 'KS'] }, name)).toBe('P1 vaihtoi ♥7 ↔ ♠K');
     expect(eventLine('paskahousu', { type: 'ready', player: 1 }, name)).toBe('P2 on valmis');
+    expect(eventLine('paskahousu', { type: 'play', player: 0, count: 1, claim: 'K', faceDown: true }, name)).toBe('P1 löi kortin kuvapuoli alas: K');
+    expect(eventLine('paskahousu', { type: 'play', player: 0, count: 2, claim: 'T', faceDown: true }, name)).toBe('P1 löi 2 korttia kuvapuoli alas: 10');
+    expect(eventLine('paskahousu', { type: 'challenge', player: 1, target: 0 }, name)).toBe('P2 epäili pelaajan P1 ilmoitusta: Valetta!');
+    expect(eventLine('paskahousu', { type: 'reveal', player: 0, cards: ['7H'], claim: 'K', lie: true }, name)).toBe('P1 jäi kiinni valheesta: ♥7');
+    expect(eventLine('paskahousu', { type: 'reveal', player: 0, cards: ['7H', '7D'], claim: '7', lie: false }, name)).toBe('P1 puhui totta: ♥7 ♦7');
+    expect(eventLine('paskahousu', { type: 'accept', player: 1 }, name)).toBe('P2 ei epäillyt');
     expect(eventLine('kasino', { type: 'build', player: 0, card: '4H', value: 9, multi: false }, name)).toBe('P1 teki rakennuksen 9 ♥4');
     expect(eventLine('kasino', { type: 'buildIncrease', player: 1, card: '2C', value: 11 }, name)).toBe('P2 korotti rakennuksen arvoon 11 ♣2');
   });

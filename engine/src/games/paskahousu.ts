@@ -48,10 +48,35 @@
 //   alkaa normaalisti; aloittaja lasketaan vaihdon jälkeisistä käsistä (pienin kortti kuten ennenkin).
 //   Vaihdot ovat julkisia tapahtumia (swap): vaihtoon laitettu käsikortti päätyy avoimeksi pöytäkortiksi
 //   ja pöytäkortti oli jo avoin, joten muuta piilotietoa ei paljastu; view ei näytä muiden käsiä.
-// - Pois jätetty muunnelma: bluffMode (valepaska).
+// - bluffMode = "valepaska" (oletus "none"; ei yhdistettävissä faceDownTableCards-tilaan): kortit lyödään
+//   pinoon kuvapuoli alaspäin ja lyöjä ilmoittaa arvon (siirto play { cards, claim }, claim = arvomerkki
+//   A,2..9,T,J,Q,K). Lyötävät kortit ovat aina samanarvoisia (todellinen arvo), ilmoitus voi poiketa siitä;
+//   kaikki kortit ilmoitetaan samaksi arvoksi. Ilmoituksen pitää olla laillinen normaalisääntöjen mukaan
+//   suhteessa pinon edelliseen ilmoitettuun arvoon (pino pitää kirjaa ilmoituksista, state.claims), ja
+//   useita kortteja saa lyödä multiCardMaxRank-rajan mukaan ILMOITETUN arvon perusteella.
+//   Jokainen hyväksytty muu sääntö (kova kakkonen, kuvakorttien pohja, 10/A:n kaato ja kuollut pino,
+//   neljä samaa) lasketaan ilmoitetuista arvoista. tryDeck-siirtoa ei ole (ilmoituksella saa aina lyödä
+//   minkä tahansa kortin, joten "kokeile pakasta" on tarpeeton); pickUp säilyy.
+//   Epäily: seuraava pelaaja (engine tukee vain yhtä vuorossa olevaa; muut eivät voi epäillä) voi vuorollaan
+//   valita challenge ("Valetta!") ennen muuta siirtoa. Viimeisin lyönti paljastetaan (julkinen tapahtuma
+//   reveal { cards, claim, lie }): jos jokin kortti poikkeaa ilmoitetusta arvosta, valehtelija nostaa koko
+//   pinon ja epäilijä aloittaa tyhjään pöytään; muuten epäilijä nostaa pinon ja vuoro siirtyy hänen
+//   jälkeensä (kuten pickUp). Epäilemättä jättäminen = mikä tahansa muu siirto (lyönti tai nosto), jolloin
+//   edellisen lyönnin ilmoitus jää voimaan eikä sitä voi enää epäillä.
+//   Kaato ja epäily: ilmoitettu kaataja (10, ässä, neljä samaa) ei kaada heti, koska kaatajan jatkaessa
+//   kukaan ei ehtisi epäillä. Pino jää paikalleen (state.burnPending) ja seuraavalla pelaajalla on vain kaksi
+//   siirtoa: challenge tai accept. accept: pino poistetaan ("Poistetut", edelleen kuvapuoli alaspäin ja
+//   piilossa) ja kaataja jatkaa; challenge: epäily ratkeaa kuten yllä (kaato ei toteudu, pino nostetaan).
+//   Tyhjään pöytään ilmoitettu 10/ässä on edelleen kuollut pino (julkinen ilmoitus), jonka seuraava voi myös
+//   epäillä. Viimeisen kortin lyönti ei vielä vie ulos (state.pendingOut): pelaaja merkitään ulos vasta kun
+//   seuraava pelaaja ei epäile (tai epäily epäonnistuu); näin ulospääsy ei paljasta lyönnin todenperäisyyttä.
+//   Jos lyöjä jää kiinni valheesta, hän nostaa pinon ja jatkaa pelaajana.
+//   Piilotieto: view ei näytä pinon eikä poistettujen kortteja (cards [] ja count); play-tapahtuma kertoo vain
+//   määrän ja ilmoitetun arvon. Kortit paljastuvat vain epäilyssä (reveal).
+// - Pois jätetty: Paha Risti (kusihousun/valepaskan erikoissääntö, avoin kysymys).
 
 import type { Card } from '../core/cards.ts';
-import { SUITS, cardName, groupByRank, rankOf, removeCards, sortCards, standardDeck, suitOf } from '../core/cards.ts';
+import { RANK_CHARS, SUITS, cardName, groupByRank, rankOf, removeCards, sortCards, standardDeck, suitOf } from '../core/cards.ts';
 import { checkPlayerCount, resolveConfig } from '../core/config.ts';
 import { requireLegal } from '../core/moves.ts';
 import { ConfigError } from '../core/types.ts';
@@ -81,6 +106,7 @@ export interface PaskahousuConfig {
   fourOfKindBurns: boolean;
   faceDownTableCards: boolean;
   tableCardSwap: boolean;
+  bluffMode: 'none' | 'valepaska';
 }
 
 export interface PaskahousuState extends BaseState<PaskahousuConfig> {
@@ -106,16 +132,26 @@ export interface PaskahousuState extends BaseState<PaskahousuConfig> {
   swapping: boolean;
   /** Pelaaja on ilmoittanut valmiiksi vaihtovaiheessa. */
   swapReady: boolean[];
+  /** bluffMode: pinon korttien ilmoitetut arvot (1–13), rinnakkain pile-listan kanssa. Tyhjä ilman muunnelmaa. */
+  claims: number[];
+  /** bluffMode: viimeisin kuvapuoli alas lyönti (epäiltävissä): lyöjä ja korttien määrä pinon päällä. */
+  lastPlay: { player: PlayerIndex; count: number } | null;
+  /** bluffMode: ilmoitettu kaataja odottaa epäilyä (current = epäilijä; siirrot challenge/accept). */
+  burnPending: boolean;
+  /** bluffMode: käden tyhjentänyt pelaaja, joka merkitään ulos vasta kun epäilyn mahdollisuus on ohi. */
+  pendingOut: PlayerIndex | null;
 }
 
 export type PaskahousuMove =
-  | { type: 'play'; cards: Card[] }
+  | { type: 'play'; cards: Card[]; claim?: string }
   | { type: 'playTable'; card: Card }
   | { type: 'playHidden'; slot: number }
   | { type: 'swap'; cards: [Card]; table: Card }
   | { type: 'ready' }
   | { type: 'tryDeck' }
-  | { type: 'pickUp' };
+  | { type: 'pickUp' }
+  | { type: 'challenge' }
+  | { type: 'accept' };
 
 export interface PaskahousuView extends BaseView {
   current: PlayerIndex;
@@ -123,6 +159,12 @@ export interface PaskahousuView extends BaseView {
   dead: boolean;
   /** Pöytäkorttien vaihtovaihe käynnissä. */
   swapping: boolean;
+  /** bluffMode: valepaska käytössä. */
+  bluff: boolean;
+  /** bluffMode: pinon päällimmäinen ilmoitettu arvo (A,2..9,T,J,Q,K) tai null. */
+  claimed: string | null;
+  /** bluffMode: viimeksi lyötyjen (kuvapuoli alas) korttien määrä. */
+  claimedCount: number;
 }
 
 export const configSchema: ConfigSchema = {
@@ -188,6 +230,14 @@ export const configSchema: ConfigSchema = {
       description: 'Ruotsalaisen tavan vakiosääntö: jaon jälkeen kukin pelaaja saa vaihtaa käsikortteja avoimiin pöytäkortteihinsa ennen kuin peli alkaa. Vaikuttaa vain, kun pöytä- ja piilokortit ovat päällä.',
       default: true,
     },
+    bluffMode: {
+      type: 'string',
+      title: 'Valepaska',
+      description: 'Kortit lyödään kuvapuoli alas ja arvo ilmoitetaan; seuraava saa epäillä ("Valetta!"). Valehtelija tai väärin epäillyt nostaa pinon. Ei yhdisty pöytä- ja piilokortteihin.',
+      default: 'none',
+      enum: ['none', 'valepaska'],
+      enumTitles: ['Ei', 'Valepaska'],
+    },
   },
 };
 
@@ -196,6 +246,7 @@ export const presets: ConfigPreset<PaskahousuConfig>[] = [
   { id: 'kuusi-korttia', name: 'Kuusi korttia, ässä ylin', config: { handSize: 6, aceIsHigh14: true } },
   { id: 'neloset', name: 'Neljä samaa kaataa', config: { fourOfKindBurns: true, multiCardMaxRank: 15 } },
   { id: 'ruotsalainen', name: 'Ruotsalainen', config: { faceDownTableCards: true } },
+  { id: 'valepaska', name: 'Valepaska', config: { bluffMode: 'valepaska' } },
 ];
 
 // ---------- Apufunktiot ----------
@@ -219,21 +270,36 @@ function sortHand(cards: readonly Card[]): Card[] {
   return sortCards(cards, handValue);
 }
 
-/** Voiko tämän arvoisen kortin lyödä pinon päälle. */
-function canPlayRank(cfg: PaskahousuConfig, pile: readonly Card[], dead: boolean, rank: number): boolean {
+/** Pinon päällimmäinen (bluffModessa ilmoitettu) arvo 1–13 tai null, jos pino on tyhjä. */
+function topRank(s: Pick<PaskahousuState, 'config' | 'pile' | 'claims'>): number | null {
+  if (s.config.bluffMode === 'valepaska') return s.claims.length === 0 ? null : s.claims[s.claims.length - 1];
+  return s.pile.length === 0 ? null : rankOf(s.pile[s.pile.length - 1]);
+}
+
+/** Voiko tämän arvoisen kortin (tai ilmoituksen) lyödä pinon päälle, kun päällimmäinen arvo on `top`. */
+function canPlayRank(cfg: PaskahousuConfig, top: number | null, dead: boolean, rank: number): boolean {
   if (dead) return false;
-  if (pile.length === 0) return true;
-  const top = pile[pile.length - 1];
-  const topRank = rankOf(top);
-  if (topRank === 2 && cfg.hardTwo) return rank === 2 || cfg.anyOnTwo;
+  if (top === null) return true;
+  const topR = top;
+  if (topR === 2 && cfg.hardTwo) return rank === 2 || cfg.anyOnTwo;
   // Kova kakkonen käy kaiken päälle paitsi 10:n ja ässän (kaatajakortit).
-  if (rank === 2) return cfg.hardTwo ? topRank !== 10 && topRank !== 1 : topRank === 2;
+  if (rank === 2) return cfg.hardTwo ? topR !== 10 && topR !== 1 : topR === 2;
   if (rank === 10 && cfg.aceIsHigh14) return true;
   const v = rank === 1 ? 14 : rank;
-  const tv = value(top);
+  const tv = topR === 1 ? 14 : topR;
   if (v < tv) return false;
   if (rank >= 11 && rank <= 13 && tv < cfg.minRankForFaceCards) return false;
   return true;
+}
+
+/** Kaataako `rank` tämän päälle (burn), onko se kuollut pino (tyhjään pöytään kaataja) vai ei kumpaakaan. */
+function burnKind(cfg: PaskahousuConfig, topBefore: number | null, rank: number): 'dead' | 'burn' | null {
+  const burnerAce = rank === 1 && !cfg.aceIsHigh14;
+  if (topBefore === null) return rank === 10 || burnerAce ? 'dead' : null;
+  const tv = topBefore === 1 ? 14 : topBefore;
+  if (rank === 10 && (cfg.aceIsHigh14 || (cfg.hardTwo ? topBefore !== 2 && tv >= 3 && tv <= 9 : tv >= 2 && tv <= 9))) return 'burn';
+  if (burnerAce && topBefore >= 11 && topBefore <= 13) return 'burn';
+  return null;
 }
 
 function multiAllowed(cfg: PaskahousuConfig, rank: number): boolean {
@@ -304,7 +370,7 @@ function playableFromHand(s: PaskahousuState, player: PlayerIndex): PaskahousuMo
   const groups = groupByRank(s.hands[player]);
   const ranks = [...groups.keys()].sort((a, b) => rankHandValue(a) - rankHandValue(b));
   for (const rank of ranks) {
-    if (!canPlayRank(s.config, s.pile, s.dead, rank)) continue;
+    if (!canPlayRank(s.config, topRank(s), s.dead, rank)) continue;
     const cards = sortCards(groups.get(rank)!);
     const maxK = multiAllowed(s.config, rank) ? cards.length : 1;
     for (let k = 1; k <= maxK; k++) {
@@ -350,22 +416,16 @@ function finishGame(s: PaskahousuState): void {
 function resolvePlay(s: PaskahousuState, player: PlayerIndex, cards: Card[], events: GameEvent[]): void {
   const cfg = s.config;
   const rank = rankOf(cards[0]);
-  const wasEmpty = s.pile.length === 0;
-  const topBefore = wasEmpty ? null : s.pile[s.pile.length - 1];
+  const topBefore = topRank(s);
   s.pile.push(...cards);
   events.push({ type: 'play', player, cards });
 
   let burn = false;
-  const burnerAce = rank === 1 && !cfg.aceIsHigh14;
-  if (wasEmpty && (rank === 10 || burnerAce)) {
+  const kind = burnKind(cfg, topBefore, rank);
+  if (kind === 'dead') {
     s.dead = true;
     events.push({ type: 'deadPile', player });
-  } else if (topBefore !== null) {
-    const tv = value(topBefore);
-    const tr = rankOf(topBefore);
-    if (rank === 10 && (cfg.aceIsHigh14 || (cfg.hardTwo ? tr !== 2 && tv >= 3 && tv <= 9 : tv >= 2 && tv <= 9))) burn = true;
-    else if (burnerAce && tr >= 11 && tr <= 13) burn = true;
-  }
+  } else if (kind === 'burn') burn = true;
   if (!burn && !s.dead && cfg.fourOfKindBurns && s.pile.length >= 4) {
     const last4 = s.pile.slice(-4);
     if (last4.every((c) => rankOf(c) === rank)) burn = true;
@@ -393,9 +453,141 @@ function pickUpPile(s: PaskahousuState, player: PlayerIndex, extra: Card[], even
   const taken = s.pile.length + extra.length;
   s.hands[player] = sortHand([...s.hands[player], ...s.pile, ...extra]);
   s.pile = [];
+  s.claims = [];
+  s.lastPlay = null;
+  s.burnPending = false;
   s.dead = false;
   events.push({ type: 'pickUp', player, count: taken });
   s.current = nextActive(s, player);
+}
+
+// ---------- Valepaska (bluffMode) ----------
+
+const RANK_NAMES_FI = ['ässä', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'jätkä', 'rouva', 'kuningas'];
+const rankName = (rank: number): string => RANK_NAMES_FI[rank - 1];
+const claimChar = (rank: number): string => RANK_CHARS[rank - 1];
+
+function isBluff(s: Pick<PaskahousuState, 'config'>): boolean {
+  return s.config.bluffMode === 'valepaska';
+}
+
+/** Lailliset ilmoitettavat arvot (1–13) nykyisen pinon päälle, arvojärjestyksessä. */
+function legalClaims(s: PaskahousuState): number[] {
+  const top = topRank(s);
+  const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].sort((a, b) => rankHandValue(a) - rankHandValue(b));
+  return all.filter((r) => canPlayRank(s.config, top, s.dead, r));
+}
+
+function bluffMoves(s: PaskahousuState, player: PlayerIndex): PaskahousuMove[] {
+  if (s.burnPending) return [{ type: 'challenge' }, { type: 'accept' }];
+  const moves: PaskahousuMove[] = [];
+  if (!s.dead) {
+    const claims = legalClaims(s);
+    const groups = groupByRank(s.hands[player]);
+    const ranks = [...groups.keys()].sort((a, b) => rankHandValue(a) - rankHandValue(b));
+    for (const rank of ranks) {
+      const cards = sortCards(groups.get(rank)!);
+      for (const claim of claims) {
+        const maxK = multiAllowed(s.config, claim) ? cards.length : 1;
+        for (let k = 1; k <= maxK; k++) {
+          for (const combo of combinations(cards, k)) moves.push({ type: 'play', cards: combo, claim: claimChar(claim) });
+        }
+      }
+    }
+  }
+  if (s.lastPlay !== null && s.lastPlay.player !== player) moves.push({ type: 'challenge' });
+  if (s.pile.length > 0) moves.push({ type: 'pickUp' });
+  return moves;
+}
+
+/** Merkitsee odottavan ulospääsyn toteutuneeksi. */
+function finalizePendingOut(s: PaskahousuState, events: GameEvent[]): void {
+  if (s.pendingOut === null) return;
+  const p = s.pendingOut;
+  s.pendingOut = null;
+  s.out[p] = true;
+  s.finishOrder.push(p);
+  events.push({ type: 'out', player: p });
+}
+
+/** Päättää pelin, jos kortillisia on enää yksi. Palauttaa true, jos peli päättyi. */
+function endIfDone(s: PaskahousuState): boolean {
+  if (s.out.filter((o) => !o).length > 1) return false;
+  finishGame(s);
+  return true;
+}
+
+/** Lyö kortit kuvapuoli alas ilmoitetulla arvolla. Kaato jää odottamaan epäilyä (burnPending). */
+function resolveClaim(s: PaskahousuState, player: PlayerIndex, cards: Card[], claim: number, events: GameEvent[]): void {
+  const cfg = s.config;
+  const topBefore = topRank(s);
+  s.pile.push(...cards);
+  for (let i = 0; i < cards.length; i++) s.claims.push(claim);
+  s.lastPlay = { player, count: cards.length };
+  events.push({ type: 'play', player, count: cards.length, claim: claimChar(claim), faceDown: true });
+  let burn = false;
+  const kind = burnKind(cfg, topBefore, claim);
+  if (kind === 'dead') {
+    s.dead = true;
+    events.push({ type: 'deadPile', player, claim: claimChar(claim) });
+  } else if (kind === 'burn') burn = true;
+  if (!burn && !s.dead && cfg.fourOfKindBurns && s.claims.length >= 4 && s.claims.slice(-4).every((c) => c === claim)) burn = true;
+  s.burnPending = burn;
+  refill(s, player, events);
+  if (s.deck.length === 0 && s.hands[player].length === 0) s.pendingOut = player;
+  s.current = nextActive(s, player);
+}
+
+function applyBluff(s: PaskahousuState, player: PlayerIndex, m: PaskahousuMove, events: GameEvent[]): void {
+  if (m.type === 'challenge') {
+    const lp = s.lastPlay!;
+    const cards = s.pile.slice(-lp.count);
+    const claim = s.claims[s.claims.length - 1];
+    const lie = cards.some((c) => rankOf(c) !== claim);
+    events.push({ type: 'challenge', player, target: lp.player });
+    events.push({ type: 'reveal', player: lp.player, cards: [...cards], claim: claimChar(claim), lie });
+    const taken = s.pile.length;
+    const taker = lie ? lp.player : player;
+    s.hands[taker] = sortHand([...s.hands[taker], ...s.pile]);
+    s.pile = [];
+    s.claims = [];
+    s.lastPlay = null;
+    s.burnPending = false;
+    s.dead = false;
+    events.push({ type: 'pickUp', player: taker, count: taken });
+    if (lie) {
+      if (s.pendingOut === lp.player) s.pendingOut = null;
+      s.current = player;
+    } else {
+      finalizePendingOut(s, events);
+      if (endIfDone(s)) return;
+      s.current = nextActive(s, player);
+    }
+    return;
+  }
+  if (m.type === 'accept') {
+    const burner = s.lastPlay!.player;
+    events.push({ type: 'accept', player });
+    events.push({ type: 'burn', player: burner, count: s.pile.length });
+    s.removed.push(...s.pile);
+    s.pile = [];
+    s.claims = [];
+    s.lastPlay = null;
+    s.burnPending = false;
+    if (s.pendingOut === burner) finalizePendingOut(s, events);
+    if (endIfDone(s)) return;
+    s.current = s.out[burner] ? nextActive(s, burner) : burner;
+    return;
+  }
+  // Muu siirto = ei epäillä: odottava ulospääsy toteutuu ensin.
+  finalizePendingOut(s, events);
+  if (endIfDone(s)) return;
+  if (m.type === 'play') {
+    s.hands[player] = removeCards(s.hands[player], m.cards);
+    resolveClaim(s, player, [...m.cards], RANK_CHARS.indexOf(m.claim!) + 1, events);
+  } else {
+    pickUpPile(s, player, [], events);
+  }
 }
 
 export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, PaskahousuMove, PaskahousuView> = {
@@ -419,6 +611,9 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       throw new ConfigError(
         `Paskahousu (pöytä- ja piilokortit): jako vaatii ${2 * TABLE_SLOTS + cfg.handSize} korttia/pelaaja, pakka riittää enintään ${Math.floor(deck.length / (2 * TABLE_SLOTS + cfg.handSize))} pelaajalle`,
       );
+    }
+    if (cfg.bluffMode === 'valepaska' && cfg.faceDownTableCards) {
+      throw new ConfigError('Paskahousu: valepaska (bluffMode) ei yhdisty pöytä- ja piilokortteihin');
     }
     const hands: Card[][] = [];
     const tableUp: (Card | null)[][] = [];
@@ -449,6 +644,10 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       hidden,
       swapping,
       swapReady: hands.map(() => false),
+      claims: [],
+      lastPlay: null,
+      burnPending: false,
+      pendingOut: null,
     };
   },
 
@@ -466,12 +665,13 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       swaps.push({ type: 'ready' });
       return swaps;
     }
+    if (isBluff(state)) return bluffMoves(state, player);
     const moves = playableFromHand(state, player);
     if (state.config.faceDownTableCards && tablePhase(state, player) && !state.dead) {
       const up = sortHand(liveCards(state.tableUp[player]));
       if (up.length > 0) {
         for (const card of up) {
-          if (canPlayRank(state.config, state.pile, state.dead, rankOf(card))) moves.push({ type: 'playTable', card });
+          if (canPlayRank(state.config, topRank(state), state.dead, rankOf(card))) moves.push({ type: 'playTable', card });
         }
       } else {
         state.hidden[player].forEach((c, slot) => {
@@ -490,6 +690,10 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     const m = requireLegal(paskahousu, state, player, move);
     const s = clone(state);
     const events: GameEvent[] = [];
+    if (isBluff(s)) {
+      applyBluff(s, player, m, events);
+      return { state: s, events };
+    }
     if (m.type === 'swap') {
       const h = m.cards[0];
       const t = m.table;
@@ -523,12 +727,12 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       const c = s.hidden[player][m.slot]!;
       s.hidden[player][m.slot] = null;
       events.push({ type: 'reveal', player, card: c, hidden: true });
-      if (canPlayRank(s.config, s.pile, s.dead, rankOf(c))) resolvePlay(s, player, [c], events);
+      if (canPlayRank(s.config, topRank(s), s.dead, rankOf(c))) resolvePlay(s, player, [c], events);
       else pickUpPile(s, player, [c], events);
     } else if (m.type === 'tryDeck') {
       const c = s.deck.pop()!;
       events.push({ type: 'reveal', player, card: c });
-      if (canPlayRank(s.config, s.pile, s.dead, rankOf(c))) {
+      if (canPlayRank(s.config, topRank(s), s.dead, rankOf(c))) {
         resolvePlay(s, player, [c], events);
       } else {
         pickUpPile(s, player, [c], events);
@@ -548,11 +752,15 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       if (viewer === i) pv.hand = [...h];
       return pv;
     });
+    const bluff = isBluff(state);
+    // Valepaskassa pino ja poistetut ovat kuvapuoli alas: kortteja ei näytetä kenellekään (vain määrä).
     const piles: PileView[] = [
       { id: 'deck', label: 'Pakka', cards: [], count: state.deck.length },
-      { id: 'pile', label: 'Pino', cards: [...state.pile], count: state.pile.length },
-      { id: 'removed', label: 'Poistetut', cards: [...state.removed], count: state.removed.length },
+      { id: 'pile', label: 'Pino', cards: bluff ? [] : [...state.pile], count: state.pile.length },
+      { id: 'removed', label: 'Poistetut', cards: bluff ? [] : [...state.removed], count: state.removed.length },
     ];
+    const top = topRank(state);
+    const claimedName = top === null ? '' : rankName(top);
     if (state.config.faceDownTableCards) {
       // Pöytäkortit näkyvät kaikille; piilokorteista vain lukumäärä (cards on tyhjä → asiakas piirtää selät).
       state.tableUp.forEach((_, i) => {
@@ -564,6 +772,9 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     let status: string;
     if (state.phase === 'finished') status = state.result?.summary ?? 'Peli päättyi';
     else if (state.swapping) status = `Paikan ${state.current + 1} vuoro: vaihda käsikortteja pöytäkortteihin tai ilmoittaudu valmiiksi`;
+    else if (bluff && state.burnPending) status = `Paikan ${state.current + 1} vuoro: pinon päälle ilmoitettiin kaataja (${claimedName}) – epäile vai hyväksy`;
+    else if (bluff && state.dead) status = `Paikan ${state.current + 1} vuoro: pinon päälle ilmoitettiin kaatamaton kaataja (${claimedName}); nosta pino tai epäile`;
+    else if (bluff && state.pile.length > 0) status = `Paikan ${state.current + 1} vuoro: ilmoitettu ${claimedName} (${state.lastPlay?.count ?? 0} korttia kuvapuoli alas)`;
     else if (state.dead) status = `Paikan ${state.current + 1} vuoro: pinon päällä kaatamaton kaataja, pino on nostettava`;
     else if (state.pile.length === 0) status = `Paikan ${state.current + 1} vuoro: pöytä tyhjä`;
     else status = `Paikan ${state.current + 1} vuoro: päällä ${cardName(state.pile[state.pile.length - 1])}`;
@@ -580,6 +791,9 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       current: state.current,
       dead: state.dead,
       swapping: state.swapping,
+      bluff,
+      claimed: top === null || !bluff ? null : claimChar(top),
+      claimedCount: bluff ? (state.lastPlay?.count ?? 0) : 0,
     };
   },
 
@@ -601,6 +815,9 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     if (move.type === 'ready') return 'Valmis (ei enempää vaihtoja)';
     if (move.type === 'playTable') return `Lyö pöytäkortti ${cardName(move.card)}`;
     if (move.type === 'playHidden') return `Käännä piilokortti ${move.slot + 1}`;
+    if (move.type === 'challenge') return 'Valetta! (epäile)';
+    if (move.type === 'accept') return 'Hyväksy (ei epäilyä)';
+    if (move.claim !== undefined) return `Lyö ${move.cards.map(cardName).join(', ')} kuvapuoli alas, ilmoita ${rankName(RANK_CHARS.indexOf(move.claim) + 1)}`;
     return `Lyö ${move.cards.map(cardName).join(', ')}`;
   },
 };
