@@ -184,4 +184,16 @@ describe('TableScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Lisää botti' }));
     expect(h.requests).toContainEqual({ type: 'table.addBot', tableId: 't1' });
   });
+  it('peräkkäiset reaktiot samalle paikalle eivät monista avatareja (avainten tulee olla eri)', async () => {
+    const h = makeHarness();
+    await open(h, { mySeat: 0 });
+    const seat = () => document.querySelector('[data-seat="1"]') as HTMLElement;
+    expect(seat().querySelectorAll('.seat-avatar')).toHaveLength(1);
+    for (let n = 1; n <= 4; n++) {
+      act(() => h.push({ type: 'game.event', tableId: 't1', seq: 4 + n, events: [{ type: n % 2 ? 'pickUp' : 'out', player: 1 }] }));
+      expect(seat().querySelector('.react-prop')).not.toBeNull();
+      expect(seat().querySelectorAll('.seat-avatar')).toHaveLength(1);
+      expect(seat().querySelectorAll('.react-prop')).toHaveLength(1);
+    }
+  });
 });

@@ -109,11 +109,12 @@ Päivitetty: 2026-10-14
   lukee Swift-taulukon). Testit: TS 1086, Swift 152, iOS Simulator -build ok.
   Simulaattorissa (ristiseiska 3 p.) kupla peitti kasvot → siirretty avatarin yläpuolelle, reagoiva paikka zIndex 1.
   Web headless-Chromella (1280 + 390 px, reduced motion): yläpaikan kupla leikkautui mobiilissa (`.stage` padding-top), React-avaimen
-  duplikaatti monisti avatarit jokaisella reaktiolla (korjattu `av-`/`prop-`-avaimilla).
+  duplikaatti monisti avatarit jokaisella reaktiolla (korjattu `av-`/`prop-`-avaimilla, regressiotesti). Mobiilin yläpalkki rivittyy
+  (levensi sivua → tulosikkuna leikkautui oikealta).
 - **Testit 14.10. klo 14:** TS 1080 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift-paketti 143 ok, iOS- ja macOS-build ok.
 
 ## Seuraavaksi
-- Web mobiili: tulosikkuna "Peli päättyi" näyttää leikkautuvan oikeasta reunasta 390 px:llä (ennestään); alapaikan kupla peittää hetken tilarivin.
+- Web mobiili: yläpalkki vie 3 riviä 390 px:llä (voisi tiivistää); alapaikan kupla peittää hetken tilarivin.
 - Animaatiot, jatko: iOS:n yläpaikan kupla uudella sijoittelulla, seiskanvaihto, Reduce Motion. Webissä ei i18n:ää (kuplatekstit vain suomeksi).
   Emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.

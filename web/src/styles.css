@@ -122,6 +122,9 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
   .felt { margin: 8px 6px; min-height: 380px; }
   /* Yläpaikan avatar ulottuu felt-reunan yli ja kupla sen päälle: tilaa, ettei table-bodyn overflow leikkaa. */
   .stage { padding-top: 40px; }
+  /* Yläpalkki rivittyy: muuten sivu levenee ja position:fixed -tulosikkuna leikkautuu oikealta. */
+  .topbar { flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; }
+  .topbar h2 { flex: 1 1 auto; min-width: 0; font-size: 18px; }
 }
 
 /* ---- Avatarien reaktiot (game/reactions.ts) ---- */
