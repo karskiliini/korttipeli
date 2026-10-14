@@ -10,13 +10,15 @@
 //   tryDeck on sallittu vain, jos kädessä ei ole yhtään sopivaa korttia ja pakkaa on jäljellä.
 //   pickUp on aina sallittu, kun pinossa on kortteja (myös vapaaehtoisesti).
 // - Käsi täydennetään handSize:en jokaisen pelatun kortin/kaadon jälkeen, kunnes pakka loppuu.
-// - 10 kaataa, kun päällä on 3–9 (aceIsHigh14: 10 kaataa minkä tahansa kortin). Ässä kaataa, kun
+// - 10 kaataa, kun päällä on 3–9 (hardTwo=false: myös kakkonen, koska se on tällöin pienin kortti,
+//   eli 10 kaataa 2–9; aceIsHigh14: 10 kaataa minkä tahansa kortin). Ässä kaataa, kun
 //   päällä on kuvakortti J/Q/K (aceIsHigh14: ässä on tavallinen ylin kortti, arvo 14). Ässä ja 10
 //   voi muuten pelata normaalin vähintään-yhtä-suuri-säännön mukaan (esim. ässä 3–9:n päälle ei kaada).
 //   Kaadossa pino ja kaataja poistetaan ("Poistetut") ja kaataja jatkaa.
 // - 10 (ja ässä, jos ei aceIsHigh14) tyhjään pöytään ei kaada: se jää pinoon ja seuraavan pelaajan
 //   ainoa siirto on nostaa se (hän menettää vuoronsa, nosto päättää vuoron).
-// - hardTwo (oletus): kakkonen käy minkä tahansa päälle ja sen päälle voi lyödä vain toisen kakkosen.
+// - hardTwo (oletus): kakkonen käy minkä tahansa päälle paitsi elävän 10:n tai ässän (sääntödokumentin
+//   "paitsi 10/A"; kaatajakorttien päälle ei lyödä kakkosta) ja sen päälle voi lyödä vain toisen kakkosen.
 //   anyOnTwo: kakkosen päälle saa lyödä mitä tahansa (kakkonen on "nollaaja"). Ilman hardTwo:ta
 //   kakkonen on tavallinen pienin kortti (arvo 2) eikä sillä ole erityisvoimia.
 // - multiCardMaxRank: useita samanarvoisia kortteja saa lyödä kerralla, jos kortin arvo (3–13, ässä 14,
@@ -175,7 +177,8 @@ function canPlayRank(cfg: PaskahousuConfig, pile: readonly Card[], dead: boolean
   const top = pile[pile.length - 1];
   const topRank = rankOf(top);
   if (topRank === 2 && cfg.hardTwo) return rank === 2 || cfg.anyOnTwo;
-  if (rank === 2) return cfg.hardTwo || topRank === 2;
+  // Kova kakkonen käy kaiken päälle paitsi 10:n ja ässän (kaatajakortit).
+  if (rank === 2) return cfg.hardTwo ? topRank !== 10 && topRank !== 1 : topRank === 2;
   if (rank === 10 && cfg.aceIsHigh14) return true;
   const v = rank === 1 ? 14 : rank;
   const tv = value(top);
@@ -279,7 +282,7 @@ function resolvePlay(s: PaskahousuState, player: PlayerIndex, cards: Card[], eve
   } else if (topBefore !== null) {
     const tv = value(topBefore);
     const tr = rankOf(topBefore);
-    if (rank === 10 && (cfg.aceIsHigh14 || (tr !== 2 && tv >= 3 && tv <= 9))) burn = true;
+    if (rank === 10 && (cfg.aceIsHigh14 || (cfg.hardTwo ? tr !== 2 && tv >= 3 && tv <= 9 : tv >= 2 && tv <= 9))) burn = true;
     else if (burnerAce && tr >= 11 && tr <= 13) burn = true;
   }
   if (!burn && !s.dead && cfg.fourOfKindBurns && s.pile.length >= 4) {

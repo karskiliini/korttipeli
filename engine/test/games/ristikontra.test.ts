@@ -238,6 +238,27 @@ describe('ristikontra: rajoitteet', () => {
     expect(t.streak).toEqual({ rank: 6, count: 1 });
   });
 
+  it('playFromDeck aloittaa tikin: laskuri päivittyy, mutta aloitusta ei estetä', () => {
+    // sama numero kuin streak: laskuri kasvaa rajan yli (sokkona tuleva kortti sallitaan)
+    const s = build({ hands: [hand0, [], [], []], deck: ['2S', '5H'], streak: { rank: 5, count: 3 } });
+    expect(G.legalMoves(s, 0).some((m) => m.type === 'playFromDeck')).toBe(true);
+    const r = G.apply(s, 0, { type: 'playFromDeck' }).state;
+    expect(r.trick).toEqual([{ player: 0, card: '5H', fromDeck: true }]);
+    expect(r.streak).toEqual({ rank: 5, count: 4 });
+    // eri numero nollaa laskurin
+    const s2 = build({ hands: [hand0, [], [], []], deck: ['2S', '6S'], streak: { rank: 5, count: 2 } });
+    expect(G.apply(s2, 0, { type: 'playFromDeck' }).state.streak).toEqual({ rank: 6, count: 1 });
+    // kesken tikin pakasta pelaaminen ei muuta laskuria
+    const s3 = build({
+      hands: [hand0, ['7C'], [], []],
+      deck: ['2S', '5H'],
+      trick: [{ player: 0, card: '9D' }],
+      turn: 1,
+      streak: { rank: 9, count: 1 },
+    });
+    expect(G.apply(s3, 1, { type: 'playFromDeck' }).state.streak).toEqual({ rank: 9, count: 1 });
+  });
+
   it('kolmas peräkkäinen aloitus on sallittu ja laskuri kasvaa', () => {
     const s = build({ hands: [hand0, [], [], []], deck: ['2S'], streak: { rank: 5, count: 2 } });
     expect(handMoves(s, 0)).toContain('5C');

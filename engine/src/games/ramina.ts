@@ -28,7 +28,7 @@
 
 import type { Card, Suit } from '../core/cards.ts';
 import { removeCards, rankOf, sortCards, standardDeck, suitOf, cardName } from '../core/cards.ts';
-import { checkPlayerCount } from '../core/config.ts';
+import { checkPlayerCount, resolveConfig } from '../core/config.ts';
 import { requireLegal } from '../core/moves.ts';
 import { seedRng, shuffle } from '../core/rng.ts';
 import type { Seed } from '../core/rng.ts';
@@ -484,8 +484,9 @@ export const ramina: GameModule<RaminaConfig, RaminaState, RaminaMove, RaminaVie
     return standardDeck();
   },
 
-  init(config, numPlayers, seed: Seed) {
+  init(partialConfig, numPlayers, seed: Seed) {
     checkPlayerCount(ramina, numPlayers);
+    const config = resolveConfig<RaminaConfig>(configSchema, partialConfig);
     const n = numPlayers;
     const startChips = config.chipsMode === 'pot' ? config.startChips : 0;
     const s: RaminaState = {

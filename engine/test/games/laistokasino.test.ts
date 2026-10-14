@@ -131,6 +131,47 @@ describe('laistokasino: jako ja 8 kortin poisto', () => {
   });
 });
 
+describe('laistokasino: vajaa viimeinen jako', () => {
+  it('3 pelaajaa, 4 korttia jäljellä: jaetaan kortti kerrallaan kiertäen jakajan jälkeisestä', () => {
+    // dealer 2 -> jako alkaa paikasta 0
+    const s = setup({}, 3, [['9C'], ['8C'], ['7C']], ['KH'], { deck: ['2C', '3C', '4C', '5C'], dealer: 2 });
+    let st = laistokasino.apply(s, 0, trail('9C')).state;
+    st = laistokasino.apply(st, 1, trail('8C')).state;
+    st = laistokasino.apply(st, 2, trail('7C')).state;
+    expect(st.deck).toHaveLength(0);
+    expect(st.hands.map((h) => h.length)).toEqual([2, 1, 1]);
+    expect(st.current).toBe(0);
+  });
+  it('ilman kortteja jäänyt pelaaja ohitetaan ja kierros päättyy oikein', () => {
+    // 2 korttia, 3 pelaajaa: paikka 2 jää ilman
+    const s = setup({}, 3, [['9C'], ['8C'], ['7C']], ['KH'], { deck: ['2C', '3C'], dealer: 2 });
+    let st = laistokasino.apply(s, 0, trail('9C')).state;
+    st = laistokasino.apply(st, 1, trail('8C')).state;
+    st = laistokasino.apply(st, 2, trail('7C')).state;
+    expect(st.hands.map((h) => h.length)).toEqual([1, 1, 0]);
+    expect(st.current).toBe(0);
+    expect(laistokasino.legalMoves(st, 2)).toEqual([]);
+    st = laistokasino.apply(st, 0, laistokasino.legalMoves(st, 0)[0]).state;
+    expect(st.current).toBe(1);
+    expect(st.phase).toBe('playing');
+    st = laistokasino.apply(st, 1, laistokasino.legalMoves(st, 1)[0]).state;
+    // kierros päättyi (kaikki kädet tyhjät, pakka tyhjä): joko uusi kierros tai peli päättyi
+    expect(st.roundNo === 2 || st.phase === 'finished').toBe(true);
+  });
+  it('removeEightCards, 3 pelaajaa: viimeisessä jaossa erot enintään yksi kortti', () => {
+    const s = laistokasino.init(def({ removeEightCards: true }), 3, 4);
+    expect(s.deck.length % 12).toBe(4); // 28 -> 16 -> 4
+    let st: LaistokasinoState = s;
+    for (let i = 0; i < 500 && st.deck.length > 0; i++) {
+      st = laistokasino.apply(st, st.current, laistokasino.legalMoves(st, st.current)[0]).state;
+    }
+    expect(st.deck).toHaveLength(0);
+    expect(st.hands.flat().length).toBe(4);
+    const sizes = st.hands.map((h) => h.length);
+    expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
+  });
+});
+
 describe('laistokasino: ottopakko', () => {
   it('jos voit ottaa, sinun on otettava: pöytääminen ei ole laillista', () => {
     const s = setup({}, 2, [['7C', '9C'], ['3C']], ['7H', 'KD'], { deck: ['2C'] });

@@ -18,8 +18,8 @@
 //   Jos kärki on tasan, pelataan uusi kierros (kuten kasinon tasapisteissä).
 // - removeEightCards: jokaisen kierroksen alussa poistetaan 8 korttia pakan lopusta. Ne ovat tilan
 //   kentässä `removed`, eivät näy näkymissä, mutta allCards sisältää ne. Koska 8 poisto voi jättää
-//   jaon epätasaiseksi (esim. 3 pelaajaa), viimeinen osittainen jako annetaan paikoille järjestyksessä
-//   4 kortin erissä; osa paikoista voi jäädä ilman kortteja.
+//   jaon epätasaiseksi (esim. 3 pelaajaa), viimeinen vajaa jako annetaan kortti kerrallaan kiertäen
+//   jakajan jälkeisestä paikasta (erot enintään 1 kortti); ilman kortteja jäävä paikka ohitetaan.
 // - Mökit kuten kasinossa oletuksin (normal; viimeisessä jaossa ei mökkejä). Jäännöksen ottaja ei saa
 //   lisäpistettä (lastCaptureScores ei ole käytössä).
 // - Jos kierroksella ei otettu kertaakaan, pöydän kortit jäävät "dead"-pinoon eivätkä anna pisteitä.
@@ -28,7 +28,7 @@
 
 import type { Card } from '../core/cards.ts';
 import { cardName, removeCards, sortCards, standardDeck, suitOf } from '../core/cards.ts';
-import { checkPlayerCount } from '../core/config.ts';
+import { checkPlayerCount, resolveConfig } from '../core/config.ts';
 import { requireLegal } from '../core/moves.ts';
 import type { Seed } from '../core/rng.ts';
 import { seedRng } from '../core/rng.ts';
@@ -221,11 +221,24 @@ function startRound(state: LaistokasinoState, events: GameEvent[]): void {
 
 /** Kun kaikki kädet ovat tyhjiä ja pakkaa on jäljellä: jaetaan 4 kutakin paikkaa järjestyksessä. */
 function dealHands(state: LaistokasinoState, events: GameEvent[]): void {
-  for (let p = 0; p < state.numPlayers; p++) {
-    const k = Math.min(HAND_SIZE, state.deck.length);
-    const dealt = state.deck.splice(state.deck.length - k, k);
-    state.hands[p] = dealt;
-    events.push({ type: 'dealHand', player: p, cards: [...dealt], visibleTo: [p] });
+  const n = state.numPlayers;
+  if (state.deck.length >= n * HAND_SIZE) {
+    for (let p = 0; p < n; p++) {
+      const dealt = state.deck.splice(state.deck.length - HAND_SIZE, HAND_SIZE);
+      state.hands[p] = dealt;
+      events.push({ type: 'dealHand', player: p, cards: [...dealt], visibleTo: [p] });
+    }
+    return;
+  }
+  // Vajaa viimeinen jako: kortti kerrallaan kiertäen jakajan jälkeisestä paikasta, jolloin kenellekään
+  // ei tule enempää kuin yksi kortti yli muiden. Ilman kortteja jääneet ohitetaan vuorossa (nextSeat).
+  const dealtTo: Card[][] = seats(n).map(() => []);
+  for (let i = 0; state.deck.length > 0; i++) {
+    dealtTo[(state.dealer + 1 + i) % n].push(state.deck.pop() as Card);
+  }
+  for (let p = 0; p < n; p++) {
+    state.hands[p] = dealtTo[p];
+    events.push({ type: 'dealHand', player: p, cards: [...dealtTo[p]], visibleTo: [p] });
   }
 }
 
@@ -285,8 +298,9 @@ function endRound(state: LaistokasinoState, events: GameEvent[]): void {
 
 // ---------- Moduuli ----------
 
-function init(config: LaistokasinoConfig, numPlayers: number, seed: Seed): LaistokasinoState {
+function init(partialConfig: LaistokasinoConfig, numPlayers: number, seed: Seed): LaistokasinoState {
   checkPlayerCount(laistokasino, numPlayers);
+  const config = resolveConfig<LaistokasinoConfig>(configSchema, partialConfig);
   const state: LaistokasinoState = {
     game: 'laistokasino',
     config,

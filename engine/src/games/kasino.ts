@@ -39,7 +39,7 @@
 
 import type { Card } from '../core/cards.ts';
 import { cardName, rankOf, removeCards, sortCards, standardDeck, suitOf } from '../core/cards.ts';
-import { checkPlayerCount } from '../core/config.ts';
+import { checkPlayerCount, resolveConfig } from '../core/config.ts';
 import { canonicalJson, requireLegal } from '../core/moves.ts';
 import type { RngState, Seed } from '../core/rng.ts';
 import { seedRng, shuffle } from '../core/rng.ts';
@@ -579,8 +579,9 @@ function legal(state: KasinoState, player: PlayerIndex): KasinoMove[] {
   return out;
 }
 
-function init(config: KasinoConfig, numPlayers: number, seed: Seed): KasinoState {
+function init(partialConfig: KasinoConfig, numPlayers: number, seed: Seed): KasinoState {
   checkPlayerCount(kasino, numPlayers);
+  const config = resolveConfig<KasinoConfig>(configSchema, partialConfig);
   if (config.partnership && numPlayers !== 4) {
     throw new ConfigError('Kasino: pareittain voi pelata vain neljällä pelaajalla');
   }

@@ -365,8 +365,41 @@ describe('ristiseiska: näkymä', () => {
     expect(v.piles[0].cards).toEqual([]);
   });
   it('ässä sijoittuu riviin valinnan mukaan', () => {
-    const lo = mk({ hands: [['2C'], ['3C']], rows: { D: { ...row('D', 1, 7), cards: ['7D', '6D', '2D', 'AD', '3D', '4D', '5D'] } }, aceEnd: 'low' });
-    expect(G.view(lo, 'spectator').piles[1].cards[0]).toBe('2D'.replace('2D', 'AD'));
+    // low: ässä pelattavissa 2:n jälkeen, ei K:n jälkeen, ja näkyy rivin alussa
+    const lo = mk({ hands: [['AD', '5C'], ['3C', '4C']], rows: { D: row('D', 2, 12) }, aceEnd: 'low', config: { aceEnd: 'low' } });
+    expect(plays(lo, 0)).toContain('AD');
+    const loK = mk({ hands: [['AD', '5C'], ['3C', '4C']], rows: { D: row('D', 3, 13) }, aceEnd: 'low', config: { aceEnd: 'low' } });
+    expect(plays(loK, 0)).not.toContain('AD');
+    const after = G.apply(lo, 0, play('AD')).state;
+    expect(after.rows.D.lo).toBe(1);
+    expect(after.rows.D.hi).toBe(12);
+    const cards = G.view(after, 'spectator').piles[1].cards;
+    expect(cards[0]).toBe('AD');
+    expect(cards[cards.length - 1]).toBe('QD');
+    // high: ässä pelattavissa K:n jälkeen, ei 2:n jälkeen, ja näkyy rivin lopussa
+    const hi = mk({ hands: [['AD', '5C'], ['3C', '4C']], rows: { D: row('D', 3, 13) }, aceEnd: 'high', config: { aceEnd: 'high' } });
+    expect(plays(hi, 0)).toContain('AD');
+    const hiTwo = mk({ hands: [['AD', '5C'], ['3C', '4C']], rows: { D: row('D', 2, 12) }, aceEnd: 'high', config: { aceEnd: 'high' } });
+    expect(plays(hiTwo, 0)).not.toContain('AD');
+    const afterHi = G.apply(hi, 0, play('AD')).state;
+    expect(afterHi.rows.D.hi).toBe(14);
+    expect(afterHi.rows.D.lo).toBe(3);
+    const cardsHi = G.view(afterHi, 'spectator').piles[1].cards;
+    expect(cardsHi[cardsHi.length - 1]).toBe('AD');
+    expect(cardsHi[0]).toBe('3D');
+  });
+  it('prevGives: jos edeltäjällä on vain yksi kortti, ask ohitetaan (pass)', () => {
+    const s = mk({ config: { cannotPlay: 'prevGives' }, hands: [['KD'], ['3C', '4C'], ['5C', '6C']], turn: 1 });
+    expect(plays(s, 1)).toEqual([]);
+    expect(G.legalMoves(s, 1)).toEqual([{ type: 'pass' }]);
+    expect(() => G.apply(s, 1, { type: 'ask' })).toThrow(IllegalMoveError);
+    const r = G.apply(s, 1, { type: 'pass' }).state;
+    expect(r.pendingFor).toBeNull();
+    expect(r.turn).toBe(2);
+    expect(r.hands[0]).toEqual(['KD']);
+    // kaksi korttia: ask on laillinen
+    const s2 = mk({ config: { cannotPlay: 'prevGives' }, hands: [['KD', 'QD'], ['3C', '4C'], ['5C', '6C']], turn: 1 });
+    expect(G.legalMoves(s2, 1)).toEqual([{ type: 'ask' }]);
   });
   it('prevGives: vuoroteksti ja aktiivinen pelaaja', () => {
     const s = mk({ config: { cannotPlay: 'prevGives' }, hands: [['KD', '2H'], ['3C', '4C'], ['5C', '6C']] });

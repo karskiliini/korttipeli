@@ -274,7 +274,7 @@ describe('paskahousu: kaatajat', () => {
 
 describe('paskahousu: kakkonen', () => {
   it('hardTwo: kakkonen käy minkä tahansa päälle', () => {
-    for (const top of ['3C', 'KC', 'AC']) {
+    for (const top of ['3C', '9C', 'KC']) {
       const s = setup({ hands: [['2H', '5D', '6D'], ['5C', '6C']], pile: [top] });
       expect(has(s, play('2H'))).toBe(true);
     }
@@ -305,6 +305,52 @@ describe('paskahousu: kakkonen', () => {
     const t = setup({ config: { hardTwo: false }, hands: [['2H', '3D', '5D'], ['5C', '6C']], pile: ['2C'] });
     expect(has(t, play('2H'))).toBe(true);
     expect(has(t, play('3D'))).toBe(true);
+  });
+});
+
+describe('paskahousu: kaatajat, tarkennukset', () => {
+  it('hardTwo=false: 10 kaataa myös kakkosen (10 kaataa 2–9)', () => {
+    const s = setup({ config: { hardTwo: false }, hands: [['TS', '5D', '6D'], ['5C', '6C']], pile: ['2C'] });
+    const r = ok(s, 0, play('TS'));
+    expect(r.state.pile).toEqual([]);
+    expect(r.state.removed).toEqual(['2C', 'TS']);
+    expect(r.state.current).toBe(0);
+    // hardTwo=true: 10 ei käy kakkosen päälle (kova kakkonen), ellei anyOnTwo
+    const h = setup({ hands: [['TS', '5D', '6D'], ['5C', '6C']], pile: ['2C'] });
+    bad(h, 0, play('TS'));
+  });
+  it('aceIsHigh14: 10 tyhjään pöytään on kuollut pino ja seuraavan ainoa siirto on pickUp', () => {
+    const s = setup({ config: { aceIsHigh14: true }, hands: [['TH', '8S', '5D'], ['9C', '9D', '2C'], ['7C', '7D']] });
+    const r = ok(s, 0, play('TH'));
+    expect(r.state.dead).toBe(true);
+    expect(r.state.pile).toEqual(['TH']);
+    expect(r.state.current).toBe(1);
+    expect(paskahousu.legalMoves(r.state, 1)).toEqual([pickUp]);
+  });
+  it('kakkonen ei käy elävän 10:n eikä ässän päälle (paitsi 10/A)', () => {
+    const onAce = setup({ hands: [['2H', '5D', '6D'], ['5C', '6C']], pile: ['5S', 'AH'] });
+    expect(has(onAce, play('2H'))).toBe(false);
+    bad(onAce, 0, play('2H'));
+    const onTen = setup({ config: { anyOnTwo: true }, hands: [['2H', '5D', '6D'], ['5C', '6C']], pile: ['2C', 'TH'] });
+    expect(has(onTen, play('2H'))).toBe(false);
+    bad(onTen, 0, play('2H'));
+    const onNine = setup({ hands: [['2H', '5D', '6D'], ['5C', '6C']], pile: ['9S'] });
+    expect(has(onNine, play('2H'))).toBe(true);
+  });
+  it('kaadon jälkeen käsi täydennetään ja kaataja jatkaa', () => {
+    const s = setup({ hands: [['TS', '5D', '6D'], ['5C', '6C']], pile: ['5S'], deckTop: ['QC', 'QD'] });
+    const r = ok(s, 0, play('TS'));
+    expect(r.state.pile).toEqual([]);
+    expect(r.state.hands[0]).toHaveLength(5);
+    expect(r.state.hands[0]).toEqual(expect.arrayContaining(['QC', 'QD']));
+    expect(r.state.current).toBe(0);
+  });
+  it('apply ei muuta syötetilaa', () => {
+    const s = setup({ hands: [['TS', '5D', '6D'], ['5C', '6C']], pile: ['5S'], deckTop: ['QC', 'QD'] });
+    const before = structuredClone(s);
+    ok(s, 0, play('TS'));
+    ok(s, 0, pickUp);
+    expect(s).toEqual(before);
   });
 });
 

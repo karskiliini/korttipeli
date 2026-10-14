@@ -1,5 +1,5 @@
 // Marjapussi: suomalainen tikkipeli, jossa tavoitellaan tasan 12 pistettä. Pelataan 4 pelaajalla
-// pareittain (0+2 vs 1+3) tai 3 pelaajalla yksin (pirunpakka sivussa). Tikin voittaja voi ennen
+// pareittain (1+3 vs 2+4) tai 3 pelaajalla yksin (pirunpakka sivussa). Tikin voittaja voi ennen
 // seuraavaa ajoa ilmoittaa kuningas+rouva-parin valtiksi (2 p) tai valtin jälkeen pikkuvaltiksi
 // (1 p); nelinpelissä hän voi myös kysyä paria. Jaon pisteet: valtti 2, pikkuvaltit 1/kpl,
 // voitto 1 (eniten mattia = ässiä ja kymppejä, tasan silmät), viimeinen tikki 1.
@@ -358,8 +358,8 @@ function endDeal(s: MarjapussiState, events: GameEvent[]): void {
       scores: Array.from({ length: s.numPlayers }, (_, p) => s.scores[teamOf(s, p)]),
       summary:
         s.numPlayers === 4
-          ? `Pari ${winners.map((t) => `${t === 0 ? '0+2' : '1+3'}`).join(' ja ')} voitti pisteillä ${s.scores[winners[0]]}`
-          : `Paikka ${winners.join(' ja ')} voitti pisteillä ${s.scores[winners[0]]}`,
+          ? `Pari ${winners.map((t) => `${t === 0 ? '1+3' : '2+4'}`).join(' ja ')} voitti pisteillä ${s.scores[winners[0]]}`
+          : `Paikka ${winners.map((t) => t + 1).join(' ja ')} voitti pisteillä ${s.scores[winners[0]]}`,
       details: { deals: s.dealNo, teamScores: [...s.scores] },
     };
     s.stage = 'lead';
@@ -509,7 +509,7 @@ export const marjapussi: GameModule<MarjapussiConfig, MarjapussiState, Marjapuss
       ...(viewer === p ? { hand: sortHand(h) } : {}),
       score: s.scores[teamOf(s, p)],
       info: {
-        joukkue: s.numPlayers === 4 ? (teamOf(s, p) === 0 ? '0+2' : '1+3') : p,
+        joukkue: s.numPlayers === 4 ? (teamOf(s, p) === 0 ? '1+3' : '2+4') : p + 1,
         tikit: s.tricksWon[teamOf(s, p)],
       },
     }));
@@ -522,7 +522,7 @@ export const marjapussi: GameModule<MarjapussiConfig, MarjapussiState, Marjapuss
       s.phase === 'finished'
         ? (s.result?.summary ?? '')
         : `Jako ${s.dealNo}. Valtti: ${s.trump ? SUIT_FI[s.trump] : 'ei vielä'}.` +
-          (s.stage === 'answer' ? ` Paikka ${s.turn} vastaa kyselyyn.` : s.mustLead ? ` Aloitettava maalla ${SUIT_FI[s.mustLead]}.` : '');
+          (s.stage === 'answer' ? ` Paikka ${s.turn + 1} vastaa kyselyyn.` : s.mustLead ? ` Aloitettava maalla ${SUIT_FI[s.mustLead]}.` : '');
     return {
       game: s.game,
       viewer,
