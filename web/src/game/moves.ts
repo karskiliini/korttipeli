@@ -77,6 +77,36 @@ export function tryRedKingMove(card: string, moves: readonly LabeledMove[]): Lab
   return withCard.length > 0 && withCard.every(isTryRedKing) ? withCard[0] : null;
 }
 
+/** Kasino: kortin lyönti pöytään (trail), jos laillinen. */
+export function trailMove(card: string, moves: readonly LabeledMove[]): LabeledMove | null {
+  return moves.find((m) => (m.move as { type?: unknown }).type === 'trail' && sameCards(cardsOf(m), [card])) ?? null;
+}
+
+/** Kasinon capture-siirron otettavat pöytäkortit (`take`); muilla siirroilla tyhjä. */
+export function takeOf(move: LabeledMove): string[] {
+  const m = move.move as { type?: string; take?: unknown };
+  if (m.type !== 'capture' || !Array.isArray(m.take)) return [];
+  return m.take.filter((x): x is string => typeof x === 'string');
+}
+
+export interface TakeOptions {
+  /** Ottokombinaatiot (vähintään kaksi), kukin omana valintanaan. */
+  captures: LabeledMove[];
+  /** Lyönti pöytään, jos laillinen. */
+  trail: LabeledMove | null;
+}
+
+/**
+ * Kasino/laistokasino: valitulla käsikortilla useita ottokombinaatioita -> ne näytetään pöydän päällä omina
+ * valintanappeinaan. Palauttaa null jos kombinaatioita on alle kaksi (silloin tavallinen siirtopainike riittää).
+ */
+export function takeOptions(buttons: readonly LabeledMove[]): TakeOptions | null {
+  const captures = buttons.filter((m) => takeOf(m).length > 0);
+  if (captures.length < 2) return null;
+  const trail = buttons.find((m) => (m.move as { type?: unknown }).type === 'trail') ?? null;
+  return { captures, trail };
+}
+
 /** Tunniste, joka erottaa toistuvat kortit: "7H#0", "7H#1". */
 export function uniqueIds(cards: readonly string[]): string[] {
   const seen = new Map<string, number>();

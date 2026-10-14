@@ -1,0 +1,221 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { TableScreen } from '../../src/components/TableScreen.tsx';
+import { setLocale } from '../../src/i18n/index.ts';
+import { GAME2, makeHarness, table, view } from './helpers.tsx';
+import type { Harness } from './helpers.tsx';
+
+const css = readFileSync(resolve(process.cwd(), 'web/src/styles.css'), 'utf8');
+const me = { id: 'me', displayName: 'Minä', avatarId: 'curie' };
+const T = table({
+  id: 't1',
+  number: 3,
+  gameType: 'kasino',
+  gameName: 'Kasino',
+  status: 'playing',
+  seats: [
+    { index: 0, user: me, isBot: false, connected: true },
+    { index: 1, user: null, isBot: true, connected: true, botAvatarId: 'mozart' },
+  ],
+});
+
+const CAP_A = { move: { type: 'capture', cards: ['8H'], take: ['3S', '5D'] }, label: 'Ota 3♠ 5♦' };
+const CAP_B = { move: { type: 'capture', cards: ['8H'], take: ['8C'] }, label: 'Ota 8♣' };
+const TRAIL = { move: { type: 'trail', cards: ['8H'] }, label: 'Lyö pöytään 8♥' };
+const OTHER = { move: { type: 'trail', cards: ['KD'] }, label: 'Lyö pöytään K♦' };
+
+function kasinoView(over: Record<string, unknown> = {}) {
+  return view({
+    game: 'kasino',
+    numPlayers: 2,
+    players: [{ handCount: 2, hand: ['8H', 'KD'] }, { handCount: 4 }],
+    piles: [
+      { id: 'table', label: 'Pöytä', cards: ['3S', '5D', '8C', '9S'], count: 4 },
+      { id: 'deck', label: 'Pakka', cards: [], count: 30 },
+      { id: 'taken-0', label: 'Kääntöpakka', cards: [], count: 0 },
+      { id: 'taken-1', label: 'Kääntöpakka', cards: [], count: 0 },
+    ],
+    legalMoves: [CAP_A, CAP_B, TRAIL, OTHER],
+    ...over,
+  });
+}
+
+async function open(h: Harness, v = kasinoView(), seq = 4) {
+  await h.signIn();
+  h.push({ type: 'welcome', protocolVersion: 1, user: me, games: [GAME2] });
+  h.push({ type: 'lobby.snapshot', tables: [T] });
+  h.push({ type: 'table.state', table: T, mySeat: 0, spectating: false });
+  h.push({ type: 'game.view', tableId: 't1', seq, view: v, turn: { activeSeats: v.activePlayers, deadline: null } });
+  act(() => h.app.openTable('t1'));
+  h.renderWith(<TableScreen tableId="t1" />);
+}
+const handCard = (c: string): HTMLElement => document.querySelector(`.hand [data-card="${c}"]`) as HTMLElement;
+const pcard = (c: string): HTMLElement => document.querySelector(`[data-pcard="${c}"]`) as HTMLElement;
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  setLocale('fi');
+});
+
+describe('Kasino: ottokombinaatiot pöydän päällä', () => {
+  it('käsikortin valinta näyttää jokaisen kombinaation omana nappinaan ja lyönnin', async () => {
+    const h = makeHarness();
+    await open(h);
+    const user = userEvent.setup();
+    expect(document.querySelector('.take-options')).toBeNull();
+    await user.click(handCard('8H'));
+    const group = screen.getByRole('group', { name: 'Ottovaihtoehdot' });
+    expect(group.querySelectorAll('.take-option')).toHaveLength(3);
+    expect(screen.getByRole('button', { name: 'Ota ♠3 + ♦5' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ota ♣8' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Lyö pöytään ♥8' })).toBeInTheDocument();
+    // samat siirrot eivät ole kahdesti siirtopalkissa
+    expect(document.querySelector('.move-bar')?.querySelectorAll('button.move')).toHaveLength(0);
+  });
+
+  it('hover ja fokus korostavat otettavat kortit ja himmentävät loput', async () => {
+    const h = makeHarness();
+    await open(h);
+    const user = userEvent.setup();
+    await user.click(handCard('8H'));
+    await user.hover(screen.getByRole('button', { name: 'Ota ♠3 + ♦5' }));
+    expect(pcard('3S')).toHaveClass('take-hi');
+    expect(pcard('5D')).toHaveClass('take-hi');
+    expect(pcard('8C')).toHaveClass('take-dim');
+    expect(pcard('9S')).toHaveClass('take-dim');
+    await user.unhover(screen.getByRole('button', { name: 'Ota ♠3 + ♦5' }));
+    expect(pcard('8C')).not.toHaveClass('take-dim');
+    act(() => screen.getByRole('button', { name: 'Ota ♣8' }).focus());
+    expect(pcard('8C')).toHaveClass('take-hi');
+    expect(pcard('3S')).toHaveClass('take-dim');
+    act(() => screen.getByRole('button', { name: 'Ota ♣8' }).blur());
+    expect(pcard('3S')).not.toHaveClass('take-dim');
+  });
+
+  it('klikkaus lähettää oikean capture-siirron; lyönti lähettää trailin', async () => {
+    const h = makeHarness();
+    await open(h);
+    const user = userEvent.setup();
+    await user.click(handCard('8H'));
+    await user.click(screen.getByRole('button', { name: 'Ota ♠3 + ♦5' }));
+    expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: CAP_A.move, seq: 4 });
+    expect(document.querySelector('.take-options')).toBeNull();
+  });
+
+  it('lyönti pöytään lähettää trail-siirron', async () => {
+    const h = makeHarness();
+    await open(h);
+    const user = userEvent.setup();
+    await user.click(handCard('8H'));
+    await user.click(screen.getByRole('button', { name: 'Lyö pöytään ♥8' }));
+    expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: TRAIL.move, seq: 4 });
+  });
+
+  it('käsikortin hover näyttää vaihtoehdot heti ilman valintaa; pois hoverista ne katoavat', async () => {
+    const h = makeHarness();
+    await open(h);
+    const user = userEvent.setup();
+    await user.hover(handCard('8H'));
+    expect(screen.getByRole('group', { name: 'Ottovaihtoehdot' })).toBeInTheDocument();
+    expect(handCard('8H')).toHaveAttribute('aria-pressed', 'false');
+    await user.click(screen.getByRole('button', { name: 'Ota ♣8' }));
+    expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: CAP_B.move, seq: 4 });
+  });
+
+  it('tuplaklikkaus lyö kortin pöytään (trail), ottoa ei pakoteta', async () => {
+    const h = makeHarness();
+    await open(h);
+    await userEvent.setup().dblClick(handCard('8H'));
+    expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: TRAIL.move, seq: 4 });
+    expect(h.requests.some((r) => r.type === 'game.move' && (r.move as { type: string }).type === 'capture')).toBe(false);
+  });
+
+  it('kohdekortti piilotetaan pinossa kunnes lento laskeutuu', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const h = makeHarness();
+      await open(h);
+      h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'trail', player: 1, card: '9S' }] } as never);
+      expect(pcard('9S').style.visibility).toBe('hidden');
+      expect(pcard('8C').style.visibility).toBe('');
+      act(() => void vi.advanceTimersByTime(1500));
+      expect(pcard('9S').style.visibility).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('yksi ottokombinaatio: tavallinen siirtopainike, ei valintaryhmää', async () => {
+    const h = makeHarness();
+    await open(h, kasinoView({ legalMoves: [CAP_B, TRAIL] }));
+    await userEvent.setup().click(handCard('8H'));
+    expect(document.querySelector('.take-options')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Ota 8♣' })).toBeInTheDocument();
+  });
+
+  it('englanniksi', async () => {
+    setLocale('en');
+    const h = makeHarness();
+    await open(h);
+    await userEvent.setup().click(handCard('8H'));
+    expect(screen.getByRole('group', { name: 'Capture options' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Take ♣8' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Trail ♥8' })).toBeInTheDocument();
+  });
+});
+
+describe('Lentävät kortit', () => {
+  const flights = () => [...document.querySelectorAll('[data-testid="flight"]')] as HTMLElement[];
+
+  it('botin otto-tapahtuma luo lennot: käsikortti ja pöytäkortit ottopakkaan', async () => {
+    const h = makeHarness();
+    await open(h, kasinoView({ activePlayers: [1], legalMoves: [] }));
+    expect(flights()).toHaveLength(0); // historiaa ei toisteta
+    h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'capture', player: 1, card: '9D', take: ['9S'] }] } as never);
+    expect(flights().map((f) => f.dataset.card)).toEqual(['9D', '9S']);
+  });
+
+  it('lennot poistuvat ajastettuna eivätkä estä syötettä', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const h = makeHarness();
+      await open(h);
+      h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'trail', player: 1, card: '2C' }] } as never);
+      expect(flights()).toHaveLength(1);
+      expect(flights()[0].closest('.flight-layer')).toHaveAttribute('aria-hidden', 'true');
+      expect(css).toMatch(/\.flight-layer \{[^}]*pointer-events: none/);
+      expect(css).toMatch(/prefers-reduced-motion: reduce\) \{[^@]*\.flight-layer[^{]*\{ display: none/);
+      act(() => void vi.advanceTimersByTime(1500));
+      expect(flights()).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('vastustajan korttimäärän kasvu ilman tapahtumaa lennättää selkäkortit pakasta', async () => {
+    const h = makeHarness();
+    await open(h, kasinoView({ players: [{ handCount: 2, hand: ['8H', 'KD'] }, { handCount: 0 }] }));
+    h.push({ type: 'game.view', tableId: 't1', seq: 5, view: kasinoView(), turn: { activeSeats: [0], deadline: null } });
+    expect(flights().map((f) => f.dataset.card)).toEqual(['back', 'back', 'back', 'back']);
+  });
+
+  it('ei-korttiliike (mökki) korostaa paikan', async () => {
+    const h = makeHarness();
+    await open(h);
+    h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'mokki', player: 1, mokit: [0, 1] }] } as never);
+    expect(document.querySelector('[data-seat="1"] [data-testid="seat-pulse"]')).not.toBeNull();
+  });
+
+  it('prefers-reduced-motion: ei lentoja eikä korostuksia', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+    const h = makeHarness();
+    await open(h);
+    h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'capture', player: 1, card: '9D', take: ['9S'] }, { type: 'mokki', player: 1, mokit: [0, 1] }] } as never);
+    expect(flights()).toHaveLength(0);
+    expect(document.querySelector('[data-testid="seat-pulse"]')).toBeNull();
+  });
+});
