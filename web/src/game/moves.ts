@@ -63,7 +63,18 @@ export function quickMove(card: string, moves: readonly LabeledMove[]): LabeledM
  * siirtoja on, palautetaan tyhjä lista (UI näyttää vihjeen).
  */
 export function moveButtons(moves: readonly LabeledMove[], selected: readonly string[], selectedTable: readonly string[] = []): LabeledMove[] {
-  return matchingMoves(moves, selected, selectedTable);
+  return matchingMoves(moves, selected, selectedTable).filter((m) => !isTryRedKing(m));
+}
+
+/** Ristikontran yritys pelata kielletty punainen kurko (ei erillistä painiketta: kortin napsautus lähettää sen). */
+export function isTryRedKing(move: LabeledMove): boolean {
+  return (move.move as { type?: unknown }).type === 'tryRedKing';
+}
+
+/** Jos kortin ainoa siirto on tryRedKing, palautetaan se (kielletty punainen kurko). */
+export function tryRedKingMove(card: string, moves: readonly LabeledMove[]): LabeledMove | null {
+  const withCard = moves.filter((m) => cardsOf(m).includes(card));
+  return withCard.length > 0 && withCard.every(isTryRedKing) ? withCard[0] : null;
 }
 
 /** Tunniste, joka erottaa toistuvat kortit: "7H#0", "7H#1". */
