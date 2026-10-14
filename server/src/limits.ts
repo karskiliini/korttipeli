@@ -25,8 +25,10 @@ export interface Limits {
   wsTicketTtlMs: number;
   /** Lunastamattomia WS-lippuja per käyttäjä; ylitys poistaa vanhimman. */
   maxWsTicketsPerUser: number;
-  /** Lunastamattomia WS-lippuja yhteensä; ylitys → 429. */
+  /** Lunastamattomia WS-lippuja yhteensä; ylitys poistaa vanhimman (ei koskaan estä myöntämistä). */
   maxWsTickets: number;
+  /** WS-lippujen myöntöjä per käyttäjä / min; ylitys → 429. */
+  wsTicketIssuesPerUserPerMin: number;
   /** Luota X-Forwarded-For-otsakkeeseen (vain luotetun käänteisproxyn takana). */
   trustProxy: boolean;
 }
@@ -45,6 +47,7 @@ export const DEFAULT_LIMITS: Limits = {
   wsTicketTtlMs: 30_000,
   maxWsTicketsPerUser: 5,
   maxWsTickets: 10_000,
+  wsTicketIssuesPerUserPerMin: 30,
   trustProxy: false,
 };
 

@@ -2,6 +2,10 @@
 // Lippu vaihdetaan REST-kutsulla (POST /ws-ticket, Authorization: Bearer) ja kulutetaan WS-upgradessa (?ticket=),
 // jolloin pitkäikäinen sessiotoken ei päädy URL:iin (proxy-/palvelinlokit, selainhistoria). Vain muistissa.
 // Lippu säilyttää sessiotokenin, jolla yhteyttä valvotaan kuten otsakkeella avattua yhteyttä (4401 vanhetessa).
+//
+// DoS: kokonaisraja ei koskaan estä myöntämistä (vanhin lippu häädetään), joten lippuja keräämällä ei voi
+// estää muiden kirjautumista; lippu lunastetaan heti haun jälkeen, joten häätö osuu käytännössä vain
+// hylättyihin lippuihin. Käyttäjäkohtainen myöntötahti rajoittaa yksittäisen session kuormaa.
 
 import { randomBytes } from 'node:crypto';
 import type { Limits } from './limits.ts';
@@ -12,12 +16,18 @@ interface Entry {
   expiresAt: number;
 }
 
-export class TicketStore {
-  private tickets = new Map<string, Entry>(); // lisäysjärjestys = vanhin ensin
-  private now: () => number;
-  private limits: Pick<Limits, 'wsTicketTtlMs' | 'maxWsTicketsPerUser' | 'maxWsTickets'>;
+type TicketLimits = Pick<Limits, 'wsTicketTtlMs' | 'maxWsTicketsPerUser' | 'maxWsTickets' | 'wsTicketIssuesPerUserPerMin'>;
 
-  constructor(now: () => number, limits: Pick<Limits, 'wsTicketTtlMs' | 'maxWsTicketsPerUser' | 'maxWsTickets'>) {
+export class TicketStore {
+  /** Lisäysjärjestys = vanhenemisjärjestys (TTL vakio), joten vanhin on aina ensimmäinen. */
+  private tickets = new Map<string, Entry>();
+  private byUser = new Map<string, string[]>();
+  /** Käyttäjän myöntöhetket viimeisen minuutin ajalta. */
+  private issued = new Map<string, number[]>();
+  private now: () => number;
+  private limits: TicketLimits;
+
+  constructor(now: () => number, limits: TicketLimits) {
     this.now = now;
     this.limits = limits;
   }
@@ -26,19 +36,49 @@ export class TicketStore {
     return this.tickets.size;
   }
 
-  private sweep(): void {
-    const t = this.now();
-    for (const [k, e] of this.tickets) if (e.expiresAt <= t) this.tickets.delete(k);
+  private remove(ticket: string): void {
+    const e = this.tickets.get(ticket);
+    if (!e) return;
+    this.tickets.delete(ticket);
+    const list = this.byUser.get(e.userId);
+    if (!list) return;
+    const i = list.indexOf(ticket);
+    if (i >= 0) list.splice(i, 1);
+    if (list.length === 0) this.byUser.delete(e.userId);
   }
 
-  /** Palauttaa uuden lipun tai null, jos kokonaisraja täynnä. Käyttäjän rajan ylittyessä vanhin lippu poistetaan. */
+  private sweep(t: number): void {
+    for (const [k, e] of this.tickets) {
+      if (e.expiresAt > t) break;
+      this.remove(k);
+    }
+    for (const [u, times] of this.issued) {
+      while (times.length > 0 && times[0] <= t - 60_000) times.shift();
+      if (times.length === 0) this.issued.delete(u);
+    }
+  }
+
+  /** Palauttaa uuden lipun tai null, jos käyttäjän myöntötahti ylittyy. Rajojen ylittyessä vanhin lippu poistetaan. */
   issue(userId: string, token: string): string | null {
-    this.sweep();
-    const mine = [...this.tickets].filter(([, e]) => e.userId === userId);
-    for (const [k] of mine.slice(0, Math.max(0, mine.length - this.limits.maxWsTicketsPerUser + 1))) this.tickets.delete(k);
-    if (this.tickets.size >= this.limits.maxWsTickets) return null;
+    const t = this.now();
+    this.sweep(t);
+    const times = this.issued.get(userId) ?? [];
+    if (times.length >= this.limits.wsTicketIssuesPerUserPerMin) return null;
+    times.push(t);
+    this.issued.set(userId, times);
+
+    const mine = this.byUser.get(userId) ?? [];
+    while (mine.length >= this.limits.maxWsTicketsPerUser && mine.length > 0) this.remove(mine[0]);
+    while (this.tickets.size >= this.limits.maxWsTickets) {
+      const oldest = this.tickets.keys().next();
+      if (oldest.done) break;
+      this.remove(oldest.value);
+    }
     const ticket = randomBytes(32).toString('base64url');
-    this.tickets.set(ticket, { userId, token, expiresAt: this.now() + this.limits.wsTicketTtlMs });
+    this.tickets.set(ticket, { userId, token, expiresAt: t + this.limits.wsTicketTtlMs });
+    const list = this.byUser.get(userId) ?? [];
+    list.push(ticket);
+    this.byUser.set(userId, list);
     return ticket;
   }
 
@@ -47,7 +87,7 @@ export class TicketStore {
     if (typeof ticket !== 'string' || ticket.length > 64) return null;
     const e = this.tickets.get(ticket);
     if (!e) return null;
-    this.tickets.delete(ticket);
+    this.remove(ticket);
     if (e.expiresAt <= this.now()) return null;
     return { userId: e.userId, token: e.token };
   }

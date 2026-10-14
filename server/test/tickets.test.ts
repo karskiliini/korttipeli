@@ -176,18 +176,38 @@ describe('WS-lippu', () => {
     }
   });
 
-  it('kokonaisraja palauttaa 429; vanhentuneet siivotaan ja tila vapautuu', async () => {
-    const clock = new ManualClock();
-    const { server } = await startServer({ clock, limits: { maxWsTickets: 2 } });
+  it('kokonaisraja poistaa vanhimman lipun eikä estä myöntämistä', async () => {
+    const { server } = await startServer({ limits: { maxWsTickets: 2 } });
     try {
       const a = await guest(server, 'Aino');
       const b = await guest(server, 'Beda');
       const c = await guest(server, 'Cecil');
+      const ta = await ticketFor(server, a.token);
+      const tb = await ticketFor(server, b.token);
+      const tc = await ticketFor(server, c.token);
+      expect((await open(server, `?ticket=${ta}`)).result).toBe(401);
+      for (const t of [tb, tc]) {
+        const r = await open(server, `?ticket=${t}`);
+        expect(r.result).toBe('open');
+        r.ws?.close();
+      }
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('käyttäjäkohtainen myöntötahti palauttaa 429 ja vapautuu minuutissa', async () => {
+    const clock = new ManualClock();
+    const { server } = await startServer({ clock, limits: { wsTicketIssuesPerUserPerMin: 2 } });
+    try {
+      const a = await guest(server, 'Aino');
+      const b = await guest(server, 'Beda');
       await ticketFor(server, a.token);
-      await ticketFor(server, b.token);
-      expect((await getTicket(server, c.token)).status).toBe(429);
-      clock.advance(31_000);
-      expect((await getTicket(server, c.token)).status).toBe(200);
+      await ticketFor(server, a.token);
+      expect((await getTicket(server, a.token)).status).toBe(429);
+      expect((await getTicket(server, b.token)).status).toBe(200);
+      clock.advance(61_000);
+      expect((await getTicket(server, a.token)).status).toBe(200);
     } finally {
       await server.close();
     }
