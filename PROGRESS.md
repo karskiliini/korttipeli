@@ -103,11 +103,16 @@ Päivitetty: 2026-10-14
   tilatekstin ristiinhäivytys näytti tekstit päällekkäin. Ramina (2 p.) ja ristiseiska (3 p.) ajettu: ristiseiskan rivit
   jäivät sivupaikan alle (`TableLayout.centerSize` rajattu sivupaikkojen väliin). Peräkkäinen reaktio samalle paikalle
   toistuu nyt (`ReactionTokens`; webissä oli jo kunnossa). Swift-paketti 147 testiä ok.
+- **Hahmokohtaiset reaktiot (14.10.):** voitto/häviö jokaiselle 13 hahmolle: liike (hop/spin/shake/bow/rise) + rekvisiittakupla
+  (emoji tai teksti, esim. Einstein "E=mc²", Kivi "Ei, ei, ei!"), iOS `CharacterReactions.swift` + web `reactions.ts`,
+  tuntematon avatar → yleinen reaktio, Reduce Motion: kupla staattisena. iOS-tekstit fi/en; pariteettitesti (web-vitest
+  lukee Swift-taulukon). Testit: TS 1086, Swift 152, iOS Simulator -build ok.
 - **Testit 14.10. klo 14:** TS 1080 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift-paketti 143 ok, iOS- ja macOS-build ok.
 
 ## Seuraavaksi
-- Animaatiot, jatko: reaktioiden liike ruutu ruudulta (simctl-videonauhoitus antoi vain muutaman ruudun), seiskanvaihto,
-  Reduce Motion, englanti. Reaktiot ovat yleisiä (pomppu/pyörähdys/tärinä), eivät hahmokohtaisia kuten docs/characters.md kuvaa.
+- Animaatiot, jatko: hahmokohtaisten kuplien sijoittelu katsottava simulaattorissa (`testAnimTour`; kupla voi ylittää
+  paikan rajat yläreunassa) ja selaimessa, seiskanvaihto, Reduce Motion. Webissä ei i18n:ää (kuplatekstit vain suomeksi).
+  Emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
 - Sign in with Apple -tokenin mitätöinti: verifioi oikeaa Applea vasten kun Apple-tiimi on käytössä (refresh tokenit salattu levossa AES-256-GCM:llä 14.10.).

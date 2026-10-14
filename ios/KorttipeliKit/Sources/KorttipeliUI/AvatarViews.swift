@@ -49,7 +49,26 @@ public struct AvatarBadge: View {
     public var body: some View {
         content
             .overlay { reactionOverlay }
-            .modifier(ReactionMotion(reaction: reaction, token: reactionToken, reduceMotion: reduceMotion))
+            .modifier(ReactionMotion(reaction: reaction, token: reactionToken, reduceMotion: reduceMotion,
+                                     style: characterReaction.motion))
+            .overlay(alignment: .top) { propBubble }
+    }
+
+    private var characterReaction: CharacterReaction {
+        CharacterReactions.reaction(avatarId: avatarId, kind: reaction)
+    }
+
+    /// Hahmokohtainen rekvisiitta (kupla avatarin yläpuolella); vain kertaluonteisille reaktioille.
+    @ViewBuilder
+    private var propBubble: some View {
+        if reaction.isOneShot, let prop = characterReaction.prop {
+            ReactionPropView(prop: prop, size: size, rises: characterReaction.motion == .rise,
+                             reduceMotion: reduceMotion)
+                .id(reactionToken)
+                .alignmentGuide(.top) { $0[.bottom] - 3 }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 
     @ViewBuilder
@@ -98,6 +117,22 @@ private struct ReactionMotion: ViewModifier {
     let reaction: AvatarReaction
     let token: Int
     let reduceMotion: Bool
+    var style: ReactionMotionStyle = .spin
+
+    /// Liiketyypin parametrit: pompun korkeudet, kulma puolivälissä/lopussa, suurennus, tärinän amplitudi.
+    private struct Params {
+        var h1 = 0.0, h2 = 0.0, aMid = 0.0, aEnd = 0.0, scale = 1.0, shake = 0.0
+    }
+
+    private static func params(_ s: ReactionMotionStyle) -> Params {
+        switch s {
+        case .spin: Params(h1: -10, h2: -6, aMid: 180, aEnd: 360, scale: 1.2)
+        case .hop: Params(h1: -14, h2: -8, scale: 1.15)
+        case .shake: Params(shake: 5)
+        case .bow: Params(aMid: 14)
+        case .rise: Params(h1: -4, h2: -2, scale: 1.05)
+        }
+    }
 
     private struct Frame {
         var scale = 1.0, dx = 0.0, dy = 0.0, angle = 0.0, sparkle = 0.0
@@ -119,33 +154,74 @@ private struct ReactionMotion: ViewModifier {
                 .keyframeAnimator(initialValue: Frame(), trigger: ReactionTrigger(reaction: reaction, token: token)) { view, f in
                     view.scaleEffect(f.scale).offset(x: f.dx, y: f.dy).rotationEffect(.degrees(f.angle))
                 } keyframes: { _ in
-                    // Raidat ovat samat molemmille reaktioille; arvot nollautuvat kun reaktio ei vaadi liikettä.
-                    let win = reaction == .win, lose = reaction == .lose
+                    // Samat raidat kaikille liiketyypeille; arvot tulevat tyypin parametreista.
+                    let p = Self.params(style)
                     KeyframeTrack(\.dy) {
-                        CubicKeyframe(win ? -10 : 0, duration: 0.25)
+                        CubicKeyframe(p.h1, duration: 0.25)
                         CubicKeyframe(0, duration: 0.25)
-                        CubicKeyframe(win ? -6 : 0, duration: 0.2)
+                        CubicKeyframe(p.h2, duration: 0.2)
                         CubicKeyframe(0, duration: 0.2)
                     }
                     KeyframeTrack(\.angle) {
-                        CubicKeyframe(win ? 360 : 0, duration: 0.7)
-                        CubicKeyframe(win ? 360 : 0, duration: 0.01)
+                        CubicKeyframe(p.aMid, duration: 0.35)
+                        CubicKeyframe(p.aEnd, duration: 0.35)
                     }
                     KeyframeTrack(\.scale) {
-                        CubicKeyframe(win ? 1.2 : 1, duration: 0.3)
+                        CubicKeyframe(p.scale, duration: 0.3)
                         CubicKeyframe(1, duration: 0.4)
                     }
                     KeyframeTrack(\.dx) {
-                        LinearKeyframe(lose ? -5 : 0, duration: 0.07)
-                        LinearKeyframe(lose ? 5 : 0, duration: 0.07)
-                        LinearKeyframe(lose ? -4 : 0, duration: 0.07)
-                        LinearKeyframe(lose ? 4 : 0, duration: 0.07)
-                        LinearKeyframe(lose ? -2 : 0, duration: 0.07)
-                        LinearKeyframe(lose ? 2 : 0, duration: 0.07)
+                        LinearKeyframe(-p.shake, duration: 0.07)
+                        LinearKeyframe(p.shake, duration: 0.07)
+                        LinearKeyframe(-p.shake * 0.8, duration: 0.07)
+                        LinearKeyframe(p.shake * 0.8, duration: 0.07)
+                        LinearKeyframe(-p.shake * 0.4, duration: 0.07)
+                        LinearKeyframe(p.shake * 0.4, duration: 0.07)
                         LinearKeyframe(0, duration: 0.07)
                     }
                 }
         }
+    }
+}
+
+/// Hahmokohtainen rekvisiitta: kupla (emoji tai lyhyt teksti), joka ponnahtaa esiin ja häipyy (~1,8 s).
+/// Reduce Motion: ei liikettä (ei skaalausta eikä siirtymää), vain staattinen kupla joka häivyy.
+private struct ReactionPropView: View {
+    let prop: ReactionProp
+    let size: CGFloat
+    let rises: Bool
+    let reduceMotion: Bool
+    @State private var phase = 0   // 0 = alku, 1 = näkyvissä, 2 = häipyy
+
+    var body: some View {
+        bubble
+            .opacity(phase == 1 ? 1 : 0)
+            .scaleEffect(reduceMotion || phase != 0 ? 1 : 0.4)
+            .offset(y: reduceMotion ? 0 : (phase == 0 ? 4 : (phase == 2 ? (rises ? -18 : -6) : 0)))
+            .task {
+                withAnimation(.spring(duration: 0.3)) { phase = 1 }
+                try? await Task.sleep(for: .seconds(1.1))
+                withAnimation(.easeIn(duration: 0.4)) { phase = 2 }
+            }
+    }
+
+    private var bubble: some View {
+        Group {
+            switch prop {
+            case .emoji(let e):
+                Text(e).font(.system(size: max(12, size * 0.42)))
+            case .text(let key):
+                Text(LocalizedStringKey(key), bundle: .module)
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .foregroundStyle(.black)
+            }
+        }
+        .lineLimit(1)
+        .fixedSize()
+        .padding(.horizontal, 6).padding(.vertical, 2)
+        .background(Capsule().fill(Color.white.opacity(0.95)))
+        .overlay(Capsule().strokeBorder(Color.black.opacity(0.25), lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
     }
 }
 

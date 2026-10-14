@@ -3656,6 +3656,36 @@
           }
         }
       }
+    },
+    "E=mc²": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E=mc²"
+          }
+        }
+      }
+    },
+    "Ei, ei, ei!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No, no, no!"
+          }
+        }
+      }
+    },
+    "Olla vai ei…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To be or not to be…"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

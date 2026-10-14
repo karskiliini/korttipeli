@@ -48,6 +48,50 @@ export function reactionsForEvents(events: readonly GameEvent[]): Reaction[] {
   return [...bySeat.values()];
 }
 
-export function reactionClass(kind: ReactionKind | undefined): string {
-  return kind ? `react-${kind}` : '';
+/** Liiketyyppi (CSS-luokka `m-<tyyppi>` styles.css:ssä; sama lista kuin iOS:n ReactionMotionStyle). */
+export type ReactionMotion = 'spin' | 'hop' | 'shake' | 'bow' | 'rise';
+
+/** Rekvisiittakupla avatarin päällä: emoji tai lyhyt teksti (web on vain suomeksi, kuten muutkin tekstit). */
+export interface CharacterReaction {
+  motion: ReactionMotion;
+  emoji?: string;
+  text?: string;
+}
+
+/**
+ * Hahmokohtaiset reaktiot (docs/characters.md). Pidä synkassa iOS:n CharacterReactions.swift:n kanssa
+ * (web/test/characterReactions.test.ts vertaa taulukoita). Id:t = AVATAR_IDS.
+ */
+export const CHARACTER_REACTIONS: Readonly<Record<string, { win: CharacterReaction; lose: CharacterReaction }>> = {
+  napoleon: { win: { motion: 'hop', emoji: '🗺️' }, lose: { motion: 'bow', emoji: '🎩' } },
+  kleopatra: { win: { motion: 'hop', emoji: '🪙' }, lose: { motion: 'shake', emoji: '💦' } },
+  sibelius: { win: { motion: 'rise', emoji: '🦢🦢' }, lose: { motion: 'bow', emoji: '☕' } },
+  einstein: { win: { motion: 'hop', text: 'E=mc²' }, lose: { motion: 'shake', emoji: '😛' } },
+  'da-vinci': { win: { motion: 'bow', emoji: '🖼️' }, lose: { motion: 'shake', emoji: '🖌️' } },
+  mozart: { win: { motion: 'bow', emoji: '🎼' }, lose: { motion: 'rise', emoji: '💨' } },
+  canth: { win: { motion: 'hop', emoji: '📕' }, lose: { motion: 'shake', emoji: '🧴' } },
+  curie: { win: { motion: 'hop', emoji: '🧪' }, lose: { motion: 'shake', emoji: '🌫️' } },
+  elisabet: { win: { motion: 'hop', emoji: '⚜️' }, lose: { motion: 'bow', emoji: '👑' } },
+  kivi: { win: { motion: 'rise', emoji: '🧢' }, lose: { motion: 'shake', text: 'Ei, ei, ei!' } },
+  shakespeare: { win: { motion: 'bow', emoji: '🎭' }, lose: { motion: 'bow', text: 'Olla vai ei…' } },
+  tesla: { win: { motion: 'spin', emoji: '⚡' }, lose: { motion: 'shake', emoji: '✨' } },
+  mannerheim: { win: { motion: 'bow', emoji: '🫡' }, lose: { motion: 'shake', emoji: '😳' } },
+};
+
+/** Yleinen reaktio (fallback tuntemattomalle/puuttuvalle avatarille): ei rekvisiittaa. */
+export function genericReaction(kind: ReactionKind): CharacterReaction {
+  return { motion: kind === 'win' ? 'spin' : 'shake' };
+}
+
+/** Hahmon reaktio; tuntematon tai puuttuva avatarId → yleinen. */
+export function characterReaction(avatarId: string | null | undefined, kind: ReactionKind): CharacterReaction {
+  const pair = avatarId && Object.hasOwn(CHARACTER_REACTIONS, avatarId) ? CHARACTER_REACTIONS[avatarId] : undefined;
+  return pair ? pair[kind] : genericReaction(kind);
+}
+
+/** CSS-luokat: `react-<kind>` (hehku/harmaannus) + `m-<liike>` kun hahmo tunnetaan (yleinen = pelkkä oletusanimaatio). */
+export function reactionClass(kind: ReactionKind | undefined, avatarId?: string | null): string {
+  if (!kind) return '';
+  const known = avatarId && Object.hasOwn(CHARACTER_REACTIONS, avatarId);
+  return known ? `react-${kind} m-${characterReaction(avatarId, kind).motion}` : `react-${kind}`;
 }

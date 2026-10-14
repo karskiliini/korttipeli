@@ -40,6 +40,31 @@ GreenLight; sama varaus.
   Toimii 28 px:stä (lobby) 128 px:iin (tulosikkuna) → tunnistepiirre luettava 28 px:ssä.
 - **Paletti:** taustat taulukon pääväreistä; iho #F2C9A0 / #D9A27A / #A86F4C; ääriviiva #1E1B18;
   huopa #1F6B3A (pöytä), kultaiset korostukset #E0B23A.
+- **Reaktiot koodina (toteutettu):** voitto ja häviö ovat hahmokohtaisia: liiketyyppi (spin = pomppu+pyörähdys,
+  hop = pomppu, shake = tärinä, bow = kumarrus, rise = nytkähdys ja rekvisiitta lentää ylös) + lyhyt rekvisiittakupla
+  avatarin päällä (emoji tai teksti). Idle on kaikille yhteinen hento keinunta; tuntematon/puuttuva id -> yleinen
+  reaktio (voitto spin, häviö shake, ei kuplaa). Reduce Motion / `prefers-reduced-motion`: ei liikettä, kupla näkyy
+  staattisena ja häipyy. Lähteet: iOS `CharacterReactions.swift`, web `CHARACTER_REACTIONS` (`game/reactions.ts`);
+  testi vertaa taulukoita keskenään ja protokollan `AVATAR_IDS`:ään. Tekstikuplat: iOS String Catalog fi + en,
+  web vain suomeksi (webissä ei ole i18n:ää).
+
+  | id | Voitto (liike + kupla) | Häviö (liike + kupla) |
+  |---|---|---|
+  | napoleon | hop 🗺️ | bow 🎩 |
+  | kleopatra | hop 🪙 | shake 💦 |
+  | sibelius | rise 🦢🦢 | bow ☕ |
+  | einstein | hop "E=mc²" | shake 😛 |
+  | da-vinci | bow 🖼️ | shake 🖌️ |
+  | mozart | bow 🎼 | rise 💨 (peruukki lentää) |
+  | canth | hop 📕 | shake 🧴 |
+  | curie | hop 🧪 | shake 🌫️ |
+  | elisabet | hop ⚜️ | bow 👑 |
+  | kivi | rise 🧢 | shake "Ei, ei, ei!" / "No, no, no!" |
+  | shakespeare | bow 🎭 | bow "Olla vai ei…" / "To be or not to be…" |
+  | tesla | spin ⚡ | shake ✨ |
+  | mannerheim | bow 🫡 | shake 😳 |
+
+  Rive/Lottie-animaatiot (oikeat hahmokohtaiset idle-liikkeet) jäävät myöhemmäksi.
 - **Tiedostot:** `assets/avatars/<id>.svg` (viewBox 0 0 128 128). Animaatiot myöhemmin
   (Rive/Lottie tai SwiftUI-transformit); ensimmäinen versio staattinen + reaktiot
   koodina (pomppu, pyörähdys, tärinä).

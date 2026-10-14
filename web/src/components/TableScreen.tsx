@@ -11,7 +11,7 @@ import { Avatar } from './Avatar.tsx';
 import { CardView } from './CardView.tsx';
 import { ChatMessageMenu } from './ChatMessageMenu.tsx';
 import { PushToggle } from './PushToggle.tsx';
-import { eventsAfter, reactionClass, reactionsForEvents, reactionsForResult } from '../game/reactions.ts';
+import { characterReaction, eventsAfter, reactionClass, reactionsForEvents, reactionsForResult } from '../game/reactions.ts';
 import type { Reaction, ReactionKind } from '../game/reactions.ts';
 import type { GameEvent } from '@korttipeli/engine';
 
@@ -25,6 +25,14 @@ function useNow(active: boolean): number {
   return now;
 }
 
+/** Hahmokohtainen rekvisiittakupla (ei pyöri avatarin mukana: sisarelementti). */
+function ReactionProp({ avatarId, kind }: { avatarId: string | null | undefined; kind: ReactionKind }) {
+  const cr = characterReaction(avatarId, kind);
+  const content = cr.emoji ?? cr.text;
+  if (!content) return null;
+  return <span className={`react-prop${cr.motion === 'rise' ? ' rise' : ''}`} aria-hidden="true">{content}</span>;
+}
+
 function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: number; now: number; left: number; top: number; scale: number; fourColor: boolean; reaction?: { kind: ReactionKind; n: number } }) {
   const { seat, deadline, totalMs, now, left, top, scale, fourColor, reaction } = props;
   const rem = seat.isActive ? remainingMs(deadline, now) : null;
@@ -32,9 +40,12 @@ function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: numb
   const cls = ['seat', seat.isActive ? 'active' : '', seat.isMe ? 'me' : '', seat.isFree ? 'free' : '', !seat.connected ? 'offline' : ''].filter(Boolean).join(' ');
   return (
     <div className={cls} style={{ left: `${left}%`, top: `${top}%`, transform: `translate(-50%, -50%) scale(${scale})` }} data-seat={seat.index} data-active={seat.isActive}>
-      <div key={reaction?.n ?? 0} className={`seat-avatar ${reactionClass(reaction?.kind)}`} style={{ ['--progress' as string]: progress }}>
+      <div className="seat-react">
+      <div key={reaction?.n ?? 0} className={`seat-avatar ${reactionClass(reaction?.kind, seat.avatarId)}`} style={{ ['--progress' as string]: progress }}>
         {seat.isFree ? <div className="avatar avatar-fallback free-slot" style={{ width: 52, height: 52 }}>?</div> : <Avatar name={seat.name} avatarId={seat.avatarId} size={52} className={seat.isActive ? 'idle-sway' : ''} />}
         {rem !== null && <span className="timer-text">{timerText(rem)}</span>}
+      </div>
+      {reaction && !seat.isFree && <ReactionProp key={reaction.n} avatarId={seat.avatarId} kind={reaction.kind} />}
       </div>
       <div className="seat-name">{seat.name}</div>
       <div className="seat-badges">
@@ -87,8 +98,11 @@ function ResultDialog({ session, seats, name, onClose }: { session: TableSession
   const face = (i: number, kind: ReactionKind) => {
     const s = seats.find((x) => x.index === i);
     return (
-      <span key={i} className={`result-face react-${kind}`}>
-        <Avatar name={name(i)} avatarId={s?.avatarId ?? null} size={56} />
+      <span key={i} className="result-face-wrap">
+        <span className={`result-face ${reactionClass(kind, s?.avatarId)}`}>
+          <Avatar name={name(i)} avatarId={s?.avatarId ?? null} size={56} />
+        </span>
+        <ReactionProp avatarId={s?.avatarId} kind={kind} />
       </span>
     );
   };

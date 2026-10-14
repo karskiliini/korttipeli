@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { eventsAfter, reactionClass, reactionForEvent, reactionsForEvents, reactionsForResult } from '../src/game/reactions.ts';
+import { AVATAR_IDS } from '@korttipeli/protocol';
+import { CHARACTER_REACTIONS, characterReaction, eventsAfter, genericReaction, reactionClass, reactionForEvent, reactionsForEvents, reactionsForResult } from '../src/game/reactions.ts';
 
 describe('reactionForEvent', () => {
   it('pinon nosto → häviöreaktio, pelistä pääsy → voitto', () => {
@@ -36,5 +37,36 @@ describe('eventsAfter / reactionsForEvents', () => {
   it('reactionClass', () => {
     expect(reactionClass('win')).toBe('react-win');
     expect(reactionClass(undefined)).toBe('');
+  });
+});
+
+describe('hahmokohtaiset reaktiot', () => {
+  it('jokaisella AVATAR_IDS-hahmolla on oma voitto- ja häviöreaktio rekvisiitalla', () => {
+    for (const id of AVATAR_IDS) {
+      for (const kind of ['win', 'lose'] as const) {
+        const r = characterReaction(id, kind);
+        expect(r.emoji ?? r.text, `${id} ${kind}`).toBeTruthy();
+        expect(r).not.toEqual(genericReaction(kind));
+        expect(reactionClass(kind, id)).toBe(`react-${kind} m-${r.motion}`);
+      }
+      expect(characterReaction(id, 'win')).not.toEqual(characterReaction(id, 'lose'));
+    }
+    expect(Object.keys(CHARACTER_REACTIONS).sort()).toEqual([...AVATAR_IDS].sort());
+  });
+  it('tuntematon tai puuttuva avatarId → yleinen reaktio', () => {
+    for (const id of ['tuntematon', '', null, undefined, 'toString', '__proto__']) {
+      expect(characterReaction(id, 'win')).toEqual(genericReaction('win'));
+      expect(characterReaction(id, 'lose')).toEqual(genericReaction('lose'));
+      expect(reactionClass('win', id)).toBe('react-win');
+      expect(reactionClass('lose', id)).toBe('react-lose');
+    }
+    expect(genericReaction('win')).toEqual({ motion: 'spin' });
+    expect(genericReaction('lose')).toEqual({ motion: 'shake' });
+  });
+  it('esimerkit', () => {
+    expect(characterReaction('einstein', 'win').text).toBe('E=mc²');
+    expect(characterReaction('tesla', 'win').emoji).toBe('⚡');
+    expect(characterReaction('kivi', 'lose').text).toBe('Ei, ei, ei!');
+    expect(characterReaction('mozart', 'lose').motion).toBe('rise');
   });
 });

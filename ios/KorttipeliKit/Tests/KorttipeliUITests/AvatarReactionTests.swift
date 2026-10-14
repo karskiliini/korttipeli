@@ -67,3 +67,41 @@ struct AvatarReactionTests {
         #expect(t[1] != t[2])
     }
 }
+
+@Suite("Hahmokohtaiset reaktiot")
+struct CharacterReactionTests {
+    @Test func everyAvatarHasOwnWinAndLoseReaction() {
+        for a in Avatar.all {
+            let w = CharacterReactions.reaction(avatarId: a.id, kind: .win)
+            let l = CharacterReactions.reaction(avatarId: a.id, kind: .lose)
+            #expect(w.prop != nil, "voittorekvisiitta puuttuu: \(a.id)")
+            #expect(l.prop != nil, "häviörekvisiitta puuttuu: \(a.id)")
+            #expect(w != CharacterReactions.generic(.win))
+            #expect(l != CharacterReactions.generic(.lose))
+            #expect(w != l)
+        }
+    }
+
+    @Test func tableMatchesAvatarList() {
+        #expect(Set(CharacterReactions.table.keys) == Set(Avatar.all.map(\.id)))
+    }
+
+    @Test func unknownOrMissingAvatarFallsBack() {
+        #expect(CharacterReactions.reaction(avatarId: "tuntematon", kind: .win) == CharacterReactions.generic(.win))
+        #expect(CharacterReactions.reaction(avatarId: nil, kind: .lose) == CharacterReactions.generic(.lose))
+        #expect(CharacterReactions.generic(.win).prop == nil)
+        #expect(CharacterReactions.generic(.lose).motion == .shake)
+    }
+
+    @Test func nonOneShotKindsUseGeneric() {
+        #expect(CharacterReactions.reaction(avatarId: "tesla", kind: .idle).prop == nil)
+        #expect(CharacterReactions.reaction(avatarId: "tesla", kind: .none).prop == nil)
+    }
+
+    @Test func spotChecks() {
+        #expect(CharacterReactions.reaction(avatarId: "kivi", kind: .lose).prop == .text("Ei, ei, ei!"))
+        #expect(CharacterReactions.reaction(avatarId: "einstein", kind: .win).prop == .text("E=mc²"))
+        #expect(CharacterReactions.reaction(avatarId: "tesla", kind: .win).prop == .emoji("⚡"))
+        #expect(CharacterReactions.reaction(avatarId: "mozart", kind: .lose).motion == .rise)
+    }
+}

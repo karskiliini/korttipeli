@@ -143,8 +143,40 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
   15%, 45%, 75% { transform: translateX(-5px); }
   30%, 60%, 90% { transform: translateX(5px); }
 }
+/* Hahmokohtaiset liiketyypit (CSS-luokka m-<tyyppi>, game/reactions.ts) ja rekvisiittakupla */
+.react-win.m-spin, .result-face.react-win.m-spin { animation: react-win 1.2s ease-out; }
+.react-win.m-hop, .result-face.react-win.m-hop { animation: react-hop 0.9s ease-out; }
+.react-win.m-bow, .result-face.react-win.m-bow, .react-lose.m-bow, .result-face.react-lose.m-bow { animation: react-bow 1s ease-in-out; }
+.react-win.m-rise, .result-face.react-win.m-rise, .react-lose.m-rise, .result-face.react-lose.m-rise { animation: react-rise 0.9s ease-out; }
+.react-lose.m-shake, .result-face.react-lose.m-shake { animation: react-lose 0.9s ease-in-out; }
+.seat-react, .result-face-wrap { position: relative; display: inline-flex; justify-content: center; }
+.react-prop {
+  position: absolute; left: 50%; bottom: 100%; z-index: 5; pointer-events: none; white-space: nowrap;
+  transform: translate(-50%, 4px); background: #fffffff2; color: #111; border-radius: 12px; padding: 1px 7px;
+  font-size: 14px; font-weight: 700; line-height: 1.4; box-shadow: 0 1px 4px #0006;
+  animation: prop-pop 1.6s ease-out forwards;
+}
+.react-prop.rise { animation-name: prop-rise; }
+@keyframes react-hop { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-14px) scale(1.12); } 60% { transform: translateY(0); } 75% { transform: translateY(-6px); } }
+@keyframes react-bow { 0%, 100% { transform: rotate(0); } 35% { transform: rotate(14deg) translateY(2px); } 65% { transform: rotate(14deg) translateY(2px); } }
+@keyframes react-rise { 0%, 100% { transform: translateY(0) scale(1); } 30% { transform: translateY(-4px) scale(1.05); } }
+@keyframes prop-pop {
+  0% { opacity: 0; transform: translate(-50%, 8px) scale(0.4); }
+  15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  70% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -8px) scale(1); }
+}
+@keyframes prop-rise {
+  0% { opacity: 0; transform: translate(-50%, 8px) scale(0.4); }
+  15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -26px) scale(1); }
+}
+@keyframes prop-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .avatar.idle-sway, .react-win, .react-lose, .result-face.react-win, .result-face.react-lose { animation: none; }
+  .avatar.idle-sway, .react-win, .react-lose, .result-face.react-win, .result-face.react-lose,
+  .react-win[class*="m-"], .react-lose[class*="m-"] { animation: none !important; }
+  /* Kupla pysyy staattisena (ei liikettä), häipyy vain läpinäkyvyydellä. */
+  .react-prop, .react-prop.rise { transform: translate(-50%, 0); animation: prop-fade 1.6s linear forwards !important; }
 }
 
 /* ---- Chat-moderointi (ilmianna / estä) ---- */
