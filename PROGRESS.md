@@ -33,7 +33,7 @@ Päivitetty: 2026-10-14
 - **3.5:** pelikohtaiset tapahtumatekstit (`EventText.swift`), String Catalog fi (lähde) + en.
 - **3.6:** push-lupa ensimmäisen pöydän yhteydessä, APNs-rekisteröinti → `POST /push/register`, deep link
   `korttipeli://table/<id>`, `table.notice`-toastit, istunnon vanheneminen (4401) → kirjautumisnäkymä, 4000 → ei uudelleenyhdistystä.
-- **Testit yhteensä:** TS 888 + 15 Postgres-testiä (pg-ajona palvelin 193) (engine + palvelin + protokolla + web), Swift 132. Swift-integraatiotesti
+- **Testit yhteensä:** TS 956 + 15 Postgres-testiä (pg-ajona palvelin 193) (engine + palvelin + protokolla + web), Swift 132. Swift-integraatiotesti
   ajettu oikeaa palvelinta vasten (`KORTTIPELI_SERVER`). macOS- ja iOS Simulator -buildit onnistuvat (`CODE_SIGNING_ALLOWED=NO`).
   CI: Node-testit + Swift-pakettitestit (macOS-ajuri).
 - **4.1 Hahmot ja tyyliopas:** `docs/characters.md` — 12 hahmoa (6 uutta: Curie, Canth, Kivi, Shakespeare, Tesla, Elisabet I),
@@ -67,6 +67,8 @@ Päivitetty: 2026-10-14
 - **Kirjautuminen asiakkaissa (14.10.):** web: sähköpostikoodi Supabase Auth REST:llä ilman supabase-js:ää (`web/src/net/supabase.ts`, `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`); iOS/macOS: Sign in with Apple + sähköpostikoodi (`ExternalAuth.swift`, project.yml-asetukset `KORTTIPELI_APPLE_SIGNIN`, `KORTTIPELI_SUPABASE_*`) → `POST /auth/exchange`. Piilossa ilman asetuksia; entitlement dokumentoitu, ei päällä. Ks. server/README.md "Kirjautumisen konfigurointi". Ei ajettu oikeaa Supabasea/Applea vasten; Supabasen sähköpostipohjaan tarvitaan `{{ .Token }}`.
 - **Paskahousu `tableCardSwap` (14.10.):** ruotsalaisen muunnelman pöytäkorttien vaihtovaihe ennen alkua (vuorotellen, `swap`/`ready`), botin heuristiikka, tekstit web + iOS.
 - **[O] Katselmointi kirjautuminen/tilin poisto (14.10.):** JWT-validoinnissa ei ohituksia. Korjattu: Supabase-nimi ei enää sähköpostista ("Pelaaja"), poistettu tili ei saa sessiota/WS:ää (issue + verify), Apple-nonce (iOS sha256 → palvelin vaatii, uudelleenkäyttöesto), `DELETE /blocks/:id` URIError → 400, `removeUser`-virheet lokiin, Supabase-käyttäjän poisto admin-API:lla jos `SUPABASE_SERVICE_ROLE_KEY` asetettu. Postgres-testit ajettu (Colima): 193/193.
+- **Laistokasino-muunnelmat (14.10.):** `mokkiMode`, `mokkiInLastDeal`, `noMokkiAfter10`, `partnership` (4 p., häviäjä pari); esiasetukset "Ei mökkejä", "Pareittain". `exactTarget`/`buildingCasino` perustellusti pois (Tulkinnat).
+- **Paskahousu `bluffMode` = "valepaska" (14.10.):** kuvapuoli alas + ilmoitettu arvo, seuraava voi epäillä (`challenge`), ilmoitettu kaato odottaa `challenge`/`accept`, ulospääsy vasta epäilymahdollisuuden jälkeen; pinon kortit eivät näy kenellekään ennen paljastusta. Botit bluffaavat/epäilevät. Ei yhdisty `faceDownTableCards`iin.
 - **Web:** DOM-komponenttitestit (jsdom + Testing Library). **iOS:** loput tekstit String Catalogiin; pelitapahtumat (`EventText.swift`) kokonaisina muotoilujonoina fi + en (115 avainta, monikot), testit molemmilla kielillä. Raminan `chip.reason` ja ristikontran `gameOver.summary` näytetään palvelimen tekstinä.
 
 ## Seuraavaksi
@@ -83,9 +85,8 @@ Päivitetty: 2026-10-14
   Näitä ei ole tehty (ohje: ei varauksia eikä julkaisuja).
 
 ## Pois jätetyt muunnelmat (myöhemmin)
-- Paskahousu: `bluffMode`; ruotsalainen 5+ pelaajalla (kaksi pakkaa).
-- Laistokasino: kasinon muunnelmat (`mokkiMode`, `partnership`, `exactTarget` ym.) — käyttää kasinon oletuksia.
-- Marjapussi: 2 pelaajaa (avomarjapussi), `strongLeadForTrump`, `strongAceRule`, `askingBreaksPairs`, `winBy=matsAsPoints`, `laistoAt12`, `huutopussi`.
+- Paskahousu: Paha Risti -bluffimuunnelma; ruotsalainen 5+ pelaajalla (kaksi pakkaa).
+- Marjapussi (yritetty 14.10., WebFetch estetty → lähteitä ei saatu; tarvitaan lupa hakea pagat/Wikipedia tai säännöt käyttäjältä): 2 pelaajaa (avomarjapussi), `strongLeadForTrump`, `strongAceRule`, `askingBreaksPairs`, `winBy=matsAsPoints`, `laistoAt12`, `huutopussi`.
 
 ## Avoimet kysymykset
 - Ristikontra: "akka" toteutettu pata-rouvana (♠Q). Vahvista, tarkoitetaanko vain ♠Q:ta vai mitä tahansa rouvaa.
@@ -98,6 +99,9 @@ Päivitetty: 2026-10-14
 - Paskahousu ruotsalainen: pöytäkortit yksi kerrallaan, piilokortit vasta kun kaikki pöytäkortit pelattu — ok?
 - Paskahousu ruotsalainen: vaihtovaihe on vuorottainen (engine tukee yhtä vuorossa olevaa) — riittääkö, vai halutaanko samanaikainen?
 - Pitäisikö ulkoisen JWT:n kelvata suoraan Bearerina (nyt vain exchange)?
+- Valepaska: epäillä voi vain seuraava pelaaja (engine: yksi vuorossa oleva) — riittääkö? Ilmoitettu kaato vaatii `accept`-siirron (lisäsiirto per kaato) — ok? Lyönnissä kortit aina samanarvoisia — sallitaanko sekalaiset? Mitä "Paha Risti" tarkoittaa?
+- Laistokasino: onko `noMokkiAfter10` tarpeellinen laistossa?
+- Marjapussi: avomarjapussin (2 p.), `winBy=matsAsPoints` ja `laistoAt12` säännöt — salli WebFetch tai kuvaa säännöt.
 - (Ratkaistu 13.10.) Ristikontran tikki- ja tappiosäännöt, ks. rules/ristikontra.md.
 
 ## Huomiot
