@@ -150,6 +150,8 @@ Päivitetty: 2026-10-14
   ja iOS (`GameInfo.lockedSeats(for:)`, Stepper pois käytöstä) + testit. TS 1181 ok, lint 0 virhettä, Swift ok.
 - **Tilannetarkistus 14.10. klo 18:00 (uusi istunto):** TS 1181 ok (+22 pg ohitettu), typecheck ok, lint 0 virhettä
   (22 varoitusta), Swift 165 ok. Ei uusia ilman käyttäjää tehtäviä kohtia; jäljellä vain alla olevat käyttäjää vaativat asiat.
+- **Tilannetarkistus 14.10. klo 18:05 (uusi istunto):** sama tulos — TS 1181 ok (+22 pg ohitettu), typecheck ok, lint 0 virhettä,
+  Swift 165 ok (106 + 30 + 29 kolmessa testikohteessa). Työpuu puhdas. Odotetaan käyttäjän päätöksiä (ks. Seuraavaksi / Avoimet kysymykset).
 
 ## Seuraavaksi
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
