@@ -184,7 +184,8 @@ Päivitetty: 2026-10-14
 - **iOS 23.16/23.17 (14.10. klo 23:34):** tuplanapautus = trail (tai esikatseltu otto), macOS hover näyttää vaihtoehdot, kohdekortti piiloon lennon ajaksi, lähde edellisestä asettelusta, ottonapit alareunaan; livetesti `testKasino` simulaattorissa (iPhone 17). Swift 199 ok.
 - **Testit 14.10. klo 23:34:** TS 1263 ok (+25 pg ohitettu; täysajossa kuormasta johtuva satunnainen 5 s aikakatkaisu kasinon satunnaispelitestissä), typecheck ok, lint 0 virhettä, Swift 199 ok.
 - **Kääntöpakkabugi 23.18 (engine, 14.10. klo 23:35):** juurisyyt: (1) engine nollasi `captured`-pakat jokaisen jaon alussa, joten tulos näytti vain viimeisen jaon; (2) web rajasi pinon 8 viimeiseen korttiin (`TableScreen.tsx` `slice(-8)`) → käyttäjän "8 + 8 korttia". Engine: jakokohtainen `DealSummary` (koko pakka, pistekortit, erittely, summa, kumulatiivinen) `dealScore`/`roundScore`-tapahtumassa ja `result.details.deals`; `casino-summary.test.ts` (24). Engine 817 ok.
-- **Kesken (14.10. klo 23:36):** tulosnäkymä 23.19 + 8 kortin rajauksen korjaus web ja iOS (rinnakkain), webin visuaalitarkistus.
+- **Web: kasinon tulosnäkymä 23.19 (14.10. klo 23:46):** `CasinoSummary.tsx`: koko kääntöpakka per pelaaja/pari (rivittyy), pistekortit nostettu keskustaa kohti + kultainen reunus, padat sinisellä, erittelytaulukko (eniten kortteja/patoja, 10♦, 2♠, ässät, mökit, bonus, summa, kumulatiivinen), jakovälilehdet, laistossa "pienin voittaa"; jaon lopun yhteenveto kelluvana paneelina. 8 kortin rajaus poistettu tulospinoista ja kasinon pöydästä. Tarkistettu headless-Chromella 1280/768/390 px (52 korttia näkyy). Web 262 ok.
+- **Kesken (14.10. klo 23:46):** iOS-tulosnäkymä 23.19.
 
 ## Seuraavaksi
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
