@@ -1,6 +1,7 @@
 // Pöytänäkymän geometria ja paikkojen näyttötiedot (peilaa iOS:n TableLayout / SeatDisplay / TurnTimer).
 
 import type { BaseView } from '@korttipeli/engine';
+import { assignBotAvatars } from './avatars.ts';
 import type { SeatInfo, TableSummary } from '@korttipeli/protocol';
 
 /** Paikkaindeksit näyttöjärjestyksessä: slotti 0 = oma paikka (alhaalla), seuraavat myötäpäivään. */
@@ -69,6 +70,10 @@ export function makeSeatDisplays(args: {
   const { table, base, activeSeats, mySeat } = args;
   const playing = args.playing ?? true;
   const count = base?.numPlayers ?? table?.seats.length ?? 0;
+  const botAvatars = assignBotAvatars(
+    table?.id ?? '',
+    (table?.seats ?? []).map((s) => ({ index: s.index, isBot: s.isBot, avatarId: s.user?.avatarId ?? null })),
+  );
   return Array.from({ length: count }, (_, i) => {
     const seat: SeatInfo | undefined = table?.seats.find((s) => s.index === i);
     const pv = base && i < base.players.length ? base.players[i] : undefined;
@@ -84,7 +89,7 @@ export function makeSeatDisplays(args: {
     return {
       index: i,
       name,
-      avatarId: seat?.user?.avatarId ?? null,
+      avatarId: seat?.user?.avatarId ?? (seat?.isBot ? (botAvatars.get(i) ?? null) : null),
       isBot: seat?.isBot ?? false,
       connected: seat ? seat.isBot || seat.user === null || seat.connected : true,
       autopilot: seat?.autopilot ?? false,

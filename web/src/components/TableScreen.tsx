@@ -32,7 +32,7 @@ function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: numb
   return (
     <div className={cls} style={{ left: `${left}%`, top: `${top}%`, transform: `translate(-50%, -50%) scale(${scale})` }} data-seat={seat.index} data-active={seat.isActive}>
       <div key={reaction?.n ?? 0} className={`seat-avatar ${reactionClass(reaction?.kind)}`} style={{ ['--progress' as string]: progress }}>
-        {seat.isFree ? <div className="avatar avatar-fallback free-slot" style={{ width: 52, height: 52 }}>?</div> : <Avatar name={seat.name} avatarId={seat.isBot ? null : seat.avatarId} size={52} className={seat.isActive ? 'idle-sway' : ''} />}
+        {seat.isFree ? <div className="avatar avatar-fallback free-slot" style={{ width: 52, height: 52 }}>?</div> : <Avatar name={seat.name} avatarId={seat.avatarId} size={52} className={seat.isActive ? 'idle-sway' : ''} />}
         {rem !== null && <span className="timer-text">{timerText(rem)}</span>}
       </div>
       <div className="seat-name">{seat.name}</div>
@@ -83,7 +83,7 @@ function ResultDialog({ session, seats, name, onClose }: { session: TableSession
     const s = seats.find((x) => x.index === i);
     return (
       <span key={i} className={`result-face react-${kind}`}>
-        <Avatar name={name(i)} avatarId={s && !s.isBot ? s.avatarId : null} size={56} />
+        <Avatar name={name(i)} avatarId={s?.avatarId ?? null} size={56} />
       </span>
     );
   };
