@@ -3,7 +3,7 @@
 import { createServer as createHttpServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { GAMES } from '@korttipeli/engine';
-import type { AuthResponse, RegisterPushRequest } from '@korttipeli/protocol';
+import type { AuthResponse, RegisterPushRequest, WsTicketResponse } from '@korttipeli/protocol';
 import { AuthError, AppleIdentityVerifier, CompositeVerifier, SupabaseJwtVerifier, TokenAuth, toSummary, type AuthVerifier } from './auth.ts';
 import { consoleLogger, ServerError, type Logger } from './errors.ts';
 import { Hub } from './hub.ts';
@@ -14,6 +14,7 @@ import { attachWebSocket } from './ws.ts';
 import { resolveClock, type Clock } from './clock.ts';
 import { NoopSender, type PushSender } from './push.ts';
 import { createBotPicker, type BotPicker } from './bots.ts';
+import { TicketStore } from './tickets.ts';
 import { resolveLimits, type Limits } from './limits.ts';
 
 export interface ServerOptions {
@@ -84,6 +85,7 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
   const tokenAuth = new TokenAuth(store, options.authSecret, now);
   const auth = new CompositeVerifier([tokenAuth, new SupabaseJwtVerifier(), new AppleIdentityVerifier(), ...(options.extraVerifiers ?? [])]);
   const limits = resolveLimits(options.limits);
+  const tickets = new TicketStore(now, limits);
   const hub = new Hub();
   const lobby = new Lobby();
   const tables = new TableManager({
@@ -163,6 +165,17 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       const out: AuthResponse = { token, user: toSummary(user) };
       return sendJson(res, 200, out);
     }
+    if (method === 'POST' && url.pathname === '/ws-ticket') {
+      const header = req.headers.authorization ?? '';
+      const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+      const user = token ? await auth.verify(token) : null;
+      if (!user) throw new ServerError('unauthorized', 'Kirjautuminen vaaditaan');
+      const ticket = tickets.issue(user.id, token);
+      if (!ticket) throw new ServerError('rate_limited', 'Liian monta lippua');
+      const out: WsTicketResponse = { ticket, expiresInSec: Math.floor(limits.wsTicketTtlMs / 1000) };
+      res.setHeader('cache-control', 'no-store');
+      return sendJson(res, 200, out);
+    }
     if (method === 'POST' && url.pathname === '/push/register') {
       const header = req.headers.authorization ?? '';
       const user = header.startsWith('Bearer ') ? await auth.verify(header.slice(7)) : null;
@@ -191,7 +204,7 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
   }
 
   const ws = attachWebSocket({
-    http, auth, hub, lobby, tables, logger, now,
+    http, auth, tickets, hub, lobby, tables, logger, now,
     pingIntervalMs: options.pingIntervalMs ?? 30_000,
     rateLimitPerSec: options.rateLimitPerSec ?? 20,
     rateBurst: options.rateBurst ?? 40,

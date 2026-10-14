@@ -27,8 +27,17 @@ export interface SocketLike {
   close(code?: number): void;
 }
 
+/** Kertakäyttölipun haku epäonnistui, koska sessio ei ole voimassa (401): käsitellään kuin 4401. */
+export class UnauthorizedError extends Error {
+  constructor(message = 'Sessio ei ole voimassa') {
+    super(message);
+    this.name = 'UnauthorizedError';
+  }
+}
+
 export interface ConnectionOptions {
-  url: string;
+  /** WS-osoite, tai funktio joka hakee tuoreen osoitteen (kertakäyttölippu) ennen jokaista yhteyttä ja uudelleenyhdistystä. */
+  url: string | (() => Promise<string>);
   socketFactory?: (url: string) => SocketLike;
   /** Uudelleenyhdistysviive millisekunteina yritysnumerolle (0, 1, …). */
   backoff?: (attempt: number) => number;
@@ -55,7 +64,7 @@ interface Pending {
 }
 
 export class GameConnection {
-  private readonly opts: Required<Omit<ConnectionOptions, 'url'>> & { url: string };
+  private readonly opts: Required<ConnectionOptions>;
   private socket: SocketLike | null = null;
   private state: ConnectionState = 'disconnected';
   private attempt = 0;
@@ -64,6 +73,7 @@ export class GameConnection {
   private pending = new Map<string, Pending>();
   private pingTimer: unknown = null;
   private retryTimer: unknown = null;
+  private openGen = 0;
 
   private readonly handlers: ConnectionHandlers;
 
@@ -91,6 +101,7 @@ export class GameConnection {
 
   stop(): void {
     this.stopped = true;
+    this.openGen++;
     this.clearRetry();
     this.teardown(new Error('Yhteys suljettu'));
     this.setState('disconnected');
@@ -138,7 +149,26 @@ export class GameConnection {
 
   private open(): void {
     this.setState('connecting');
-    const socket = this.opts.socketFactory(this.opts.url);
+    const { url } = this.opts;
+    if (typeof url === 'string') return this.attach(url);
+    const gen = ++this.openGen;
+    url().then(
+      (u) => {
+        if (gen === this.openGen && !this.stopped) this.attach(u);
+      },
+      (e: unknown) => {
+        if (gen !== this.openGen || this.stopped) return;
+        if (e instanceof UnauthorizedError) {
+          this.stopped = true;
+          this.setState('disconnected');
+          this.handlers.onClosed('unauthorized');
+        } else this.scheduleRetry();
+      },
+    );
+  }
+
+  private attach(url: string): void {
+    const socket = this.opts.socketFactory(url);
     this.socket = socket;
     socket.onmessage = (ev) => {
       if (socket !== this.socket) return;
@@ -198,6 +228,11 @@ export class GameConnection {
       this.handlers.onClosed(final);
       return;
     }
+    this.scheduleRetry();
+  }
+
+  private scheduleRetry(): void {
+    this.setState('disconnected');
     const delay = this.opts.backoff(this.attempt++);
     this.retryTimer = this.opts.setTimer(() => {
       this.retryTimer = null;
@@ -240,8 +275,8 @@ export class GameConnection {
   }
 }
 
-/** WS-osoite selaimelle: sama origin, `/ws?token=` (palvelin hyväksyy tokenin kyselyparametrina selaimille). */
-export function wsUrl(token: string, loc: { protocol: string; host: string }): string {
+/** WS-osoite selaimelle: sama origin, `/ws?ticket=` (kertakäyttölippu, ks. fetchWsTicket). Sessiotokenia ei laiteta URL:iin. */
+export function wsUrl(ticket: string, loc: { protocol: string; host: string }): string {
   const scheme = loc.protocol === 'https:' ? 'wss' : 'ws';
-  return `${scheme}://${loc.host}/ws?token=${encodeURIComponent(token)}`;
+  return `${scheme}://${loc.host}/ws?ticket=${encodeURIComponent(ticket)}`;
 }

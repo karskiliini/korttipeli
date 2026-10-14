@@ -14,14 +14,19 @@ function setup(replies: (m: ClientMessage) => { tableId?: string } | Error = () 
   const requests: ClientMessage[] = [];
   const sent: ClientMessage[] = [];
   let handlers!: { onState(s: 'connected' | 'connecting' | 'disconnected'): void; onMessage(m: ServerMessage): void; onClosed(r: 'unauthorized' | 'replaced'): void };
-  let url = '';
+  let urlFn: () => Promise<string> = async () => '';
+  const tickets: string[] = [];
   const app = new AppController({
     storage,
     location: { protocol: 'http:', host: 'localhost:5173' },
+    fetchTicket: async (tok) => {
+      tickets.push(tok);
+      return `tkt${tickets.length}`;
+    },
     login: async (r) => ({ token: 'tok', user: { id: 'u1', displayName: r.displayName, avatarId: r.avatarId ?? 'napoleon' } }),
     makeConnection: (opts, h) => {
       handlers = h as typeof handlers;
-      url = opts.url;
+      urlFn = opts.url as () => Promise<string>;
       return {
         start: () => h.onState('connecting'),
         stop: () => {},
@@ -35,17 +40,19 @@ function setup(replies: (m: ClientMessage) => { tableId?: string } | Error = () 
       };
     },
   });
-  return { app, storage, requests, sent, h: () => handlers, url: () => url };
+  return { app, storage, requests, sent, h: () => handlers, url: () => urlFn(), tickets };
 }
 
 describe('AppController', () => {
-  it('vieraskirjautuminen tallentaa tokenin ja yhdistää ?token=-parametrilla', async () => {
+  it('vieraskirjautuminen tallentaa tokenin ja yhdistää kertakäyttölipulla (ei tokenia URL:ssa)', async () => {
     const t = setup();
     await t.app.signInAsGuest(' Maija ', 'curie');
     expect(t.storage.getItem(TOKEN_KEY)).toBe('tok');
     expect(t.app.getState().phase).toBe('signedIn');
     expect(t.app.getState().user?.displayName).toBe('Maija');
-    expect(t.url()).toBe('ws://localhost:5173/ws?token=tok');
+    expect(await t.url()).toBe('ws://localhost:5173/ws?ticket=tkt1');
+    expect(await t.url()).toBe('ws://localhost:5173/ws?ticket=tkt2'); // jokaiselle yhteydelle uusi lippu
+    expect(t.tickets).toEqual(['tok', 'tok']);
   });
 
   it('tyhjä nimi ei kirjaudu', async () => {
@@ -101,10 +108,11 @@ describe('AppController', () => {
     expect(t.storage.getItem(TOKEN_KEY)).toBeNull();
   });
 
-  it('restoreSession käyttää tallennettua tokenia', () => {
+  it('restoreSession käyttää tallennettua tokenia', async () => {
     const t = setup();
     t.storage.setItem(TOKEN_KEY, 'old');
     expect(t.app.restoreSession()).toBe(true);
-    expect(t.url()).toContain('token=old');
+    expect(await t.url()).toBe('ws://localhost:5173/ws?ticket=tkt1');
+    expect(t.tickets).toEqual(['old']);
   });
 });

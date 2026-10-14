@@ -20,8 +20,8 @@ Savutesti (oikea AppController + GameConnection Nodessa, vaatii käynnissä palv
 `node web/scripts/smoke.ts http://localhost:5173` – vieras kirjautuu, luo pöydän boteilla, näkee pelinäkymän, tekee siirron, poistuu.
 
 ## Rakenne
-- `src/net/connection.ts` – WS-asiakas: `?token=`, reqId-vastaukset (`request()`), ping, uudelleenyhdistys (backoff), sulkukoodit 4401 (sessio vanhentui) / 4000 (korvattu). Socket ja ajastimet injektoitavissa.
-- `src/net/rest.ts` – `POST /auth/guest`.
+- `src/net/connection.ts` – WS-asiakas: `url` voi olla funktio, joka hakee kertakäyttölipun (`/ws?ticket=`) ennen jokaista yhteyttä ja uudelleenyhdistystä (401 → kuten 4401, verkkovirhe → backoff), reqId-vastaukset (`request()`), ping, uudelleenyhdistys (backoff), sulkukoodit 4401 (sessio vanhentui) / 4000 (korvattu). Socket ja ajastimet injektoitavissa.
+- `src/net/rest.ts` – `POST /auth/guest` ja `fetchWsTicket` (`POST /api/ws-ticket`, Authorization: Bearer; palvelin antaa 30 s kertakäyttölipun). Sessiotoken ei koskaan mene WS-osoitteeseen.
 - `src/state/reducer.ts` – puhdas tila + palvelinviestien redusointi, lobbyn ryhmittely. `controller.ts` – toiminnot (liity, seuraa, siirto, chat, resync, token localStoragessa). `useApp.ts` – React-hookit.
 - `src/game/` – `cards.ts` (indeksit, suomalaiset 1/11/12/13), `moves.ts` (valinta -> siirtopainikkeet, himmennys, pikasiirto), `layout.ts` (paikkageometria, vuoroajastin, paikkojen tiedot), `eventText.ts` (pelikohtaiset lokirivit), `config.ts` (esiasetukset), `avatars.ts`.
 - `src/components/` – Login, Lobby (+hover-sääntöpopover), CreateTable + RuleEditor (skeemasta), TableScreen (soikea huopa, paikat kehällä, pinot, käsi viuhkana, loki/chat, tulosikkuna, katsojatila), CardView (valmis SVG `assets/cards`-hakemistosta; jos puuttuu, piirretään itse), Avatar (`/avatars/<id>.svg`, varalla nimikirjaimet).

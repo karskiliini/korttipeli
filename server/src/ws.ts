@@ -1,4 +1,4 @@
-// WebSocket-kerros: yhteys /ws (Authorization: Bearer <token>; selaimille ?token=…), viestien validointi, rate limit, ping/pong,
+// WebSocket-kerros: yhteys /ws (Authorization: Bearer <token> tai selaimille kertakäyttöinen ?ticket=…), viestien validointi, rate limit, ping/pong,
 // reitytys TableManagerille ja Lobbylle. Asiakkaaseen ei luoteta: kaikki kentät tarkistetaan.
 
 import type { IncomingMessage, Server } from 'node:http';
@@ -14,6 +14,7 @@ import type { Client, Hub } from './hub.ts';
 import { gameInfos, type Lobby } from './lobby.ts';
 import type { TableManager } from './tables.ts';
 import type { Limits } from './limits.ts';
+import type { TicketStore } from './tickets.ts';
 
 export const MAX_MESSAGE_BYTES = 16 * 1024;
 const MAX_BUFFERED_BYTES = 2 * 1024 * 1024;
@@ -21,6 +22,7 @@ const MAX_BUFFERED_BYTES = 2 * 1024 * 1024;
 export interface WsOptions {
   http: Server;
   auth: AuthVerifier;
+  tickets: TicketStore;
   hub: Hub;
   lobby: Lobby;
   tables: TableManager;
@@ -141,17 +143,23 @@ export function attachWebSocket(opts: WsOptions): WsHandle {
       return reject('400 Bad Request');
     }
     if (url.pathname !== '/ws') return reject('404 Not Found');
-    // Ensisijaisesti Authorization-otsake (natiiviasiakkaat). ?token= jää selaimille, jotka eivät voi
-    // asettaa WS-otsakkeita; TODO web-asiakas: lyhytikäinen kertakäyttölippu URL:iin pitkän tokenin sijaan.
+    // Authorization-otsake (natiiviasiakkaat) TAI kertakäyttöinen ?ticket= (selaimet; POST /ws-ticket).
+    // Pitkäikäistä tokenia ei hyväksytä URL:ssa. URL:ia ei lokiteta.
     const header = req.headers.authorization ?? '';
-    const token = header.startsWith('Bearer ') ? header.slice(7) : url.searchParams.get('token');
+    let token: string | null = null;
+    if (header.startsWith('Bearer ')) token = header.slice(7);
+    else {
+      const ticket = url.searchParams.get('ticket');
+      if (ticket) token = opts.tickets.redeem(ticket)?.token ?? null;
+    }
     if (!token) return reject('401 Unauthorized');
+    const sessionToken = token;
     opts.auth
-      .verify(token)
+      .verify(sessionToken)
       .then((user) => {
         if (!user) return reject('401 Unauthorized');
         if (socket.destroyed) return;
-        wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, user, token));
+        wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, user, sessionToken));
       })
       .catch(() => reject('500 Internal Server Error'));
   });

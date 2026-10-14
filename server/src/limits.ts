@@ -21,6 +21,12 @@ export interface Limits {
   guestLoginsGlobalPerMin: number;
   /** Kuinka usein (ms) avoimen WS-yhteyden sessio tarkistetaan viestin yhteydessä. */
   sessionCheckIntervalMs: number;
+  /** WS-lipun voimassaoloaika (ms). */
+  wsTicketTtlMs: number;
+  /** Lunastamattomia WS-lippuja per käyttäjä; ylitys poistaa vanhimman. */
+  maxWsTicketsPerUser: number;
+  /** Lunastamattomia WS-lippuja yhteensä; ylitys → 429. */
+  maxWsTickets: number;
   /** Luota X-Forwarded-For-otsakkeeseen (vain luotetun käänteisproxyn takana). */
   trustProxy: boolean;
 }
@@ -36,6 +42,9 @@ export const DEFAULT_LIMITS: Limits = {
   guestLoginsPerIpPerMin: 20,
   guestLoginsGlobalPerMin: 600,
   sessionCheckIntervalMs: 60_000,
+  wsTicketTtlMs: 30_000,
+  maxWsTicketsPerUser: 5,
+  maxWsTickets: 10_000,
   trustProxy: false,
 };
 

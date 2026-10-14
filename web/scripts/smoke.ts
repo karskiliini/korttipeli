@@ -4,7 +4,7 @@
 import WebSocket from 'ws';
 import { GameConnection } from '../src/net/connection.ts';
 import type { SocketLike } from '../src/net/connection.ts';
-import { guestLogin } from '../src/net/rest.ts';
+import { fetchWsTicket, guestLogin } from '../src/net/rest.ts';
 import { AppController } from '../src/state/controller.ts';
 import { makeSeatDisplays } from '../src/game/layout.ts';
 
@@ -14,6 +14,7 @@ const app = new AppController({
   storage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => void store.set(k, v), removeItem: (k) => void store.delete(k) },
   location: { protocol: origin.protocol, host: origin.host },
   login: (r) => guestLogin(r, `${origin.origin}/api`),
+  fetchTicket: (t) => fetchWsTicket(t, `${origin.origin}/api`),
   makeConnection: (o, h) => new GameConnection({ ...o, socketFactory: (u) => new WebSocket(u) as unknown as SocketLike }, h),
 });
 

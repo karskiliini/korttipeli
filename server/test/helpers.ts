@@ -74,7 +74,7 @@ export class TestClient {
 
   static connect(server: RunningServer, token: string): Promise<TestClient> {
     return new Promise((resolve, reject) => {
-      const ws = new WebSocket(`ws://127.0.0.1:${server.address.port}/ws?token=${encodeURIComponent(token)}`);
+      const ws = new WebSocket(`ws://127.0.0.1:${server.address.port}/ws`, { headers: { authorization: `Bearer ${token}` } });
       const c = new TestClient(ws);
       ws.once('open', () => resolve(c));
       ws.once('error', reject);

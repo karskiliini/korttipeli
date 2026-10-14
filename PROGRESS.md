@@ -16,7 +16,7 @@ Päivitetty: 2026-10-14
 - **[O] Katselmointi vaihe 1:** ei vakavia sääntövirheitä; korjattu paskahousun 10/2-säännöt, config-täydennys
   initissä, 1-pohjaiset paikkanumerot, laistokasinon vajaa jako; `engine/test/core/registry.test.ts` (kaikki pelit).
 - **2.1–2.2 Palvelin (`server/`):** vieraskirjautuminen (HMAC-token + sessio kannassa), `Store`-rajapinta + node:sqlite,
-  lobby + WS (`/ws` (token `Authorization: Bearer` -otsakkeessa)), pelisessio (siirrot jonossa, event log ennen lähetystä, replay käynnistyksessä),
+  lobby + WS (`/ws`: iOS `Authorization: Bearer`, selain kertakäyttöinen 30 s lippu `POST /ws-ticket` → `?ticket=`), pelisessio (siirrot jonossa, event log ennen lähetystä, replay käynnistyksessä),
   uudelleenyhdistys, chat, botit. Ks. `server/README.md`.
 - **2.4–2.6 Palvelin:** katsojaviive (`spectatorDelayMoves`), vuoroaikaraja + muistutus + aikakatkaisun bottisiirto,
   autopilot 3 aikakatkaisun jälkeen, kesken pelin poistuminen → botti, APNs-push (.p8 JWT, HTTP/2; NoopSender ilman
@@ -33,16 +33,25 @@ Päivitetty: 2026-10-14
 - **3.5:** pelikohtaiset tapahtumatekstit (`EventText.swift`), String Catalog fi (lähde) + en.
 - **3.6:** push-lupa ensimmäisen pöydän yhteydessä, APNs-rekisteröinti → `POST /push/register`, deep link
   `korttipeli://table/<id>`, `table.notice`-toastit, istunnon vanheneminen (4401) → kirjautumisnäkymä, 4000 → ei uudelleenyhdistystä.
-- **Testit yhteensä:** TS 590 (engine + palvelin + protokolla), Swift 94 (Core 21, Net 18, UI 55). Swift-integraatiotesti
+- **Testit yhteensä:** TS 662 + 8 Postgres-testiä (engine + palvelin + protokolla + web), Swift 94. Swift-integraatiotesti
   ajettu oikeaa palvelinta vasten (`KORTTIPELI_SERVER`). macOS- ja iOS Simulator -buildit onnistuvat (`CODE_SIGNING_ALLOWED=NO`).
   CI: Node-testit + Swift-pakettitestit (macOS-ajuri).
+- **4.1 Hahmot ja tyyliopas:** `docs/characters.md` — 12 hahmoa (6 uutta: Curie, Canth, Kivi, Shakespeare, Tesla, Elisabet I),
+  valintaperusteet, paletti, reaktioanimaatioiden kuvaukset. Mannerheim jätetty pois oletuksena.
+- **4.2 Grafiikka:** `assets/avatars/*.svg` (generaattori `generate.mjs`), `assets/cards/` (52 + selkä × perus/suomalaiset
+  indeksit × 2/4 väriä, generaattori), iOS: avatarit asset catalogina (`AvatarBadge` näyttää kuvan), neliväripakka-asetus.
+- **5.1 Web-asiakas (`web/`):** Vite + React + TS: vieraskirjautuminen, lobby (suodatus, hover-yhteenveto, Liity/Seuraa),
+  sääntöeditori skeemasta, pöytänäkymä (huopa, paikat, käsi, siirtopainikkeet, loki/chat, tulos, katsojatila),
+  suomalaiset indeksit + neliväripakka. Testattu päästä päähän headless-Chromella (CDP): kirjautuminen, pöytä boteilla, siirrot.
+- **Palvelin: PostgreSQL** (`server/src/pgstore.ts`, `DATABASE_URL`, `DATABASE_SSL`), Store-sopimustestit sqlite + pg
+  (Postgres-testit ajettu Docker-kontissa; CI:ssä postgres-service).
 - **Protokolla:** `shared/protocol/src/index.ts` (WS-viestit, lobby/pöytä/vuoro-tyypit, REST-tyypit).
 
 ## Seuraavaksi
-- Vaihe 4: 4.1 hahmolista + tyyliopas (avatarit nyt paikkamerkkejä: SF Symbol väripallossa), 4.2 kuvitus ja korttigrafiikka.
-- Vaihe 5.1: web-asiakas (TypeScript + React/PixiJS) samaa protokollaa vasten.
-- Palvelin: Postgres/Supabase-toteutus `Store`-rajapinnalle; Supabase Auth / Sign in with Apple -verifier (stubit valmiina);
-  Web Push (VAPID).
+- Avatarien animaatiot (idle/voitto/häviö, docs/characters.md); Einsteinin tukka muistuttaa Mozartin peruukkia → erottelu.
+- Web: Web Push (VAPID), animaatiot, DOM-/selaintestit (Playwright), bottipaikoille avatarit.
+- Palvelin: Supabase Auth / Sign in with Apple -verifier (stubit valmiina); Postgres-ajo oikeaa Supabasea vasten (SSL).
+- 5.2 hosting (Dockerfile + käänteisproxy-ohje voidaan valmistella, ei julkaisua).
 - iOS: livetestaus simulaattorissa/laitteella (tässä ympäristössä CoreSimulator on vanhentunut → vain buildit), Sign in with Apple,
   oikeat avatarit, animaatioiden hienosäätö, loput kiinteät tekstit String Catalogiin.
 - Vaatii käyttäjän: Apple Developer -tiimi (allekirjoitus, APNs .p8 -avain, TestFlight), hosting (Fly.io/Railway), verkkotunnus.
@@ -59,8 +68,8 @@ Päivitetty: 2026-10-14
 - Marjapussi: mitä `strongLeadForTrump`, `strongAceRule` ja `askingBreaksPairs` tarkoittavat täsmälleen?
 - Paskahousu: täysin satunnainen pelaaja ei saa peliä päättymään (vapaaehtoinen pinon nosto) → botit suosivat
   muita siirtoja. Tarvitaanko sääntöön rajoitus (esim. pinon saa nostaa vapaaehtoisesti vain jos ei voi lyödä)?
-- Hahmot (vaihe 4.1): otetaanko Mannerheim mukaan (SPEC §4 "?")? Nykyiset paikkamerkit: Napoleon, Kleopatra, Sibelius,
-  Einstein, Da Vinci, Mozart.
+- Hahmot: Mannerheim jätetty pois (poliittisesti latautunut) — otetaanko silti mukaan? Sibelius (k. 1957) ja Einstein
+  (nimen kaupalliset oikeudet) kannattaa tarkistaa ennen julkaisua.
 - (Ratkaistu 13.10.) Ristikontran tikki- ja tappiosäännöt, ks. rules/ristikontra.md.
 
 ## Huomiot

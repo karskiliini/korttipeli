@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ServerMessage } from '@korttipeli/protocol';
-import { GameConnection, ServerError, defaultBackoff, wsUrl } from '../src/net/connection.ts';
+import { GameConnection, ServerError, UnauthorizedError, defaultBackoff, wsUrl } from '../src/net/connection.ts';
 import type { SocketLike } from '../src/net/connection.ts';
 
 class MockSocket implements SocketLike {
@@ -21,18 +21,22 @@ class MockSocket implements SocketLike {
   }
 }
 
+const flush = () => new Promise<void>((r) => setTimeout(r, 0));
+
 const welcome: ServerMessage = { type: 'welcome', protocolVersion: 1, user: { id: 'u', displayName: 'A', avatarId: 'napoleon' }, games: [] };
 
-function setup() {
+function setup(url: string | (() => Promise<string>) = 'ws://x/ws?ticket=t') {
   const sockets: MockSocket[] = [];
+  const urls: string[] = [];
   const timers: { fn: () => void; ms: number; id: number; live: boolean }[] = [];
   const states: string[] = [];
   const messages: ServerMessage[] = [];
   const closed: string[] = [];
   const conn = new GameConnection(
     {
-      url: 'ws://x/ws?token=t',
-      socketFactory: () => {
+      url,
+      socketFactory: (u) => {
+        urls.push(u);
         const s = new MockSocket();
         sockets.push(s);
         return s;
@@ -54,7 +58,7 @@ function setup() {
     t.live = false;
     t.fn();
   };
-  return { conn, sockets, states, messages, closed, fire, timers };
+  return { conn, urls, sockets, states, messages, closed, fire, timers };
 }
 
 describe('GameConnection', () => {
@@ -142,9 +146,59 @@ describe('GameConnection', () => {
     expect(h.conn.connectionState).toBe('disconnected');
   });
 
-  it('wsUrl käyttää wss:ää https:n yhteydessä ja koodaa tokenin', () => {
-    expect(wsUrl('a b', { protocol: 'https:', host: 'x.fi' })).toBe('wss://x.fi/ws?token=a%20b');
-    expect(wsUrl('t', { protocol: 'http:', host: 'localhost:5173' })).toBe('ws://localhost:5173/ws?token=t');
+  it('hakee tuoreen osoitteen (lipun) jokaiselle yhteydelle ja uudelleenyhdistykselle', async () => {
+    let n = 0;
+    const h = setup(async () => `ws://x/ws?ticket=k${++n}`);
+    h.conn.start();
+    expect(h.conn.connectionState).toBe('connecting');
+    await flush();
+    expect(h.urls).toEqual(['ws://x/ws?ticket=k1']);
+    h.sockets[0].recv(welcome);
+    h.sockets[0].onclose?.({ code: 1006 });
+    h.fire((t) => t.ms === defaultBackoff(0));
+    await flush();
+    expect(h.urls).toEqual(['ws://x/ws?ticket=k1', 'ws://x/ws?ticket=k2']);
+  });
+
+  it('lipun haun 401 päättää lopullisesti (unauthorized) ilman uudelleenyritystä', async () => {
+    const h = setup(async () => {
+      throw new UnauthorizedError();
+    });
+    h.conn.start();
+    await flush();
+    expect(h.closed).toEqual(['unauthorized']);
+    expect(h.sockets).toHaveLength(0);
+    expect(h.timers.filter((t) => t.live)).toHaveLength(0);
+  });
+
+  it('lipun haun verkkovirhe yritetään uudelleen backoffilla', async () => {
+    let n = 0;
+    const h = setup(async () => {
+      if (++n === 1) throw new Error('verkko');
+      return 'ws://x/ws?ticket=ok';
+    });
+    h.conn.start();
+    await flush();
+    expect(h.sockets).toHaveLength(0);
+    expect(h.conn.connectionState).toBe('disconnected');
+    h.fire((t) => t.ms === defaultBackoff(0));
+    await flush();
+    expect(h.urls).toEqual(['ws://x/ws?ticket=ok']);
+  });
+
+  it('stop() lipun haun aikana ei avaa pistoketta', async () => {
+    let resolve!: (u: string) => void;
+    const h = setup(() => new Promise<string>((r) => (resolve = r)));
+    h.conn.start();
+    h.conn.stop();
+    resolve('ws://x/ws?ticket=late');
+    await flush();
+    expect(h.sockets).toHaveLength(0);
+  });
+
+  it('wsUrl käyttää wss:ää https:n yhteydessä ja koodaa lipun', () => {
+    expect(wsUrl('a b', { protocol: 'https:', host: 'x.fi' })).toBe('wss://x.fi/ws?ticket=a%20b');
+    expect(wsUrl('t', { protocol: 'http:', host: 'localhost:5173' })).toBe('ws://localhost:5173/ws?ticket=t');
   });
 
   it('backoff kasvaa ja rajautuu', () => {

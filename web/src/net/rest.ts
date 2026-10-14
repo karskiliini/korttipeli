@@ -1,4 +1,5 @@
-import type { AuthResponse, GuestAuthRequest } from '@korttipeli/protocol';
+import type { AuthResponse, GuestAuthRequest, WsTicketResponse } from '@korttipeli/protocol';
+import { UnauthorizedError } from './connection.ts';
 
 /** REST-kutsut. `base` on "/api" (dev-proxy poistaa etuliitteen) tai palvelimen osoite. */
 export async function guestLogin(
@@ -27,4 +28,19 @@ export async function guestLogin(
     throw new Error(msg || (res.status === 429 ? 'Liian monta kirjautumista, yritä hetken kuluttua.' : 'Kirjautuminen epäonnistui.'));
   }
   return (await res.json()) as AuthResponse;
+}
+
+/** Hakee lyhytikäisen kertakäyttöisen WS-lipun. 401 → UnauthorizedError; muu virhe tavallinen Error (yritetään uudelleen). */
+export async function fetchWsTicket(token: string, base = '/api', fetchFn: typeof fetch = fetch): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetchFn(`${base}/ws-ticket`, { method: 'POST', headers: { authorization: `Bearer ${token}` } });
+  } catch {
+    throw new Error('Palvelimeen ei saatu yhteyttä.');
+  }
+  if (res.status === 401) throw new UnauthorizedError();
+  if (!res.ok) throw new Error(`WS-lipun haku epäonnistui (${res.status})`);
+  const body = (await res.json()) as Partial<WsTicketResponse>;
+  if (typeof body.ticket !== 'string' || !body.ticket) throw new Error('Virheellinen WS-lippu');
+  return body.ticket;
 }

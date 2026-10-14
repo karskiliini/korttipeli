@@ -36,8 +36,8 @@ TEST_DATABASE_URL=postgres://postgres:pg@localhost:55432/postgres TEST_STORE=pg 
 ```
 
 ## Rajapinta
-- REST: `GET /health`, `GET /games`, `GET /tables[?gameType=]` (julkiset pöydät), `POST /auth/guest {displayName, avatarId?}` → `{token, user}`, `POST /push/register` (Bearer-token; tallentaa push-tokenin).
-- WebSocket: `/ws`, token otsakkeessa `Authorization: Bearer <token>` (selaimille varalla `?token=`; ei suositella, URL voi päätyä proxyjen lokeihin), protokolla `shared/protocol/src/index.ts`. Viesti ≤ 16 kB, JSON; virheet `error`-viesteinä (`reqId` kaiutetaan). Pyyntö, jolla on `reqId`, saa `ok`- tai `error`-vastauksen.
+- REST: `GET /health`, `GET /games`, `GET /tables[?gameType=]` (julkiset pöydät), `POST /auth/guest {displayName, avatarId?}` → `{token, user}`, `POST /push/register` (Bearer-token; tallentaa push-tokenin), `POST /ws-ticket` (Bearer-token) → `{ticket, expiresInSec}`.
+- WebSocket: `/ws`, joko otsake `Authorization: Bearer <token>` (natiiviasiakkaat) TAI `/ws?ticket=<lippu>` (selaimet, jotka eivät voi asettaa WS-otsakkeita). `?token=` ei ole tuettu (pitkäikäinen token ei saa päätyä URL:iin / proxy- ja palvelinlokeihin / selainhistoriaan). Palvelin ei lokita request-URL:eja eikä lippuja/tokeneita; käänteisproxyn pääsylokista kannattaa silti poistaa kyselyosa `/ws`-poluilta. Protokolla `shared/protocol/src/index.ts`. Viesti ≤ 16 kB, JSON; virheet `error`-viesteinä (`reqId` kaiutetaan). Pyyntö, jolla on `reqId`, saa `ok`- tai `error`-vastauksen.
 
 ## Rakenne
 - `store.ts` + `schema.sql`: `Store`-rajapinta (async) ja `SqliteStore`. `pgstore.ts` + `schema.pg.sql`: `PgStore` (`PgStore.open(url, opts)`, migraatio advisory-lukon sisällä).
@@ -45,7 +45,7 @@ TEST_DATABASE_URL=postgres://postgres:pg@localhost:55432/postgres TEST_STORE=pg 
 - `tables.ts`: pöydän elinkaari, paikat, katsojat, botit, aloitus, restore käynnistyksessä. `lobby.ts`: lobby-tilaukset ja jakelu. `hub.ts`: yhteysrekisteri.
 - `session.ts`: `GameSession` = `init(seed)` + siirrot. Jokainen siirto: seq-tarkistus → `apply` (laillisuus) → tallennus event logiin → lähetys (oma `clientView` per paikka, katsojalle `spectator`, `game.event` suodatettuna `visibleTo`:n mukaan). Koukku `onTurnChanged(activeSeats, lastMover)` vuoroajalle/pushille/boteille (kutsutaan ennen näkymän lähetystä, jotta `TurnInfo.deadline` on tuore). Katsojalle pidetään historiaa (`spectatorDelayMoves`+1 tilaa).
 - `clock.ts`: `Clock` (now/setTimeout/clearTimeout), `systemClock`, `ManualClock` (testit; `createServer({clock})`). `push.ts`: `PushSender`, `ApnsSender` (JWT ES256 `node:crypto`, HTTP/2 `node:http2`), `NoopSender`, `MemoryPushSender`, `pushSenderFromEnv`.
-- `ws.ts`: yhteydet, validointi, rate limit (oletus 20 viesti/s, purske 40), ping/pong. `bots.ts`: botti. `app.ts`: `createServer(...)`. `main.ts`: käynnistys.
+- `tickets.ts`: WS-liput. `ws.ts`: yhteydet, validointi, rate limit (oletus 20 viesti/s, purske 40), ping/pong. `bots.ts`: botti. `app.ts`: `createServer(...)`. `main.ts`: käynnistys.
 
 ## Pelin kulku
 Paikkamäärä on kiinteä; peli alkaa heti kun kaikki paikat on täytetty (ihminen tai botti). Isäntä voi `table.start`-viestillä täyttää loput paikat boteilla ja aloittaa. Palvelimen käynnistyessä käynnissä olevat pelit toistetaan tietokannasta (siemen + siirrot) ja botit jatkavat. Valmis pöytä poistuu lobbystä `finishedLingerMs` (30 s) kuluttua.
@@ -73,6 +73,10 @@ Paikkamäärä on kiinteä; peli alkaa heti kun kaikki paikat on täytetty (ihmi
 | `waitingTableTtlMs` | 30 min | Odottava pöytä poistetaan (`lobby.tableRemoved`), kun yksikään istuva ihminen ei ole ollut yhteydessä näin kauan (injektoitava `clock`) |
 | `guestLoginsPerIpPerMin` / `guestLoginsGlobalPerMin` | 20 / 600 | `POST /auth/guest` -rajat; IP-map siivotaan minuutin välein |
 | `sessionCheckIntervalMs` | 60 s | Avoimen WS-yhteyden session tarkistus viestin yhteydessä (+ pingin yhteydessä); vanhentunut/mitätöity sessio → yhteys suljetaan (4401) |
+| `wsTicketTtlMs` / `maxWsTicketsPerUser` / `maxWsTickets` | 30 s / 5 / 10 000 | WS-lippu (`POST /ws-ticket`), ks. alla |
 | `trustProxy` | false | Ks. `TRUST_PROXY` |
+
+### WS-lippu (`tickets.ts`)
+`POST /ws-ticket` (Bearer-token, vastaus `Cache-Control: no-store`) antaa lipun: 32 tavua CSPRNG:stä (base64url, 43 merkkiä), voimassa `wsTicketTtlMs` (30 s), kertakäyttöinen (kulutetaan upgradessa, myös epäonnistuneessa), sidottu käyttäjään ja sessioon. Vain muistissa (Map; vanhentuneet siivotaan jokaisella luonnilla), eli ei jaeta usean prosessin kesken: lippu pitää lunastaa samalta instanssilta, joka sen antoi (sticky routing tai yksi instanssi). Lipulla avattu yhteys käyttäytyy kuin tokenilla avattu: sessiota valvotaan samoin ja vanhentunut/mitätöity sessio sulkee yhteyden (4401). Rajat (`limits`): `wsTicketTtlMs` 30 s, `maxWsTicketsPerUser` 5 (ylitys poistaa käyttäjän vanhimman lipun), `maxWsTickets` 10 000 (ylitys → 429 `rate_limited`).
 
 `POST /push/register` poistaa saman tokenin muilta käyttäjiltä (yksi laite = viimeisin käyttäjä).

@@ -5,7 +5,7 @@ import type { LabeledMove } from '@korttipeli/engine';
 import type { AuthResponse, ClientMessage, GuestAuthRequest, ServerMessage, Visibility } from '@korttipeli/protocol';
 import { GameConnection, ServerError, wsUrl } from '../net/connection.ts';
 import type { CloseReason, ConnectionOptions, ConnectionState } from '../net/connection.ts';
-import { guestLogin } from '../net/rest.ts';
+import { fetchWsTicket, guestLogin } from '../net/rest.ts';
 import { closeTable, initialState, openTable, reduceConnection, reduceServerMessage } from './reducer.ts';
 import type { AppState } from './reducer.ts';
 
@@ -18,6 +18,8 @@ export interface StorageLike {
 export interface ControllerDeps {
   storage: StorageLike;
   location: { protocol: string; host: string };
+  /** Hakee kertakäyttöisen WS-lipun tokenilla (oletus: POST /api/ws-ticket). 401 → UnauthorizedError. */
+  fetchTicket?: (token: string) => Promise<string>;
   login?: (req: GuestAuthRequest) => Promise<AuthResponse>;
   /** Luo yhteyden; testeissä korvataan mockilla. */
   makeConnection?: (
@@ -108,7 +110,9 @@ export class AppController {
 
   private connect(token: string): void {
     this.conn?.stop();
-    const options: ConnectionOptions = { url: wsUrl(token, this.deps.location), ...this.deps.connectionOptions };
+    const options: ConnectionOptions = {
+      url: async () => wsUrl(await (this.deps.fetchTicket ?? ((t) => fetchWsTicket(t)))(token), this.deps.location),
+      ...this.deps.connectionOptions };
     const handlers = {
       onState: (c: ConnectionState) => {
         this.update((s) => reduceConnection(s, c));
