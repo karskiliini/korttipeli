@@ -271,3 +271,25 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
   /* Staattinen näyttö: ei liikettä, vain näkyvyys. */
   .rk-banner, .rk-ghost, .hand-card.rk-try .card, .rk-flip.rk-reveal, .rk-flip.rk-hide { animation: none !important; }
 }
+
+/* ---- Kasino: ottokombinaatiot pöydän päällä (components/TakeOptions.tsx) ---- */
+.take-options { position: absolute; left: 50%; bottom: 17%; transform: translateX(-50%); z-index: 12; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 86%; padding: 6px 8px; background: #000a; border-radius: 12px; }
+.take-option { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; min-height: 36px; }
+.take-option:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+.take-label { font-size: 13px; margin-right: 2px; }
+.take-mini { display: inline-block; width: 26px; height: 36px; }
+.take-mini img, .take-mini svg { width: 100%; height: 100%; display: block; }
+.pile-cards > span.take-hi { z-index: 3; }
+.pile-cards > span.take-hi .card { transform: translateY(-8px); box-shadow: 0 0 0 3px var(--accent), 0 0 14px 4px #ffd54f; border-radius: 6px; transition: transform 0.12s; }
+.pile-cards > span.take-dim { opacity: 0.35; transition: opacity 0.12s; }
+
+/* ---- Lentävät kortit (game/flights.ts, components/FlightLayer.tsx) ---- */
+.flight-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.flying-card { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.flying-card img, .flying-card svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 5px #0009); }
+.seat-pulse { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; border: 3px solid var(--accent); animation: seat-pulse 0.85s ease-out both; }
+@keyframes seat-pulse { 0% { transform: scale(0.9); opacity: 0.95; } 100% { transform: scale(1.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .flight-layer, .seat-pulse { display: none !important; }
+  .pile-cards > span.take-hi .card { transform: none; }
+}
