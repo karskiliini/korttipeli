@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 01:20
+Päivitetty: 2026-10-15 01:35
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -186,7 +186,7 @@ Päivitetty: 2026-10-15 01:20
 - **Kääntöpakkabugi 23.18 (engine, 14.10. klo 23:35):** juurisyyt: (1) engine nollasi `captured`-pakat jokaisen jaon alussa, joten tulos näytti vain viimeisen jaon; (2) web rajasi pinon 8 viimeiseen korttiin (`TableScreen.tsx` `slice(-8)`) → käyttäjän "8 + 8 korttia". Engine: jakokohtainen `DealSummary` (koko pakka, pistekortit, erittely, summa, kumulatiivinen) `dealScore`/`roundScore`-tapahtumassa ja `result.details.deals`; `casino-summary.test.ts` (24). Engine 817 ok.
 - **Web: kasinon tulosnäkymä 23.19 (14.10. klo 23:46):** `CasinoSummary.tsx`: koko kääntöpakka per pelaaja/pari (rivittyy), pistekortit nostettu keskustaa kohti + kultainen reunus, padat sinisellä, erittelytaulukko (eniten kortteja/patoja, 10♦, 2♠, ässät, mökit, bonus, summa, kumulatiivinen), jakovälilehdet, laistossa "pienin voittaa"; jaon lopun yhteenveto kelluvana paneelina. 8 kortin rajaus poistettu tulospinoista ja kasinon pöydästä. Tarkistettu headless-Chromella 1280/768/390 px (52 korttia näkyy). Web 262 ok.
 - **iOS: kasinon tulosnäkymä 23.19 (14.10. klo 23:53):** `DealSummary.swift` (Core-mallit), `DealSummaryView.swift`: koko kääntöpakka, pistekortit nostettu + kultareunus, padat sinisellä, erittely, Picker jaoille, laistossa "pienin voittaa", jaon lopun paneeli. iOS:ssä ei ollut 8 kortin rajausta. Simulaattorissa (iPhone 17) jaon 1 paneeli kuvattu (14 + 38 = 52 korttia). Swift 209 ok.
-- **Avoinna animaatioista/tuloksesta:** iPad/macOS-tulosnäkymä katsomatta livenä (laistokasino webissä katsottu 15.10.); vastustajan korttien lennon lähtö on avatar (ei tarkka käsi); jaon lopun paneeli sulkeutuu käsin / ensimmäisestä siirrosta (engine lähettää newDealin samassa erässä).
+- **Avoinna animaatioista/tuloksesta:** iOS: syrjään pannut/kenenkään saamattomat rivit, nimiotsikko ja bottien numerointi katsomatta simulaattorissa; iPad/macOS-tulosnäkymä katsomatta livenä (laistokasino webissä katsottu 15.10.); vastustajan korttien lennon lähtö on avatar (ei tarkka käsi); jaon lopun paneeli sulkeutuu käsin / ensimmäisestä siirrosta (engine lähettää newDealin samassa erässä).
 - **Pöytääminen aina sallittu + 23.50 (15.10. klo 00:00):** pakotusta ei löytynyt mistään kerroksesta (korjattu jo commitissa f1cff6a, `mustCapture` oletus false); lukitsevat testit `engine/test/games/trailAlways.test.ts` (satunnaispelit, jokaisella käsikortilla trail) + web DOM + Swift. Jos käyttäjä näkee pakotuksen yhä, todennäköisesti vanha build/palvelin käynnissä. Kasinossa/laistossa vain yksi käsikortti valittuna kerrallaan (web `toggleHandSelection`, iOS `MoveSelection.toggledSelection`). iOS "Mökit" en → "Sweeps". Web 267 ok, Swift ok.
 - **Paskahousu: aloittaja + piilotettu poistopakka (15.10. klo 00:10):** aloittaja = punainen kakkonen (♥ ennen ♦), sitten punainen kolmonen… (2…K, A), tasatilanteessa jakajasta myötäpäivään (jakaja = viimeinen paikka); ruotsalaisessa vain käsi (vaihtovaiheen jälkeen); jos ei punaisia, mustat (oma lisäys, vain 2 p. mahdollinen). Julkinen `starter { player, card }`, aloituskorttia ei tarvitse lyödä. Poistopakka: näkymä antaa vain määrän kaikille, kaato-tapahtuma vain määrän; web + iOS: selkäpuolin, kaato lentää selkä ylöspäin. Testit: TS 1319 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä, Swift ok.
 
@@ -202,6 +202,12 @@ Päivitetty: 2026-10-15 01:20
   (`removed`) ja kenenkään saamattomat (`dead`) eivät näkyneet tuloksessa → omat rivit webissä (d909f93) ja iOS:ssä (26c7c73) + testit.
   Huomiot (ei muutettu): 390 px:ssä paneeli peittää yläpalkin toisen rivin; Pareittain kaksi "Botti"-nimeä; otsikko "Paikka 1 saavutti …" ilman nimeä.
   iOS-rivit katsomatta simulaattorissa. TS 1326 ok (+25 pg ohitettu), Swift 213 ok, iOS Simulator -build ok.
+- **Tulosnäkymän huomiot korjattu (15.10. klo 01:35):** (1) kasinon/laiston tulosotsikko nimillä asiakkaissa rakenteisesta
+  tuloksesta ("Botti 1 + Botti 3 hävisivät 9 pisteellä"; parille monikko; tasapelissä palvelimen teksti), web + iOS fi/en;
+  (2) useampi botti numeroidaan asiakkaissa "Botti 1", "Botti 2" (yksi botti = "Botti"; lobbyssa yhä "Botti");
+  (3) webin jaon paneeli alkaa yläpalkin mitatun korkeuden alta (`--topbar-h`, ResizeObserver) — mitattu headless-Chromella:
+  yläpalkki 97,6 px @390 ja 74,8 px @768 (768 px:ssä vanha paneeli peitti 18,8 px), nyt 8 px väli. TS 1332 ok (+25 pg ohitettu),
+  typecheck ok, lint 0 virhettä, Swift 214 ok. iOS-otsikkoa/numerointia ei katsottu simulaattorissa.
 
 ## Seuraavaksi
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
