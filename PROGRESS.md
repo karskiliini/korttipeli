@@ -176,7 +176,7 @@ Päivitetty: 2026-10-14
 - **Mobiiliweb: alapaikan avatar vs. tilarivi (14.10. klo 21:20):** ≤900 px, 2 ja 4 paikkaa: keskialue normaalivuossa
   (huopa kasvaa sisällön mukana, ristikontra 520 → 550 px), ennen 3 px päällekkäisyys, nyt ~20 px väli. Kuvattu 390/768/1280 px
   (ristikontra, paskahousu). CSS-testi `web/test/felt-layout-css.test.ts`. TS 1231 ok, lint 0 virhettä, web-build ok.
-- **Tilannetarkistus 14.10. klo 22:30:** rules/ ja SPEC ennallaan klo 20:38 jälkeen (punainen kurko toteutettu). TS 1231 ok
+- **Tilannetarkistukset 14.10. klo 22:30 ja 22:57:** rules/ ja SPEC ennallaan klo 20:38 jälkeen (punainen kurko toteutettu). TS 1231 ok
   (+25 pg ohitettu), typecheck ok, lint 0 virhettä. Ei uutta ilman käyttäjää tehtävää työtä.
 
 ## Seuraavaksi
