@@ -51,6 +51,11 @@ extension GameInfo {
         return min(max(n, minPlayers), maxPlayers)
     }
 
+    /// Paikkamäärä, johon asetukset lukitsevat pöydän (kasinon 8 syrjään pantua korttia: vain kaksinpeli), tai nil.
+    public func lockedSeats(for values: VariantConfig) -> Int? {
+        id == "kasino" && values["removeEightCards"]?.boolValue == true && seatRange.contains(2) ? 2 : nil
+    }
+
     /// Sallittu paikkamäärä.
     public var seatRange: ClosedRange<Int> { minPlayers...max(minPlayers, maxPlayers) }
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { summarizeConfig } from '@korttipeli/engine';
 import type { GameInfo } from '@korttipeli/protocol';
-import { configFor, currentPreset, defaultSeats, CUSTOM_PRESET, DEFAULT_PRESET, TIMEOUTS } from '../game/config.ts';
+import { configFor, currentPreset, defaultSeats, lockedSeats, CUSTOM_PRESET, DEFAULT_PRESET, TIMEOUTS } from '../game/config.ts';
 import type { ConfigValues } from '../game/config.ts';
 import { useI18n } from '../i18n/react.ts';
 import { useAppState, useController } from '../state/useApp.ts';
@@ -31,10 +31,14 @@ export function CreateTable(props: { initialGame: string | null; onClose: () => 
   // Valitaan oletuspeli heti kun pelilista on ladattu (tilan säätö renderöinnin aikana)
   if (!game && games.length > 0) pick(games.find((g) => g.id === props.initialGame) ?? games[0]);
 
+  // Asetukset voivat lukita paikkamäärän (kasino + 8 syrjään): näytetään ja lähetetään lukittu arvo.
+  const locked = game ? lockedSeats(game, values) : null;
+  const effectiveSeats = locked ?? seats;
+
   const submit = async (): Promise<void> => {
     if (!game) return;
     setBusy(true);
-    const id = await app.createTable({ gameType: game.id, variantConfig: values, seats, visibility, turnTimeoutSec: timeout, fillWithBots });
+    const id = await app.createTable({ gameType: game.id, variantConfig: values, seats: effectiveSeats, visibility, turnTimeoutSec: timeout, fillWithBots });
     setBusy(false);
     if (id) props.onClose();
   };
@@ -97,7 +101,7 @@ export function CreateTable(props: { initialGame: string | null; onClose: () => 
                   <div className="form-row">
                     <label htmlFor="ct-seats">{t('create.seats')}</label>
                     {game.minPlayers < game.maxPlayers ? (
-                      <select id="ct-seats" value={seats} onChange={(e) => setSeats(Number(e.target.value))}>
+                      <select id="ct-seats" value={effectiveSeats} disabled={locked !== null} onChange={(e) => setSeats(Number(e.target.value))}>
                         {Array.from({ length: game.maxPlayers - game.minPlayers + 1 }, (_, i) => game.minPlayers + i).map((n) => (
                           <option key={n} value={n}>{n}</option>
                         ))}

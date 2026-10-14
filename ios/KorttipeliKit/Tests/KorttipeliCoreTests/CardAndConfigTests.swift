@@ -132,3 +132,18 @@ struct TakenPileTests {
         #expect(p2.visibleCards.isEmpty && p2.count == 3)
     }
 }
+
+@Suite("Paikkojen lukitus")
+struct LockedSeatsTests {
+    private func game(_ id: String) -> GameInfo {
+        GameInfo(id: id, name: id, minPlayers: 2, maxPlayers: 4, configSchema: ConfigSchema(properties: [:]))
+    }
+
+    @Test func kasinoRemoveEightCardsLocksToTwo() {
+        let g = game("kasino")
+        #expect(g.lockedSeats(for: ["removeEightCards": .bool(true)]) == 2)
+        #expect(g.lockedSeats(for: ["removeEightCards": .bool(false)]) == nil)
+        #expect(g.lockedSeats(for: [:]) == nil)
+        #expect(game("paskahousu").lockedSeats(for: ["removeEightCards": .bool(true)]) == nil)
+    }
+}

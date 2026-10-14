@@ -36,6 +36,12 @@ function sameConfig(a: ConfigValues, b: ConfigValues): boolean {
   return true;
 }
 
+/** Paikkamäärä, johon asetukset lukitsevat pöydän (kasinon 8 syrjään pantua korttia: vain kaksinpeli), tai null. */
+export function lockedSeats(game: GameInfo, values: ConfigValues): number | null {
+  if (game.id === 'kasino' && values.removeEightCards === true && game.minPlayers <= 2 && game.maxPlayers >= 2) return 2;
+  return null;
+}
+
 /** Mikä esiasetus vastaa nykyisiä arvoja (DEFAULT_PRESET, esiasetuksen id tai CUSTOM_PRESET). */
 export function currentPreset(game: GameInfo, values: ConfigValues): string {
   if (sameConfig(values, configFor(game, null))) return DEFAULT_PRESET;

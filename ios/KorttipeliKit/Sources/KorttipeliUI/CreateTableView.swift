@@ -51,7 +51,11 @@ struct CreateTableView: View {
                         }
                         Section(String(localized: "Pöytä", bundle: .module)) {
                             if game.seatRange.lowerBound < game.seatRange.upperBound {
-                                Stepper(value: $seats, in: game.seatRange) { Text("Paikkoja: \(seats)", bundle: .module) }
+                                let locked = game.lockedSeats(for: values)
+                                Stepper(value: Binding(get: { locked ?? seats }, set: { seats = $0 }), in: game.seatRange) {
+                                    Text("Paikkoja: \(locked ?? seats)", bundle: .module)
+                                }
+                                .disabled(locked != nil)
                             } else {
                                 LabeledContent(String(localized: "Paikkoja", bundle: .module), value: "\(game.minPlayers)")
                             }
@@ -139,7 +143,7 @@ struct CreateTableView: View {
 
     private func summary(_ game: GameInfo) -> [String] {
         var lines = game.configSchema.summarize(values, yes: String(localized: "kyllä", bundle: .module), no: String(localized: "ei", bundle: .module))
-        lines.append(String(localized: "Paikkoja: \(seats)", bundle: .module))
+        lines.append(String(localized: "Paikkoja: \(game.lockedSeats(for: values) ?? seats)", bundle: .module))
         lines.append(visibility == .public ? String(localized: "Julkinen pöytä", bundle: .module)
                                            : String(localized: "Yksityinen pöytä", bundle: .module))
         let limit = Self.timeouts.first { $0.0 == turnTimeout }?.1.lowercased() ?? "\(turnTimeout) s"
@@ -150,7 +154,7 @@ struct CreateTableView: View {
     private func create() {
         guard let game else { return }
         busy = true
-        let request = CreateTableRequest(gameType: game.id, variantConfig: values, seats: seats,
+        let request = CreateTableRequest(gameType: game.id, variantConfig: values, seats: game.lockedSeats(for: values) ?? seats,
                                          visibility: visibility, turnTimeoutSec: turnTimeout,
                                          fillWithBots: fillWithBots)
         Task {
