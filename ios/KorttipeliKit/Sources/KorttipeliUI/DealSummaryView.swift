@@ -43,6 +43,17 @@ enum DealSummaryLogic {
         return (h, show)
     }
 
+    enum ExtraKind { case removed, dead }
+
+    /// Pakan ulkopuoliset kortit (syrjään pantu pino, kenenkään saamattomat): vain ei-tyhjät, jotta jaon kortit täsmäävät 52:een.
+    static func extraPiles(_ deal: DealSummary) -> [(kind: ExtraKind, cards: [Card])] {
+        var r: [(kind: ExtraKind, cards: [Card])] = []
+        let removed = deal.removed.compactMap(Card.init), dead = deal.dead.compactMap(Card.init)
+        if !removed.isEmpty { r.append((.removed, removed)) }
+        if !dead.isEmpty { r.append((.dead, dead)) }
+        return r
+    }
+
     static func unitTitle(_ u: UnitSummary, name: (Int) -> String) -> String {
         u.seats.isEmpty ? String(localized: "Pelaaja \(u.unit + 1)", bundle: .module) : u.seats.map(name).joined(separator: " + ")
     }
@@ -116,6 +127,35 @@ struct CapturedPileView: View {
     }
 }
 
+/// Pakan ulkopuolinen pino (syrjään pantu / kenenkään saamattomat) ilman korostuksia.
+struct ExtraPileView: View {
+    let kind: DealSummaryLogic.ExtraKind
+    let cards: [Card]
+    let cardWidth: CGFloat
+    let finnishIndex: Bool
+
+    private var title: String {
+        switch kind {
+        case .removed: return String(localized: "Syrjään pantu (\(cards.count) korttia)", bundle: .module)
+        case .dead: return String(localized: "Kukaan ei saanut (\(cards.count) korttia)", bundle: .module)
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            PileFlowLayout(cardWidth: cardWidth, step: max(cardWidth * 0.46, 12), lift: 0) {
+                ForEach(Array(cards.enumerated()), id: \.offset) { _, card in
+                    CardFaceView(card: card, width: cardWidth, finnishIndex: finnishIndex)
+                }
+            }
+            .padding(.vertical, 2)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("\(title): \(cards.map { EventLoc.current.cardName($0) }.joined(separator: ", "))", bundle: .module))
+    }
+}
+
 /// Jaon pisteyhteenveto: kääntöpakat + erittely. Käytetään jaon lopussa ja pelin lopputuloksessa.
 struct DealSummaryPanel: View {
     let deals: [DealSummary]
@@ -145,6 +185,9 @@ struct DealSummaryPanel: View {
                     CapturedPileView(unit: u, title: DealSummaryLogic.unitTitle(u, name: name),
                                      direction: DealSummaryLogic.liftDirection(unitIndex: i, unitCount: deal.units.count),
                                      cardWidth: cardWidth, finnishIndex: finnishIndex)
+                }
+                ForEach(Array(DealSummaryLogic.extraPiles(deal).enumerated()), id: \.offset) { _, p in
+                    ExtraPileView(kind: p.kind, cards: p.cards, cardWidth: cardWidth, finnishIndex: finnishIndex)
                 }
                 legend
                 breakdownGrid(deal)

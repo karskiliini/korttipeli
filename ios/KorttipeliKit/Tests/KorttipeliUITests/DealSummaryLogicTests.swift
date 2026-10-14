@@ -29,6 +29,18 @@ struct DealSummaryLogicTests {
         #expect(DealSummaryLogic.leaders(d, lowerIsBetter: true) == [0])
     }
 
+    @Test func extraPilesOnlyWhenNonEmpty() {
+        let none = DealSummary(dealNo: 1, units: [unit(0, cum: 1)])
+        #expect(DealSummaryLogic.extraPiles(none).isEmpty)
+        let ranks = ["A", "2", "3", "4", "5", "6", "7", "8"]
+        let removed = ranks.map { $0 + "C" }
+        let d = DealSummary(dealNo: 1, units: [unit(0, cum: 1)], removed: removed, dead: [])
+        let piles = DealSummaryLogic.extraPiles(d)
+        #expect(piles.count == 1 && piles[0].kind == .removed && piles[0].cards.count == 8)
+        let both = DealSummary(dealNo: 1, units: [unit(0, cum: 1)], removed: removed, dead: ["KH"])
+        #expect(DealSummaryLogic.extraPiles(both).map(\.kind) == [.removed, .dead])
+    }
+
     @Test func liftTowardsCentre() {
         #expect(DealSummaryLogic.liftDirection(unitIndex: 0, unitCount: 2) == 1)
         #expect(DealSummaryLogic.liftDirection(unitIndex: 1, unitCount: 2) == -1)

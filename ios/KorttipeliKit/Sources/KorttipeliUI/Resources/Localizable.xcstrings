@@ -4330,6 +4330,62 @@
           }
         }
       }
+    },
+    "Syrjään pantu (%lld korttia)": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Set aside (%lld card)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Set aside (%lld cards)"
+                }
+              }
+            }
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syrjään pantu (%lld korttia)"
+          }
+        }
+      }
+    },
+    "Kukaan ei saanut (%lld korttia)": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Taken by nobody (%lld card)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Taken by nobody (%lld cards)"
+                }
+              }
+            }
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kukaan ei saanut (%lld korttia)"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
