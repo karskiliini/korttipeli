@@ -79,4 +79,4 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta/rekisteröijältä ennen ostoa.
 
 ## 9. Avoimet kysymykset
-- Ristikontran tikin tarkka päättymissääntö.
+- (Ratkaistu 13.10.2026: ristikontran tikki- ja tappiosäännöt vahvistettu, ks. rules/ristikontra.md.)

@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-13
+Päivitetty: 2026-10-14
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -16,7 +16,7 @@ Päivitetty: 2026-10-13
 - Vaihe 2: palvelin. Vaihe 3: SwiftUI-asiakas.
 
 ## Avoimet kysymykset
-- (SPEC §9) Ristikontran tikin tarkka päättymissääntö.
+- (Ratkaistu 13.10.) Ristikontran tikki- ja tappiosäännöt, ks. rules/ristikontra.md.
 
 ## Huomiot
 - Lint = `tsc --noEmit` toistaiseksi (ei ESLintiä).
