@@ -73,6 +73,17 @@
 //   Jos lyöjä jää kiinni valheesta, hän nostaa pinon ja jatkaa pelaajana.
 //   Piilotieto: view ei näytä pinon eikä poistettujen kortteja (cards [] ja count); play-tapahtuma kertoo vain
 //   määrän ja ilmoitetun arvon. Kortit paljastuvat vain epäilyssä (reveal).
+// - twoDecks (oletus pois): pakka on kaksi tavallista 52 kortin pakkaa (104 korttia), joten samat
+//   kortit (esim. kaksi pata-seiskaa) voivat esiintyä useaan kertaan. Korttien käsittely on monijoukkomaista:
+//   käsistä/pöydältä poistetaan lyödessä vain yksi kappale per valittu kortti, ja identtiset siirrot
+//   (esim. kaksi samaa korttia, joista valitaan yksi) esiintyvät siirtolistassa vain kerran. Pöytäkortin
+//   vaihto/lyönti koskee vain yhtä kahdesta samasta pöytäkortista. Neljän samanarvoisen kortin kaato
+//   (fourOfKindBurns) tulkitaan "pinon neljä päällimmäistä korttia ovat samanarvoiset" (maalla ei ole
+//   väliä), joten kaato tulee heti kun neljäs samanarvoinen on pinon päällä, vaikka samanarvoisia
+//   olisi kahdella pakalla yhteensä 8; useamman kortin lyönti voi ohittaa rajan (esim. 3 + 2 samaa
+//   = viisi päällimmäistä samaa) ja silloinkin pino kaatuu. Pääasiallinen käyttö: ruotsalainen muunnelma
+//   yli 4 pelaajalla (jako vie 6+handSize korttia/pelaaja; kaksi pakkaa riittää 8 pelaajalle, kun
+//   handSize on 5: 8*11 = 88 <= 104). Valepaskassa epäilyn mahdottomuusraja on 8 (ei 4) kahdella pakalla.
 // - Pois jätetty: Paha Risti (kusihousun/valepaskan erikoissääntö, avoin kysymys).
 
 import type { Card } from '../core/cards.ts';
@@ -107,6 +118,7 @@ export interface PaskahousuConfig {
   faceDownTableCards: boolean;
   tableCardSwap: boolean;
   bluffMode: 'none' | 'valepaska';
+  twoDecks: boolean;
 }
 
 export interface PaskahousuState extends BaseState<PaskahousuConfig> {
@@ -221,7 +233,7 @@ export const configSchema: ConfigSchema = {
     faceDownTableCards: {
       type: 'boolean',
       title: 'Pöytä- ja piilokortit',
-      description: 'Ruotsalainen tapa: jaossa kolme piilokorttia ja kolme avointa pöytäkorttia; ne pelataan käden ja pakan jälkeen (piilokortit sokkona). Enintään 4 pelaajaa.',
+      description: 'Ruotsalainen tapa: jaossa kolme piilokorttia ja kolme avointa pöytäkorttia; ne pelataan käden ja pakan jälkeen (piilokortit sokkona). Enintään 4 pelaajaa, yli sen tarvitaan kaksi pakkaa.',
       default: false,
     },
     tableCardSwap: {
@@ -238,6 +250,12 @@ export const configSchema: ConfigSchema = {
       enum: ['none', 'valepaska'],
       enumTitles: ['Ei', 'Valepaska'],
     },
+    twoDecks: {
+      type: 'boolean',
+      title: 'Kaksi pakkaa',
+      description: 'Kaksi korttipakkaa (104 korttia); tarvitaan ruotsalaiseen tapaan yli 4 pelaajalla.',
+      default: false,
+    },
   },
 };
 
@@ -246,6 +264,7 @@ export const presets: ConfigPreset<PaskahousuConfig>[] = [
   { id: 'kuusi-korttia', name: 'Kuusi korttia, ässä ylin', config: { handSize: 6, aceIsHigh14: true } },
   { id: 'neloset', name: 'Neljä samaa kaataa', config: { fourOfKindBurns: true, multiCardMaxRank: 15 } },
   { id: 'ruotsalainen', name: 'Ruotsalainen', config: { faceDownTableCards: true } },
+  { id: 'ruotsalainen-2-pakkaa', name: 'Ruotsalainen (2 pakkaa)', config: { faceDownTableCards: true, twoDecks: true } },
   { id: 'valepaska', name: 'Valepaska', config: { bluffMode: 'valepaska' } },
 ];
 
@@ -307,12 +326,17 @@ function multiAllowed(cfg: PaskahousuConfig, rank: number): boolean {
   return v <= cfg.multiCardMaxRank;
 }
 
-/** Kaikki k-kokoiset osajoukot (järjestys säilyy). */
+/** Kaikki k-kokoiset osajoukot (järjestys säilyy); identtiset osajoukot (kaksi pakkaa) vain kerran. */
 function combinations(items: readonly Card[], k: number): Card[][] {
   const out: Card[][] = [];
+  const seen = new Set<string>();
   const walk = (start: number, acc: Card[]): void => {
     if (acc.length === k) {
-      out.push([...acc]);
+      const key = acc.join(',');
+      if (!seen.has(key)) {
+        seen.add(key);
+        out.push([...acc]);
+      }
       return;
     }
     for (let i = start; i < items.length; i++) {
@@ -350,6 +374,16 @@ function nextActive(s: PaskahousuState, from: PlayerIndex): PlayerIndex {
 }
 
 const TABLE_SLOTS = 3;
+
+/** Poistaa taulukosta (paikat) vain yhden kappaleen korttia; `replacement` tilalle (null = pelattu). */
+function replaceSlot(slots: (Card | null)[], card: Card, replacement: Card | null): (Card | null)[] {
+  const i = slots.indexOf(card);
+  return slots.map((c, j) => (j === i ? replacement : c));
+}
+
+function uniqueCards(cards: readonly Card[]): Card[] {
+  return [...new Set(cards)];
+}
 
 function liveCards(slots: readonly (Card | null)[] | undefined): Card[] {
   return (slots ?? []).filter((c): c is Card => c !== null);
@@ -598,18 +632,18 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
   configSchema,
   presets,
 
-  fullDeck(): Card[] {
-    return standardDeck();
+  fullDeck(config: PaskahousuConfig): Card[] {
+    return config.twoDecks ? [...standardDeck(), ...standardDeck()] : standardDeck();
   },
 
   init(config: PaskahousuConfig, numPlayers: number, seed: Seed): PaskahousuState {
     checkPlayerCount(paskahousu, numPlayers);
     const cfg = resolveConfig<PaskahousuConfig>(configSchema, config);
-    const shuffled = shuffle(standardDeck(), seedRng(seed));
+    const shuffled = shuffle(paskahousu.fullDeck(cfg, numPlayers), seedRng(seed));
     const deck = shuffled.items;
     if (cfg.faceDownTableCards && numPlayers * (2 * TABLE_SLOTS + cfg.handSize) > deck.length) {
       throw new ConfigError(
-        `Paskahousu (pöytä- ja piilokortit): jako vaatii ${2 * TABLE_SLOTS + cfg.handSize} korttia/pelaaja, pakka riittää enintään ${Math.floor(deck.length / (2 * TABLE_SLOTS + cfg.handSize))} pelaajalle`,
+        `Paskahousu (pöytä- ja piilokortit): jako vaatii ${2 * TABLE_SLOTS + cfg.handSize} korttia/pelaaja, pakka riittää enintään ${Math.floor(deck.length / (2 * TABLE_SLOTS + cfg.handSize))} pelaajalle${cfg.twoDecks ? '' : ' (kokeile kahta pakkaa: twoDecks)'}`,
       );
     }
     if (cfg.bluffMode === 'valepaska' && cfg.faceDownTableCards) {
@@ -659,8 +693,8 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     if (state.phase === 'finished' || player !== state.current) return [];
     if (state.swapping) {
       const swaps: PaskahousuMove[] = [];
-      for (const h of sortHand(state.hands[player])) {
-        for (const t of sortHand(liveCards(state.tableUp[player]))) swaps.push({ type: 'swap', cards: [h], table: t });
+      for (const h of uniqueCards(sortHand(state.hands[player]))) {
+        for (const t of uniqueCards(sortHand(liveCards(state.tableUp[player])))) swaps.push({ type: 'swap', cards: [h], table: t });
       }
       swaps.push({ type: 'ready' });
       return swaps;
@@ -668,7 +702,7 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     if (isBluff(state)) return bluffMoves(state, player);
     const moves = playableFromHand(state, player);
     if (state.config.faceDownTableCards && tablePhase(state, player) && !state.dead) {
-      const up = sortHand(liveCards(state.tableUp[player]));
+      const up = uniqueCards(sortHand(liveCards(state.tableUp[player])));
       if (up.length > 0) {
         for (const card of up) {
           if (canPlayRank(state.config, topRank(state), state.dead, rankOf(card))) moves.push({ type: 'playTable', card });
@@ -698,7 +732,7 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       const h = m.cards[0];
       const t = m.table;
       s.hands[player] = sortHand([...removeCards(s.hands[player], [h]), t]);
-      s.tableUp[player] = s.tableUp[player].map((c) => (c === t ? h : c));
+      s.tableUp[player] = replaceSlot(s.tableUp[player], t, h);
       events.push({ type: 'swap', player, cards: [h, t] });
     } else if (m.type === 'ready') {
       s.swapReady[player] = true;
@@ -721,7 +755,7 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       s.hands[player] = removeCards(s.hands[player], m.cards);
       resolvePlay(s, player, [...m.cards], events);
     } else if (m.type === 'playTable') {
-      s.tableUp[player] = s.tableUp[player].map((c) => (c === m.card ? null : c));
+      s.tableUp[player] = replaceSlot(s.tableUp[player], m.card, null);
       resolvePlay(s, player, [m.card], events);
     } else if (m.type === 'playHidden') {
       const c = s.hidden[player][m.slot]!;

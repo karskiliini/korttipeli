@@ -44,6 +44,24 @@ describe('botit palvelimen kautta kaikissa peleissä', () => {
     }
   }, 40000);
 
+  it('paskahousu ruotsalainen 6 botilla ja kahdella pakalla (twoDecks): botit pelaavat loppuun', async () => {
+    const { server } = await startServer({ rateLimitPerSec: 100000, rateBurst: 100000 });
+    try {
+      const ca = await TestClient.connect(server, (await guest(server, 'Aino')).token);
+      const created = await ca.request({
+        type: 'table.create', gameType: 'paskahousu', variantConfig: { faceDownTableCards: true, twoDecks: true }, seats: 6, visibility: 'public', turnTimeoutSec: 0, fillWithBots: true,
+      });
+      expect(created, JSON.stringify(created)).toMatchObject({ type: 'ok' });
+      await ca.waitFor((m) => m.type === 'table.state' && m.table.status === 'playing');
+      ca.autoplay = true;
+      ca.kick(created.tableId as string);
+      const over = await ca.waitFor((m) => m.type === 'game.over', 30000);
+      expect(over.result.summary).toBeTruthy();
+    } finally {
+      await server.close();
+    }
+  }, 40000);
+
   it('paskahousu valepaska-muunnelmalla (bluffMode): botit pelaavat loppuun', async () => {
     const { server } = await startServer({ rateLimitPerSec: 100000, rateBurst: 100000 });
     try {
