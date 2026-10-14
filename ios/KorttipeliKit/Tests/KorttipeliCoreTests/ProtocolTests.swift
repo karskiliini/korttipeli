@@ -120,6 +120,12 @@ struct ProtocolDecodeTests {
         #expect(t.number == nil)
         #expect(t.spectatorDelayMoves == 0)
         #expect(t.seats[0].autopilot == false)
+        #expect(t.seats[0].botAvatarId == nil)      // vanha palvelin: kenttä puuttuu
+        let botJson = #"{"index":1,"user":null,"isBot":true,"connected":true,"botAvatarId":"tesla"}"#
+        let bot = try JSONDecoder().decode(SeatInfo.self, from: Data(botJson.utf8))
+        #expect(bot.isBot && bot.botAvatarId == "tesla")
+        let again = try JSONDecoder().decode(SeatInfo.self, from: JSONEncoder().encode(bot))
+        #expect(again == bot)
         // tuntematon virhekoodi ja ilmoituslaji
         let err = try ProtocolCoding.decodeServer(Data(#"{"type":"error","reqId":"a","code":"uusi_koodi","message":"Hups"}"#.utf8))
         #expect(err == .error(reqId: "a", code: .unknown, message: "Hups"))

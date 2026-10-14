@@ -79,6 +79,13 @@ enum TableLayout {
     }
 }
 
+extension TableLayout {
+    /// Rivipinot (id alkaa "row", ristiseiska) erikseen; kaikki muut (myös table-N, hidden-N, build-N) tavallisina pinoina.
+    static func splitPiles(_ piles: [PileView]) -> (rows: [PileView], regular: [PileView]) {
+        (piles.filter { $0.id.hasPrefix("row") }, piles.filter { !$0.id.hasPrefix("row") })
+    }
+}
+
 /// Yhden paikan näyttötiedot (johdettu pöydästä + pelinäkymästä).
 struct SeatDisplay: Identifiable, Equatable {
     var index: Int
@@ -114,7 +121,7 @@ struct SeatDisplay: Identifiable, Equatable {
         return (0..<count).map { i in
             let seat = table?.seats.first { $0.index == i }
             let pv = base.flatMap { i < $0.players.count ? $0.players[i] : nil }
-            var d = SeatDisplay(index: i, name: "", avatarId: seat?.user?.avatarId)
+            var d = SeatDisplay(index: i, name: "", avatarId: seat?.user?.avatarId ?? (seat?.isBot == true ? seat?.botAvatarId : nil))
             if let user = seat?.user { d.name = user.displayName }
             else if seat?.isBot == true { d.name = "Botti" }
             else if seat != nil { d.name = String(localized: "Vapaa", bundle: .module); d.isFree = true }

@@ -11,6 +11,7 @@ import {
   type BaseMove,
   type GameModule,
 } from '@korttipeli/engine';
+import { pickBotAvatar } from '@korttipeli/protocol';
 import type { ServerMessage, SeatInfo, TableSummary, UserSummary, Visibility } from '@korttipeli/protocol';
 import type { Client, Hub } from './hub.ts';
 import type { Clock, TimerHandle } from './clock.ts';
@@ -56,6 +57,8 @@ interface TableRec {
   botPending: Set<number>;
   /** Pöydän järjestysnumero ("pöytä 3"). */
   number: number;
+  /** Bottipaikkojen hahmot (vakaat kunnes paikka vapautuu); johdetaan deterministisesti pöydän id:stä + paikasta. */
+  botAvatars: Map<number, string>;
   /** Aktiiviset ihmispaikat: vuoroaikaraja, muistutus ja ilmoitustila. */
   turns: Map<number, TurnRec>;
   /** Peräkkäiset aikakatkaisut paikoittain. */
@@ -114,11 +117,24 @@ export class TableManager {
 
   // ---------- Kyselyt ----------
 
+  /** Bottipaikan hahmo; valitaan kerran ja pidetään (ei törmää pöydän ihmisiin eikä muihin botteihin). */
+  private botAvatarOf(rec: TableRec, index: number): string {
+    const have = rec.botAvatars.get(index);
+    if (have) return have;
+    const taken = new Set<string>(rec.botAvatars.values());
+    for (const s of rec.slots) if (s.user) taken.add(s.user.avatarId);
+    const id = pickBotAvatar(rec.row.id, index, taken);
+    rec.botAvatars.set(index, id);
+    return id;
+  }
+
   summary(rec: TableRec): TableSummary {
+    for (const k of [...rec.botAvatars.keys()]) if (!rec.slots[k]?.isBot) rec.botAvatars.delete(k);
     const seats: SeatInfo[] = rec.slots.map((s, index) => ({
       index,
       user: s.user,
       isBot: s.isBot,
+      ...(s.isBot ? { botAvatarId: this.botAvatarOf(rec, index) } : {}),
       connected: s.isBot || (s.user !== null && this.o.hub.isConnected(s.user.id)),
       ...(rec.autopilot.has(index) ? { autopilot: true } : {}),
     }));
@@ -267,7 +283,7 @@ export class TableManager {
   private makeRec(row: TableRow, module: GameModule, slots: Slot[]): TableRec {
     return {
       row, module, slots, spectators: new Set(), session: null, lock: new Serial(),
-      botTimers: new Set(), botPending: new Set(), number: this.nextNumber++,
+      botTimers: new Set(), botPending: new Set(), number: this.nextNumber++, botAvatars: new Map(),
       turns: new Map(), timeouts: new Map(), autopilot: new Set(), removeTimer: null, idleTimer: null, removed: false,
     };
   }

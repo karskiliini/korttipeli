@@ -28,13 +28,17 @@ public struct SeatInfo: Codable, Hashable, Sendable, Identifiable {
     public var isBot: Bool
     public var connected: Bool
     public var autopilot: Bool
+    /// Palvelimen valitsema bottipaikan hahmo (valinnainen; puuttuu ihmis-/vapailta paikoilta ja vanhalta palvelimelta).
+    public var botAvatarId: String?
     public var id: Int { index }
 
-    public init(index: Int, user: UserSummary? = nil, isBot: Bool = false, connected: Bool = false, autopilot: Bool = false) {
+    public init(index: Int, user: UserSummary? = nil, isBot: Bool = false, connected: Bool = false, autopilot: Bool = false,
+                botAvatarId: String? = nil) {
         self.index = index; self.user = user; self.isBot = isBot; self.connected = connected; self.autopilot = autopilot
+        self.botAvatarId = botAvatarId
     }
 
-    enum CodingKeys: String, CodingKey { case index, user, isBot, connected, autopilot }
+    enum CodingKeys: String, CodingKey { case index, user, isBot, connected, autopilot, botAvatarId }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -43,6 +47,7 @@ public struct SeatInfo: Codable, Hashable, Sendable, Identifiable {
         isBot = try c.decodeIfPresent(Bool.self, forKey: .isBot) ?? false
         connected = try c.decodeIfPresent(Bool.self, forKey: .connected) ?? false
         autopilot = try c.decodeIfPresent(Bool.self, forKey: .autopilot) ?? false
+        botAvatarId = try c.decodeIfPresent(String.self, forKey: .botAvatarId)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -52,6 +57,7 @@ public struct SeatInfo: Codable, Hashable, Sendable, Identifiable {
         try c.encode(isBot, forKey: .isBot)
         try c.encode(connected, forKey: .connected)
         if autopilot { try c.encode(autopilot, forKey: .autopilot) }
+        try c.encodeIfPresent(botAvatarId, forKey: .botAvatarId)
     }
 
     public var isEmpty: Bool { user == nil && !isBot }

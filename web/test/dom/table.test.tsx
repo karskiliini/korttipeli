@@ -16,7 +16,7 @@ const T = table({
   seats: [
     { index: 0, user: me, isBot: false, connected: true },
     { index: 1, user: olli, isBot: false, connected: true },
-    { index: 2, user: null, isBot: true, connected: true },
+    { index: 2, user: null, isBot: true, connected: true, botAvatarId: 'mozart' },
   ],
 });
 

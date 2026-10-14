@@ -17,7 +17,7 @@ async function lobby() {
     tables: [
       table({ id: 't1', number: 1, seats: [{ index: 0, user: other, isBot: false, connected: true }, { index: 1, user: null, isBot: false, connected: true }] }),
       table({ id: 't2', number: 2, gameType: 'kasino', gameName: 'Kasino', seats: [{ index: 0, user: me, isBot: false, connected: true }, { index: 1, user: null, isBot: true, connected: true }] }),
-      table({ id: 't3', number: 3, status: 'playing', seats: [{ index: 0, user: other, isBot: false, connected: true }, { index: 1, user: null, isBot: true, connected: true }], configSummary: ['Kova kakkonen: kyllä'] }),
+      table({ id: 't3', number: 3, status: 'playing', seats: [{ index: 0, user: other, isBot: false, connected: true }, { index: 1, user: null, isBot: true, connected: true, botAvatarId: 'mozart' }], configSummary: ['Kova kakkonen: kyllä'] }),
     ],
   });
   h.renderWith(<Lobby />);
@@ -74,11 +74,11 @@ describe('Lobby', () => {
     expect(within(card('t3')).getByRole('tooltip')).toHaveTextContent('Kova kakkonen: kyllä');
   });
 
-  it('bottipaikoilla on hahmo (ei vain B-pallo) eikä sama kuin pöydän ihmisillä', async () => {
+  it('bottipaikalla on palvelimen antama hahmo', async () => {
     await lobby();
     const imgs = [...card('t3').querySelectorAll('img')].map((i) => i.getAttribute('src'));
     expect(imgs).toHaveLength(2);
     expect(imgs[0]).toBe('/avatars/tesla.svg');
-    expect(imgs[1]).not.toBe(imgs[0]);
+    expect(imgs[1]).toBe('/avatars/mozart.svg');
   });
 });

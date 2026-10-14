@@ -164,8 +164,7 @@ struct TableView: View {
     @ViewBuilder
     private func centerArea(in size: CGSize) -> some View {
         if let base {
-            let rows = base.piles.filter { $0.id.hasPrefix("row") }
-            let regular = base.piles.filter { !$0.id.hasPrefix("row") }
+            let (rows, regular) = TableLayout.splitPiles(base.piles)
             let cw = TableLayout.cardWidth(forTable: size.width < 1 ? CGSize(width: 300, height: 300) : CGSize(width: size.width * 1.4, height: size.height * 1.5))
             let rowCW = rows.isEmpty ? cw : min(cw, size.height / CGFloat(max(rows.count, 1)) / 1.55)
             VStack(spacing: 6) {

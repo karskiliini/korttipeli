@@ -218,6 +218,8 @@ struct SeatDot: View {
         Group {
             if let user = seat.user {
                 AvatarBadge(avatarId: user.avatarId, name: user.displayName, size: 32)
+            } else if seat.isBot, let id = seat.botAvatarId {
+                AvatarBadge(avatarId: id, name: String(localized: "Botti", bundle: .module), size: 32)
             } else if seat.isBot {
                 Circle().fill(Color.gray.gradient).frame(width: 32, height: 32)
                     .overlay(Image(systemName: "cpu").font(.system(size: 14)).foregroundStyle(.white))

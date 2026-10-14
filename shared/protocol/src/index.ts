@@ -20,10 +20,42 @@ export interface UserSummary {
   avatarId: string;
 }
 
+/** Hahmojen id:t (docs/characters.md); ainoa lähde, asiakkaiden listat testataan tätä vasten. */
+export const AVATAR_IDS: readonly string[] = [
+  'napoleon', 'kleopatra', 'sibelius', 'einstein', 'da-vinci', 'mozart',
+  'canth', 'curie', 'elisabet', 'kivi', 'shakespeare', 'tesla',
+];
+
+function hashString(s: string): number {
+  let h = 2166136261;
+  for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  return h;
+}
+
+/**
+ * Bottipaikan hahmo: deterministinen (pöydän id + paikka). Aloituskohta = hash(tableId) + paikka,
+ * sitten edetään listassa ohittaen `taken`-joukon hahmot (pöydän ihmiset ja muut botit) niin kauan
+ * kuin vapaita riittää; muuten sallitaan toisto.
+ */
+export function pickBotAvatar(tableId: string, seatIndex: number, taken: ReadonlySet<string>): string {
+  const n = AVATAR_IDS.length;
+  const start = (hashString(tableId) + seatIndex) % n;
+  for (let k = 0; k < n; k++) {
+    const cand = AVATAR_IDS[(start + k) % n];
+    if (!taken.has(cand)) return cand;
+  }
+  return AVATAR_IDS[start];
+}
+
 export interface SeatInfo {
   index: number;
   user: UserSummary | null;
   isBot: boolean;
+  /**
+   * (valinnainen) Bottipaikan hahmo (AVATAR_IDS); palvelin valitsee, joten kaikki asiakkaat näyttävät
+   * saman. Puuttuu ihmis- ja vapailta paikoilta.
+   */
+  botAvatarId?: string;
   /** Onko pelaaja nyt yhteydessä (bottien osalta aina true). */
   connected: boolean;
   /**

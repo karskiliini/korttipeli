@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import type { GameInfo, TableSummary } from '@korttipeli/protocol';
-import { assignBotAvatars } from '../game/avatars.ts';
 import { filledSeats, hasFreeSeat, isSeated, statusText, summaryLines } from '../game/config.ts';
 import { groupTables } from '../state/reducer.ts';
 import { useAppState, useController } from '../state/useApp.ts';
@@ -13,7 +12,6 @@ function TableCard({ table, game }: { table: TableSummary; game: GameInfo | unde
   const { user } = useAppState();
   const [hover, setHover] = useState(false);
   const mine = isSeated(table, user?.id);
-  const botAvatars = assignBotAvatars(table.id, table.seats.map((s) => ({ index: s.index, isBot: s.isBot, avatarId: s.user?.avatarId ?? null })));
   const canJoin = hasFreeSeat(table) && table.status === 'waiting';
   return (
     <article className="table-card" data-table-id={table.id} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} onFocus={() => setHover(true)} onBlur={() => setHover(false)}>
@@ -26,7 +24,7 @@ function TableCard({ table, game }: { table: TableSummary; game: GameInfo | unde
           s.user ? (
             <Avatar key={s.index} name={s.user.displayName} avatarId={s.user.avatarId} size={28} />
           ) : s.isBot ? (
-            <Avatar key={s.index} name="Botti" avatarId={botAvatars.get(s.index) ?? null} size={28} className="bot" />
+            <Avatar key={s.index} name="Botti" avatarId={s.botAvatarId ?? null} size={28} className="bot" />
           ) : (
             <span key={s.index} className="dot free" title="Vapaa paikka" />
           ),

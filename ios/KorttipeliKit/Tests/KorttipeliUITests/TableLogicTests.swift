@@ -77,6 +77,44 @@ struct TableLayoutTests {
         #expect(s[2].isActive && s[2].autopilot && !s[2].connected)
     }
 
+    @Test func botSeatShowsServerAvatar() {
+        let table = TableSummary(id: "t", gameType: "kasino", gameName: "Kasino",
+                                 seats: [SeatInfo(index: 0, user: UserSummary(id: "a", displayName: "Aino", avatarId: "mozart"), connected: true),
+                                         SeatInfo(index: 1, isBot: true, connected: true, botAvatarId: "tesla"),
+                                         SeatInfo(index: 2, isBot: true, connected: true)],
+                                 status: .playing, createdAt: "2026-10-14T00:00:00Z")
+        let s = SeatDisplay.make(table: table, base: nil, activeSeats: [], mySeat: 0)
+        #expect(s[0].avatarId == "mozart")
+        #expect(s[1].avatarId == "tesla" && s[1].name == "Botti")
+        #expect(s[2].avatarId == nil)               // vanha palvelin: varakuvake
+        #expect(Avatar.find("tesla") != nil)
+    }
+
+    @Test func serverAvatarIdsAreKnownCharacters() {
+        // sama lista kuin shared/protocol AVATAR_IDS
+        let ids = ["napoleon", "kleopatra", "sibelius", "einstein", "da-vinci", "mozart",
+                   "canth", "curie", "elisabet", "kivi", "shakespeare", "tesla"]
+        #expect(Set(Avatar.all.map(\.id)) == Set(ids))
+    }
+
+    @Test func pileSplitKeepsVariantPilesRegular() throws {
+        let json = #"""
+        [{"id":"deck","label":"Pakka","cards":[],"count":10},
+         {"id":"table-0","label":"Pöytä · paikka 1","cards":["7H","8S","KD"],"count":3},
+         {"id":"hidden-0","label":"Piilo · paikka 1","cards":[],"count":3},
+         {"id":"build-1","label":"Rakennus 9, paikka 2","cards":["4C","5D"],"count":2},
+         {"id":"row-C","label":"Risti","cards":["5C"],"count":1}]
+        """#
+        let piles = try JSONDecoder().decode([PileView].self, from: Data(json.utf8))
+        let (rows, regular) = TableLayout.splitPiles(piles)
+        #expect(rows.map(\.id) == ["row-C"])
+        #expect(regular.map(\.id) == ["deck", "table-0", "hidden-0", "build-1"])
+        let hidden = piles[2]
+        #expect(hidden.visibleCards.isEmpty && hidden.count == 3)   // piirtyy selkinä (PileStackView: count - näkyvät)
+        #expect(piles[1].visibleCards.count == 3 && piles[1].count - piles[1].visibleCards.count == 0)
+        #expect(piles[3].visibleCards.map(\.code) == ["4C", "5D"])
+    }
+
     @Test func turnTimer() {
         let now = Date(timeIntervalSince1970: 1_000_000)
         let iso = ISO8601DateFormatter().string(from: now.addingTimeInterval(30))
@@ -139,6 +177,22 @@ struct MoveSelectionTests {
         #expect(MoveSelection.quickMove(for: h("KD"), in: moves)?.label == "Pelaa ♦K")
         #expect(MoveSelection.quickMove(for: h("7H"), in: moves) == nil)   // kolme yhden kortin siirtoa
         #expect(MoveSelection.quickMove(for: h("7S"), in: moves) == nil)   // vain parina
+    }
+
+    @Test func paskahousuTableAndHiddenMovesShowAsButtons() throws {
+        let json = #"""
+        [{"move":{"type":"playTable","card":"7H"},"label":"Lyö pöytäkortti ♥7"},
+         {"move":{"type":"playTable","card":"KD"},"label":"Lyö pöytäkortti ♦K"}]
+        """#
+        let tm = try JSONDecoder().decode([LabeledMove].self, from: Data(json.utf8))
+        #expect(MoveSelection.cards(of: tm[0]).isEmpty)
+        #expect(MoveSelection.matching(tm, selected: []).map(\.label) == ["Lyö pöytäkortti ♥7", "Lyö pöytäkortti ♦K"])
+        #expect(!MoveSelection.hasCardMoves(tm))
+        let hidden = [move("playHidden", extra: ["slot": 0], label: "Käännä piilokortti 1"),
+                      move("playHidden", extra: ["slot": 2], label: "Käännä piilokortti 3")]
+        #expect(MoveSelection.matching(hidden, selected: []).map(\.label) == ["Käännä piilokortti 1", "Käännä piilokortti 3"])
+        #expect(MoveSelection.quickMove(for: h("7H"), in: tm) == nil)
+        #expect(!MoveSelection.isDimmed(h("7H"), moves: tm, myTurn: false))
     }
 
     @Test func kasinoCaptureCarriesTakeSeparately() {
