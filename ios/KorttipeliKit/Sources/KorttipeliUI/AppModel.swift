@@ -128,12 +128,13 @@ public final class AppModel {
     }
 
     /// Sign in with Apple: `identityToken` (JWT UTF-8-tavuina) vaihdetaan omaksi sessioksi.
-    public func signInWithApple(identityToken: Data?) async {
-        guard let identityToken, let token = String(data: identityToken, encoding: .utf8), !token.isEmpty else {
+    /// `rawNonce` on pyynnössä (hashattuna) lähetetyn nonce-arvon alkuperäinen muoto; palvelin vertaa sitä tokenin `nonce`-claimiin.
+    public func signInWithApple(identityToken: Data?, rawNonce: String?) async {
+        guard let identityToken, let rawNonce, !rawNonce.isEmpty, let token = String(data: identityToken, encoding: .utf8), !token.isEmpty else {
             errorMessage = String(localized: "Apple-kirjautuminen epäonnistui.", bundle: .module)
             return
         }
-        await signInExternal(.apple, token: token)
+        await signInExternal(.apple, token: token, nonce: rawNonce)
     }
 
     /// Lähettää kertakäyttökoodin sähköpostiin. Palauttaa true kun koodi on lähetetty.
@@ -162,19 +163,19 @@ public final class AppModel {
                 email: email.trimmingCharacters(in: .whitespacesAndNewlines),
                 code: code.trimmingCharacters(in: .whitespacesAndNewlines))
             isBusy = false
-            await signInExternal(.supabase, token: token)
+            await signInExternal(.supabase, token: token, nonce: nil)
         } catch {
             isBusy = false
             errorMessage = Self.describe(error, fallback: "Kirjautuminen epäonnistui.")
         }
     }
 
-    private func signInExternal(_ provider: ExternalProvider, token: String) async {
+    private func signInExternal(_ provider: ExternalProvider, token: String, nonce: String?) async {
         guard let ep = endpoint() else { errorMessage = NetError.badURL.errorDescription; return }
         isBusy = true
         defer { isBusy = false }
         do {
-            let auth = try await restFactory(ep).exchange(provider: provider, token: token)
+            let auth = try await restFactory(ep).exchange(provider: provider, token: token, nonce: nonce)
             tokenStore.save(auth.token)
             defaults.set(auth.user.displayName, forKey: DefaultsKey.displayName)
             defaults.set(auth.user.avatarId, forKey: DefaultsKey.avatarId)

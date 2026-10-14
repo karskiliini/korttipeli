@@ -40,18 +40,18 @@ struct ExternalAuthTests {
     @Test func exchangeRequestShape() async throws {
         let json = #"{"token":"own","user":{"id":"u1","displayName":"Maija","avatarId":"curie"}}"#
         let client = URLSessionRestClient(endpoint: ServerEndpoint("http://localhost:8080")!, session: session(body: json))
-        let auth = try await client.exchange(provider: .apple, token: "jwt")
+        let auth = try await client.exchange(provider: .apple, token: "jwt", nonce: "raw-nonce")
         #expect(auth.token == "own" && auth.user.displayName == "Maija")
         let req = try #require(Stub.captured)
         #expect(req.httpMethod == "POST" && req.url?.path == "/auth/exchange")
         let body = try #require(Stub.body)
-        #expect(try JSONDecoder().decode([String: String].self, from: body) == ["provider": "apple", "token": "jwt"])
+        #expect(try JSONDecoder().decode([String: String].self, from: body) == ["provider": "apple", "token": "jwt", "nonce": "raw-nonce"])
     }
 
     @Test func exchange401ThrowsHttp() async {
         let client = URLSessionRestClient(endpoint: ServerEndpoint("http://localhost:8080")!, session: session(status: 401, body: #"{"error":{"message":"Virheellinen token"}}"#))
         await #expect(throws: NetError.http(status: 401, message: "Virheellinen token")) {
-            try await client.exchange(provider: .supabase, token: "x")
+            try await client.exchange(provider: .supabase, token: "x", nonce: nil)
         }
     }
 

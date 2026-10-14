@@ -1,5 +1,6 @@
 import SwiftUI
 import AuthenticationServices
+import CryptoKit
 import KorttipeliCore
 
 struct LoginView: View {
@@ -10,6 +11,7 @@ struct LoginView: View {
     @State private var email = ""
     @State private var code = ""
     @State private var codeSent = false
+    @State private var appleRawNonce = ""
 
     var body: some View {
         @Bindable var model = model
@@ -53,6 +55,10 @@ struct LoginView: View {
                         // Vaatii Sign in with Apple -capabilityn (ks. ios/README.md); ilman sitä avain `KorttipeliAppleSignIn` on false.
                         SignInWithAppleButton(.signIn) { request in
                             request.requestedScopes = []
+                            // Toistohyökkäyksen esto: pyyntöön hashattu nonce, palvelimelle alkuperäinen.
+                            let raw = Self.randomNonce()
+                            appleRawNonce = raw
+                            request.nonce = Self.sha256Hex(raw)
                         } onCompletion: { result in
                             handleApple(result)
                         }
@@ -141,12 +147,23 @@ struct LoginView: View {
         switch result {
         case .success(let auth):
             let token = (auth.credential as? ASAuthorizationAppleIDCredential)?.identityToken
-            Task { await model.signInWithApple(identityToken: token) }
+            Task { await model.signInWithApple(identityToken: token, rawNonce: appleRawNonce) }
         case .failure(let error):
             // Käyttäjän peruutus ei ole virhe.
             if (error as? ASAuthorizationError)?.code == .canceled { return }
-            Task { await model.signInWithApple(identityToken: nil) }
+            Task { await model.signInWithApple(identityToken: nil, rawNonce: nil) }
         }
+    }
+
+    static func randomNonce() -> String {
+        var bytes = [UInt8](repeating: 0, count: 32)
+        let status = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+        if status != errSecSuccess { bytes = (0..<32).map { _ in UInt8.random(in: 0...255) } }
+        return bytes.map { String(format: "%02x", $0) }.joined()
+    }
+
+    static func sha256Hex(_ input: String) -> String {
+        SHA256.hash(data: Data(input.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
     private func signIn() {

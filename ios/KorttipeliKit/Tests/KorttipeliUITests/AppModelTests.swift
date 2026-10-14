@@ -22,8 +22,9 @@ struct AppModelTests {
 
     @Test func appleSignInExchangesIdentityToken() async throws {
         let h = Harness(authConfig: AuthConfig(appleSignIn: true))
-        await h.model.signInWithApple(identityToken: Data("apple.jwt".utf8))
+        await h.model.signInWithApple(identityToken: Data("apple.jwt".utf8), rawNonce: "raw-1")
         #expect(h.rest.exchangeCalls == ["apple:apple.jwt"])
+        #expect(h.rest.exchangeNonces == ["raw-1"])
         #expect(h.model.phase == .signedIn)
         #expect(h.tokens.load() == "own-tok")
         #expect(h.model.user?.displayName == "Maija")
@@ -33,10 +34,10 @@ struct AppModelTests {
 
     @Test func appleSignInWithoutTokenOrOnServerErrorStaysSignedOut() async {
         let h = Harness(authConfig: AuthConfig(appleSignIn: true))
-        await h.model.signInWithApple(identityToken: nil)
+        await h.model.signInWithApple(identityToken: nil, rawNonce: "n")
         #expect(h.model.phase == .signedOut && h.model.errorMessage != nil && h.rest.exchangeCalls.isEmpty)
         h.rest.exchangeResult = .failure(.http(status: 401, message: "Virheellinen token"))
-        await h.model.signInWithApple(identityToken: Data("x".utf8))
+        await h.model.signInWithApple(identityToken: Data("x".utf8), rawNonce: "n")
         #expect(h.model.phase == .signedOut)
         #expect(h.model.errorMessage == "Virheellinen token")
         #expect(h.tokens.load() == nil)

@@ -33,7 +33,7 @@ Päivitetty: 2026-10-14
 - **3.5:** pelikohtaiset tapahtumatekstit (`EventText.swift`), String Catalog fi (lähde) + en.
 - **3.6:** push-lupa ensimmäisen pöydän yhteydessä, APNs-rekisteröinti → `POST /push/register`, deep link
   `korttipeli://table/<id>`, `table.notice`-toastit, istunnon vanheneminen (4401) → kirjautumisnäkymä, 4000 → ei uudelleenyhdistystä.
-- **Testit yhteensä:** TS 864 + 15 Postgres-testiä (engine + palvelin + protokolla + web), Swift 132. Swift-integraatiotesti
+- **Testit yhteensä:** TS 888 + 15 Postgres-testiä (pg-ajona palvelin 193) (engine + palvelin + protokolla + web), Swift 132. Swift-integraatiotesti
   ajettu oikeaa palvelinta vasten (`KORTTIPELI_SERVER`). macOS- ja iOS Simulator -buildit onnistuvat (`CODE_SIGNING_ALLOWED=NO`).
   CI: Node-testit + Swift-pakettitestit (macOS-ajuri).
 - **4.1 Hahmot ja tyyliopas:** `docs/characters.md` — 12 hahmoa (6 uutta: Curie, Canth, Kivi, Shakespeare, Tesla, Elisabet I),
@@ -65,12 +65,15 @@ Päivitetty: 2026-10-14
 - **Tilin poisto (5.1.1(v)):** `DELETE /account` (sqlite + pg `deleteAccount`), web "Poista tili" + iOS-asetukset (vahvistus, String Catalog fi/en); `purgeExpiredSessions` + tuntisiivous; bottiavatar pysyvä (`seats.bot_avatar`, migraatio vanhoille kannoille). Postgres-testit ajamatta tässä ympäristössä.
 - **Chat-moderointi (1.2) + isännän siirto:** palvelimen sanasuodatin (`chatfilter.ts`), `POST /reports` (+ `reports`-taulu, stdout-loki; hyväksytään vain palvelimen välittämä viesti — muistissa 100 viestiä/1 h per pöytä — ja tallennetaan alkuperäinen suodattamaton teksti), `GET/POST/DELETE /blocks` (+ `blocks`-taulu, välimuisti, estäjä ei saa estetyn viestejä); web + iOS: Ilmianna/Estä-valikko ja estettyjen lista asetuksissa; odottavan pöydän isäntä siirtyy poistuessa aiemmin istuneelle. Ks. server/README.md. Avoinna: tukisähköposti ja ilmoitusten käsittelyprosessi (käyttäjä).
 - **Kirjautuminen asiakkaissa (14.10.):** web: sähköpostikoodi Supabase Auth REST:llä ilman supabase-js:ää (`web/src/net/supabase.ts`, `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`); iOS/macOS: Sign in with Apple + sähköpostikoodi (`ExternalAuth.swift`, project.yml-asetukset `KORTTIPELI_APPLE_SIGNIN`, `KORTTIPELI_SUPABASE_*`) → `POST /auth/exchange`. Piilossa ilman asetuksia; entitlement dokumentoitu, ei päällä. Ks. server/README.md "Kirjautumisen konfigurointi". Ei ajettu oikeaa Supabasea/Applea vasten; Supabasen sähköpostipohjaan tarvitaan `{{ .Token }}`.
+- **Paskahousu `tableCardSwap` (14.10.):** ruotsalaisen muunnelman pöytäkorttien vaihtovaihe ennen alkua (vuorotellen, `swap`/`ready`), botin heuristiikka, tekstit web + iOS.
+- **[O] Katselmointi kirjautuminen/tilin poisto (14.10.):** JWT-validoinnissa ei ohituksia. Korjattu: Supabase-nimi ei enää sähköpostista ("Pelaaja"), poistettu tili ei saa sessiota/WS:ää (issue + verify), Apple-nonce (iOS sha256 → palvelin vaatii, uudelleenkäyttöesto), `DELETE /blocks/:id` URIError → 400, `removeUser`-virheet lokiin, Supabase-käyttäjän poisto admin-API:lla jos `SUPABASE_SERVICE_ROLE_KEY` asetettu. Postgres-testit ajettu (Colima): 193/193.
 - **Web:** DOM-komponenttitestit (jsdom + Testing Library). **iOS:** loput tekstit String Catalogiin; pelitapahtumat (`EventText.swift`) kokonaisina muotoilujonoina fi + en (115 avainta, monikot), testit molemmilla kielillä. Raminan `chip.reason` ja ristikontran `gameOver.summary` näytetään palvelimen tekstinä.
 
 ## Seuraavaksi
 - Animaatioiden silmämääräinen tarkistus iOS-simulaattorissa (CoreSimulator vanhentunut tässä ympäristössä).
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
-- Postgres-ajo oikeaa Supabasea vasten (SSL); `findOrCreateExternalUser` Postgres-testi ajamatta (ei Dockeria tässä ympäristössä).
+- Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
+- Sign in with Apple -tokenin peruutus tilin poistossa (`/auth/revoke`, App Store 5.1.1(v)) — vaatii Apple-tiimin client secretin ja refresh-tokenin tallennuksen.
 - iOS: ruotsalaisen paskahousun pöytäkeskus (2 pinoa/paikka) voi olla ahdas — tarkista simulaattorissa.
 - 5.2: varsinainen julkaisu vaatii käyttäjän päätökset (hosting-palvelu, verkkotunnus, salaisuudet). Railway-ohjeen
   build target -kohta (`RAILWAY_DOCKERFILE_TARGET`) on tarkistamatta.
@@ -80,7 +83,7 @@ Päivitetty: 2026-10-14
   Näitä ei ole tehty (ohje: ei varauksia eikä julkaisuja).
 
 ## Pois jätetyt muunnelmat (myöhemmin)
-- Paskahousu: `bluffMode`; ruotsalainen 5+ pelaajalla (kaksi pakkaa), pöytäkorttien vaihto ennen alkua.
+- Paskahousu: `bluffMode`; ruotsalainen 5+ pelaajalla (kaksi pakkaa).
 - Laistokasino: kasinon muunnelmat (`mokkiMode`, `partnership`, `exactTarget` ym.) — käyttää kasinon oletuksia.
 - Marjapussi: 2 pelaajaa (avomarjapussi), `strongLeadForTrump`, `strongAceRule`, `askingBreaksPairs`, `winBy=matsAsPoints`, `laistoAt12`, `huutopussi`.
 
@@ -93,6 +96,7 @@ Päivitetty: 2026-10-14
   (nimen kaupalliset oikeudet) kannattaa tarkistaa ennen julkaisua.
 - Rakennuskasino: säännöt muistinvaraisia (pagat ei haettavissa) — vahvista korotus, monirakennus ja omistajan pakko.
 - Paskahousu ruotsalainen: pöytäkortit yksi kerrallaan, piilokortit vasta kun kaikki pöytäkortit pelattu — ok?
+- Paskahousu ruotsalainen: vaihtovaihe on vuorottainen (engine tukee yhtä vuorossa olevaa) — riittääkö, vai halutaanko samanaikainen?
 - Pitäisikö ulkoisen JWT:n kelvata suoraan Bearerina (nyt vain exchange)?
 - (Ratkaistu 13.10.) Ristikontran tikki- ja tappiosäännöt, ks. rules/ristikontra.md.
 

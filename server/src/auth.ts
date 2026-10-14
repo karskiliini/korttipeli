@@ -3,9 +3,10 @@
 // `POST /auth/exchange`:ssa, joten WS-/REST-koodi näkee vain omat tokenit.
 
 import type { JsonWebKey } from 'node:crypto';
-import { createHmac, createPublicKey, randomBytes, randomUUID, timingSafeEqual, verify as cryptoVerify } from 'node:crypto';
+import { createHash, createHmac, createPublicKey, randomBytes, randomUUID, timingSafeEqual, verify as cryptoVerify } from 'node:crypto';
 import type { UserSummary } from '@korttipeli/protocol';
 import type { Store, UserRow } from './store.ts';
+import { ServerError, type Logger } from './errors.ts';
 
 export class AuthError extends Error {
   override name = 'AuthError';
@@ -13,8 +14,11 @@ export class AuthError extends Error {
 
 export interface AuthVerifier {
   /** Palauttaa käyttäjän, jos token on kelvollinen; muuten null. Ei heitä. */
-  verify(token: string): Promise<UserRow | null>;
+  verify(token: string, opts?: { nonce?: string }): Promise<UserRow | null>;
 }
+
+/** Tilin poiston jälkeen rivi jää kantaan merkinnällä `auth_provider='deleted'`; sellaiselle ei myönnetä sessioita eikä tokeneita hyväksytä. */
+export const DELETED_PROVIDER = 'deleted';
 
 export const DISPLAY_NAME_MAX = 24;
 const AVATAR_RE = /^[A-Za-z0-9_-]{1,32}$/;
@@ -79,6 +83,9 @@ export class TokenAuth implements AuthVerifier {
   }
 
   async issue(userId: string): Promise<string> {
+    // Kilpailu `DELETE /account`:n kanssa: poistettu (tai poistuva) käyttäjä ei saa uutta sessiota.
+    const u = await this.store.getUser(userId);
+    if (!u || u.authProvider === DELETED_PROVIDER) throw new ServerError('unauthorized', 'Tili on poistettu');
     const created = this.now();
     const sid = randomUUID();
     const exp = created + SESSION_TTL_MS;
@@ -104,7 +111,9 @@ export class TokenAuth implements AuthVerifier {
       if (p.exp <= this.now()) return null;
       const session = await this.store.getSession(p.sid);
       if (!session || session.userId !== p.uid) return null;
-      return await this.store.getUser(p.uid);
+      const user = await this.store.getUser(p.uid);
+      // Myös silloin kun sessiorivi ehti syntyä poiston jälkeen (rinnakkainen exchange).
+      return user && user.authProvider !== DELETED_PROVIDER ? user : null;
     } catch {
       return null;
     }
@@ -247,11 +256,8 @@ function claimsValid(p: Record<string, unknown>, nowMs: number, iss: string | nu
   return typeof p.sub === 'string' && p.sub.length > 0 && p.sub.length <= 128;
 }
 
-function nameFromEmail(email: unknown): string {
-  const local = typeof email === 'string' ? email.split('@')[0] : '';
-  const cleaned = [...local.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '')].slice(0, DISPLAY_NAME_MAX).join('').trim();
-  return cleaned || 'Pelaaja';
-}
+/** Ulkoisen tilin oletusnimi. Sähköpostista ei johdeta nimeä (näkyisi muille pelaajille = yksityisyysvuoto). */
+export const DEFAULT_EXTERNAL_NAME = 'Pelaaja';
 
 async function findOrCreateExternal(store: Store, provider: string, sub: string, displayName: string, nowMs: number): Promise<UserRow> {
   return store.findOrCreateExternalUser({
@@ -314,7 +320,7 @@ export class SupabaseJwtVerifier implements AuthVerifier {
       }
       if (!ok) return null;
       if (!claimsValid(jwt.payload, this.now(), this.issuer, (aud) => aud.includes('authenticated'))) return null;
-      return await findOrCreateExternal(this.store, 'supabase', jwt.payload.sub as string, nameFromEmail(jwt.payload.email), this.now());
+      return await findOrCreateExternal(this.store, 'supabase', jwt.payload.sub as string, DEFAULT_EXTERNAL_NAME, this.now());
     } catch {
       return null;
     }
@@ -331,7 +337,11 @@ export interface AppleVerifierOptions {
   now?: () => number;
   jwksTtlMs?: number;
   jwksMinRefetchMs?: number;
+  /** Muistissa pidettävien käytettyjen tokenien enimmäismäärä (oletus 10 000; vanhin pudotetaan). */
+  maxUsedTokens?: number;
 }
+
+const sha256Hex = (s: string) => createHash('sha256').update(s).digest('hex');
 
 /** Sign in with Apple -identity token: RS256, iss appleid.apple.com, aud ∈ bundleIds. Käyttäjä: auth_provider='apple'. */
 export class AppleIdentityVerifier implements AuthVerifier {
@@ -339,9 +349,13 @@ export class AppleIdentityVerifier implements AuthVerifier {
   private jwks: JwksClient;
   private now: () => number;
   private store: Store;
+  /** Käytetyt identity tokenit (sha256) -> exp (ms); estää saman tokenin uudelleenkäytön exp-aikaan asti. Vain muistissa. */
+  private used = new Map<string, number>();
+  private maxUsed: number;
 
   constructor(store: Store, opts: AppleVerifierOptions) {
     this.store = store;
+    this.maxUsed = opts.maxUsedTokens ?? 10_000;
     this.now = opts.now ?? Date.now;
     this.bundleIds = new Set(opts.bundleIds.map((b) => b.trim()).filter(Boolean));
     this.jwks = new JwksClient(APPLE_JWKS_URL, { fetch: opts.fetch, now: this.now, ttlMs: opts.jwksTtlMs, minRefetchMs: opts.jwksMinRefetchMs });
@@ -351,9 +365,25 @@ export class AppleIdentityVerifier implements AuthVerifier {
     return this.bundleIds.size > 0;
   }
 
-  async verify(token: string): Promise<UserRow | null> {
+  /** Merkitsee tokenin käytetyksi; false jos se oli jo käytetty. Synkroninen, joten rinnakkaiset pyynnöt eivät molemmat läpäise. */
+  private markUsed(token: string, expMs: number): boolean {
+    const t = this.now();
+    const key = sha256Hex(token);
+    if (this.used.has(key)) return false;
+    if (this.used.size >= this.maxUsed) {
+      for (const [k, exp] of this.used) if (exp <= t) this.used.delete(k);
+      while (this.used.size >= this.maxUsed) this.used.delete(this.used.keys().next().value as string);
+    }
+    this.used.set(key, expMs);
+    return true;
+  }
+
+  async verify(token: string, opts?: { nonce?: string }): Promise<UserRow | null> {
     try {
       if (!this.enabled) return null;
+      // Nonce on pakollinen: tokenin `nonce`-claim = sha256hex(rawNonce), jonka asiakas lähettää tokenin mukana.
+      const raw = opts?.nonce;
+      if (typeof raw !== 'string' || raw.length === 0 || raw.length > 256) return null;
       const jwt = parseJwt(token);
       if (!jwt || jwt.header.alg !== 'RS256') return null;
       const kid = jwt.header.kid;
@@ -361,7 +391,13 @@ export class AppleIdentityVerifier implements AuthVerifier {
       const jwk = await this.jwks.getKey(kid);
       if (!jwk || !verifyAsymmetric('RS256', jwk, jwt)) return null;
       if (!claimsValid(jwt.payload, this.now(), APPLE_ISSUER, (aud) => aud.some((a) => this.bundleIds.has(a)))) return null;
-      return await findOrCreateExternal(this.store, 'apple', jwt.payload.sub as string, 'Pelaaja', this.now());
+      const claim = jwt.payload.nonce;
+      if (typeof claim !== 'string') return null;
+      const want = Buffer.from(sha256Hex(raw));
+      const given = Buffer.from(claim.toLowerCase());
+      if (given.length !== want.length || !timingSafeEqual(given, want)) return null;
+      if (!this.markUsed(token, (jwt.payload.exp as number) * 1000)) return null;
+      return await findOrCreateExternal(this.store, 'apple', jwt.payload.sub as string, DEFAULT_EXTERNAL_NAME, this.now());
     } catch {
       return null;
     }
@@ -376,6 +412,37 @@ export function externalVerifiersFromEnv(store: Store, env: Record<string, strin
   const apple = new AppleIdentityVerifier(store, { bundleIds: (env.APPLE_BUNDLE_IDS ?? '').split(',') });
   if (apple.enabled) out.apple = apple;
   return out;
+}
+
+export interface SupabaseAdminOptions {
+  url: string;
+  serviceRoleKey: string;
+  fetch?: typeof fetch;
+}
+
+/** Env `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` -> admin-asetukset (tilin poisto Supabasesta); muuten null. */
+export function supabaseAdminFromEnv(env: Record<string, string | undefined>): SupabaseAdminOptions | null {
+  const url = env.SUPABASE_URL?.replace(/\/+$/, '');
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  return url && key ? { url, serviceRoleKey: key } : null;
+}
+
+/** Poistaa käyttäjän Supabase Authista (`DELETE /auth/v1/admin/users/{sub}`). Epäonnistuminen kirjataan, ei heitetä; 404 = jo poissa. Palauttaa true jos poisto onnistui. */
+export async function deleteSupabaseUser(admin: SupabaseAdminOptions, sub: string, logger: Logger): Promise<boolean> {
+  try {
+    const f = admin.fetch ?? fetch;
+    const res = await f(`${admin.url.replace(/\/+$/, '')}/auth/v1/admin/users/${encodeURIComponent(sub)}`, {
+      method: 'DELETE',
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+      headers: { apikey: admin.serviceRoleKey, authorization: `Bearer ${admin.serviceRoleKey}` },
+    });
+    if (res.ok || res.status === 404) return true;
+    logger.error(`Supabase-käyttäjän poisto epäonnistui: HTTP ${res.status}`);
+  } catch (e) {
+    logger.error('Supabase-käyttäjän poisto epäonnistui', e);
+  }
+  return false;
 }
 
 export type ExternalProvider = 'supabase' | 'apple';

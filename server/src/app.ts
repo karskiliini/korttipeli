@@ -4,7 +4,7 @@ import { createServer as createHttpServer, type IncomingMessage, type Server, ty
 import type { AddressInfo } from 'node:net';
 import { GAMES } from '@korttipeli/engine';
 import { DELETED_USER_NAME, REPORT_REASONS, type AuthResponse, type BlocksResponse, type DeleteAccountResponse, type ReportReason, type ReportResponse, type RegisterPushRequest, type VapidPublicKeyResponse, type WsTicketResponse } from '@korttipeli/protocol';
-import { AuthError, CompositeVerifier, TokenAuth, toSummary, type AuthVerifier, type ExternalProvider } from './auth.ts';
+import { AuthError, CompositeVerifier, deleteSupabaseUser, TokenAuth, toSummary, type AuthVerifier, type ExternalProvider, type SupabaseAdminOptions } from './auth.ts';
 import { consoleLogger, ServerError, type Logger } from './errors.ts';
 import { Hub } from './hub.ts';
 import { gameInfos, Lobby } from './lobby.ts';
@@ -43,6 +43,8 @@ export interface ServerOptions {
   extraVerifiers?: AuthVerifier[];
   /** Ulkoiset tunnistajat `POST /auth/exchange`:lle (main.ts rakentaa ympäristöstä). Puuttuva = ei käytössä (400). */
   exchangeVerifiers?: Partial<Record<ExternalProvider, AuthVerifier>>;
+  /** Supabase-käyttäjän poisto tilin poiston yhteydessä (main.ts: env SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY). Puuttuva = ohitetaan. */
+  supabaseAdmin?: SupabaseAdminOptions | null;
   /** Käyttö- ja suojarajat (oletukset: ks. limits.ts / README). */
   limits?: Partial<Limits>;
 }
@@ -212,7 +214,9 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       if (typeof b.token !== 'string' || b.token.length === 0) throw new ServerError('bad_request', 'Token puuttuu');
       const verifier = exchangeVerifiers[b.provider];
       if (!verifier) throw new ServerError('bad_request', 'Kirjautumistapa ei ole käytössä');
-      const user = await verifier.verify(b.token);
+      if (b.nonce !== undefined && (typeof b.nonce !== 'string' || b.nonce.length > 256)) throw new ServerError('bad_request', 'Virheellinen nonce');
+      if (b.provider === 'apple' && (typeof b.nonce !== 'string' || b.nonce.length === 0)) throw new ServerError('bad_request', 'Nonce puuttuu');
+      const user = await verifier.verify(b.token, { nonce: b.nonce as string | undefined });
       if (!user) throw new ServerError('unauthorized', 'Virheellinen token');
       const out: AuthResponse = { token: await tokenAuth.issue(user.id), user: toSummary(user) };
       return sendJson(res, 200, out);
@@ -233,7 +237,13 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       const header = req.headers.authorization ?? '';
       const user = header.startsWith('Bearer ') ? await auth.verify(header.slice(7)) : null;
       if (!user) throw new ServerError('unauthorized', 'Kirjautuminen vaaditaan');
-      // 1) sessiot pois ensin (token ei enää kelpaa, uudelleenyhdistys ei onnistu), 2) yhteydet kiinni, 3) pöydistä pois.
+      // 0) Supabase-tunnus pois ennen kuin external_id nollataan (virhe vain kirjataan).
+      // 1) sessiot pois ensin + tili merkitään poistetuksi (token ei enää kelpaa, uusia sessioita/WS-yhteyksiä ei myönnetä,
+      //    uudelleenyhdistys ei onnistu), 2) yhteydet kiinni, 3) pöydistä pois. Pöydistä poisto on tarkoituksella viimeisenä:
+      //    vasta poistotilan jälkeen käyttäjä ei voi liittyä uudelleen pöytiin kesken poiston.
+      if (options.supabaseAdmin && user.authProvider === 'supabase' && user.externalId) {
+        await deleteSupabaseUser(options.supabaseAdmin, user.externalId, logger);
+      }
       await store.deleteAccount(user.id, DELETED_USER_NAME);
       tickets.revokeUser(user.id);
       blocks.forget(user.id);
@@ -291,7 +301,14 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
     }
     if (method === 'DELETE' && url.pathname.startsWith('/blocks/')) {
       const user = await requireUser(req);
-      await blocks.remove(user.id, decodeURIComponent(url.pathname.slice('/blocks/'.length)));
+      let target: string;
+      try {
+        target = decodeURIComponent(url.pathname.slice('/blocks/'.length));
+      } catch {
+        throw new ServerError('bad_request', 'Virheellinen käyttäjä');
+      }
+      if (target.length === 0 || target.length > 64) throw new ServerError('bad_request', 'Virheellinen käyttäjä');
+      await blocks.remove(user.id, target);
       return sendJson(res, 200, { ok: true });
     }
     if (method === 'GET' && url.pathname === '/push/vapid-public-key') {

@@ -43,8 +43,10 @@ final class MockRest: RestAPI, @unchecked Sendable {
     var exchangeCalls: [String] { lock.withLock { _exchangeCalls } }
     nonisolated(unsafe) var exchangeResult: Result<AuthResponse, NetError> = .success(
         AuthResponse(token: "own-tok", user: UserSummary(id: "u9", displayName: "Maija", avatarId: "curie")))
-    func exchange(provider: ExternalProvider, token: String) async throws -> AuthResponse {
-        lock.withLock { _exchangeCalls.append("\(provider.rawValue):\(token)") }
+    private var _exchangeNonces: [String?] = []
+    var exchangeNonces: [String?] { lock.withLock { _exchangeNonces } }
+    func exchange(provider: ExternalProvider, token: String, nonce: String?) async throws -> AuthResponse {
+        lock.withLock { _exchangeCalls.append("\(provider.rawValue):\(token)"); _exchangeNonces.append(nonce) }
         return try exchangeResult.get()
     }
     func games() async throws -> [GameInfo] { [] }

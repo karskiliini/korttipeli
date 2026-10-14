@@ -431,7 +431,9 @@ export class TableManager {
       try {
         await this.leave(ghost, rec.row.id);
       } catch (e) {
-        if (!(e instanceof ServerError)) this.o.logger.error('Tilin poisto: pöydästä poistuminen epäonnistui', e);
+        // not_found (pöytä ehti poistua) ja not_seated (paikka ehti vapautua) ovat odotettuja kilpailutilanteita; muut kirjataan.
+        const expected = e instanceof ServerError && (e.code === 'not_found' || e.code === 'not_seated');
+        if (!expected) this.o.logger.error('Tilin poisto: pöydästä poistuminen epäonnistui', e);
       }
     }
   }

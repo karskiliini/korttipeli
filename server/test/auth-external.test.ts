@@ -1,4 +1,4 @@
-import { createHmac, generateKeyPairSync, sign as cryptoSign, type KeyObject } from 'node:crypto';
+import { createHash, createHmac, generateKeyPairSync, sign as cryptoSign, type KeyObject } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AppleIdentityVerifier, SupabaseJwtVerifier, externalVerifiersFromEnv, type JwksFetch } from '../src/auth.ts';
 import { SqliteStore } from '../src/store.ts';
@@ -30,9 +30,14 @@ const hs256 = (secret: string) => (i: string) => createHmac('sha256', secret).up
 const supaClaims = (o: Record<string, unknown> = {}) => ({
   sub: 'user-1', email: 'liisa@example.com', aud: 'authenticated', iss: `${SUPA_URL}/auth/v1`, exp: nowS + 600, ...o,
 });
+const RAW = 'raw-nonce-123';
+const hashNonce = (n: string) => createHash('sha256').update(n).digest('hex');
+let jtiCounter = 0;
+// jti tekee jokaisesta tokenista uniikin (muuten uudelleenkäyttösuoja hylkäisi toistuvat testikutsut).
 const appleClaims = (o: Record<string, unknown> = {}) => ({
-  sub: 'apple-1', aud: 'fi.example.korttipeli', iss: 'https://appleid.apple.com', exp: nowS + 600, ...o,
+  sub: 'apple-1', aud: 'fi.example.korttipeli', iss: 'https://appleid.apple.com', exp: nowS + 600, nonce: hashNonce(RAW), jti: `j${jtiCounter++}`, ...o,
 });
+const N = { nonce: RAW };
 
 function jwksFetcher(keys: () => Keys[]) {
   const calls: string[] = [];
@@ -53,11 +58,12 @@ describe('SupabaseJwtVerifier', () => {
     const { v, store } = mk({ jwtSecret: SECRET });
     const t = jwt({ alg: 'HS256', typ: 'JWT' }, supaClaims(), hs256(SECRET));
     const u = await v.verify(t);
-    expect(u).toMatchObject({ authProvider: 'supabase', externalId: 'user-1', displayName: 'liisa' });
+    expect(u).toMatchObject({ authProvider: 'supabase', externalId: 'user-1', displayName: 'Pelaaja' });
     expect((await v.verify(t))?.id).toBe(u!.id);
     expect(await store.getUser(u!.id)).not.toBeNull();
-    // sähköpostia ei tallenneta
+    // sähköpostia ei tallenneta eikä nimi johdu siitä
     expect(JSON.stringify(u)).not.toContain('example.com');
+    expect(JSON.stringify(u)).not.toContain('liisa');
   });
 
   it('ilman sähköpostia nimi on Pelaaja', async () => {
@@ -200,7 +206,7 @@ describe('AppleIdentityVerifier', () => {
   it('pois päältä ilman bundle id:tä: null, ei verkkokutsua', async () => {
     const { v, f } = mk([]);
     expect(v.enabled).toBe(false);
-    expect(await v.verify(jwt({ alg: 'RS256', kid: 'a1' }, appleClaims(), rs256(k)))).toBeNull();
+    expect(await v.verify(jwt({ alg: 'RS256', kid: 'a1' }, appleClaims(), rs256(k)), N)).toBeNull();
     expect(f.calls).toHaveLength(0);
     expect(externalVerifiersFromEnv(store, {})).toEqual({});
     expect(externalVerifiersFromEnv(store, { APPLE_BUNDLE_IDS: ' , ' })).toEqual({});
@@ -208,22 +214,53 @@ describe('AppleIdentityVerifier', () => {
 
   it('kelvollinen, useita bundle id:itä', async () => {
     const { v, f } = mk(['x.y', ' fi.example.korttipeli ']);
-    const u = await v.verify(jwt({ alg: 'RS256', kid: 'a1' }, appleClaims(), rs256(k)));
+    const u = await v.verify(jwt({ alg: 'RS256', kid: 'a1' }, appleClaims(), rs256(k)), N);
     expect(u).toMatchObject({ authProvider: 'apple', externalId: 'apple-1', displayName: 'Pelaaja' });
     expect(f.calls).toEqual(['https://appleid.apple.com/auth/keys']);
   });
 
   it('hylkää: väärä aud/iss, vanhentunut, väärä alg, väärä allekirjoitus, tuntematon kid', async () => {
     const { v } = mk(['fi.example.korttipeli']);
-    const ok = (c: Record<string, unknown>, h: Record<string, unknown> = { alg: 'RS256', kid: 'a1' }, key = k) => v.verify(jwt(h, c, rs256(key)));
+    const ok = (c: Record<string, unknown>, h: Record<string, unknown> = { alg: 'RS256', kid: 'a1' }, key = k) => v.verify(jwt(h, c, rs256(key)), N);
     expect(await ok(appleClaims())).not.toBeNull();
     expect(await ok(appleClaims({ aud: 'muu.app' }))).toBeNull();
     expect(await ok(appleClaims({ iss: 'https://evil.example' }))).toBeNull();
     expect(await ok(appleClaims({ exp: nowS - 5 }))).toBeNull();
     expect(await ok(appleClaims(), { alg: 'RS256', kid: 'tuntematon' })).toBeNull();
     expect(await ok(appleClaims(), { alg: 'RS256', kid: 'a1' }, rsaKey('a1'))).toBeNull();
-    expect(await v.verify(jwt({ alg: 'HS256', kid: 'a1' }, appleClaims(), hs256('x')))).toBeNull();
-    expect(await v.verify(`${b64({ alg: 'none' })}.${b64(appleClaims())}.`)).toBeNull();
+    expect(await v.verify(jwt({ alg: 'HS256', kid: 'a1' }, appleClaims(), hs256('x')), N)).toBeNull();
+    expect(await v.verify(`${b64({ alg: 'none' })}.${b64(appleClaims())}.`, N)).toBeNull();
+  });
+
+  it('nonce: puuttuva, väärä ja claimista puuttuva hylätään; oikea hyväksytään', async () => {
+    const { v } = mk(['fi.example.korttipeli']);
+    const t = (c: Record<string, unknown>) => jwt({ alg: 'RS256', kid: 'a1' }, c, rs256(k));
+    expect(await v.verify(t(appleClaims()))).toBeNull();
+    expect(await v.verify(t(appleClaims()), { nonce: '' })).toBeNull();
+    expect(await v.verify(t(appleClaims()), { nonce: 'vaara' })).toBeNull();
+    expect(await v.verify(t(appleClaims({ nonce: undefined })), N)).toBeNull();
+    // claim ilman hashausta (raakana) ei kelpaa
+    expect(await v.verify(t(appleClaims({ nonce: RAW })), N)).toBeNull();
+    expect(await v.verify(t(appleClaims()), N)).not.toBeNull();
+  });
+
+  it('sama token kelpaa vain kerran (uudelleenkäyttö hylätään); rajattu koko', async () => {
+    const { v } = mk(['fi.example.korttipeli']);
+    const tok = jwt({ alg: 'RS256', kid: 'a1' }, appleClaims(), rs256(k));
+    expect(await v.verify(tok, N)).not.toBeNull();
+    expect(await v.verify(tok, N)).toBeNull();
+    // rinnakkain vain yksi läpi
+    const tok2 = jwt({ alg: 'RS256', kid: 'a1' }, appleClaims(), rs256(k));
+    const rs = await Promise.all([v.verify(tok2, N), v.verify(tok2, N), v.verify(tok2, N)]);
+    expect(rs.filter(Boolean)).toHaveLength(1);
+    // koko rajattu: pienellä rajalla vanhin unohtuu
+    const small = new AppleIdentityVerifier(store, { bundleIds: ['fi.example.korttipeli'], fetch: jwksFetcher(() => [k]).fn, now: () => NOW, maxUsedTokens: 2 });
+    const a = jwt({ alg: 'RS256', kid: 'a1' }, appleClaims(), rs256(k));
+    const b = jwt({ alg: 'RS256', kid: 'a1' }, appleClaims(), rs256(k));
+    const c = jwt({ alg: 'RS256', kid: 'a1' }, appleClaims(), rs256(k));
+    for (const t of [a, b, c]) expect(await small.verify(t, N)).not.toBeNull();
+    expect(await small.verify(c, N)).toBeNull();
+    expect(await small.verify(a, N)).not.toBeNull(); // pudotettu
   });
 });
 
@@ -244,7 +281,7 @@ describe('POST /auth/exchange', () => {
       const res = await post(port, { provider: 'supabase', token: jwt({ alg: 'HS256' }, supaClaims({ iss: undefined }), hs256(SECRET)) });
       expect(res.status).toBe(200);
       const a = (await res.json()) as { token: string; user: { id: string; displayName: string } };
-      expect(a.user.displayName).toBe('liisa');
+      expect(a.user.displayName).toBe('Pelaaja');
       expect(a.token.startsWith('v1.')).toBe(true);
       const tk = await fetch(`http://127.0.0.1:${port}/ws-ticket`, { method: 'POST', headers: { authorization: `Bearer ${a.token}` } });
       expect(tk.status).toBe(200);
@@ -252,7 +289,7 @@ describe('POST /auth/exchange', () => {
       const again = (await (await post(port, { provider: 'supabase', token: jwt({ alg: 'HS256' }, supaClaims({ iss: undefined }), hs256(SECRET)) })).json()) as typeof a;
       expect(again.user.id).toBe(a.user.id);
 
-      const ap = await post(port, { provider: 'apple', token: jwt({ alg: 'RS256', kid: 'a1' }, appleClaims(), rs256(ak)) });
+      const ap = await post(port, { provider: 'apple', nonce: RAW, token: jwt({ alg: 'RS256', kid: 'a1' }, appleClaims(), rs256(ak)) });
       expect(ap.status).toBe(200);
       expect(((await ap.json()) as typeof a).user.id).not.toBe(a.user.id);
 

@@ -1,6 +1,6 @@
 // Käynnistys: PORT, HOST, DATABASE_URL (Postgres) tai DB_PATH (SQLite), AUTH_SECRET, TRUST_PROXY.
 import { createServer } from './app.ts';
-import { externalVerifiersFromEnv, generateDevSecret } from './auth.ts';
+import { externalVerifiersFromEnv, generateDevSecret, supabaseAdminFromEnv } from './auth.ts';
 import { consoleLogger } from './errors.ts';
 import { pushSenderFromEnv } from './push.ts';
 import { PgStore } from './pgstore.ts';
@@ -23,7 +23,7 @@ const dbLabel = databaseUrl ? 'postgres' : dbPath;
 const pushSender = pushSenderFromEnv(process.env, consoleLogger);
 const exchangeVerifiers = externalVerifiersFromEnv(store, process.env);
 console.log(`Ulkoinen kirjautuminen: ${Object.keys(exchangeVerifiers).join(', ') || 'ei käytössä'}`);
-const server = await createServer({ store, port, host, authSecret, pushSender, exchangeVerifiers, limits: { trustProxy: /^(1|true)$/i.test(process.env.TRUST_PROXY ?? '') } });
+const server = await createServer({ store, port, host, authSecret, pushSender, exchangeVerifiers, supabaseAdmin: supabaseAdminFromEnv(process.env), limits: { trustProxy: /^(1|true)$/i.test(process.env.TRUST_PROXY ?? '') } });
 console.log(`Korttipelipalvelin kuuntelee ${server.address.host}:${server.address.port} (DB: ${dbLabel})`);
 
 // Vanhentuneiden sessioiden ja WS-lippujen siivous (kerran tunnissa; ajastin ei pidä prosessia hengissä).

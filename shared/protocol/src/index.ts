@@ -194,6 +194,8 @@ export type ErrorCode =
 export interface ExchangeAuthRequest {
   provider: 'supabase' | 'apple';
   token: string;
+  /** Pakollinen Applella: pyynnössä (`request.nonce`) käytetyn arvon alkuperäinen muoto (rawNonce); tokenin `nonce`-claim = sha256hex(nonce). */
+  nonce?: string;
 }
 
 export interface AuthResponse {
