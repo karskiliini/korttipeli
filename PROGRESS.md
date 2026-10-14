@@ -100,13 +100,14 @@ Päivitetty: 2026-10-14
 - **ESLint (14.10.):** flat config (typescript-eslint + react-hooks), `npm run lint` ja CI-askel.
 - **Animaatiotarkistus iOS-simulaattorissa (14.10.):** `testAnimTour` (`KP_DEMO`, `KP_TOUR_SECONDS`), ruotsalainen paskahousu
   2 p. loppuun, n. 560 kuvakaappausta. Korjattu: tulosikkuna peitti voitto/häviöreaktion (nyt viive 1,8 s, `resultHeld`),
-  tilatekstin ristiinhäivytys näytti tekstit päällekkäin.
+  tilatekstin ristiinhäivytys näytti tekstit päällekkäin. Ramina (2 p.) ja ristiseiska (3 p.) ajettu: ristiseiskan rivit
+  jäivät sivupaikan alle (`TableLayout.centerSize` rajattu sivupaikkojen väliin). Peräkkäinen reaktio samalle paikalle
+  toistuu nyt (`ReactionTokens`; webissä oli jo kunnossa). Swift-paketti 147 testiä ok.
 - **Testit 14.10. klo 14:** TS 1080 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift-paketti 143 ok, iOS- ja macOS-build ok.
 
 ## Seuraavaksi
-- Animaatiot, jatko: reaktioiden liike ruutu ruudulta (simctl-videonauhoitus antoi vain muutaman ruudun), muut pelit
-  (ramina, ristiseiska, seiskanvaihto), Reduce Motion, englanti. Reaktiot ovat yleisiä (pomppu/pyörähdys/tärinä), eivät
-  hahmokohtaisia kuten docs/characters.md kuvaa. Peräkkäinen toinen voitto samalle paikalle ei toista reaktiota (sama liipaisinarvo).
+- Animaatiot, jatko: reaktioiden liike ruutu ruudulta (simctl-videonauhoitus antoi vain muutaman ruudun), seiskanvaihto,
+  Reduce Motion, englanti. Reaktiot ovat yleisiä (pomppu/pyörähdys/tärinä), eivät hahmokohtaisia kuten docs/characters.md kuvaa.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
 - Sign in with Apple -tokenin mitätöinti: verifioi oikeaa Applea vasten kun Apple-tiimi on käytössä (refresh tokenit salattu levossa AES-256-GCM:llä 14.10.).
