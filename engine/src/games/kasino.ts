@@ -3,6 +3,16 @@
 // jotta Laistokasino voi rakentua tämän päälle vaihtamalla ottopakon ja pisteytyksen suunnan.
 //
 // Tulkinnat:
+// - Kääntöpakka: otetut kortit (otto: käsikortti + otetut pöytäkortit, jäännös) menevät pelaajan omaan
+//   pakkaan kuvapuoli alas, eikä sitä saa katsoa pelin aikana. view() ei paljasta otettujen korttien
+//   identiteettejä kenellekään (ei omistajalle, vastustajalle eikä katsojalle) eikä johdettuja tietoja
+//   (korttimäärä-ero ei ole sama kuin pakan koko: pakan koko näkyy kuten oikean pelin pinon paksuus,
+//   mutta ei patoja, ässiä, isoja/pikkuja eikä alustavia pisteitä). Pelaajan `info` sisältää vain mökit
+//   (mökki on julkinen tapahtuma). `score` ja `unitScores` ovat aiempien jakojen pisteet (julkisia, kun
+//   jako on päättynyt). Tapahtumissa kortit näkyvät vain ottosiirrossa (käsikortti + otetut pöytäkortit
+//   olivat julkisia sillä hetkellä). Jaon lopun dealScore-tapahtuma ja pelin päätyttyä pakat
+//   (taken-pinojen cards) paljastetaan normaalisti. stopImmediately (oletuksena pois) päättää pelin kesken
+//   jaon alustavilla pisteillä; se on vapaaehtoinen muunnelma ja paljastaa pakat vasta päättyessään.
 // - Oletuspaikkamäärä on 2 (defaultPlayers); 3–4 valittavissa, parikasino vaatii 4.
 // - Arvot: kädessä A=14, pata-2=15, ruutu-10=16, muut numerokortit omalla arvollaan, J/Q/K 11/12/13.
 //   Pöydässä A=1, pata-2=2, ruutu-10=10. Ottoryhmän (yksi tai useampi pöytäkortti) summan pitää
@@ -268,6 +278,19 @@ export function captureOptions(
     return ka < kb ? -1 : ka > kb ? 1 : 0;
   });
   return out;
+}
+
+/**
+ * Pelaajan (parikasinossa parin) kääntöpakka: otetut kortit ovat kuvapuoli alaspäin, eikä niitä saa
+ * katsoa pelin aikana. Korttien identiteetit paljastetaan vasta kun peli on päättynyt; pakan koko näkyy.
+ */
+export function takenPileView(unit: number, cards: readonly Card[], partnership: boolean, reveal: boolean): PileView {
+  return {
+    id: `taken-${unit}`,
+    label: partnership ? `Kääntöpakka (joukkue ${unit + 1})` : `Kääntöpakka (paikka ${unit + 1})`,
+    cards: reveal ? [...cards] : [],
+    count: cards.length,
+  };
 }
 
 export interface MokkiOptions {
@@ -855,14 +878,11 @@ function view(state: KasinoState, viewer: Viewer): KasinoView {
   const cfg = state.config;
   const players: PlayerView[] = state.hands.map((h, p) => {
     const u = unitOf(cfg, p);
-    const spades = state.captured[u].filter((c) => suitOf(c) === 'S').length;
     const pv: PlayerView = {
       handCount: h.length,
       score: state.scores[u],
       info: {
         'Mökit': state.mokit[u],
-        'Otetut kortit': state.captured[u].length,
-        'Padat': spades,
       },
     };
     if (viewer === p) pv.hand = sortCards(h);
@@ -881,12 +901,7 @@ function view(state: KasinoState, viewer: Viewer): KasinoView {
     });
   }
   state.captured.forEach((cs, u) => {
-    piles.push({
-      id: `taken-${u}`,
-      label: cfg.partnership ? `Otetut (joukkue ${u + 1})` : `Otetut (paikka ${u + 1})`,
-      cards: [...cs],
-      count: cs.length,
-    });
+    piles.push(takenPileView(u, cs, cfg.partnership, state.phase === 'finished'));
   });
   if (state.dead.length > 0) {
     piles.push({ id: 'dead', label: 'Ottamatta jääneet', cards: [...state.dead], count: state.dead.length });

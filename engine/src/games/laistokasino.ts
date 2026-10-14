@@ -3,6 +3,10 @@
 // tasatilanteiden säännöt, kierros- tai pisteisiin asti -lopetus ja 8 kortin poisto.
 //
 // Tulkinnat:
+// - Kääntöpakka: kuten kasinossa (ks. kasino.ts): otetut kortit ovat omassa pakassa kuvapuoli alas, view()
+//   ei paljasta niitä eikä johdettuja tietoja (padat, korttimäärävertailu, pistetilanne) kenellekään ennen
+//   kierroksen/pelin päättymistä; pakan koko ja mökit (julkinen tapahtuma) näkyvät. Pisteet (`scores`)
+//   ovat päättyneiden kierrosten pisteitä. Pelin päätyttyä pakat paljastetaan.
 // - Oletuspaikkamäärä on 2 (defaultPlayers). Esiasetus "Pareittain" vaatii 4 pelaajaa (parit 0+2, 1+3),
 //   joten sen `players` on 4: muuten oletuspöytä ei kävisi esiasetukseen.
 // - Ottopakko: jos millä tahansa käsikortilla on laillinen otto, pöytääminen (trail) ei ole laillista.
@@ -76,6 +80,7 @@ import {
   numUnits,
   scoreRound,
   TABLE_START,
+  takenPileView,
   unitOf,
 } from './kasino.ts';
 
@@ -469,8 +474,6 @@ function view(state: LaistokasinoState, viewer: Viewer): LaistokasinoView {
       score: state.scores[u],
       info: {
         'Mökit': state.mokit[u],
-        'Otetut kortit': state.captured[u].length,
-        'Padat': state.captured[u].filter((c) => suitOf(c) === 'S').length,
       },
     };
     if (viewer === p) pv.hand = sortCards(h);
@@ -481,7 +484,7 @@ function view(state: LaistokasinoState, viewer: Viewer): LaistokasinoView {
     { id: 'deck', label: 'Pakka', cards: [], count: state.deck.length },
   ];
   state.captured.forEach((cs, p) => {
-    piles.push({ id: `taken-${p}`, label: cfg.partnership ? `Otetut (joukkue ${p + 1})` : `Otetut (paikka ${p + 1})`, cards: [...cs], count: cs.length });
+    piles.push(takenPileView(p, cs, cfg.partnership, state.phase === 'finished'));
   });
   if (state.dead.length > 0) {
     piles.push({ id: 'dead', label: 'Ottamatta jääneet', cards: [...state.dead], count: state.dead.length });

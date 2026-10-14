@@ -528,7 +528,10 @@ describe('laistokasino: pareittain', () => {
     expect(v.players.map((p) => p.score)).toEqual([4, 7, 4, 7]);
     expect(v.unitScores).toEqual([4, 7]);
     expect(v.piles.filter((p) => p.id.startsWith('taken-'))).toHaveLength(2);
-    expect(v.players[2].info?.['Otetut kortit']).toBe(1);
+    // kääntöpakka: koko näkyy, kortit ja johdetut tiedot eivät
+    expect(v.piles.find((p) => p.id === 'taken-0')).toMatchObject({ cards: [], count: 1 });
+    expect(v.piles.find((p) => p.id === 'taken-1')).toMatchObject({ cards: [], count: 2 });
+    expect(v.players[2].info).toEqual({ 'Mökit': 0 });
   });
   it('allCards säilyttää kortit ja ottopakko pätee pareittain', () => {
     const s = laistokasino.init(def({ partnership: true }), 4, 3);

@@ -119,3 +119,16 @@ struct DefaultSeatsTests {
         #expect(g.defaultSeats() == 4)
     }
 }
+
+@Suite("Kasinon kääntöpakka")
+struct TakenPileTests {
+    /// Palvelin lähettää otetut kortit piilossa: cards tyhjä/puuttuu, count näkyy (pino kuvapuoli alas).
+    @Test func hiddenTakenPileDecodes() throws {
+        let json = #"{"id":"taken-0","label":"Kääntöpakka (paikka 1)","cards":[],"count":7}"#
+        let p = try JSONDecoder().decode(PileView.self, from: Data(json.utf8))
+        #expect(p.visibleCards.isEmpty && p.count == 7)
+        let json2 = #"{"id":"taken-1","label":"Kääntöpakka (paikka 2)","count":3}"#
+        let p2 = try JSONDecoder().decode(PileView.self, from: Data(json2.utf8))
+        #expect(p2.visibleCards.isEmpty && p2.count == 3)
+    }
+}
