@@ -173,9 +173,11 @@ Päivitetty: 2026-10-14
   Korjattu: webissä nostettu kortti leikkautui käsialueen yläreunaan, oli himmeä ja naapurien alla, banneri peitti avatarin;
   iOS:ssä hylätty kortti peitti avatarin ja ottopakan paljastuksen (`TableLayout.redKingAttemptPosition`). Testit: TS 1227 ok
   (+25 pg ohitettu), lint 0 virhettä, Swift 174 ok, iOS Simulator -build ok.
+- **Mobiiliweb: alapaikan avatar vs. tilarivi (14.10. klo 21:20):** ≤900 px, 2 ja 4 paikkaa: keskialue normaalivuossa
+  (huopa kasvaa sisällön mukana, ristikontra 520 → 550 px), ennen 3 px päällekkäisyys, nyt ~20 px väli. Kuvattu 390/768/1280 px
+  (ristikontra, paskahousu). CSS-testi `web/test/felt-layout-css.test.ts`. TS 1231 ok, lint 0 virhettä, web-build ok.
 
 ## Seuraavaksi
-- Mobiiliweb (390 px, 4 pelaajaa): oman paikan avatar peittää osan tilarivin tekstistä (havaittu kurkotarkistuksessa, korjaamatta).
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
