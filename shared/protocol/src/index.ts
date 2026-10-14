@@ -96,8 +96,16 @@ export interface GameInfo {
 }
 
 export interface TurnInfo {
-  /** Paikat, joiden vuoro on. */
+  /**
+   * Paikat, jotka voivat tehdä siirron nyt (= GameModule.activePlayers). Valepaskassa mukana myös
+   * vuoron ulkopuoliset epäilijät.
+   */
   activeSeats: PlayerIndex[];
+  /**
+   * Paikat, joiden vuoroa peli odottaa (vuorokorostus, vuoroaikarengas). Valinnainen ja yhteensopiva:
+   * puuttuessa kaikki activeSeats ovat vuoropaikkoja.
+   */
+  turnSeats?: PlayerIndex[];
   /**
    * ISO-aikaleima, jolloin vuoroaika umpeutuu (null = ei rajaa, vuoro on botilla/autopilotilla
    * tai viewer on katsoja). Usean aktiivisen paikan pelissä aikaisin määräaika. Umpeutuessa

@@ -3287,6 +3287,38 @@
         }
       }
     },
+    "%@ epäili vuoron ulkopuolelta pelaajan %@ ilmoitusta: Valetta!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ challenged %@'s claim out of turn: Bluff!"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ epäili vuoron ulkopuolelta pelaajan %@ ilmoitusta: Valetta!"
+          }
+        }
+      }
+    },
+    "%@ epäili vuoron ulkopuolelta: Valetta!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ challenged out of turn: Bluff!"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ epäili vuoron ulkopuolelta: Valetta!"
+          }
+        }
+      }
+    },
     "%@ ei epäillyt": {
       "localizations": {
         "en": {

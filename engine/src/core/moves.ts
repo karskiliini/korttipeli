@@ -47,6 +47,11 @@ export function requireLegal<C extends object, S extends BaseState<C>, M extends
   return found;
 }
 
+/** Paikat, joiden vuoroa peli odottaa: moduulin `turnPlayers` tai muuten `activePlayers`. */
+export function turnSeats<C extends object, S extends BaseState<C>>(module: Pick<GameModule<C, S>, 'activePlayers' | 'turnPlayers'>, state: S): PlayerIndex[] {
+  return module.turnPlayers ? module.turnPlayers(state) : module.activePlayers(state);
+}
+
 export interface LabeledMove<M extends BaseMove = BaseMove> {
   move: M;
   label: string;

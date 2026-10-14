@@ -258,21 +258,28 @@ public struct GameInfo: Codable, Hashable, Sendable, Identifiable {
 // MARK: - Pelinäkymä
 
 public struct TurnInfo: Codable, Hashable, Sendable {
+    /// Paikat, jotka voivat tehdä siirron nyt (valepaskassa myös vuoron ulkopuoliset epäilijät).
     public var activeSeats: [Int]
+    /// Paikat, joiden vuoroa peli odottaa (korostus, vuoroaika). nil = vanha palvelin: kaikki activeSeats.
+    public var turnSeats: [Int]?
     /// ISO-aikaleima tai nil.
     public var deadline: String?
-    public init(activeSeats: [Int] = [], deadline: String? = nil) {
-        self.activeSeats = activeSeats; self.deadline = deadline
+    public init(activeSeats: [Int] = [], turnSeats: [Int]? = nil, deadline: String? = nil) {
+        self.activeSeats = activeSeats; self.turnSeats = turnSeats; self.deadline = deadline
     }
-    enum CodingKeys: String, CodingKey { case activeSeats, deadline }
+    /// Vuoropaikat: turnSeats tai (puuttuessa) activeSeats.
+    public var effectiveTurnSeats: [Int] { turnSeats ?? activeSeats }
+    enum CodingKeys: String, CodingKey { case activeSeats, turnSeats, deadline }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         activeSeats = try c.decodeIfPresent([Int].self, forKey: .activeSeats) ?? []
+        turnSeats = try c.decodeIfPresent([Int].self, forKey: .turnSeats)
         deadline = try c.decodeIfPresent(String.self, forKey: .deadline)
     }
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(activeSeats, forKey: .activeSeats)
+        try c.encodeIfPresent(turnSeats, forKey: .turnSeats)
         try c.encode(deadline, forKey: .deadline)
     }
 }

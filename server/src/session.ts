@@ -4,6 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import {
   clientView,
+  turnSeats,
   IllegalMoveError,
   type BaseMove,
   type BaseState,
@@ -15,7 +16,7 @@ import {
 import type { ServerMessage, TurnInfo } from '@korttipeli/protocol';
 import type { GameRow, Store } from './store.ts';
 import { Serial, ServerError, type Logger } from './errors.ts';
-import type { BotPicker } from './bots.ts';
+import { valepaskaInfo, type BotPicker } from './bots.ts';
 
 /** Kasvata kun sääntömoottorin käyttäytyminen muuttuu replay-yhteensopimattomasti. */
 export const ENGINE_VERSION = '1';
@@ -32,7 +33,7 @@ export interface SessionHooks {
    * (ENNEN kuin uusi näkymä lähetetään, jotta TurnInfo.deadline on ajan tasalla). `lastMover` =
    * juuri siirtänyt paikka (null pelin alussa/restoren jälkeen).
    */
-  onTurnChanged(activeSeats: number[], lastMover: number | null): void;
+  onTurnChanged(turnSeats: number[], lastMover: number | null): void;
   /** Pelaajien näkymissä näytettävä määräaika (ISO) nykyiselle vuorolle; null = ei rajaa. */
   currentDeadline(): string | null;
   /** Kutsutaan kun peli on päättynyt ja Game.result on tallennettu. */
@@ -120,7 +121,26 @@ export class GameSession {
   }
 
   turnInfo(): TurnInfo {
-    return { activeSeats: this.module.activePlayers(this.state), deadline: this.hooks.currentDeadline() };
+    return { activeSeats: this.activeSeats(), turnSeats: this.turnSeats(), deadline: this.hooks.currentDeadline() };
+  }
+
+  /** Paikat, jotka voivat tehdä siirron nyt (siirtojen valtuutus; valepaskassa myös epäilijät). */
+  activeSeats(): number[] {
+    return this.module.activePlayers(this.state);
+  }
+
+  /** Paikat, joiden vuoroa peli odottaa (vuoroaika, push, pakotettu aikakatkaisusiirto, botit). */
+  turnSeats(): number[] {
+    return turnSeats(this.module, this.state);
+  }
+
+  /**
+   * Epäilisikö vuoron ulkopuolinen botti nyt: vain jos ilmoitus on botin oman käden perusteella
+   * varmasti mahdoton (ei piilotiedon käyttöä). Muuten botti ei tee mitään vuoron ulkopuolella.
+   */
+  botWouldChallenge(seat: number): boolean {
+    if (this.finished || this.turnSeats().includes(seat) || !this.activeSeats().includes(seat)) return false;
+    return this.module.id === 'paskahousu' && valepaskaInfo(this.state, seat).impossible === true;
   }
 
   /** Katsojan (viivästetty) tila; ilman viivettä sama kuin todellinen tila. */
@@ -136,7 +156,7 @@ export class GameSession {
         tableId,
         seq: e.seq,
         view: clientView(this.module, e.state, 'spectator'),
-        turn: { activeSeats: this.module.activePlayers(e.state), deadline: null },
+        turn: { activeSeats: this.module.activePlayers(e.state), turnSeats: turnSeats(this.module, e.state), deadline: null },
       };
     }
     return {
@@ -156,9 +176,18 @@ export class GameSession {
   /** Botin siirto: valinta tehdään jonon sisällä tuoreesta tilasta. */
   botMove(seat: number, onlyAtSeq?: number): Promise<void> {
     return this.queue.run(async () => {
-      if (this.finished || !this.module.activePlayers(this.state).includes(seat)) return;
+      // Pakotettu/botin siirto vain vuoropaikalle: vuoron ulkopuolista ei koskaan pakoteta siirtoon.
+      if (this.finished || !this.turnSeats().includes(seat)) return;
       if (onlyAtSeq !== undefined && onlyAtSeq !== this.seq) return;
       await this.commit(seat, this.pickBot(this.module, this.state, seat), this.seq);
+    });
+  }
+
+  /** Vuoron ulkopuolisen botin epäily (vain jos se on varmasti perusteltu, ks. botWouldChallenge). */
+  botChallenge(seat: number): Promise<void> {
+    return this.queue.run(async () => {
+      if (!this.botWouldChallenge(seat)) return;
+      await this.commit(seat, { type: 'challenge' } as BaseMove, this.seq);
     });
   }
 
@@ -195,7 +224,7 @@ export class GameSession {
     this.hist.push({ seq: this.seq, state: next.state, events: next.events });
     if (this.hist.length > this.delay + 1) this.hist.shift();
     // Vuoroaika/botit ensin, jotta game.view'n TurnInfo.deadline on tuore.
-    if (!this.finished) this.hooks.onTurnChanged(this.module.activePlayers(this.state), seat);
+    if (!this.finished) this.hooks.onTurnChanged(this.turnSeats(), seat);
     this.deliver(next.events);
 
     if (this.finished) {

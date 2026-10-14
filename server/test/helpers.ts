@@ -125,7 +125,7 @@ export class TestClient {
   private maybePlay(m: Msg): void {
     if (!this.autoplay || m.seq >= this.maxSeq) return;
     const seat = this.mySeat.get(m.tableId);
-    if (seat === undefined || !m.turn.activeSeats.includes(seat)) return;
+    if (seat === undefined || !(m.turn.turnSeats ?? m.turn.activeSeats).includes(seat)) return;
     if (this.sentSeq.get(m.tableId) === m.seq) return;
     const moves = m.view.legalMoves as { move: Msg }[];
     if (moves.length === 0) return;

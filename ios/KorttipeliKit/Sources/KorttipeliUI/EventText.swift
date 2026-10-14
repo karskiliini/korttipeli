@@ -43,8 +43,12 @@ enum EventText {
             }
             return c.withCard({ "\(a) pelasi \($0)" }, else: "\(a) pelasi")
         case "challenge":
-            if let t = c.int("target") { return c.L("\(a) epäili pelaajan \(c.resolve(t)) ilmoitusta: Valetta!") }
-            return c.L("\(a) epäili: Valetta!")
+            let outOfTurn = c.bool("outOfTurn")
+            if let t = c.int("target") {
+                return outOfTurn ? c.L("\(a) epäili vuoron ulkopuolelta pelaajan \(c.resolve(t)) ilmoitusta: Valetta!")
+                                 : c.L("\(a) epäili pelaajan \(c.resolve(t)) ilmoitusta: Valetta!")
+            }
+            return outOfTurn ? c.L("\(a) epäili vuoron ulkopuolelta: Valetta!") : c.L("\(a) epäili: Valetta!")
         case "accept": return c.L("\(a) ei epäillyt")
         case "draw": return c.drew()
         case "drawn": return c.L("\(a) nosti kortteja")          // yksityinen: kortit eivät näy muille

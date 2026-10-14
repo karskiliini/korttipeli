@@ -84,6 +84,7 @@ describe('tapahtumatekstit', () => {
     expect(eventLine('paskahousu', { type: 'play', player: 0, count: 1, claim: 'K', faceDown: true }, name)).toBe('P1 löi kortin kuvapuoli alas: K');
     expect(eventLine('paskahousu', { type: 'play', player: 0, count: 2, claim: 'T', faceDown: true }, name)).toBe('P1 löi 2 korttia kuvapuoli alas: 10');
     expect(eventLine('paskahousu', { type: 'challenge', player: 1, target: 0 }, name)).toBe('P2 epäili pelaajan P1 ilmoitusta: Valetta!');
+    expect(eventLine('paskahousu', { type: 'challenge', player: 2, target: 0, outOfTurn: true }, name)).toBe('P3 epäili vuoron ulkopuolelta pelaajan P1 ilmoitusta: Valetta!');
     expect(eventLine('paskahousu', { type: 'reveal', player: 0, cards: ['7H'], claim: 'K', lie: true }, name)).toBe('P1 jäi kiinni valheesta: ♥7');
     expect(eventLine('paskahousu', { type: 'reveal', player: 0, cards: ['7H', '7D'], claim: '7', lie: false }, name)).toBe('P1 puhui totta: ♥7 ♦7');
     expect(eventLine('paskahousu', { type: 'accept', player: 1 }, name)).toBe('P2 ei epäillyt');

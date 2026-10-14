@@ -95,6 +95,13 @@ struct ProtocolDecodeTests {
         #expect(g.view.raw["dead"] == .bool(false))
     }
 
+    @Test func turnInfoTurnSeatsOptional() throws {
+        let withTurn = try JSONDecoder().decode(TurnInfo.self, from: Data(#"{"activeSeats":[1,0],"turnSeats":[1],"deadline":null}"#.utf8))
+        #expect(withTurn.activeSeats == [1, 0] && withTurn.effectiveTurnSeats == [1])
+        let old = try JSONDecoder().decode(TurnInfo.self, from: Data(#"{"activeSeats":[2],"deadline":null}"#.utf8))
+        #expect(old.turnSeats == nil && old.effectiveTurnSeats == [2])
+    }
+
     @Test func gameViewWithMoves() throws {
         let msg = try ProtocolCoding.decodeServer(Fixture.data("game_view_moves"))
         guard case .gameView(let g) = msg else { Issue.record("ei game.view"); return }

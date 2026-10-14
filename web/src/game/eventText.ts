@@ -111,7 +111,8 @@ function paskahousu(type: string, c: Ctx): string | null {
       return c.said('pelasi', c.card);
     case 'challenge': {
       const t = c.int('target');
-      return t === undefined ? `${c.actor} epäili: Valetta!` : `${c.actor} epäili pelaajan ${c.resolve(t)} ilmoitusta: Valetta!`;
+      const out = c.bool('outOfTurn') ? ' vuoron ulkopuolelta' : '';
+      return t === undefined ? `${c.actor} epäili${out}: Valetta!` : `${c.actor} epäili${out} pelaajan ${c.resolve(t)} ilmoitusta: Valetta!`;
     }
     case 'accept': return c.said('ei epäillyt');
     case 'draw': return drawLine(c);

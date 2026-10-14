@@ -148,6 +148,12 @@ export interface GameModule<
   /** Paikat, joilla on nyt siirtovuoro. Tyhjä vain kun phase === 'finished'. */
   activePlayers(state: S): PlayerIndex[];
   /**
+   * Valinnainen: paikat, joiden vuoroa peli odottaa (vuoroaika, push, pakotettu aikakatkaisusiirto).
+   * Oletus = activePlayers. Käytetään peleissä, joissa vuoron ulkopuolinen pelaaja voi myös tehdä siirron
+   * (paskahousun valepaskan epäily): `turnPlayers` on osajoukko `activePlayers`ista.
+   */
+  turnPlayers?(state: S): PlayerIndex[];
+  /**
    * Kaikki lailliset siirrot kanonisessa muodossa (ks. canonicalMove). Aktiivisella
    * pelaajalla lista ei saa olla tyhjä: jos mitään ei voi tehdä, on oltava ohi-/nostosiirto.
    */

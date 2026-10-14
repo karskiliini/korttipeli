@@ -137,7 +137,7 @@ export function createBotPicker(random: () => number = createBotRandom()): BotPi
 }
 
 /** Valepaska: onko viimeisin ilmoitus mahdoton botin oman käden perusteella (ei kurkita pinoon). */
-function valepaskaInfo(state: BaseState<any>, seat: number): ValepaskaInfo {
+export function valepaskaInfo(state: BaseState<any>, seat: number): ValepaskaInfo {
   const s = state as unknown as { config: { bluffMode?: string; twoDecks?: boolean }; hands: string[][]; claims?: number[]; lastPlay?: { count: number } | null };
   if (s.config.bluffMode !== 'valepaska' || !s.lastPlay || !s.claims?.length) return {};
   const claim = s.claims[s.claims.length - 1];

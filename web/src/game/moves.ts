@@ -7,6 +7,17 @@ export function cardsOf(move: LabeledMove): string[] {
   return Array.isArray(c) ? c.filter((x): x is string => typeof x === 'string') : [];
 }
 
+/**
+ * Pöytäkorttisiirron (paskahousu playTable) kortit: `tableCards` (useampi) tai `card` (yksi).
+ * Muilla siirroilla tyhjä.
+ */
+export function tableCardsOf(move: LabeledMove): string[] {
+  const m = move.move as { type?: string; card?: unknown; tableCards?: unknown };
+  if (m.type !== 'playTable') return [];
+  if (Array.isArray(m.tableCards)) return m.tableCards.filter((x): x is string => typeof x === 'string');
+  return typeof m.card === 'string' ? [m.card] : [];
+}
+
 /** Sama korttimultijoukko järjestyksestä riippumatta. */
 export function sameCards(a: readonly string[], b: readonly string[]): boolean {
   if (a.length !== b.length) return false;
@@ -16,13 +27,18 @@ export function sameCards(a: readonly string[], b: readonly string[]): boolean {
 }
 
 /** Ei valintaa: siirrot ilman kortteja; muuten siirrot, joiden kortit == valinta. */
-export function matchingMoves(moves: readonly LabeledMove[], selected: readonly string[]): LabeledMove[] {
-  if (selected.length === 0) return moves.filter((m) => cardsOf(m).length === 0);
-  return moves.filter((m) => sameCards(cardsOf(m), selected));
+export function matchingMoves(moves: readonly LabeledMove[], selected: readonly string[], selectedTable: readonly string[] = []): LabeledMove[] {
+  if (selected.length === 0 && selectedTable.length === 0) return moves.filter((m) => cardsOf(m).length === 0 && tableCardsOf(m).length === 0);
+  return moves.filter((m) => sameCards(cardsOf(m), selected) && sameCards(tableCardsOf(m), selectedTable));
 }
 
 export function hasCardMoves(moves: readonly LabeledMove[]): boolean {
-  return moves.some((m) => cardsOf(m).length > 0);
+  return moves.some((m) => cardsOf(m).length > 0 || tableCardsOf(m).length > 0);
+}
+
+/** Omat avoimet pöytäkortit, jotka esiintyvät jossain laillisessa pöytäkorttisiirrossa (valittavissa). */
+export function playableTableCards(moves: readonly LabeledMove[]): Set<string> {
+  return new Set(moves.flatMap(tableCardsOf));
 }
 
 /** Kortit, jotka esiintyvät jossain laillisessa siirrossa. */
@@ -46,8 +62,8 @@ export function quickMove(card: string, moves: readonly LabeledMove[]): LabeledM
  * Siirtopainikkeet nykyiselle valinnalle. Jos valinta ei vastaa mitään siirtoa mutta
  * siirtoja on, palautetaan tyhjä lista (UI näyttää vihjeen).
  */
-export function moveButtons(moves: readonly LabeledMove[], selected: readonly string[]): LabeledMove[] {
-  return matchingMoves(moves, selected);
+export function moveButtons(moves: readonly LabeledMove[], selected: readonly string[], selectedTable: readonly string[] = []): LabeledMove[] {
+  return matchingMoves(moves, selected, selectedTable);
 }
 
 /** Tunniste, joka erottaa toistuvat kortit: "7H#0", "7H#1". */

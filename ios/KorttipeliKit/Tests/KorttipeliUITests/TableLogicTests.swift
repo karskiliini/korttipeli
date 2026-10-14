@@ -195,6 +195,28 @@ struct MoveSelectionTests {
         #expect(!MoveSelection.isDimmed(h("7H"), moves: tm, myTurn: false))
     }
 
+    @Test func paskahousuMultiTableCardMoveShowsAsButton() throws {
+        let json = #"""
+        [{"move":{"type":"playTable","card":"9H"},"label":"Lyö pöytäkortti ♥9"},
+         {"move":{"type":"playTable","tableCards":["9H","9S"]},"label":"Lyö pöytäkortit ♥9, ♠9"}]
+        """#
+        let tm = try JSONDecoder().decode([LabeledMove].self, from: Data(json.utf8))
+        #expect(MoveSelection.matching(tm, selected: []).map(\.label) == ["Lyö pöytäkortti ♥9", "Lyö pöytäkortit ♥9, ♠9"])
+        #expect(!MoveSelection.hasCardMoves(tm))
+        #expect(MoveSelection.quickMove(for: h("9H"), in: tm) == nil)
+    }
+
+    @Test func offTurnChallengerCanActButIsNotOnTurn() {
+        var s = TableSession(tableId: "t")
+        s.mySeat = 0
+        s.turn = TurnInfo(activeSeats: [1, 0], turnSeats: [1])
+        #expect(s.canAct && !s.isMyTurn)
+        s.turn = TurnInfo(activeSeats: [0])               // vanha palvelin: ei turnSeats-kenttää
+        #expect(s.canAct && s.isMyTurn)
+        s.turn = TurnInfo(activeSeats: [1])
+        #expect(!s.canAct && !s.isMyTurn)
+    }
+
     @Test func kasinoCaptureCarriesTakeSeparately() {
         let kasino = [move("capture", cards: ["TD"], extra: ["take": .array(["5C", "5H"])], label: "Ota 5+5"),
                       move("trail", cards: ["TD"], label: "Jätä pöytään")]
