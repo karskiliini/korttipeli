@@ -30,12 +30,21 @@ interface Setup {
   current?: number;
   dead?: boolean;
   out?: boolean[];
+  /** Pöytäkortit/piilokortit paikoittain (faceDownTableCards). */
+  tableUp?: (Card | null)[][];
+  hidden?: (Card | null)[][];
 }
 
 /** Rakentaa käsin tilan; käyttämättömät kortit menevät pakan pohjalle (tai poistettuihin). */
 function setup(o: Setup): PaskahousuState {
   const base = paskahousu.init(cfg(o.config), o.hands.length, 1);
-  const used = [...o.hands.flat(), ...(o.pile ?? []), ...(o.deckTop ?? [])];
+  const used = [
+    ...o.hands.flat(),
+    ...(o.pile ?? []),
+    ...(o.deckTop ?? []),
+    ...(o.tableUp ?? []).flat().filter((c): c is Card => c !== null),
+    ...(o.hidden ?? []).flat().filter((c): c is Card => c !== null),
+  ];
   const rest = standardDeck().filter((c) => !used.includes(c));
   const top = [...(o.deckTop ?? [])].reverse();
   return {
@@ -47,6 +56,8 @@ function setup(o: Setup): PaskahousuState {
     current: o.current ?? 0,
     dead: o.dead ?? false,
     out: o.out ?? o.hands.map(() => false),
+    tableUp: o.tableUp ?? o.hands.map(() => []),
+    hidden: o.hidden ?? o.hands.map(() => []),
   };
 }
 
@@ -82,10 +93,12 @@ describe('paskahousu: harness', () => {
     ['ei useita kortteja', { multiCardMaxRank: 3 }],
     ['kuvakortin pohja 7', { minRankForFaceCards: 7 }],
     ['neljä samaa kaataa', { fourOfKindBurns: true }],
+    ['pöytä- ja piilokortit', { faceDownTableCards: true }],
+    ['pöytä- ja piilokortit, 6 korttia, 4 pelaajaa', { faceDownTableCards: true, handSize: 6 }],
   ];
   for (const [name, o] of variants) {
     it(`satunnaispelit: ${name}`, () => {
-      runStandardPlayouts(cfg(o), [2, 3, 5, 8], 8);
+      runStandardPlayouts(cfg(o), o.faceDownTableCards ? [2, 3, 4] : [2, 3, 5, 8], o.faceDownTableCards ? 30 : 8);
     }, 30000);
   }
   for (const p of presets) {
@@ -495,5 +508,171 @@ describe('paskahousu: näkymä', () => {
     const v = paskahousu.view(s, 'spectator');
     expect(v.players.every((p) => p.hand === undefined)).toBe(true);
     expect(v.activePlayers).toEqual([0]);
+  });
+});
+
+describe('paskahousu: pöytä- ja piilokortit (faceDownTableCards)', () => {
+  const fd = { faceDownTableCards: true };
+  const base = (o: Partial<Setup> = {}) =>
+    setup({
+      config: fd,
+      hands: [[], ['5C', '6C']],
+      emptyDeck: true,
+      tableUp: [['7H', 'KS', null], []],
+      hidden: [['4H', '9D', null], []],
+      ...o,
+    });
+
+  it('jako: 3 piilokorttia, 3 pöytäkorttia ja käsi per pelaaja; kortit säilyvät', () => {
+    for (const n of [2, 3, 4]) {
+      const s = paskahousu.init(cfg(fd), n, 5);
+      checkInvariants(paskahousu, s);
+      expect(s.hands.every((h) => h.length === 5)).toBe(true);
+      expect(s.tableUp.every((t) => t.length === 3 && t.every((c) => c !== null))).toBe(true);
+      expect(s.hidden.every((t) => t.length === 3 && t.every((c) => c !== null))).toBe(true);
+      expect(s.deck).toHaveLength(52 - n * 11);
+    }
+  });
+  it('yli 4 pelaajaa ei mahdu pakkaan: ConfigError; ilman muunnelmaa 8 käy', () => {
+    expect(() => paskahousu.init(cfg(fd), 5, 1)).toThrow(ConfigError);
+    expect(() => paskahousu.init(cfg(), 8, 1)).not.toThrow();
+  });
+  it('ilman muunnelmaa ei pöytä- eikä piilokortteja eikä lisäpinoja', () => {
+    const s = paskahousu.init(cfg(), 3, 1);
+    expect(s.tableUp.flat()).toHaveLength(0);
+    expect(paskahousu.view(s, 0).piles.map((p) => p.id)).toEqual(['deck', 'pile', 'removed']);
+  });
+  it('pöytäkortit eivät ole pelattavissa kun kädessä on kortteja tai pakkaa on', () => {
+    const withHand = base({ hands: [['8C'], ['5C', '6C']] });
+    expect(paskahousu.legalMoves(withHand, 0).map((m) => m.type)).toEqual(['play']);
+    const withDeck = base({ hands: [[], ['5C', '6C']], emptyDeck: false });
+    expect(paskahousu.legalMoves({ ...withDeck, deck: ['2D'] }, 0).every((m) => m.type !== 'playTable' && m.type !== 'playHidden')).toBe(true);
+  });
+  it('viimeinen käsikortti pelattu pakan loputtua: pelaaja ei ole ulkona, pöytäkortit pelattavissa', () => {
+    const s = base({ hands: [['8C'], ['9C', '6C']] });
+    const r = ok(s, 0, play('8C'));
+    expect(r.state.out[0]).toBe(false);
+    expect(r.state.current).toBe(1);
+    const s2 = ok(r.state, 1, play('9C')).state;
+    expect(s2.current).toBe(0);
+    expect(paskahousu.legalMoves(s2, 0).map((m) => m.type)).toContain('playTable');
+  });
+  it('käsi → pöytä: pöytäkortit lailliset pinon mukaan, yksi kerrallaan', () => {
+    const s = base({ pile: ['8C'] });
+    expect(has(s, { type: 'playTable', card: 'KS' })).toBe(true);
+    expect(has(s, { type: 'playTable', card: '7H' })).toBe(false);
+    expect(paskahousu.legalMoves(s, 0).some((m) => m.type === 'playHidden')).toBe(false);
+    bad(s, 0, { type: 'playTable', card: '7H' });
+    const r = ok(s, 0, { type: 'playTable', card: 'KS' });
+    expect(r.state.tableUp[0]).toEqual(['7H', null, null]);
+    expect(r.state.pile).toEqual(['8C', 'KS']);
+    expect(r.state.out[0]).toBe(false);
+  });
+  it('pöytäkorteista ei sopivaa: ainoa siirto on pinon nosto, kortit tulevat käteen ja käsi pelataan ensin', () => {
+    const s = base({ pile: ['QC'], tableUp: [['7H', '8S', null], []] });
+    expect(paskahousu.legalMoves(s, 0)).toEqual([pickUp]);
+    const r = ok(s, 0, pickUp);
+    expect(r.state.hands[0]).toEqual(['QC']);
+    expect(r.state.tableUp[0]).toEqual(['7H', '8S', null]);
+    // Seuraava kierros: kädessä on kortti, joten pöytäkortit eivät ole tarjolla.
+    const s2 = { ...r.state, pile: [], current: 0 };
+    expect(paskahousu.legalMoves(s2, 0).every((m) => m.type === 'play')).toBe(true);
+  });
+  it('pinon nosto kesken pöytävaiheen: pöytäkortit säilyvät, pelaaja ei ole ulkona', () => {
+    const s = base({ pile: ['AC', 'QC'], tableUp: [['7H', null, null], []], hidden: [[null, null, null], []] });
+    const r = ok(s, 0, pickUp);
+    expect([...r.state.hands[0]].sort()).toEqual(['AC', 'QC']);
+    expect(r.state.out[0]).toBe(false);
+  });
+  it('pöytä → piilo: piilokortit tarjolla vasta kun pöytäkortit on pelattu, vain indeksinä', () => {
+    const s = base({ tableUp: [[null, null, null], []] });
+    const moves = paskahousu.legalMoves(s, 0);
+    expect(moves).toEqual([
+      { type: 'playHidden', slot: 0 },
+      { type: 'playHidden', slot: 1 },
+    ]);
+    expect(JSON.stringify(moves)).not.toMatch(/4H|9D/);
+  });
+  it('sokkokortti kelpaa: lyödään pinoon, pelaaja saattaa jatkaa kaadolla', () => {
+    const s = base({ tableUp: [[null, null, null], []], pile: ['3C'] });
+    const r = ok(s, 0, { type: 'playHidden', slot: 1 });
+    expect(r.state.pile).toEqual(['3C', '9D']);
+    expect(r.state.hidden[0]).toEqual(['4H', null, null]);
+    expect(r.state.current).toBe(1);
+    expect(r.events.find((e) => e.type === 'reveal')).toMatchObject({ player: 0, card: '9D' });
+  });
+  it('sokkokortti ei kelpaa: pino ja kortti nostetaan käteen', () => {
+    const s = base({ tableUp: [[null, null, null], []], pile: ['QC', 'KC'] });
+    const r = ok(s, 0, { type: 'playHidden', slot: 1 });
+    expect(r.state.pile).toEqual([]);
+    expect([...r.state.hands[0]].sort()).toEqual(['9D', 'KC', 'QC']);
+    expect(r.state.hidden[0]).toEqual(['4H', null, null]);
+    expect(r.state.current).toBe(1);
+    expect(r.state.out[0]).toBe(false);
+  });
+  it('sokkona tyhjään pöytään lyöty 10 on kuollut pino', () => {
+    const s = base({ tableUp: [[null, null, null], []], hidden: [['TH', null, null], []] });
+    const r = ok(s, 0, { type: 'playHidden', slot: 0 });
+    expect(r.state.dead).toBe(true);
+    expect(r.state.out[0]).toBe(true);
+  });
+  it('kuolleen pinon päällä piilokorttia ei voi kääntää, vain nosto', () => {
+    const s = base({ tableUp: [[null, null, null], []], pile: ['TC'], dead: true });
+    expect(paskahousu.legalMoves(s, 0)).toEqual([pickUp]);
+  });
+  it('viimeinen piilokortti kelvollisena: pelaaja pääsee ulos; viimeinen kortillinen häviää', () => {
+    const s = base({ tableUp: [[null, null, null], []], hidden: [[null, '9D', null], []], hands: [[], ['5C']], pile: ['3C'] });
+    const r = ok(s, 0, { type: 'playHidden', slot: 1 });
+    expect(r.state.out[0]).toBe(true);
+    expect(r.state.phase).toBe('finished');
+    expect(r.state.result?.losers).toEqual([1]);
+  });
+  it('pöytäkortin lyönti kaatajalla jatkaa vuoroa; viimeinen pöytäkortti ei vie ulos jos piilokortteja on', () => {
+    const s = base({ pile: ['6D'], tableUp: [['TH', null, null], []] });
+    const r = ok(s, 0, { type: 'playTable', card: 'TH' });
+    expect(r.state.pile).toEqual([]);
+    expect(r.state.current).toBe(0);
+    expect(r.state.out[0]).toBe(false);
+    expect(paskahousu.legalMoves(r.state, 0).every((m) => m.type === 'playHidden')).toBe(true);
+  });
+  it('näkymä: pöytäkortit näkyvät kaikille, piilokorteista vain lukumäärä', () => {
+    const s = base();
+    for (const viewer of [0, 1, 'spectator'] as const) {
+      const v = paskahousu.view(s, viewer);
+      const json = JSON.stringify(v);
+      expect(json).not.toMatch(/4H|9D/);
+      expect(v.piles.find((p) => p.id === 'table-0')).toMatchObject({ cards: ['7H', 'KS'], count: 2 });
+      expect(v.piles.find((p) => p.id === 'hidden-0')).toMatchObject({ cards: [], count: 2 });
+      expect(v.players[0].info).toMatchObject({ pöytäkortteja: 2, piilokortteja: 2 });
+    }
+  });
+  it('näkymä satunnaispelin aikana ei vuoda yhtään piilokorttia kenellekään', () => {
+    let leaks = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      let s = paskahousu.init(cfg(fd), 3, seed);
+      let guard = 0;
+      while (s.phase !== 'finished' && guard++ < 5000) {
+        const hiddenNow = s.hidden.flat().filter((c): c is Card => c !== null);
+        for (const viewer of [0, 1, 2, 'spectator'] as const) {
+          const v = paskahousu.view(s, viewer);
+          const seen = new Set([...v.piles.flatMap((p) => p.cards), ...v.players.flatMap((p) => p.hand ?? [])]);
+          // Piilokortti saa näkyä vain jos se on jo siirtynyt (kädessä omalla/pinossa), eli ei hidden-tilassa.
+          for (const c of hiddenNow) if (seen.has(c)) leaks++;
+          expect(JSON.stringify(v)).not.toContain('"hidden":[');
+        }
+        const moves = paskahousu.legalMoves(s, s.current);
+        s = paskahousu.apply(s, s.current, choose(moves, (n) => (guard * 7 + seed) % n)).state;
+      }
+    }
+    expect(leaks).toBe(0);
+  });
+  it('apply ei muuta syötetilaa pöytä-/piilosiirroilla', () => {
+    const s = base({ tableUp: [[null, null, null], []] });
+    const before = JSON.stringify(s);
+    paskahousu.apply(s, 0, { type: 'playHidden', slot: 0 });
+    expect(JSON.stringify(s)).toBe(before);
+  });
+  it('preset Ruotsalainen kelpaa', () => {
+    expect(presets.find((p) => p.id === 'ruotsalainen')?.config).toEqual({ faceDownTableCards: true });
   });
 });

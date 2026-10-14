@@ -2,6 +2,7 @@ import WebSocket from 'ws';
 import type { AuthResponse } from '@korttipeli/protocol';
 import { createServer, type RunningServer, type ServerOptions } from '../src/app.ts';
 import { consoleLogger, silentLogger } from '../src/errors.ts';
+import { choosePaskahousuMove } from '../src/bots.ts';
 import { SqliteStore, type Store } from '../src/store.ts';
 import { PgStore } from '../src/pgstore.ts';
 import { randomUUID } from 'node:crypto';
@@ -131,7 +132,13 @@ export class TestClient {
     const active = moves.filter((x) => !PASSIVE.has(x.move.type));
     const pool = active.length > 0 ? active : moves;
     this.sentSeq.set(m.tableId, m.seq);
-    this.send({ type: 'game.move', tableId: m.tableId, move: pool[Math.floor(Math.random() * pool.length)].move, seq: m.seq });
+    let move = pool[Math.floor(Math.random() * pool.length)].move;
+    if (m.view.game === 'paskahousu') {
+      // Sama valintalogiikka kuin palvelinbotilla (satunnainen peli voi jäädä kakkosketjun livelockiin).
+      const pile = (m.view.piles as { id: string; count: number }[]).find((p) => p.id === 'pile');
+      move = choosePaskahousuMove(moves.map((x) => x.move as never), pile?.count ?? 0, Math.random);
+    }
+    this.send({ type: 'game.move', tableId: m.tableId, move, seq: m.seq });
   }
 
   close(): Promise<void> {

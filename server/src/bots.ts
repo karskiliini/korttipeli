@@ -17,6 +17,41 @@ export function createBotRandom(seed: number = (Math.random() * 2 ** 32) >>> 0):
   };
 }
 
+/** Paskahousun heuristiikka: pienin pelattava arvo ja siitä mahdollisimman monta korttia; muuten ensimmäinen. */
+function lowestRankMostCards(pool: BaseMove[]): BaseMove {
+  const first = pool[0];
+  if (first.type !== 'play' || !first.cards?.length) return first;
+  const rank = first.cards[0][0];
+  let best = first;
+  for (const m of pool) {
+    if (m.type === 'play' && m.cards?.[0]?.[0] === rank && m.cards.length > (best.cards?.length ?? 0)) best = m;
+  }
+  return best;
+}
+
+/**
+ * Paskahousun siirtovalinta. Täysin satunnainen pelaaja ei pääse eroon korteistaan (peli voi kestää
+ * kymmeniätuhansia siirtoja), joten useimmiten pelataan pienin sopiva arvo ja siitä mahdollisimman
+ * monta korttia (legalMoves on arvojärjestyksessä), ja välillä satunnainen siirto.
+ * Kakkosketju: jos ainoat pelattavat kortit ovat kakkosia pinon päälle, kakkosia kierrättävät
+ * pelaajat jäävät loputtomaan nostosykliin (pöytä-/piilokortteihin ei koskaan päästä; havaittu
+ * livelock ruotsalaisella muunnelmalla) → silloin useimmiten nostetaan pino.
+ * Jaettu testiasiakkaan (server/test/helpers.ts) kanssa.
+ */
+export function choosePaskahousuMove(moves: BaseMove[], pileSize: number, random: () => number): BaseMove {
+  const active = moves.filter((m) => !PASSIVE_TYPES.has(m.type));
+  const pool = active.length > 0 ? active : moves;
+  const cardsOfMove = (m: BaseMove): string[] => {
+    const card = (m as BaseMove & { card?: string }).card;
+    return m.cards ?? (card ? [card] : []);
+  };
+  const only2 = active.length > 0 && active.every((m) => cardsOfMove(m).length > 0 && cardsOfMove(m).every((c) => c[0] === '2'));
+  const pickUp = moves.find((m) => m.type === 'pickUp');
+  if (only2 && pileSize > 0 && pickUp && random() < 0.8) return pickUp;
+  if (random() < 0.75) return lowestRankMostCards(pool);
+  return pool[Math.floor(random() * pool.length)];
+}
+
 export type BotPicker = (module: GameModule, state: BaseState<any>, seat: number) => BaseMove;
 
 export function createBotPicker(random: () => number = createBotRandom()): BotPicker {
@@ -25,6 +60,10 @@ export function createBotPicker(random: () => number = createBotRandom()): BotPi
     if (moves.length === 0) throw new Error('Botilla ei ole laillisia siirtoja');
     const active = moves.filter((m) => !PASSIVE_TYPES.has(m.type));
     const pool = active.length > 0 ? active : moves;
+    if (module.id === 'paskahousu') {
+      const pile = (state as unknown as { pile: string[] }).pile;
+      return choosePaskahousuMove(moves, pile.length, random);
+    }
     return pool[Math.floor(random() * pool.length)];
   };
 }

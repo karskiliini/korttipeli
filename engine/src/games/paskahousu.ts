@@ -29,12 +29,24 @@
 //   viimeisen lyöjä jatkaa.
 // - Peli päättyy, kun vain yksi pelaaja on vielä kortillinen: hän on paskahousu (losers), muut voittajia
 //   (winners = tyhjäksi pääsyn järjestys). Tyhjäksi päässeet ohitetaan vuorossa.
-// - Pois jätetyt muunnelmat: faceDownTableCards (pöytä- ja piilokortit) ja bluffMode (valepaska).
+// - faceDownTableCards (oletus pois, ruotsalainen "Shithead"): jaossa kullekin 3 piilokorttia (kuvapuoli
+//   alas), niiden "päälle" 3 pöytäkorttia (kuvapuoli ylös, näkyvät kaikille) ja käsi (handSize).
+//   Kun nostopakka ja käsi ovat tyhjät, pelataan pöytäkortit (siirto playTable { card }), ja kun ne
+//   on pelattu, piilokortit sokkona (siirto playHidden { slot } – vain indeksi 0–2, kortti ei paljastu
+//   ennen lyöntiä). Sopimaton piilokortti paljastetaan ja nostetaan käteen yhdessä pinon kanssa.
+//   Pinon nosto (pickUp) tuo kortit käteen, jolloin käsi pelataan tyhjäksi ennen pöytä-/piilokortteja.
+//   Pelaaja on "ulkona" vasta kun käsi, pakka, pöytä- ja piilokortit ovat kaikki loppu.
+//   Rajaukset: pöytäkortit lyödään yksi kerrallaan (ei useita samanarvoisia); piilokortit ovat
+//   pelattavissa vasta kun kaikki pöytäkortit on pelattu (ei paikkakohtaista peittoa); pöytäkorttien
+//   vaihtoa käsikorttien kanssa ennen alkua ei ole; aloittaja valitaan vain jaetuista käsikorteista.
+//   Jako vie 6+handSize korttia/pelaaja, joten pelaajia saa olla enintään 4 (52 kortin pakka).
+// - Pois jätetty muunnelma: bluffMode (valepaska).
 
 import type { Card } from '../core/cards.ts';
 import { SUITS, cardName, groupByRank, rankOf, removeCards, sortCards, standardDeck, suitOf } from '../core/cards.ts';
 import { checkPlayerCount, resolveConfig } from '../core/config.ts';
 import { requireLegal } from '../core/moves.ts';
+import { ConfigError } from '../core/types.ts';
 import type { Seed } from '../core/rng.ts';
 import { seedRng, shuffle } from '../core/rng.ts';
 import type {
@@ -59,6 +71,7 @@ export interface PaskahousuConfig {
   multiCardMaxRank: number;
   minRankForFaceCards: number;
   fourOfKindBurns: boolean;
+  faceDownTableCards: boolean;
 }
 
 export interface PaskahousuState extends BaseState<PaskahousuConfig> {
@@ -76,10 +89,16 @@ export interface PaskahousuState extends BaseState<PaskahousuConfig> {
   finishOrder: PlayerIndex[];
   /** Pinon päällä on tyhjään pöytään lyöty 10/ässä: seuraavan on nostettava pino. */
   dead: boolean;
+  /** Pöytäkortit (kuvapuoli ylös) paikoittain, 3 paikkaa/pelaaja; null = pelattu. Tyhjä lista ilman muunnelmaa. */
+  tableUp: (Card | null)[][];
+  /** Piilokortit (kuvapuoli alas) paikoittain; null = pelattu/nostettu. Tyhjä lista ilman muunnelmaa. */
+  hidden: (Card | null)[][];
 }
 
 export type PaskahousuMove =
   | { type: 'play'; cards: Card[] }
+  | { type: 'playTable'; card: Card }
+  | { type: 'playHidden'; slot: number }
   | { type: 'tryDeck' }
   | { type: 'pickUp' };
 
@@ -140,6 +159,12 @@ export const configSchema: ConfigSchema = {
       description: 'Neljä samanarvoista korttia peräkkäin pinon päällä poistaa pinon.',
       default: false,
     },
+    faceDownTableCards: {
+      type: 'boolean',
+      title: 'Pöytä- ja piilokortit',
+      description: 'Ruotsalainen tapa: jaossa kolme piilokorttia ja kolme avointa pöytäkorttia; ne pelataan käden ja pakan jälkeen (piilokortit sokkona). Enintään 4 pelaajaa.',
+      default: false,
+    },
   },
 };
 
@@ -147,6 +172,7 @@ export const presets: ConfigPreset<PaskahousuConfig>[] = [
   { id: 'perinteinen', name: 'Perinteinen', config: {} },
   { id: 'kuusi-korttia', name: 'Kuusi korttia, ässä ylin', config: { handSize: 6, aceIsHigh14: true } },
   { id: 'neloset', name: 'Neljä samaa kaataa', config: { fourOfKindBurns: true, multiCardMaxRank: 15 } },
+  { id: 'ruotsalainen', name: 'Ruotsalainen', config: { faceDownTableCards: true } },
 ];
 
 // ---------- Apufunktiot ----------
@@ -216,6 +242,22 @@ function nextActive(s: PaskahousuState, from: PlayerIndex): PlayerIndex {
     if (!s.out[p]) return p;
   }
   return from;
+}
+
+const TABLE_SLOTS = 3;
+
+function liveCards(slots: readonly (Card | null)[] | undefined): Card[] {
+  return (slots ?? []).filter((c): c is Card => c !== null);
+}
+
+/** Kaikki pelaajan kortit (käsi, pöytä, piilo) – pakkaa lukuun ottamatta. */
+function cardsLeft(s: PaskahousuState, player: PlayerIndex): number {
+  return s.hands[player].length + liveCards(s.tableUp[player]).length + liveCards(s.hidden[player]).length;
+}
+
+/** Pöytäkortit lyödään vasta kun käsi ja pakka ovat tyhjät. */
+function tablePhase(s: PaskahousuState, player: PlayerIndex): boolean {
+  return s.hands[player].length === 0 && s.deck.length === 0;
 }
 
 function playableFromHand(s: PaskahousuState, player: PlayerIndex): PaskahousuMove[] {
@@ -296,7 +338,7 @@ function resolvePlay(s: PaskahousuState, player: PlayerIndex, cards: Card[], eve
   }
 
   refill(s, player, events);
-  if (s.hands[player].length === 0 && s.deck.length === 0) {
+  if (s.deck.length === 0 && cardsLeft(s, player) === 0) {
     s.out[player] = true;
     s.finishOrder.push(player);
     events.push({ type: 'out', player });
@@ -334,8 +376,19 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     const cfg = resolveConfig<PaskahousuConfig>(configSchema, config);
     const shuffled = shuffle(standardDeck(), seedRng(seed));
     const deck = shuffled.items;
+    if (cfg.faceDownTableCards && numPlayers * (2 * TABLE_SLOTS + cfg.handSize) > deck.length) {
+      throw new ConfigError(
+        `Paskahousu (pöytä- ja piilokortit): jako vaatii ${2 * TABLE_SLOTS + cfg.handSize} korttia/pelaaja, pakka riittää enintään ${Math.floor(deck.length / (2 * TABLE_SLOTS + cfg.handSize))} pelaajalle`,
+      );
+    }
     const hands: Card[][] = [];
-    for (let p = 0; p < numPlayers; p++) hands.push(sortHand(deck.splice(0, cfg.handSize)));
+    const tableUp: (Card | null)[][] = [];
+    const hidden: (Card | null)[][] = [];
+    for (let p = 0; p < numPlayers; p++) {
+      hidden.push(cfg.faceDownTableCards ? deck.splice(0, TABLE_SLOTS) : []);
+      tableUp.push(cfg.faceDownTableCards ? deck.splice(0, TABLE_SLOTS) : []);
+      hands.push(sortHand(deck.splice(0, cfg.handSize)));
+    }
     let starter = 0;
     let best: Card | null = null;
     const key = (c: Card): number => handValue(c) * 4 + SUITS.indexOf(suitOf(c));
@@ -362,6 +415,8 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       out: hands.map(() => false),
       finishOrder: [],
       dead: false,
+      tableUp,
+      hidden,
     };
   },
 
@@ -372,6 +427,18 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
   legalMoves(state: PaskahousuState, player: PlayerIndex): PaskahousuMove[] {
     if (state.phase === 'finished' || player !== state.current) return [];
     const moves = playableFromHand(state, player);
+    if (state.config.faceDownTableCards && tablePhase(state, player) && !state.dead) {
+      const up = sortHand(liveCards(state.tableUp[player]));
+      if (up.length > 0) {
+        for (const card of up) {
+          if (canPlayRank(state.config, state.pile, state.dead, rankOf(card))) moves.push({ type: 'playTable', card });
+        }
+      } else {
+        state.hidden[player].forEach((c, slot) => {
+          if (c !== null) moves.push({ type: 'playHidden', slot });
+        });
+      }
+    }
     if (state.pile.length > 0) {
       if (moves.length === 0 && state.deck.length > 0 && !state.dead) moves.push({ type: 'tryDeck' });
       moves.push({ type: 'pickUp' });
@@ -386,6 +453,15 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     if (m.type === 'play') {
       s.hands[player] = removeCards(s.hands[player], m.cards);
       resolvePlay(s, player, [...m.cards], events);
+    } else if (m.type === 'playTable') {
+      s.tableUp[player] = s.tableUp[player].map((c) => (c === m.card ? null : c));
+      resolvePlay(s, player, [m.card], events);
+    } else if (m.type === 'playHidden') {
+      const c = s.hidden[player][m.slot]!;
+      s.hidden[player][m.slot] = null;
+      events.push({ type: 'reveal', player, card: c, hidden: true });
+      if (canPlayRank(s.config, s.pile, s.dead, rankOf(c))) resolvePlay(s, player, [c], events);
+      else pickUpPile(s, player, [c], events);
     } else if (m.type === 'tryDeck') {
       const c = s.deck.pop()!;
       events.push({ type: 'reveal', player, card: c });
@@ -403,6 +479,9 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
   view(state: PaskahousuState, viewer: Viewer): PaskahousuView {
     const players: PlayerView[] = state.hands.map((h, i) => {
       const pv: PlayerView = { handCount: h.length, info: { ulkona: state.out[i] } };
+      if (state.config.faceDownTableCards) {
+        pv.info = { ...pv.info, pöytäkortteja: liveCards(state.tableUp[i]).length, piilokortteja: liveCards(state.hidden[i]).length };
+      }
       if (viewer === i) pv.hand = [...h];
       return pv;
     });
@@ -411,6 +490,14 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       { id: 'pile', label: 'Pino', cards: [...state.pile], count: state.pile.length },
       { id: 'removed', label: 'Poistetut', cards: [...state.removed], count: state.removed.length },
     ];
+    if (state.config.faceDownTableCards) {
+      // Pöytäkortit näkyvät kaikille; piilokorteista vain lukumäärä (cards on tyhjä → asiakas piirtää selät).
+      state.tableUp.forEach((_, i) => {
+        const up = liveCards(state.tableUp[i]);
+        piles.push({ id: `table-${i}`, label: `Pöytä · paikka ${i + 1}`, cards: up, count: up.length });
+        piles.push({ id: `hidden-${i}`, label: `Piilo · paikka ${i + 1}`, cards: [], count: liveCards(state.hidden[i]).length });
+      });
+    }
     let status: string;
     if (state.phase === 'finished') status = state.result?.summary ?? 'Peli päättyi';
     else if (state.dead) status = `Paikan ${state.current + 1} vuoro: pinon päällä kaatamaton kaataja, pino on nostettava`;
@@ -432,12 +519,21 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
   },
 
   allCards(state: PaskahousuState): Card[] {
-    return [...state.hands.flat(), ...state.deck, ...state.pile, ...state.removed];
+    return [
+      ...state.hands.flat(),
+      ...state.deck,
+      ...state.pile,
+      ...state.removed,
+      ...state.tableUp.flatMap(liveCards),
+      ...state.hidden.flatMap(liveCards),
+    ];
   },
 
   moveLabel(move: PaskahousuMove): string {
     if (move.type === 'pickUp') return 'Nosta pino';
     if (move.type === 'tryDeck') return 'Kokeile pakasta';
+    if (move.type === 'playTable') return `Lyö pöytäkortti ${cardName(move.card)}`;
+    if (move.type === 'playHidden') return `Käännä piilokortti ${move.slot + 1}`;
     return `Lyö ${move.cards.map(cardName).join(', ')}`;
   },
 };
