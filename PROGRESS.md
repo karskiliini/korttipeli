@@ -163,9 +163,13 @@ Päivitetty: 2026-10-14
   toista ei saa pelata ennen kahta viimeistä tikkiä (`cleanseTricks`); pakasta sokkona tuleva sallitaan. Uusi siirto
   `tryRedKing { cards: [kortti] }` (kerran per vuoro, ei muuta tilaa) → julkinen tapahtuma `redKingRejected { player, card,
   revealed: { card, seat, team } }` (seat/team null jos kurko vielä tikissä). Botit/autopilot eivät valitse sitä.
-  23 + 2 uutta testiä, TS 1211 ok. Web- ja iOS-animaatiot työn alla.
+  23 + 2 uutta testiä. Web (`web/src/game/redking.ts`) ja iOS (`RedKingRejection.swift`): kortin valinta lähettää
+  tryRedKingin, hylkäys "Ei sallittu" + ravistus, ottopakan kurko flipataan näkyviin ~1,8 s ja takaisin, kortti palaa käteen;
+  reduced motion staattisena; tekstit fi/en. Testit: TS 1221 ok (+25 pg ohitettu), lint 0 virhettä, Swift 173 ok, iOS Simulator -build ok.
+  Animaatioita ei ole vielä katsottu selaimessa eikä simulaattorissa (ristikontralle ei demo-argumenttia).
 
 ## Seuraavaksi
+- Ristikontran punaisen kurkon animaation visuaalinen tarkistus (web Playwright + iOS-simulaattori, tarvitsee demotilan).
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
