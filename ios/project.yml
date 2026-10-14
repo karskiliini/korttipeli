@@ -1,0 +1,71 @@
+name: Korttipeli
+options:
+  bundleIdPrefix: fi.korttipeli
+  deploymentTarget:
+    iOS: "17.0"
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+packages:
+  KorttipeliKit:
+    path: KorttipeliKit
+targets:
+  Korttipeli:
+    type: application
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - App
+    dependencies:
+      - package: KorttipeliKit
+        product: KorttipeliUI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fi.korttipeli.app
+        PRODUCT_NAME: Korttipeli
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/Korttipeli.entitlements
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ENABLE_APP_SANDBOX: YES
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Korttipeli
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LSApplicationCategoryType: public.app-category.card-games
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # Kehityksessä sallitaan salaamaton yhteys paikalliseen palvelimeen (localhost / lähiverkko).
+        # Tuotannossa käytetään wss://.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        # Syvälinkit: korttipeli://table/<id>
+        CFBundleURLTypes:
+          - CFBundleURLName: fi.korttipeli.app
+            CFBundleURLSchemes:
+              - korttipeli
+schemes:
+  Korttipeli:
+    build:
+      targets:
+        Korttipeli: all
+    run:
+      config: Debug
+    archive:
+      config: Release

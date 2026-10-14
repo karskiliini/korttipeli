@@ -1,0 +1,199 @@
+import SwiftUI
+import KorttipeliCore
+
+struct CreateTableView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+
+    let initialGame: String?
+    @State private var gameId = ""
+    @State private var values: VariantConfig = [:]
+    @State private var seats = 4
+    @State private var visibility: TableVisibility = .public
+    @State private var turnTimeout = 0
+    @State private var fillWithBots = true
+    @State private var busy = false
+
+    private static let timeouts: [(Int, String)] = [
+        (0, "Ei rajaa"), (30, "30 sekuntia"), (60, "1 minuutti"), (120, "2 minuuttia"),
+        (300, "5 minuuttia"), (900, "15 minuuttia"), (3600, "1 tunti"), (86400, "24 tuntia"),
+    ]
+
+    private var game: GameInfo? { model.game(gameId) }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if model.games.isEmpty {
+                    Section { HStack { ProgressView(); Text("Ladataan pelejä…") } }
+                } else {
+                    Section("Peli") {
+                        Picker("Peli", selection: $gameId) {
+                            ForEach(model.games) { Text($0.name).tag($0.id) }
+                        }
+                        if let game, !game.presets.isEmpty {
+                            Picker("Esiasetus", selection: presetBinding(game)) {
+                                if currentPreset(game) == Self.customTag { Text("Mukautettu").tag(Self.customTag) }
+                                Text("Oletukset").tag(Self.defaultTag)
+                                ForEach(game.presets) { Text($0.name).tag($0.id) }
+                            }
+                        }
+                    }
+                    if let game {
+                        if !game.configSchema.properties.isEmpty {
+                            Section("Säännöt") {
+                                ConfigEditorView(schema: game.configSchema, values: $values)
+                            }
+                        }
+                        Section("Pöytä") {
+                            if game.seatRange.lowerBound < game.seatRange.upperBound {
+                                Stepper("Paikkoja: \(seats)", value: $seats, in: game.seatRange)
+                            } else {
+                                LabeledContent("Paikkoja", value: "\(game.minPlayers)")
+                            }
+                            Picker("Näkyvyys", selection: $visibility) {
+                                Text("Julkinen").tag(TableVisibility.public)
+                                Text("Yksityinen").tag(TableVisibility.private)
+                            }
+                            Picker("Vuoroaikaraja", selection: $turnTimeout) {
+                                ForEach(Self.timeouts, id: \.0) { Text($0.1).tag($0.0) }
+                            }
+                            Toggle("Täytä boteilla", isOn: $fillWithBots)
+                        }
+                        Section("Yhteenveto") {
+                            ForEach(Array(summary(game).enumerated()), id: \.offset) { _, line in
+                                Text(line).font(.callout)
+                            }
+                        }
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Perusta peli")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Peruuta") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Perusta pöytä", action: create)
+                        .disabled(game == nil || busy || !model.isConnected)
+                }
+            }
+            .onAppear(perform: setup)
+            .onChange(of: gameId) { _, _ in resetForGame() }
+            .onChange(of: model.games) { _, _ in setup() }
+        }
+        #if os(macOS)
+        .frame(minWidth: 480, minHeight: 600)
+        #endif
+    }
+
+    // MARK: Esiasetukset
+
+    private static let defaultTag = "__default"
+    private static let customTag = "__custom"
+
+    private func currentPreset(_ game: GameInfo) -> String {
+        if values == game.config(applying: nil) { return Self.defaultTag }
+        if let p = game.presets.first(where: { game.config(applying: $0) == values }) { return p.id }
+        return Self.customTag
+    }
+
+    private func presetBinding(_ game: GameInfo) -> Binding<String> {
+        Binding(
+            get: { currentPreset(game) },
+            set: { id in
+                if id == Self.customTag { return }
+                values = game.config(applying: game.presets.first { $0.id == id })
+            }
+        )
+    }
+
+    // MARK: Alustus
+
+    private func setup() {
+        guard !model.games.isEmpty else { return }
+        if game == nil {
+            gameId = model.games.first { $0.id == initialGame }?.id ?? model.games[0].id
+            resetForGame()
+        }
+    }
+
+    private func resetForGame() {
+        guard let game else { return }
+        values = game.config(applying: nil)
+        seats = min(max(4, game.minPlayers), game.maxPlayers)
+    }
+
+    private func summary(_ game: GameInfo) -> [String] {
+        var lines = game.configSchema.summarize(values)
+        lines.append("Paikkoja: \(seats)")
+        lines.append(visibility == .public ? "Julkinen pöytä" : "Yksityinen pöytä")
+        lines.append("Vuoroaikaraja: \(Self.timeouts.first { $0.0 == turnTimeout }?.1.lowercased() ?? "\(turnTimeout) s")")
+        return lines
+    }
+
+    private func create() {
+        guard let game else { return }
+        busy = true
+        let request = CreateTableRequest(gameType: game.id, variantConfig: values, seats: seats,
+                                         visibility: visibility, turnTimeoutSec: turnTimeout,
+                                         fillWithBots: fillWithBots)
+        Task {
+            let id = await model.createTable(request)
+            busy = false
+            if id != nil { dismiss() }
+        }
+    }
+}
+
+/// Sääntökentät generoituna ConfigSchemasta.
+struct ConfigEditorView: View {
+    let schema: ConfigSchema
+    @Binding var values: VariantConfig
+
+    var body: some View {
+        ForEach(schema.orderedProperties) { field in
+            VStack(alignment: .leading, spacing: 2) {
+                control(field)
+                if let d = field.property.description, !d.isEmpty {
+                    Text(d).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .disabled(field.property.readOnly)
+        }
+    }
+
+    private func value(_ field: ConfigField) -> JSONValue { values[field.key] ?? field.property.default }
+
+    @ViewBuilder
+    private func control(_ field: ConfigField) -> some View {
+        let prop = field.property
+        if let options = prop.enum, !options.isEmpty {
+            Picker(prop.title, selection: Binding(get: { value(field) }, set: { values[field.key] = $0 })) {
+                ForEach(Array(options.enumerated()), id: \.offset) { i, option in
+                    Text(title(prop, i, option)).tag(option)
+                }
+            }
+        } else {
+            switch prop.type {
+            case .boolean:
+                Toggle(prop.title, isOn: Binding(get: { value(field).boolValue ?? false }, set: { values[field.key] = .bool($0) }))
+            case .integer:
+                let binding = Binding(get: { value(field).intValue ?? 0 }, set: { values[field.key] = .int($0) })
+                if prop.minimum != nil || prop.maximum != nil {
+                    Stepper(value: binding, in: (prop.minimum ?? Int.min / 2)...(prop.maximum ?? Int.max / 2)) {
+                        Text("\(prop.title): \(binding.wrappedValue)")
+                    }
+                } else {
+                    Stepper(value: binding) { Text("\(prop.title): \(binding.wrappedValue)") }
+                }
+            case .string:
+                TextField(prop.title, text: Binding(get: { value(field).stringValue ?? "" }, set: { values[field.key] = .string($0) }))
+            }
+        }
+    }
+
+    private func title(_ prop: ConfigProperty, _ i: Int, _ option: JSONValue) -> String {
+        if let t = prop.enumTitles, i < t.count { return t[i] }
+        return option.compactDescription
+    }
+}

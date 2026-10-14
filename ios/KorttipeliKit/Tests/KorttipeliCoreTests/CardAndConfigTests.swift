@@ -1,0 +1,90 @@
+import Foundation
+import Testing
+@testable import KorttipeliCore
+
+@Suite("Kortit")
+struct CardTests {
+    @Test func parsing() throws {
+        let c = try #require(Card("7H"))
+        #expect(c.rank == 7 && c.suit == .hearts)
+        #expect(c.code == "7H")
+        #expect(c.symbolLabel == "♥7")
+        #expect(c.finnishName == "hertta-7")
+        let ace = try #require(Card("AC"))
+        #expect(ace.rank == 1 && ace.rankName == "ässä" && ace.symbolLabel == "♣A")
+        let ten = try #require(Card("TS"))
+        #expect(ten.rank == 10 && ten.rankLabel == "10" && ten.symbolLabel == "♠10")
+        #expect(Card("KD")?.finnishName == "ruutu-kuningas")
+        #expect(Card("JD")?.rankName == "jätkä")
+        #expect(Card("QC")?.rankName == "rouva")
+    }
+
+    @Test func invalid() {
+        for bad in ["", "7", "7X", "1H", "10H", "7HH", "hh"] { #expect(Card(bad) == nil, "\(bad)") }
+    }
+
+    @Test func allCardsRoundTrip() {
+        for suit in Suit.allCases {
+            for rank in 1...13 {
+                let c = Card(rank: rank, suit: suit)
+                #expect(Card(c.code) == c)
+            }
+        }
+        #expect(Suit.allCases.map(\.symbol) == ["♣", "♦", "♥", "♠"])
+        #expect(Suit.hearts.isRed && !Suit.spades.isRed)
+    }
+}
+
+@Suite("Config")
+struct ConfigTests {
+    private func paskahousu() throws -> GameInfo {
+        guard case .welcome(let w) = try ProtocolCoding.decodeServer(Fixture.data("welcome")) else { throw CocoaError(.coderInvalidValue) }
+        return try #require(w.games.first { $0.id == "paskahousu" })
+    }
+
+    @Test func defaultsMatchServer() throws {
+        let game = try paskahousu()
+        guard case .lobbyTable(let t) = try ProtocolCoding.decodeServer(Fixture.data("lobby_table")) else { Issue.record(); return }
+        #expect(game.configSchema.defaultConfig() == t.variantConfig)
+    }
+
+    @Test func summaryMatchesServerSummary() throws {
+        let game = try paskahousu()
+        guard case .lobbyTable(let t) = try ProtocolCoding.decodeServer(Fixture.data("lobby_table")) else { Issue.record(); return }
+        #expect(game.configSchema.summarize(t.variantConfig) == t.configSummary)
+    }
+
+    @Test func summaryFormatting() {
+        let schema = ConfigSchema(properties: [
+            "a": ConfigProperty(type: .boolean, title: "Kova kakkonen", default: true),
+            "b": ConfigProperty(type: .integer, title: "Käsi", default: 5, enum: [5, 6], enumTitles: ["5 korttia", "6 korttia"]),
+            "c": ConfigProperty(type: .integer, title: "Raja", default: 7, minimum: 3, maximum: 15),
+            "d": ConfigProperty(type: .string, title: "Lopetus", default: "x", enum: ["x", "y"]),
+        ], order: ["a", "b", "c", "d"])
+        #expect(schema.summarize(["a": false, "b": 6, "c": 9, "d": "y"]) ==
+                ["Kova kakkonen: ei", "Käsi: 6 korttia", "Raja: 9", "Lopetus: y"])
+        // puuttuvat arvot → oletukset
+        #expect(schema.summarize([:]) == ["Kova kakkonen: kyllä", "Käsi: 5 korttia", "Raja: 7", "Lopetus: x"])
+    }
+
+    @Test func resolveAndPresets() throws {
+        let game = try paskahousu()
+        let kuusi = try #require(game.presets.first { $0.id == "kuusi-korttia" })
+        let cfg = game.config(applying: kuusi)
+        #expect(cfg["handSize"] == .int(6) && cfg["aceIsHigh14"] == .bool(true))
+        #expect(cfg["hardTwo"] == .bool(true))
+        #expect(cfg.count == game.configSchema.properties.count)
+        #expect(game.config(applying: nil) == game.configSchema.defaultConfig())
+        // tuntemattomat avaimet pudotetaan
+        #expect(game.configSchema.resolved(["game": "paskahousu", "x": 1]) == game.configSchema.defaultConfig())
+        #expect(game.seatRange == 2...8)
+    }
+
+    @Test func avatars() {
+        #expect(Avatar.all.map(\.name) == ["Napoleon", "Kleopatra", "Sibelius", "Einstein", "Da Vinci", "Mozart"])
+        #expect(Avatar.initials(of: "Da Vinci") == "DV")
+        #expect(Avatar.initials(of: "testi") == "T")
+        #expect(Avatar.initials(of: "") == "?")
+        #expect(Avatar.find("da-vinci")?.name == "Da Vinci")
+    }
+}

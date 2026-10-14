@@ -8,3 +8,8 @@ DerivedData/
 xcuserdata/
 .env
 .env.*
+
+# iOS (XcodeGen tuottaa nämä: cd ios && xcodegen generate)
+ios/Korttipeli.xcodeproj/
+ios/App/Info.plist
+.swiftpm/

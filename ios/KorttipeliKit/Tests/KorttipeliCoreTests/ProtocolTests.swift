@@ -1,0 +1,228 @@
+import Foundation
+import Testing
+@testable import KorttipeliCore
+
+@Suite("Protokollan dekoodaus (oikean palvelimen JSON)")
+struct ProtocolDecodeTests {
+    @Test func welcome() throws {
+        let msg = try ProtocolCoding.decodeServer(Fixture.data("welcome"))
+        guard case .welcome(let w) = msg else { Issue.record("ei welcome"); return }
+        #expect(w.protocolVersion == 1)
+        #expect(w.user.displayName == "Testi")
+        #expect(w.user.avatarId == "napoleon")
+        #expect(w.games.count >= 4)
+        let pas = try #require(w.games.first { $0.id == "paskahousu" })
+        #expect(pas.name == "Paskahousu")
+        #expect(pas.minPlayers == 2 && pas.maxPlayers == 8)
+        #expect(pas.presets.map(\.id).contains("perinteinen"))
+        // skeemakenttien järjestys säilyy palvelimen mukaisena
+        #expect(Array(pas.configSchema.order.prefix(3)) == ["handSize", "aceIsHigh14", "hardTwo"])
+        let hs = try #require(pas.configSchema.properties["handSize"])
+        #expect(hs.type == .integer)
+        #expect(hs.enum == [.int(5), .int(6)])
+        #expect(hs.enumTitles == ["5 korttia", "6 korttia"])
+        #expect(hs.default == .int(5))
+        let mm = try #require(pas.configSchema.properties["multiCardMaxRank"])
+        #expect(mm.minimum == 3 && mm.maximum == 15)
+    }
+
+    @Test func gamesRestOrderAndReadOnly() throws {
+        let games = try ProtocolCoding.decodeGames(Fixture.data("games"))
+        #expect(games.count >= 4)
+        let laisto = try #require(games.first { $0.id == "laistokasino" })
+        let ro = laisto.configSchema.properties.values.filter(\.readOnly)
+        #expect(!ro.isEmpty)
+        for g in games {
+            #expect(g.configSchema.order.count == g.configSchema.properties.count)
+            #expect(Set(g.configSchema.order) == Set(g.configSchema.properties.keys))
+        }
+    }
+
+    @Test func lobbyTable() throws {
+        let msg = try ProtocolCoding.decodeServer(Fixture.data("lobby_table"))
+        guard case .lobbyTable(let t) = msg else { Issue.record("ei lobby.table"); return }
+        #expect(t.gameType == "paskahousu")
+        #expect(t.seats.count == 3)
+        #expect(t.filledSeats == 1 && t.freeSeats == 2)
+        #expect(t.status == .waiting)
+        #expect(t.visibility == .public)
+        #expect(t.number == 1)
+        #expect(t.configSummary.first == "Kädessä kortteja: 5 korttia")
+        #expect(t.variantConfig["hardTwo"] == .bool(true))
+        #expect(t.seats[0].user?.displayName == "Testi")
+        #expect(t.seats[1].isEmpty)
+    }
+
+    @Test func tableState() throws {
+        let msg = try ProtocolCoding.decodeServer(Fixture.data("table_state"))
+        guard case .tableState(let s) = msg else { Issue.record("ei table.state"); return }
+        #expect(s.mySeat == 0)
+        #expect(!s.spectating)
+        #expect(s.table.id.count > 10)
+    }
+
+    @Test func gameViewWithoutMoves() throws {
+        let msg = try ProtocolCoding.decodeServer(Fixture.data("game_view"))
+        guard case .gameView(let g) = msg else { Issue.record("ei game.view"); return }
+        #expect(g.seq == 0)
+        #expect(g.turn.activeSeats == [1])
+        #expect(g.turn.deadline == nil)
+        let base = g.view.base
+        #expect(base.game == "paskahousu")
+        #expect(base.viewer == .seat(0))
+        #expect(base.phase == "playing")
+        #expect(base.numPlayers == 3 && base.players.count == 3)
+        #expect(base.players[0].hand == ["5H", "5S", "9D", "JD", "QC"])
+        #expect(base.players[1].hand == nil)
+        #expect(base.players[1].handCount == 5)
+        #expect(base.players[0].info?["ulkona"] == .bool(false))
+        #expect(base.piles.map(\.id) == ["deck", "pile", "removed"])
+        #expect(base.piles[0].label == "Pakka" && base.piles[0].count == 37)
+        #expect(base.status == "Paikan 2 vuoro: pöytä tyhjä")
+        #expect(g.view.legalMoves.isEmpty)
+        // pelikohtaiset kentät säilyvät raakana
+        #expect(g.view.raw["current"] == .int(1))
+        #expect(g.view.raw["dead"] == .bool(false))
+    }
+
+    @Test func gameViewWithMoves() throws {
+        let msg = try ProtocolCoding.decodeServer(Fixture.data("game_view_moves"))
+        guard case .gameView(let g) = msg else { Issue.record("ei game.view"); return }
+        #expect(g.seq == 2)
+        #expect(g.view.legalMoves.count == 2)
+        #expect(g.view.legalMoves[0].label == "Kokeile pakasta")
+        #expect(g.view.legalMoves[0].move == .object(["type": "tryDeck"]))
+        #expect(g.view.legalMoves[1].move["type"] == "pickUp")
+    }
+
+    @Test func gameEvent() throws {
+        let msg = try ProtocolCoding.decodeServer(Fixture.data("game_event"))
+        guard case .gameEvent(_, let seq, let events) = msg else { Issue.record("ei game.event"); return }
+        #expect(seq == 1)
+        #expect(events.count == 2)
+        #expect(events[0]["type"] == "play")
+        #expect(events[0]["cards"] == .array(["9S"]))
+    }
+
+    @Test func tolerantDecoding() throws {
+        // tuntematon viestityyppi
+        let unk = try ProtocolCoding.decodeServer(Data(#"{"type":"jotain.uutta","x":1}"#.utf8))
+        #expect(unk == .unknown(type: "jotain.uutta"))
+        // tuntemattomia kenttiä ja puuttuvia valinnaisia kenttiä
+        let json = #"""
+        {"type":"lobby.table","extra":true,"table":{"id":"t1","gameType":"kasino","gameName":"Kasino",
+        "variantConfig":{},"configSummary":[],"seats":[{"index":0,"user":null,"isBot":false,"connected":false,"uusi":5}],
+        "visibility":"public","status":"jokinUusi","spectatorCount":0,"turnTimeoutSec":0,
+        "createdBy":"u","createdAt":"x","tulevaisuus":{"a":1}}}
+        """#
+        guard case .lobbyTable(let t) = try ProtocolCoding.decodeServer(Data(json.utf8)) else { Issue.record(); return }
+        #expect(t.status == .waiting)       // tuntematon tila → oletus
+        #expect(t.number == nil)
+        #expect(t.spectatorDelayMoves == 0)
+        #expect(t.seats[0].autopilot == false)
+        // tuntematon virhekoodi ja ilmoituslaji
+        let err = try ProtocolCoding.decodeServer(Data(#"{"type":"error","reqId":"a","code":"uusi_koodi","message":"Hups"}"#.utf8))
+        #expect(err == .error(reqId: "a", code: .unknown, message: "Hups"))
+        let notice = try ProtocolCoding.decodeServer(Data(#"{"type":"table.notice","tableId":"t","kind":"autopilot_on","seat":2,"message":"m"}"#.utf8))
+        guard case .tableNotice(let n) = notice else { Issue.record(); return }
+        #expect(n.kind == .autopilotOn && n.seat == 2)
+    }
+
+    @Test func simpleServerMessages() throws {
+        func dec(_ s: String) throws -> ServerMessage { try ProtocolCoding.decodeServer(Data(s.utf8)) }
+        #expect(try dec(#"{"type":"ok","reqId":"r1","tableId":"abc"}"#) == .ok(reqId: "r1", tableId: "abc"))
+        #expect(try dec(#"{"type":"ok","reqId":"r1"}"#) == .ok(reqId: "r1", tableId: nil))
+        #expect(try dec(#"{"type":"pong"}"#) == .pong)
+        #expect(try dec(#"{"type":"lobby.tableRemoved","tableId":"x"}"#) == .lobbyTableRemoved(tableId: "x"))
+        #expect(try dec(#"{"type":"lobby.snapshot","tables":[]}"#) == .lobbySnapshot([]))
+        let over = try dec(#"{"type":"game.over","tableId":"t","result":{"winners":[0],"losers":[1],"scores":[3,1.5],"summary":"Paikka 2 on paskahousu","details":{"a":1}}}"#)
+        guard case .gameOver(_, let r) = over else { Issue.record(); return }
+        #expect(r.winners == [0] && r.losers == [1] && r.scores == [3, 1.5])
+        #expect(r.details?["a"] == .int(1))
+        let spectator = try dec(#"{"type":"game.view","tableId":"t","seq":4,"view":{"game":"x","viewer":"spectator","numPlayers":2,"phase":"finished","result":null,"activePlayers":[],"players":[],"piles":[],"legalMoves":[]},"turn":{"activeSeats":[],"deadline":"2026-10-14T10:00:00.000Z"}}"#)
+        guard case .gameView(let g) = spectator else { Issue.record(); return }
+        #expect(g.view.base.viewer == .spectator)
+        #expect(g.turn.deadline != nil)
+    }
+}
+
+@Suite("Protokollan koodaus ja kierrokset")
+struct ProtocolRoundTripTests {
+    private func json(_ m: ClientMessage) throws -> [String: Any] {
+        try JSONSerialization.jsonObject(with: ProtocolCoding.encodeClient(m)) as! [String: Any]
+    }
+
+    @Test func clientMessageShapes() throws {
+        let hello = try json(.hello(reqId: "r1", protocolVersion: 1))
+        #expect(hello["type"] as? String == "hello" && hello["reqId"] as? String == "r1" && hello["protocolVersion"] as? Int == 1)
+
+        let sub = try json(.lobbySubscribe(reqId: nil, gameType: nil))
+        #expect(sub["type"] as? String == "lobby.subscribe")
+        #expect(sub["reqId"] == nil && sub["gameType"] == nil)
+
+        let create = try json(.tableCreate(reqId: "q1", CreateTableRequest(
+            gameType: "paskahousu", variantConfig: ["handSize": 6, "hardTwo": true], seats: 3,
+            visibility: .private, turnTimeoutSec: 60, fillWithBots: true)))
+        #expect(create["type"] as? String == "table.create")
+        #expect(create["gameType"] as? String == "paskahousu")
+        #expect(create["seats"] as? Int == 3)
+        #expect(create["visibility"] as? String == "private")
+        #expect(create["turnTimeoutSec"] as? Int == 60)
+        #expect(create["fillWithBots"] as? Bool == true)
+        let cfg = create["variantConfig"] as? [String: Any]
+        #expect(cfg?["handSize"] as? Int == 6 && cfg?["hardTwo"] as? Bool == true)
+
+        let move = try json(.gameMove(reqId: "q2", tableId: "t", move: .object(["type": "play", "cards": .array(["5H", "5S"])]), seq: 7))
+        #expect(move["type"] as? String == "game.move" && move["seq"] as? Int == 7 && move["tableId"] as? String == "t")
+        #expect((move["move"] as? [String: Any])?["type"] as? String == "play")
+        #expect((move["move"] as? [String: Any])?["cards"] as? [String] == ["5H", "5S"])
+
+        let join = try json(.tableJoin(reqId: nil, tableId: "t", seat: nil))
+        #expect(join["seat"] == nil)
+    }
+
+    @Test func clientMessageRoundTrip() throws {
+        let all: [ClientMessage] = [
+            .hello(reqId: "a", protocolVersion: 1),
+            .lobbySubscribe(reqId: "b", gameType: "kasino"),
+            .lobbyUnsubscribe(reqId: nil),
+            .tableCreate(reqId: "c", CreateTableRequest(gameType: "kasino", variantConfig: ["x": 1], seats: 2, visibility: .public, turnTimeoutSec: 0, fillWithBots: false, spectatorDelayMoves: 3)),
+            .tableJoin(reqId: "d", tableId: "t", seat: 2),
+            .tableLeave(reqId: "e", tableId: "t"),
+            .tableSpectate(reqId: "f", tableId: "t"),
+            .tableAddBot(reqId: "g", tableId: "t", seat: nil),
+            .tableStart(reqId: "h", tableId: "t"),
+            .gameMove(reqId: "i", tableId: "t", move: .object(["type": "pickUp"]), seq: 3),
+            .gameResync(reqId: "j", tableId: "t"),
+            .chatSend(reqId: "k", tableId: "t", text: "moi"),
+            .ping(reqId: nil),
+        ]
+        for m in all {
+            let data = try ProtocolCoding.encodeClient(m)
+            #expect(try JSONDecoder().decode(ClientMessage.self, from: data) == m, "\(m.type)")
+            #expect(m.withReqId("z").reqId == "z")
+        }
+    }
+
+    @Test func serverMessageRoundTrip() throws {
+        for name in ["welcome", "lobby_table", "table_state", "game_event", "game_view", "game_view_moves"] {
+            let first = try ProtocolCoding.decodeServer(Fixture.data(name))
+            let encoded = try JSONEncoder().encode(first)
+            let second = try ProtocolCoding.decodeServer(encoded)
+            // skeemajärjestys ei kulje enkoodauksen läpi (sanakirja) → verrataan muun sisällön osalta
+            if case .welcome(var a) = first, case .welcome(var b) = second {
+                for i in a.games.indices { a.games[i].configSchema.order = []; b.games[i].configSchema.order = [] }
+                #expect(a == b)
+            } else {
+                #expect(first == second, "\(name)")
+            }
+        }
+    }
+
+    @Test func jsonValueNumbers() throws {
+        let v = try JSONDecoder().decode(JSONValue.self, from: Data(#"{"a":1,"b":1.5,"c":true,"d":null,"e":[1,"x"]}"#.utf8))
+        #expect(v["a"] == .int(1) && v["b"] == .double(1.5) && v["c"] == .bool(true) && v["d"] == .null)
+        #expect(v["e"]?.arrayValue?.count == 2)
+        #expect(v["a"]?.intValue == 1 && v["b"]?.intValue == nil)
+    }
+}

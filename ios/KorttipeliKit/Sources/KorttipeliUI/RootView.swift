@@ -1,0 +1,45 @@
+import SwiftUI
+import KorttipeliCore
+
+/// Sovelluksen juurinäkymä: kirjautuminen tai lobby + pöytänavigaatio.
+public struct RootView: View {
+    @State private var model: AppModel
+
+    public init(model: AppModel) {
+        _model = State(initialValue: model)
+    }
+
+    public var body: some View {
+        Group {
+            switch model.phase {
+            case .signedOut: LoginView()
+            case .signedIn: MainView()
+            }
+        }
+        .environment(model)
+        .onOpenURL { _ = model.handle(url: $0) }
+        .task { model.restoreSession() }
+        .alert("Virhe", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.errorMessage ?? "")
+        }
+        #if os(macOS)
+        .frame(minWidth: 560, minHeight: 520)
+        #endif
+    }
+}
+
+struct MainView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        NavigationStack(path: $model.navigationPath) {
+            LobbyView()
+                .navigationDestination(for: String.self) { id in
+                    TableScreen(tableId: id)
+                }
+        }
+    }
+}
