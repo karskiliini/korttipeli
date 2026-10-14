@@ -27,7 +27,7 @@ final class MockTransport: WebSocketTransport, @unchecked Sendable {
     }
 
     func push(_ text: String) { continuation.yield(text) }
-    func fail() { continuation.finish(throwing: URLError(.networkConnectionLost)) }
+    func fail(_ error: any Error = URLError(.networkConnectionLost)) { continuation.finish(throwing: error) }
 
     func open() async throws {}
     func send(_ text: String) async throws { lock.withLock { _sent.append(text) } }

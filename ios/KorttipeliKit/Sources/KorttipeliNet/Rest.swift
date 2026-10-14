@@ -5,6 +5,32 @@ public protocol RestAPI: Sendable {
     func guestLogin(displayName: String, avatarId: String?) async throws -> AuthResponse
     func games() async throws -> [GameInfo]
     func tables(gameType: String?) async throws -> [TableSummary]
+    /// POST /push/register (Bearer-token). `token` on APNs-laitetoken heksana.
+    func registerPush(token: String, environment: PushEnvironment, bearer: String) async throws
+}
+
+/// APNs-ympäristö (palvelimen `environment`).
+public enum PushEnvironment: String, Sendable, Equatable {
+    case sandbox, production
+
+    /// DEBUG-käännös → sandbox, muuten production.
+    public static var current: PushEnvironment {
+        #if DEBUG
+        .sandbox
+        #else
+        .production
+        #endif
+    }
+}
+
+/// POST /push/register -pyynnön runko.
+public struct PushRegistrationBody: Codable, Equatable, Sendable {
+    public var platform = "apns"
+    public var token: String
+    public var environment: String
+    public init(token: String, environment: PushEnvironment) {
+        self.token = token; self.environment = environment.rawValue
+    }
 }
 
 public struct URLSessionRestClient: RestAPI {
@@ -51,5 +77,14 @@ public struct URLSessionRestClient: RestAPI {
         let q = gameType.map { [URLQueryItem(name: "gameType", value: $0)] } ?? []
         let data = try await perform(URLRequest(url: endpoint.restURL("tables", query: q)))
         do { return try JSONDecoder().decode([TableSummary].self, from: data) } catch { throw NetError.invalidResponse }
+    }
+
+    public func registerPush(token: String, environment: PushEnvironment, bearer: String) async throws {
+        var req = URLRequest(url: endpoint.restURL("push/register"))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
+        req.httpBody = try JSONEncoder().encode(PushRegistrationBody(token: token, environment: environment))
+        _ = try await perform(req)
     }
 }

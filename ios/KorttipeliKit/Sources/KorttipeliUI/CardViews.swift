@@ -1,0 +1,245 @@
+import SwiftUI
+import KorttipeliCore
+
+/// Piirretty pelikortti (kuvasuhde 5:7).
+struct CardFaceView: View {
+    let card: Card
+    var width: CGFloat = 56
+    var finnishIndex = false
+    var dimmed = false
+
+    private var height: CGFloat { width * 1.4 }
+    private var ink: Color { card.suit.isRed ? Color(hex: 0xC62828) : Color(hex: 0x1A1A1A) }
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: width * 0.1, style: .continuous)
+                .fill(Color.white)
+            RoundedRectangle(cornerRadius: width * 0.1, style: .continuous)
+                .strokeBorder(Color.black.opacity(0.35), lineWidth: 0.6)
+            corner.padding(width * 0.05).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            corner.rotationEffect(.degrees(180)).padding(width * 0.05)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            center
+        }
+        .foregroundStyle(ink)
+        .frame(width: width, height: height)
+        .overlay {
+            if dimmed {
+                RoundedRectangle(cornerRadius: width * 0.1, style: .continuous).fill(Color.black.opacity(0.42))
+            }
+        }
+        .shadow(color: .black.opacity(0.28), radius: 1.5, x: 0, y: 1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(card.finnishName)
+    }
+
+    private var corner: some View {
+        VStack(spacing: -width * 0.02) {
+            Text(CardIndex.rankText(card, finnish: finnishIndex))
+                .font(.system(size: width * 0.27, weight: .bold, design: .rounded))
+                .minimumScaleFactor(0.6)
+            Text(card.suit.symbol).font(.system(size: width * 0.24))
+        }
+        .lineLimit(1)
+        .frame(width: width * 0.3)
+    }
+
+    @ViewBuilder
+    private var center: some View {
+        if let letter = CardIndex.faceLetter(card) {
+            VStack(spacing: -width * 0.05) {
+                Text(letter).font(.system(size: width * 0.55, weight: .heavy, design: .serif))
+                Text(card.suit.symbol).font(.system(size: width * 0.3))
+            }
+        } else {
+            Text(card.suit.symbol).font(.system(size: card.rank == 1 ? width * 0.62 : width * 0.44))
+        }
+    }
+}
+
+/// Kortin selkäpuoli.
+struct CardBackView: View {
+    var width: CGFloat = 40
+
+    var body: some View {
+        let r = width * 0.1
+        RoundedRectangle(cornerRadius: r, style: .continuous)
+            .fill(LinearGradient(colors: [Color(hex: 0x1D3F8F), Color(hex: 0x102760)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).inset(by: width * 0.07)
+                .strokeBorder(Color.white.opacity(0.85), lineWidth: max(0.6, width * 0.02)))
+            .overlay(RoundedRectangle(cornerRadius: r * 0.6, style: .continuous).inset(by: width * 0.16)
+                .strokeBorder(Color.white.opacity(0.35), style: StrokeStyle(lineWidth: max(0.5, width * 0.015), dash: [2, 2])))
+            .frame(width: width, height: width * 1.4)
+            .shadow(color: .black.opacity(0.3), radius: 1.2, x: 0, y: 1)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Selkäpuolten viuhka (vastustajan käsi).
+struct CardBackFan: View {
+    let count: Int
+    var width: CGFloat = 16
+    var maxShown = 5
+
+    var body: some View {
+        let n = min(count, maxShown)
+        let angles = TableLayout.fanAngles(count: n, step: 9, maxTotal: 36)
+        ZStack {
+            ForEach(0..<n, id: \.self) { i in
+                CardBackView(width: width)
+                    .rotationEffect(.degrees(angles[i]), anchor: .bottom)
+            }
+        }
+        .frame(width: width * 1.9, height: width * 1.5)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Yksi pino pöydän keskellä: otsikko + näkyvät kortit limittäin; piilotetut → selkäpuolipino + määrä.
+struct PileStackView: View {
+    let pile: PileView
+    let cardWidth: CGFloat
+    let maxWidth: CGFloat
+    let finnishIndex: Bool
+    let namespace: Namespace.ID
+
+    var body: some View {
+        let visible = pile.visibleCards
+        let hiddenCount = max(0, pile.count - visible.count)
+        VStack(spacing: 3) {
+            Text(pile.label + (pile.count > 0 ? " (\(pile.count))" : ""))
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.85))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            HStack(spacing: 0) {
+                if hiddenCount > 0 {
+                    backStack(hiddenCount).padding(.trailing, visible.isEmpty ? 0 : cardWidth * 0.25)
+                }
+                if visible.isEmpty && hiddenCount == 0 {
+                    RoundedRectangle(cornerRadius: cardWidth * 0.1)
+                        .strokeBorder(Color.white.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [3]))
+                        .frame(width: cardWidth, height: cardWidth * 1.4)
+                }
+                visibleCards(visible)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(pile.label), \(pile.count) korttia")
+    }
+
+    private func backStack(_ n: Int) -> some View {
+        ZStack {
+            ForEach(0..<min(3, max(1, n / 8 + 1)), id: \.self) { i in
+                CardBackView(width: cardWidth).offset(x: CGFloat(i) * 1.5, y: -CGFloat(i) * 1.5)
+            }
+            Text("\(n)")
+                .font(.system(size: cardWidth * 0.4, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+                .shadow(radius: 2)
+        }
+        .frame(width: cardWidth + 4, height: cardWidth * 1.4 + 4)
+    }
+
+    private func visibleCards(_ cards: [Card]) -> some View {
+        let ids = TableLayout.uniqueIDs(cards)
+        let step = TableLayout.pileStep(count: cards.count, cardWidth: cardWidth, available: maxWidth)
+        let total = cards.isEmpty ? 0 : cardWidth + step * CGFloat(cards.count - 1)
+        return ZStack(alignment: .leading) {
+            ForEach(Array(zip(ids, cards).enumerated()), id: \.element.0) { i, pair in
+                CardFaceView(card: pair.1, width: cardWidth, finnishIndex: finnishIndex)
+                    .matchedGeometryEffect(id: pair.0, in: namespace)
+                    .offset(x: CGFloat(i) * step)
+                    .transition(.asymmetric(insertion: .scale(scale: 1.35).combined(with: .opacity), removal: .opacity))
+            }
+        }
+        .frame(width: total, height: cards.isEmpty ? 0 : cardWidth * 1.4, alignment: .leading)
+    }
+}
+
+/// Rivit (ristiseiska: id alkaa "row"): jokaisella rivillä otsikko ja limittäiset kortit.
+struct PileRowView: View {
+    let pile: PileView
+    let cardWidth: CGFloat
+    let maxWidth: CGFloat
+    let finnishIndex: Bool
+    let namespace: Namespace.ID
+
+    var body: some View {
+        let cards = pile.visibleCards
+        let ids = TableLayout.uniqueIDs(cards)
+        let labelW: CGFloat = 44
+        let step = TableLayout.pileStep(count: cards.count, cardWidth: cardWidth, available: maxWidth - labelW - 6)
+        HStack(spacing: 6) {
+            Text(pile.label).font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
+                .frame(width: labelW, alignment: .trailing).lineLimit(1).minimumScaleFactor(0.6)
+            ZStack(alignment: .leading) {
+                if cards.isEmpty {
+                    RoundedRectangle(cornerRadius: cardWidth * 0.1)
+                        .strokeBorder(Color.white.opacity(0.25), style: StrokeStyle(lineWidth: 1, dash: [3]))
+                        .frame(width: cardWidth, height: cardWidth * 1.4)
+                }
+                ForEach(Array(zip(ids, cards).enumerated()), id: \.element.0) { i, pair in
+                    CardFaceView(card: pair.1, width: cardWidth, finnishIndex: finnishIndex)
+                        .matchedGeometryEffect(id: pair.0, in: namespace)
+                        .offset(x: CGFloat(i) * step)
+                        .transition(.asymmetric(insertion: .scale(scale: 1.35).combined(with: .opacity), removal: .opacity))
+                }
+            }
+            .frame(width: max(cardWidth, cardWidth + step * CGFloat(max(0, cards.count - 1))), height: cardWidth * 1.4, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(pile.label), \(cards.count) korttia")
+    }
+}
+
+/// Rivittyvä asettelu (painikkeet, pinot).
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+    var alignment: HorizontalAlignment = .center
+
+    private func rows(_ proposal: ProposedViewSize, _ subviews: Subviews) -> (rows: [[Int]], sizes: [CGSize], width: CGFloat, height: CGFloat) {
+        let maxW = proposal.width ?? .infinity
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        var rows: [[Int]] = [[]]
+        var x: CGFloat = 0
+        var width: CGFloat = 0
+        for (i, s) in sizes.enumerated() {
+            if x > 0, x + s.width > maxW { rows.append([]); x = 0 }
+            rows[rows.count - 1].append(i)
+            x += s.width + spacing
+            width = max(width, x - spacing)
+        }
+        let height = rows.reduce(CGFloat(0)) { acc, r in
+            acc + (r.map { sizes[$0].height }.max() ?? 0)
+        } + spacing * CGFloat(max(0, rows.count - 1))
+        return (rows, sizes, width, height)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let r = rows(proposal, subviews)
+        return CGSize(width: r.width, height: r.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let r = rows(proposal, subviews)
+        var y = bounds.minY
+        for row in r.rows {
+            let rowW = row.reduce(CGFloat(0)) { $0 + r.sizes[$1].width } + spacing * CGFloat(max(0, row.count - 1))
+            var x: CGFloat
+            switch alignment {
+            case .leading: x = bounds.minX
+            case .trailing: x = bounds.maxX - rowW
+            default: x = bounds.midX - rowW / 2
+            }
+            let rowH = row.map { r.sizes[$0].height }.max() ?? 0
+            for i in row {
+                subviews[i].place(at: CGPoint(x: x, y: y), anchor: .topLeading, proposal: ProposedViewSize(r.sizes[i]))
+                x += r.sizes[i].width + spacing
+            }
+            y += rowH + spacing
+        }
+    }
+}

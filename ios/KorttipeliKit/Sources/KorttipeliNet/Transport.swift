@@ -11,6 +11,14 @@ public protocol WebSocketTransport: Sendable {
     func close()
 }
 
+/// Kuljetuksen virheet, joilla on merkitystä uudelleenyhdistyksen kannalta.
+public enum TransportError: Error, Equatable, Sendable {
+    /// WebSocket-kättely hylättiin (HTTP 401).
+    case unauthorized
+    /// Palvelin sulki yhteyden sovelluskoodilla (esim. 4401 sessio ei voimassa, 4000 liian monta yhteyttä).
+    case closed(code: Int, reason: String?)
+}
+
 public typealias TransportFactory = @Sendable (URL) -> any WebSocketTransport
 
 public final class URLSessionTransport: WebSocketTransport {
@@ -28,10 +36,19 @@ public final class URLSessionTransport: WebSocketTransport {
     public func send(_ text: String) async throws { try await task.send(.string(text)) }
 
     public func receive() async throws -> String {
-        switch try await task.receive() {
-        case .string(let s): return s
-        case .data(let d): return String(decoding: d, as: UTF8.self)
-        @unknown default: return ""
+        do {
+            switch try await task.receive() {
+            case .string(let s): return s
+            case .data(let d): return String(decoding: d, as: UTF8.self)
+            @unknown default: return ""
+            }
+        } catch {
+            if (task.response as? HTTPURLResponse)?.statusCode == 401 { throw TransportError.unauthorized }
+            let code = task.closeCode.rawValue
+            if code >= 4000 {
+                throw TransportError.closed(code: code, reason: task.closeReason.flatMap { String(data: $0, encoding: .utf8) })
+            }
+            throw error
         }
     }
 

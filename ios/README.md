@@ -53,6 +53,24 @@ Ilman `KORTTIPELI_SERVER`-muuttujaa testi ohitetaan.
 vielä yhteydessä, linkki muistetaan ja avataan yhteyden muodostuttua (`game.resync`, ei paikkaa → `table.spectate`).
 Testaus macOSissa: `open korttipeli://table/abc`; simulaattorissa `xcrun simctl openurl booted korttipeli://table/abc`.
 
+## Push-ilmoitukset (SPEC 3.6)
+- Ilmoituslupa (`UNUserNotificationCenter`) kysytään vasta, kun käyttäjä liittyy tai perustaa ensimmäisen pöydän (`AppModel.requestPushPermissionIfNeeded`,
+  UserDefaults-avain `pushPrompted`). Luvan jälkeen `registerForRemoteNotifications()`; AppDelegate-adapteri (`App/AppDelegate.swift`, iOS ja macOS)
+  välittää laitetokenin `PushRouter`ille → heksa → `POST /push/register {platform:'apns', token, environment}` (Bearer-sessiotoken;
+  DEBUG → `sandbox`, muuten `production`). Token rekisteröidään uudelleen jokaisen yhteyden muodostuessa. Rekisteröintivirhe vain lokitetaan.
+- Ilmoituksen napautus → `userInfo["deepLink"]` (tai `tableId`) → `AppModel.handle(url:)`. Etualalla saapuva ilmoitus samasta pöydästä, jota katsotaan, ei näytä bannerta.
+- `table.notice` (turn_reminder, turn_timeout, autopilot_on/off, replaced_by_bot) → lyhyt toast (`NoticeToast.swift`).
+- Entitlements: `App/Korttipeli.entitlements` (macOS: sandbox + `com.apple.developer.aps-environment`), `App/Korttipeli-iOS.entitlements` (`aps-environment`);
+  arvo `development`, julkaisussa `production`.
+- **Oikeaan käyttöön tarvitaan:** maksullinen Apple Developer -tiimi (Team ID, allekirjoitus, Push Notifications -capability app-id:lle `fi.korttipeli.app`)
+  ja APNs-autentikointiavain (.p8, Key ID) palvelimen ympäristömuuttujiin `APNS_KEY_P8`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID=fi.korttipeli.app`
+  (ks. server/README.md). Ilman allekirjoitusta `registerForRemoteNotifications` epäonnistuu (lokiin "APNs-rekisteröinti epäonnistui"), muu sovellus toimii. iOS-simulaattori ei saa oikeaa tokenia.
+
+## Istunnon vanheneminen ja yhteyskoodit
+REST 401, WS-kättelyn 401 tai WS-sulku 4401 → token poistetaan Keychainista, palataan kirjautumiseen viestillä "Istunto vanheni, kirjaudu uudelleen"
+(ei uudelleenyhdistämistä; `ConnectionEvent.closed(.unauthorized)`). WS-sulku 4000 (liian monta yhteyttä) → ei automaattista uudelleenyhdistystä,
+näytetään viesti; käyttäjä yhdistää asetuksista ("Yhdistä uudelleen"). Muut katkot yhdistetään uudelleen eksponentiaalisella viiveellä.
+
 ## Huomioita
 - Skeemakenttien järjestys: Codablen sanakirja ei säilytä JSON-avainten järjestystä, joten `ProtocolCoding` poimii sen raakadatasta
   (`ConfigSchema.order`). Dekoodaus on suvaitsevaa: tuntemattomat kentät ohitetaan, tuntemattomat viestityypit → `.unknown`.

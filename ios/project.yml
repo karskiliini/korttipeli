@@ -29,7 +29,10 @@ targets:
         PRODUCT_NAME: Korttipeli
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: App/Info.plist
-        CODE_SIGN_ENTITLEMENTS: App/Korttipeli.entitlements
+        # macOS: sandbox + com.apple.developer.aps-environment; iOS: aps-environment (APNs, "development" → sandbox).
+        # Julkaisua varten arvo vaihtuu "production"iksi (Xcode tekee sen archive-allekirjoituksessa).
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": App/Korttipeli.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": App/Korttipeli-iOS.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"
         ENABLE_APP_SANDBOX: YES
     info:

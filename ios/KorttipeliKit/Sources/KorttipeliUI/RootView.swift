@@ -18,7 +18,21 @@ public struct RootView: View {
         }
         .environment(model)
         .onOpenURL { _ = model.handle(url: $0) }
-        .task { model.restoreSession() }
+        .task {
+            PushRouter.shared.attach(model)
+            model.restoreSession()
+        }
+        .overlay(alignment: .top) {
+            if let toast = model.toast {
+                ToastBanner(toast: toast) { model.dismissToast(id: toast.id) }
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .task(id: toast.id) {
+                        try? await Task.sleep(for: .seconds(4))
+                        model.dismissToast(id: toast.id)
+                    }
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: model.toast)
         .alert("Virhe", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {

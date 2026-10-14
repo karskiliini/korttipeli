@@ -41,6 +41,25 @@ final class MockRest: RestAPI, @unchecked Sendable {
     }
     func games() async throws -> [GameInfo] { [] }
     func tables(gameType: String?) async throws -> [TableSummary] { [] }
+
+    struct PushCall: Equatable { var token: String; var environment: PushEnvironment; var bearer: String }
+    private let lock = NSLock()
+    private var _pushCalls: [PushCall] = []
+    nonisolated(unsafe) var pushResult: Result<Void, NetError> = .success(())
+    var pushCalls: [PushCall] { lock.withLock { _pushCalls } }
+    func registerPush(token: String, environment: PushEnvironment, bearer: String) async throws {
+        lock.withLock { _pushCalls.append(PushCall(token: token, environment: environment, bearer: bearer)) }
+        if case .failure(let e) = pushResult { throw e }
+    }
+}
+
+@MainActor
+final class MockPush: PushPlatform {
+    var granted = true
+    private(set) var authRequests = 0
+    private(set) var registerCalls = 0
+    func requestAuthorization() async -> Bool { authRequests += 1; return granted }
+    func registerForRemoteNotifications() { registerCalls += 1 }
 }
 
 struct TestTimeout: Error {}
@@ -89,6 +108,7 @@ struct Harness {
     let rest: MockRest
     let tokens: InMemoryTokenStore
     let defaults: UserDefaults
+    let push = MockPush()
 
     init(token: String? = nil) {
         let conn = MockConnection(), rest = MockRest()
@@ -97,7 +117,7 @@ struct Harness {
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
         self.conn = conn; self.rest = rest; self.tokens = tokens; self.defaults = defaults
-        model = AppModel(restFactory: { _ in rest }, connectionFactory: { _ in conn }, tokenStore: tokens, defaults: defaults)
+        model = AppModel(restFactory: { _ in rest }, connectionFactory: { _ in conn }, tokenStore: tokens, defaults: defaults, push: push)
     }
 
     /// Simuloi onnistunutta yhteyttä: connected + welcome.

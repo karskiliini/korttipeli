@@ -7,9 +7,19 @@ public enum ConnectionState: Equatable, Sendable {
     case connected
 }
 
+/// Syy, miksi yhteys päättyi lopullisesti (ei automaattista uudelleenyhdistystä).
+public enum CloseReason: Equatable, Sendable {
+    /// Token ei kelpaa (kättely 401 tai WS-sulku 4401).
+    case unauthorized
+    /// Palvelin sulki vanhimman yhteyden (WS-sulku 4000, liian monta yhteyttä).
+    case replaced
+}
+
 public enum ConnectionEvent: Sendable {
     case state(ConnectionState)
     case message(ServerMessage)
+    /// Yhteys päättyi eikä sitä yritetä uudelleen.
+    case closed(CloseReason)
 }
 
 public struct RequestReply: Equatable, Sendable {
@@ -134,6 +144,7 @@ public actor WebSocketClient: GameConnection {
             setState(.connecting(attempt: attempt))
             let t = transportFactory(url)
             transport = t
+            var finalReason: CloseReason?
             do {
                 try await t.open()
                 while !Task.isCancelled {
@@ -148,6 +159,7 @@ public actor WebSocketClient: GameConnection {
                 }
             } catch {
                 // yhteys katkesi tai kättely epäonnistui
+                finalReason = Self.closeReason(for: error)
             }
             pingTask?.cancel()
             pingTask = nil
@@ -156,9 +168,21 @@ public actor WebSocketClient: GameConnection {
             failAllPending(NetError.disconnected)
             if Task.isCancelled { break }
             setState(.disconnected)
+            if let finalReason {
+                continuation.yield(.closed(finalReason))
+                break
+            }
             let delay = backoff.delay(attempt: attempt)
             attempt += 1
             do { try await sleep(delay) } catch { break }
+        }
+    }
+
+    static func closeReason(for error: any Error) -> CloseReason? {
+        switch error as? TransportError {
+        case .unauthorized, .closed(code: 4401, _): return .unauthorized
+        case .closed(code: 4000, _): return .replaced
+        default: return nil
         }
     }
 

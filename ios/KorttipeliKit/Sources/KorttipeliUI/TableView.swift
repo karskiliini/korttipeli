@@ -1,0 +1,325 @@
+import SwiftUI
+import KorttipeliCore
+
+struct TableActions {
+    var move: (LabeledMove) -> Void = { _ in }
+    var chat: (String) -> Void = { _ in }
+    var start: () -> Void = {}
+    var addBot: () -> Void = {}
+    var back: () -> Void = {}
+}
+
+/// Geneerinen pöytänäkymä kaikille peleille: soikea huopa, paikat kehällä, pinot keskellä,
+/// oma käsi alhaalla viuhkana, siirtopalkki, loki ja chat.
+struct TableView: View {
+    let session: TableSession
+    var actions = TableActions()
+
+    @AppStorage(CardIndex.storageKey) private var finnishIndex = false
+    @State private var selected: Set<Int> = []
+    @State private var showResult = true
+    @State private var panelOpen = false
+    @State private var chatText = ""
+    @Namespace private var cardNS
+
+    private var base: BaseView? { session.view?.base }
+    private var moves: [LabeledMove] { session.view?.legalMoves ?? [] }
+    private var isSpectator: Bool { session.spectating || base?.viewer == .spectator || (session.mySeat == nil && base != nil) }
+    private var mySeat: Int? {
+        if let v = base?.viewer, case .seat(let i) = v { return i }
+        return isSpectator ? nil : session.mySeat
+    }
+    private var hand: [Card] {
+        guard let base, let s = mySeat, s < base.players.count else { return [] }
+        return base.players[s].handCards
+    }
+    private var myTurn: Bool { !isSpectator && session.isMyTurn && base?.phase != "finished" }
+    private var selectedCards: [Card] { selected.sorted().compactMap { $0 < hand.count ? hand[$0] : nil } }
+    private var seats: [SeatDisplay] {
+        SeatDisplay.make(table: session.table, base: base, activeSeats: session.turn.activeSeats.isEmpty ? (base?.activePlayers ?? []) : session.turn.activeSeats,
+                         mySeat: mySeat, playing: base?.phase != "finished" && session.table?.status != .waiting)
+    }
+    private func seatName(_ i: Int) -> String { seats.first { $0.index == i }?.name ?? "Paikka \(i + 1)" }
+
+    var body: some View {
+        VStack(spacing: 6) {
+            statusLine
+            felt.frame(minHeight: 230)
+            if session.table?.status == .waiting { waitingControls }
+            moveBar
+            handView
+            panel
+        }
+        .padding(.horizontal, 8).padding(.bottom, 6)
+        .animation(.snappy(duration: 0.35), value: session.seq)
+        .animation(.snappy(duration: 0.25), value: selected)
+        .onChange(of: session.seq) { _, _ in selected = [] }
+        .overlay { if let r = session.result, showResult { resultOverlay(r) } }
+    }
+
+    // MARK: Tilarivi
+
+    private var statusLine: some View {
+        HStack(spacing: 8) {
+            if isSpectator { chip("Katsoja", systemImage: "eye", color: .gray) }
+            if let t = session.table { StatusPill(status: t.status) }
+            if myTurn { chip("Sinun vuorosi", systemImage: "hand.point.right.fill", color: .yellow) }
+            Text(base?.status ?? "")
+                .font(.callout).lineLimit(2).minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if session.result != nil, !showResult {
+                Button("Tulos") { showResult = true }.buttonStyle(.bordered).controlSize(.small)
+            }
+        }
+        .padding(.top, 4)
+        .animation(.easeInOut(duration: 0.3), value: myTurn)
+    }
+
+    private func chip(_ text: String, systemImage: String, color: Color) -> some View {
+        Label(text, systemImage: systemImage)
+            .font(.caption.bold()).padding(.horizontal, 8).padding(.vertical, 3)
+            .background(color.opacity(0.25), in: Capsule())
+            .foregroundStyle(color == .yellow ? Color.orange : color)
+            .transition(.scale.combined(with: .opacity))
+    }
+
+    private var waitingControls: some View {
+        VStack(spacing: 4) {
+            if session.mySeat != nil {
+                HStack {
+                    Button("Aloita (täytä boteilla)", action: actions.start).buttonStyle(.borderedProminent)
+                    Button("Lisää botti", action: actions.addBot).buttonStyle(.bordered)
+                }
+            }
+            Text("Peli alkaa automaattisesti, kun kaikki paikat on täytetty.").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    // MARK: Huopa
+
+    private var felt: some View {
+        GeometryReader { geo in
+            let size = geo.size
+            let n = seats.count
+            let scale = TableLayout.seatScale(forTable: size, count: n)
+            let seatBox = CGSize(width: TableSeatView.size.width * scale, height: TableSeatView.size.height * scale)
+            let order = TableLayout.displayOrder(count: n, mySeat: mySeat)
+            ZStack {
+                feltBackground(size)
+                centerArea(in: CGSize(width: size.width * 0.62, height: size.height * 0.58))
+                    .frame(width: size.width * 0.62, height: size.height * 0.58)
+                    .position(x: size.width / 2, y: size.height / 2)
+                ForEach(Array(order.enumerated()), id: \.element) { slot, seatIndex in
+                    if let seat = seats.first(where: { $0.index == seatIndex }) {
+                        TableSeatView(seat: seat, deadline: session.turn.deadline,
+                                      turnTotal: TimeInterval(session.table?.turnTimeoutSec ?? 0),
+                                      showFan: !seat.isMe)
+                            .scaleEffect(scale)
+                            .frame(width: seatBox.width, height: seatBox.height)
+                            .position(TableLayout.position(slot: slot, count: n, in: size, seatSize: seatBox))
+                    }
+                }
+            }
+        }
+    }
+
+    private func feltBackground(_ size: CGSize) -> some View {
+        let inset = TableSeatView.size.height * 0.0
+        return ZStack {
+            Ellipse()
+                .fill(RadialGradient(colors: [Color(hex: 0x2E8B57), Color(hex: 0x14602F), Color(hex: 0x083A1C)],
+                                     center: .center, startRadius: 4, endRadius: max(size.width, size.height) * 0.6))
+            Ellipse()
+                .strokeBorder(LinearGradient(colors: [Color(hex: 0x8B5A2B), Color(hex: 0x4E2E12), Color(hex: 0x7A4A1F)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 12)
+            Ellipse().inset(by: 12).strokeBorder(Color.black.opacity(0.35), lineWidth: 1.5)
+            Ellipse().inset(by: 26).strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+        }
+        .padding(inset)
+        .shadow(color: .black.opacity(0.45), radius: 10, y: 5)
+        .padding(.horizontal, 2).padding(.vertical, 2)
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func centerArea(in size: CGSize) -> some View {
+        if let base {
+            let rows = base.piles.filter { $0.id.hasPrefix("row") }
+            let regular = base.piles.filter { !$0.id.hasPrefix("row") }
+            let cw = TableLayout.cardWidth(forTable: size.width < 1 ? CGSize(width: 300, height: 300) : CGSize(width: size.width * 1.4, height: size.height * 1.5))
+            let rowCW = rows.isEmpty ? cw : min(cw, size.height / CGFloat(max(rows.count, 1)) / 1.55)
+            VStack(spacing: 6) {
+                FlowLayout(spacing: 12) {
+                    ForEach(regular) { pile in
+                        PileStackView(pile: pile, cardWidth: rows.isEmpty ? cw : rowCW, maxWidth: size.width,
+                                      finnishIndex: finnishIndex, namespace: cardNS)
+                    }
+                }
+                if !rows.isEmpty {
+                    VStack(spacing: 2) {
+                        ForEach(rows) { pile in
+                            PileRowView(pile: pile, cardWidth: rowCW, maxWidth: size.width,
+                                        finnishIndex: finnishIndex, namespace: cardNS)
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            Text(session.table?.status == .waiting ? "Odotetaan pelaajia…" : "Odotetaan pelin tilaa…")
+                .font(.callout).foregroundStyle(.white.opacity(0.8))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    // MARK: Siirtopalkki
+
+    private var moveBar: some View {
+        let sel = selectedCards
+        let shown = MoveSelection.matching(moves, selected: sel)
+        return VStack(spacing: 4) {
+            if myTurn {
+                if !sel.isEmpty && shown.isEmpty {
+                    Text("Ei laillista siirtoa valituilla korteilla.").font(.caption).foregroundStyle(.secondary)
+                } else if sel.isEmpty && shown.isEmpty && MoveSelection.hasCardMoves(moves) {
+                    Text("Valitse kortti tai kortteja.").font(.caption).foregroundStyle(.secondary)
+                }
+                FlowLayout(spacing: 8) {
+                    ForEach(Array(shown.enumerated()), id: \.offset) { _, move in
+                        Button(move.label) { play(move) }
+                            .buttonStyle(.borderedProminent).tint(Color(hex: 0x1B6B3A))
+                            .lineLimit(2)
+                    }
+                    if !sel.isEmpty {
+                        Button("Tyhjennä valinta") { selected = [] }.buttonStyle(.bordered)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            if let m = session.message { Text(m).font(.caption).foregroundStyle(.red) }
+        }
+    }
+
+    private func play(_ move: LabeledMove) {
+        selected = []
+        actions.move(move)
+    }
+
+    // MARK: Oma käsi
+
+    @ViewBuilder
+    private var handView: some View {
+        if isSpectator {
+            EmptyView()
+        } else if !hand.isEmpty {
+            GeometryReader { geo in
+                let cw = min(70, max(40, geo.size.width / 6.5))
+                let st = TableLayout.handStep(count: hand.count, cardWidth: cw, available: geo.size.width - 8)
+                let total = cw + st.step * CGFloat(max(0, hand.count - 1))
+                let ids = TableLayout.uniqueIDs(hand)
+                let angles = TableLayout.fanAngles(count: hand.count, step: 2.5, maxTotal: 22)
+                let content = ZStack(alignment: .topLeading) {
+                    ForEach(Array(zip(ids, hand).enumerated()), id: \.element.0) { i, pair in
+                        let card = pair.1
+                        let isSel = selected.contains(i)
+                        let a = angles[i]
+                        CardFaceView(card: card, width: cw, finnishIndex: finnishIndex,
+                                     dimmed: MoveSelection.isDimmed(card, moves: moves, myTurn: myTurn))
+                            .matchedGeometryEffect(id: pair.0, in: cardNS)
+                            .rotationEffect(.degrees(a), anchor: .bottom)
+                            .offset(x: CGFloat(i) * st.step, y: (isSel ? 0 : 16) + CGFloat(abs(a)) * 0.35)
+                            .onTapGesture {
+                                if selected.contains(i) { selected.remove(i) } else { selected.insert(i) }
+                            }
+                            .simultaneousGesture(TapGesture(count: 2).onEnded {
+                                if myTurn, let m = MoveSelection.quickMove(for: card, in: moves) { play(m) }
+                            })
+                            .accessibilityAddTraits(isSel ? .isSelected : [])
+                            .accessibilityHint(myTurn ? "Napauta valitaksesi" : "")
+                            .accessibilityAction(named: "Pelaa kortti") {
+                                if let m = MoveSelection.quickMove(for: card, in: moves) { play(m) }
+                            }
+                            .zIndex(Double(i))
+                    }
+                }
+                .frame(width: total + 4, height: cw * 1.4 + 22, alignment: .topLeading)
+                if st.scrolls {
+                    ScrollView(.horizontal, showsIndicators: false) { content }
+                } else {
+                    content.frame(width: geo.size.width, alignment: .center)
+                }
+            }
+            .frame(height: 116)
+        }
+    }
+
+    // MARK: Loki ja chat
+
+    private var panel: some View {
+        DisclosureGroup(isExpanded: $panelOpen) {
+            VStack(alignment: .leading, spacing: 6) {
+                let log = EventLog.lines(session.events, limit: 5, name: seatName)
+                ForEach(Array(log.enumerated()), id: \.offset) { _, l in
+                    Text(l).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                }
+                if !session.chat.isEmpty { Divider() }
+                ForEach(Array(session.chat.suffix(20).enumerated()), id: \.offset) { _, m in
+                    (Text(m.from.displayName + ": ").bold() + Text(m.text)).font(.caption)
+                }
+                HStack {
+                    TextField("Viesti", text: $chatText)
+                        .textFieldStyle(.roundedBorder)
+                        .onSubmit(sendChat)
+                    Button("Lähetä", action: sendChat).disabled(chatText.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } label: {
+            Label("Loki ja chat", systemImage: "text.bubble").font(.callout)
+        }
+        .padding(8)
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private func sendChat() {
+        let t = chatText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        actions.chat(t)
+        chatText = ""
+    }
+
+    // MARK: Tulos
+
+    private func resultOverlay(_ r: GameResult) -> some View {
+        ZStack {
+            Color.black.opacity(0.55).ignoresSafeArea()
+            VStack(spacing: 10) {
+                Text("Peli päättyi").font(.title2.bold())
+                Text(r.summary).multilineTextAlignment(.center)
+                if !r.winners.isEmpty {
+                    Text("Voittajat: " + r.winners.map(seatName).joined(separator: ", ")).font(.callout.bold()).foregroundStyle(.green)
+                }
+                if !r.losers.isEmpty {
+                    Text("Häviäjät: " + r.losers.map(seatName).joined(separator: ", ")).font(.callout.bold()).foregroundStyle(.red)
+                }
+                if let sc = r.scores {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(Array(sc.enumerated()), id: \.offset) { i, v in
+                            HStack { Text(seatName(i)); Spacer(); Text(SeatDisplay.scoreText(v)).monospacedDigit() }.font(.callout)
+                        }
+                    }
+                    .padding(8).background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+                }
+                HStack {
+                    Button("Näytä pöytä") { showResult = false }.buttonStyle(.bordered)
+                    Button("Takaisin lobbyyn", action: actions.back).buttonStyle(.borderedProminent)
+                }
+            }
+            .padding(20)
+            .frame(maxWidth: 380)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+            .padding()
+        }
+        .transition(.opacity)
+    }
+}

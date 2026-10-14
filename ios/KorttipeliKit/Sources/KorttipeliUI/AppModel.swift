@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import KorttipeliCore
 import KorttipeliNet
+import os
 
 public enum AuthPhase: Equatable, Sendable {
     case signedOut
@@ -12,6 +13,8 @@ public enum DefaultsKey {
     public static let serverURL = "serverURL"
     public static let displayName = "lastDisplayName"
     public static let avatarId = "lastAvatarId"
+    /// Ilmoituslupa on jo kysytty (kysytään vasta ensimmäiseen pöytään liittyessä).
+    public static let pushPrompted = "pushPrompted"
 }
 
 /// Sovelluksen tila: kirjautuminen, lobby ja avatut pöydät.
@@ -33,6 +36,11 @@ public final class AppModel {
     /// Lobbyn peli­suodatin (nil = kaikki).
     public var gameFilter: String?
     public var showingCreateTable = false
+    /// Näkyvillä oleva toast (table.notice).
+    public private(set) var toast: Toast?
+    private var toastCounter = 0
+    /// APNs-laitetoken heksana (kun saatu).
+    public private(set) var pushDeviceToken: String?
 
     public var serverURLString: String {
         didSet { defaults.set(serverURLString, forKey: DefaultsKey.serverURL) }
@@ -46,13 +54,18 @@ public final class AppModel {
     private var connectionHandle: (any GameConnection)?
     private var eventTask: Task<Void, Never>?
     private var pendingDeepLink: String?
+    private let push: any PushPlatform
+    /// Viimeksi palvelimelle rekisteröity "laitetoken|sessiotoken" (ei toisteta turhaan).
+    private var registeredPushKey: String?
 
     public init(
         restFactory: @escaping @Sendable (ServerEndpoint) -> any RestAPI = { URLSessionRestClient(endpoint: $0) },
         connectionFactory: @escaping @Sendable (ServerEndpoint) -> any GameConnection = { WebSocketClient(endpoint: $0) },
         tokenStore: any TokenStore = KeychainTokenStore(),
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        push: any PushPlatform = SystemPushPlatform()
     ) {
+        self.push = push
         self.restFactory = restFactory
         self.connectionFactory = connectionFactory
         self.tokenStore = tokenStore
@@ -119,6 +132,14 @@ public final class AppModel {
         navigationPath = []
         connection = .disconnected
         pendingDeepLink = nil
+        registeredPushKey = nil
+        toast = nil
+    }
+
+    /// Tallennettu token on mitätöity/vanhentunut: poista se ja palaa kirjautumiseen.
+    func expireSession() {
+        signOut()
+        errorMessage = "Istunto vanheni, kirjaudu uudelleen"
     }
 
     /// Palvelinosoitteen vaihdon jälkeen: yhdistää uudelleen jos kirjautuneena.
@@ -150,6 +171,15 @@ public final class AppModel {
         case .state(let s):
             connection = s
             if s == .connected { onConnected() }
+        case .closed(let reason):
+            connection = .disconnected
+            switch reason {
+            case .unauthorized:
+                expireSession()
+            case .replaced:
+                // Ei automaattista uudelleenyhdistystä: toinen laite/ikkuna sulki tämän yhteyden.
+                errorMessage = "Yhteys suljettiin, koska tili on käytössä liian monessa paikassa. Yhdistä uudelleen asetuksista."
+            }
         case .message(let m):
             handle(m)
         }
@@ -166,6 +196,9 @@ public final class AppModel {
             pendingDeepLink = nil
             openTable(id, resync: true)
         }
+        // Jos lupa on jo kysytty, päivitä APNs-token joka käynnistyksellä.
+        if defaults.bool(forKey: DefaultsKey.pushPrompted) { push.registerForRemoteNotifications() }
+        registerPushIfPossible()
     }
 
     func handle(_ message: ServerMessage) {
@@ -209,6 +242,7 @@ public final class AppModel {
             sessions[m.tableId]?.chat.append(m)
         case .tableNotice(let n):
             sessions[n.tableId]?.notices.append(n)
+            showToast(for: n)
         case .error(_, _, let text):
             errorMessage = text.isEmpty ? "Palvelinvirhe." : text
         case .ok, .pong, .unknown:
@@ -249,12 +283,14 @@ public final class AppModel {
         guard let reply = await run(.tableCreate(reqId: nil, request), failure: "Pöydän perustaminen epäonnistui."),
               let id = reply.tableId else { return nil }
         openTable(id)
+        await requestPushPermissionIfNeeded()
         return id
     }
 
     public func join(_ tableId: String, seat: Int? = nil) async {
         if await run(.tableJoin(reqId: nil, tableId: tableId, seat: seat), failure: "Liittyminen epäonnistui.") != nil {
             openTable(tableId)
+            await requestPushPermissionIfNeeded()
         }
     }
 
@@ -296,6 +332,70 @@ public final class AppModel {
                 try? await conn.send(.gameResync(reqId: nil, tableId: tableId))
             }
         }
+    }
+
+    // MARK: Toast
+
+    private func showToast(for notice: TableNotice) {
+        guard let text = NoticeText.text(for: notice) else { return }
+        toastCounter += 1
+        toast = Toast(id: toastCounter, tableId: notice.tableId, text: text)
+    }
+
+    public func dismissToast(id: Int? = nil) {
+        if id == nil || toast?.id == id { toast = nil }
+    }
+
+    // MARK: Push-ilmoitukset
+
+    /// Kysyy ilmoitusluvan vain kerran: kun käyttäjä liittyy ensimmäiseen pöytään.
+    func requestPushPermissionIfNeeded() async {
+        guard !defaults.bool(forKey: DefaultsKey.pushPrompted) else { return }
+        defaults.set(true, forKey: DefaultsKey.pushPrompted)
+        if await push.requestAuthorization() { push.registerForRemoteNotifications() }
+    }
+
+    public func didRegisterForRemoteNotifications(deviceToken: Data) {
+        pushDeviceToken = PushPayload.hexString(deviceToken)
+        registerPushIfPossible()
+    }
+
+    public func didFailToRegisterForRemoteNotifications(error: any Error) {
+        // Tyypillinen kehityksessä ilman allekirjoitusta / Apple Developer -tiimiä: ei kaadeta.
+        pushLog.error("APNs-rekisteröinti epäonnistui: \(error.localizedDescription)")
+    }
+
+    /// Lähettää laitetokenin palvelimelle (POST /push/register), kun token ja sessio ovat tiedossa.
+    func registerPushIfPossible() {
+        guard phase == .signedIn, let device = pushDeviceToken, let bearer = tokenStore.load(), let ep = endpoint() else { return }
+        let key = device + "|" + bearer
+        guard key != registeredPushKey else { return }
+        registeredPushKey = key
+        let rest = restFactory(ep)
+        Task { [weak self] in
+            do {
+                try await rest.registerPush(token: device, environment: .current, bearer: bearer)
+            } catch {
+                guard let self else { return }
+                self.registeredPushKey = nil
+                if case NetError.http(let status, _) = error, status == 401 {
+                    self.expireSession()
+                } else {
+                    pushLog.error("Push-rekisteröinti epäonnistui: \(error.localizedDescription)")
+                }
+            }
+        }
+    }
+
+    /// Etualalla saapuva ilmoitus: ei bannerin näyttöä, jos samaa pöytää katsotaan.
+    public func shouldPresentForeground(tableId: String?) -> Bool {
+        guard let tableId else { return true }
+        return navigationPath.last != tableId
+    }
+
+    /// Lähettää chat-viestin pöytään.
+    public func sendChat(_ text: String, tableId: String) async {
+        _ = await run(.chatSend(reqId: nil, tableId: tableId, text: text), failure: "Viestin lähetys epäonnistui.")
     }
 
     // MARK: Deep link

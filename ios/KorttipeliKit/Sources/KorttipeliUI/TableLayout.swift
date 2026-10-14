@@ -1,0 +1,203 @@
+import Foundation
+import CoreGraphics
+import KorttipeliCore
+
+/// Pöytänäkymän puhdas geometria- ja näyttölogiikka (testattavissa ilman SwiftUI:ta).
+enum TableLayout {
+    /// Paikkaindeksit näyttöjärjestyksessä: slotti 0 = oma paikka (alhaalla), seuraavat myötäpäivään.
+    /// Katsojalla (mySeat == nil) järjestys on 0…n-1.
+    static func displayOrder(count: Int, mySeat: Int?) -> [Int] {
+        guard count > 0 else { return [] }
+        let start = (mySeat.map { (0..<count).contains($0) ? $0 : 0 }) ?? 0
+        return (0..<count).map { (start + $0) % count }
+    }
+
+    /// Slotti (0 = alhaalla), johon paikka sijoittuu.
+    static func slot(of seat: Int, count: Int, mySeat: Int?) -> Int {
+        displayOrder(count: count, mySeat: mySeat).firstIndex(of: seat) ?? 0
+    }
+
+    /// Kulma radiaaneina: 0 = alhaalla, kasvaa myötäpäivään (alhaalta vasemmalle, ylös, oikealle).
+    static func angle(slot: Int, count: Int) -> Double {
+        guard count > 0 else { return 0 }
+        return 2 * Double.pi * Double(slot) / Double(count)
+    }
+
+    /// Paikan keskipiste soikiolla. `seatSize` varataan reunalle, jotta paikka mahtuu alueeseen.
+    static func position(slot: Int, count: Int, in size: CGSize, seatSize: CGSize) -> CGPoint {
+        let rx = max(0, (size.width - seatSize.width) / 2)
+        let ry = max(0, (size.height - seatSize.height) / 2)
+        let a = angle(slot: slot, count: count)
+        return CGPoint(x: size.width / 2 - rx * CGFloat(sin(a)), y: size.height / 2 + ry * CGFloat(cos(a)))
+    }
+
+    /// Käsiviuhkan kulmat asteina (symmetrinen, keskimmäinen 0).
+    static func fanAngles(count: Int, step: Double = 3, maxTotal: Double = 30) -> [Double] {
+        guard count > 1 else { return count == 1 ? [0] : [] }
+        let s = min(step, maxTotal / Double(count - 1))
+        let mid = Double(count - 1) / 2
+        return (0..<count).map { (Double($0) - mid) * s }
+    }
+
+    /// Käden korttien väli (limitys). `scrolls` = kortit eivät mahdu edes minimivälillä.
+    static func handStep(count: Int, cardWidth: CGFloat, available: CGFloat,
+                         preferred: CGFloat? = nil, minimum: CGFloat = 18) -> (step: CGFloat, scrolls: Bool) {
+        let pref = preferred ?? cardWidth * 0.62
+        guard count > 1 else { return (pref, false) }
+        let fit = (available - cardWidth) / CGFloat(count - 1)
+        if fit >= pref { return (pref, false) }
+        if fit >= minimum { return (fit, false) }
+        return (minimum, true)
+    }
+
+    /// Pinon näkyvien korttien väli annetulle leveydelle.
+    static func pileStep(count: Int, cardWidth: CGFloat, available: CGFloat) -> CGFloat {
+        guard count > 1 else { return 0 }
+        let pref = cardWidth * 0.5
+        let fit = (available - cardWidth) / CGFloat(count - 1)
+        return max(4, min(pref, fit))
+    }
+
+    static func cardWidth(forTable size: CGSize) -> CGFloat {
+        min(54, max(26, min(size.width, size.height) / 11))
+    }
+
+    static func seatScale(forTable size: CGSize, count: Int) -> CGFloat {
+        let base = min(size.width, size.height) / 430
+        let crowd: CGFloat = count > 6 ? 0.85 : 1
+        return min(1.1, max(0.62, base * crowd))
+    }
+
+    /// Hyvitetty (toistuvat kortit saavat eri tunnisteen): "7H#0", "7H#1" …
+    static func uniqueIDs(_ cards: [Card]) -> [String] {
+        var seen: [Card: Int] = [:]
+        return cards.map { c in
+            let n = seen[c, default: 0]
+            seen[c] = n + 1
+            return "\(c.code)#\(n)"
+        }
+    }
+}
+
+/// Yhden paikan näyttötiedot (johdettu pöydästä + pelinäkymästä).
+struct SeatDisplay: Identifiable, Equatable {
+    var index: Int
+    var name: String
+    var avatarId: String?
+    var isBot = false
+    var connected = true
+    var autopilot = false
+    var isFree = false
+    var handCount = 0
+    var scoreText: String?
+    var infoLines: [String] = []
+    var isActive = false
+    var isMe = false
+    var id: Int { index }
+
+    static func scoreText(_ v: Double) -> String {
+        v == v.rounded() && abs(v) < 1e9 ? String(Int(v)) : String(v)
+    }
+
+    static func infoLine(key: String, value: JSONValue) -> String? {
+        switch value {
+        case .bool(let b): return b ? key : nil
+        case .null: return nil
+        case .string(let s): return "\(key): \(s)"
+        default: return "\(key): \(value.compactDescription)"
+        }
+    }
+
+    static func make(table: TableSummary?, base: BaseView?, activeSeats: [Int], mySeat: Int?,
+                     playing: Bool = true) -> [SeatDisplay] {
+        let count = base?.numPlayers ?? table?.seats.count ?? 0
+        return (0..<count).map { i in
+            let seat = table?.seats.first { $0.index == i }
+            let pv = base.flatMap { i < $0.players.count ? $0.players[i] : nil }
+            var d = SeatDisplay(index: i, name: "", avatarId: seat?.user?.avatarId)
+            if let user = seat?.user { d.name = user.displayName }
+            else if seat?.isBot == true { d.name = "Botti" }
+            else if seat != nil { d.name = "Vapaa"; d.isFree = true }
+            else { d.name = "Paikka \(i + 1)" }
+            d.isBot = seat?.isBot ?? false
+            d.connected = seat.map { $0.isBot || $0.user == nil || $0.connected } ?? true
+            d.autopilot = seat?.autopilot ?? false
+            d.handCount = pv?.handCount ?? 0
+            d.scoreText = pv?.score.map(scoreText)
+            if let info = pv?.info {
+                d.infoLines = info.keys.sorted().compactMap { k in info[k].flatMap { infoLine(key: k, value: $0) } }
+            }
+            d.isActive = playing && activeSeats.contains(i)
+            d.isMe = mySeat == i
+            return d
+        }
+    }
+}
+
+/// Vuoroajastin: deadline (ISO-aikaleima) → jäljellä oleva aika ja renkaan osuus.
+enum TurnTimer {
+    nonisolated(unsafe) private static let withFraction: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]; return f
+    }()
+    nonisolated(unsafe) private static let plain = ISO8601DateFormatter()
+
+    static func parse(_ s: String?) -> Date? {
+        guard let s else { return nil }
+        return withFraction.date(from: s) ?? plain.date(from: s)
+    }
+
+    static func remaining(deadline: String?, now: Date) -> TimeInterval? {
+        guard let d = parse(deadline) else { return nil }
+        return max(0, d.timeIntervalSince(now))
+    }
+
+    /// 1 = täysi aika jäljellä, 0 = loppu. `total` ≤ 0 → käytetään jäljellä olevaa aikaa (rengas täynnä).
+    static func progress(remaining: TimeInterval, total: TimeInterval) -> Double {
+        guard total > 0 else { return 1 }
+        return min(1, max(0, remaining / total))
+    }
+
+    static func text(_ remaining: TimeInterval) -> String {
+        let s = Int(remaining.rounded(.up))
+        return s >= 60 ? "\(s / 60):" + String(format: "%02d", s % 60) : "\(s) s"
+    }
+}
+
+/// Tapahtumalokin rivit (game.event).
+enum EventLog {
+    private static let verbs: [String: String] = [
+        "play": "pelasi", "draw": "nosti", "drawn": "nosti", "pass": "ohitti", "pickUp": "otti pinon",
+        "burn": "poltti pinon", "deadPile": "kuolleen pino", "trail": "jätti pöytään", "capture": "otti",
+        "seven": "pelasi seiskan", "tryDeck": "kokeili pakkaa", "trickWon": "voitti tikin", "trick": "tikki",
+        "out": "pääsi pois", "win": "voitti", "rest": "lepäsi", "exchange": "vaihtoi", "declare": "ilmoitti",
+        "ask": "kysyi", "answer": "vastasi", "playFromDeck": "pelasi pakasta", "lappu": "otti lapun",
+        "deal": "jako", "dealHand": "jako", "newDeal": "uusi jako", "newRound": "uusi kierros",
+        "gameEnd": "peli päättyi", "gameOver": "peli päättyi", "reveal": "paljasti", "mokki": "mökki",
+    ]
+
+    static func cardsText(_ v: JSONValue?) -> String? {
+        guard let v else { return nil }
+        switch v {
+        case .string(let s): return Card(s)?.symbolLabel
+        case .array(let a):
+            let t = a.compactMap { $0.stringValue.flatMap(Card.init)?.symbolLabel }
+            return t.isEmpty ? nil : t.joined(separator: " ")
+        default: return nil
+        }
+    }
+
+    static func line(_ event: JSONValue, name: (Int) -> String) -> String? {
+        guard let type = event["type"]?.stringValue else { return nil }
+        var parts: [String] = []
+        if let p = event["player"]?.intValue { parts.append(name(p)) }
+        parts.append(verbs[type] ?? type)
+        if let c = cardsText(event["cards"]) ?? cardsText(event["card"]) { parts.append(c) }
+        if let take = cardsText(event["take"]) { parts.append("(" + take + ")") }
+        if event["cards"] == nil, event["card"] == nil, let n = event["count"]?.intValue { parts.append("×\(n)") }
+        return parts.joined(separator: " ")
+    }
+
+    static func lines(_ events: [JSONValue], limit: Int = 5, name: (Int) -> String) -> [String] {
+        Array(events.compactMap { line($0, name: name) }.suffix(limit))
+    }
+}
