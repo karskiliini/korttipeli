@@ -151,8 +151,9 @@ Päivitetty: 2026-10-14
 - **Tilannetarkistukset 14.10. klo 18:00–18:10 (3 istuntoa, sama tulos):** TS 1181 ok (+22 pg ohitettu), typecheck ok,
   lint 0 virhettä (22 varoitusta), Swift 165 ok (106 + 30 + 29). Työpuu puhdas. Ilman käyttäjää tehtävää SPEC-työtä ei ole jäljellä;
   odotetaan käyttäjän päätöksiä (ks. Seuraavaksi / Avoimet kysymykset). Uusia istuntoja ei kannata käynnistää ennen niitä.
-- **Tilannetarkistukset 14.10. klo 18:17–18:47, 6 kertaa (ilmoitusten säilytyksen jälkeen):** TS 1186 ok (+25 pg ohitettu), typecheck ok,
-  lint 0 virhettä (22 varoitusta). Ei uutta ilman käyttäjää tehtävää työtä.
+- **Tilannetarkistukset 14.10. klo 18:17–18:50, 7 kertaa (ilmoitusten säilytyksen jälkeen):** TS 1186 ok (+25 pg ohitettu), typecheck ok,
+  lint 0 virhettä (22 varoitusta). Ei uutta ilman käyttäjää tehtävää työtä. Toistuvat istunnot tuottavat vain tarkistuscommiteja —
+  seuraava istunto vasta, kun käyttäjä on vastannut kohtiin "Seuraavaksi" / "Avoimet kysymykset".
 - **Chat-ilmoitusten säilytys (päätös 18.10, toteutettu 14.10. klo 18:20):** `purgeOldReports` poistaa yli 183 vrk vanhat
   ilmoitukset tuntisiivouksessa (`purgeExpired` → `reports`); tilin poistossa `reporter_id`/`reported_user_id` → vartijakäyttäjä
   `deleted` (`DELETED_USER_ID`, luodaan skeemassa idempotentisti, ei voi kirjautua). server/README + tietosuojaseloste päivitetty.
