@@ -184,6 +184,7 @@ struct TableView: View {
             let scale = TableLayout.seatScale(forTable: size, count: n)
             let seatBox = CGSize(width: TableSeatView.size.width * scale, height: TableSeatView.size.height * scale)
             let order = TableLayout.displayOrder(count: n, mySeat: mySeat)
+            let bubbleRoom = 26 * scale   // kuplan korkeus avatarin yläpuolella (skaalattuna)
             ZStack {
                 feltBackground(size)
                 let center = TableLayout.centerSize(table: size, seatBox: seatBox, seatCount: n)
@@ -192,12 +193,14 @@ struct TableView: View {
                     .position(x: size.width / 2, y: size.height / 2)
                 ForEach(Array(order.enumerated()), id: \.element) { slot, seatIndex in
                     if let seat = seats.first(where: { $0.index == seatIndex }) {
+                        let pos = TableLayout.position(slot: slot, count: n, in: size, seatSize: seatBox)
                         TableSeatView(seat: seat, deadline: session.turn.deadline,
                                       turnTotal: TimeInterval(session.table?.turnTimeoutSec ?? 0),
-                                      showFan: !seat.isMe, reaction: reactions[seat.index], reactionToken: reactionTokens[seat.index])
+                                      showFan: !seat.isMe, reaction: reactions[seat.index], reactionToken: reactionTokens[seat.index],
+                                      propPlacement: TableLayout.propPlacement(seatCenterY: pos.y, seatHeight: seatBox.height, needed: bubbleRoom))
                             .scaleEffect(scale)
                             .frame(width: seatBox.width, height: seatBox.height)
-                            .position(TableLayout.position(slot: slot, count: n, in: size, seatSize: seatBox))
+                            .position(pos)
                             .zIndex(reactions[seat.index] == nil ? 0 : 1)
                     }
                 }

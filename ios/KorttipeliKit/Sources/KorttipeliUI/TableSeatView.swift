@@ -38,6 +38,8 @@ struct TableSeatView: View {
     var reaction: AvatarReaction?
     /// Reaktiotapahtuman uniikki liipaisin (uusi arvo käynnistää animaation uudelleen).
     var reactionToken: Int = 0
+    /// Kuplan sijainti: yläpaikoilla avatarin alla (ei leikkaudu ruudun yläreunaan).
+    var propPlacement: PropPlacement = .above
 
     static let size = CGSize(width: 92, height: 114)
 
@@ -99,7 +101,7 @@ struct TableSeatView: View {
         } else if let id = seat.avatarId {
             AvatarBadge(avatarId: id, name: seat.name, size: 38,
                         reaction: ReactionMapper.displayed(transient: reaction, isActive: seat.isActive),
-                        reactionToken: reactionToken)
+                        reactionToken: reactionToken, propPlacement: propPlacement)
         } else {
             Circle().fill(Color.gray.gradient)
                 .overlay(Image(systemName: "cpu").font(.system(size: 17)).foregroundStyle(.white))

@@ -34,6 +34,7 @@ public struct AvatarBadge: View {
     let size: CGFloat
     let reaction: AvatarReaction
     let reactionToken: Int
+    var propPlacement: PropPlacement = .above
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -41,9 +42,10 @@ public struct AvatarBadge: View {
         self.init(avatarId: avatarId, name: name, size: size, reaction: reaction, reactionToken: 0)
     }
 
-    init(avatarId: String, name: String = "", size: CGFloat = 40, reaction: AvatarReaction, reactionToken: Int) {
+    init(avatarId: String, name: String = "", size: CGFloat = 40, reaction: AvatarReaction, reactionToken: Int,
+         propPlacement: PropPlacement = .above) {
         self.avatarId = avatarId; self.name = name; self.size = size
-        self.reaction = reaction; self.reactionToken = reactionToken
+        self.reaction = reaction; self.reactionToken = reactionToken; self.propPlacement = propPlacement
     }
 
     public var body: some View {
@@ -51,7 +53,7 @@ public struct AvatarBadge: View {
             .overlay { reactionOverlay }
             .modifier(ReactionMotion(reaction: reaction, token: reactionToken, reduceMotion: reduceMotion,
                                      style: characterReaction.motion))
-            .overlay(alignment: .top) { propBubble }
+            .overlay(alignment: propPlacement == .above ? .top : .bottom) { propBubble }
     }
 
     private var characterReaction: CharacterReaction {
@@ -65,8 +67,10 @@ public struct AvatarBadge: View {
             ReactionPropView(prop: prop, size: size, rises: characterReaction.motion == .rise,
                              reduceMotion: reduceMotion)
                 .id(reactionToken)
-                .frame(height: 0, alignment: .bottom)   // kupla kokonaan avatarin yläpuolelle (ei peitä kasvoja)
-                .offset(y: -2)
+                // Yläpuolella: kupla kokonaan avatarin yllä (ei peitä kasvoja). Alapuolella (yläpaikat): avatarin alla,
+                // jotta kupla ei leikkaudu ruudun yläreunaan tai mene tilarivin alle.
+                .frame(height: 0, alignment: propPlacement == .above ? .bottom : .top)
+                .offset(y: propPlacement == .above ? -2 : 2)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
