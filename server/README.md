@@ -16,7 +16,8 @@ PORT=8080 DB_PATH=./korttipeli.sqlite AUTH_SECRET=<väh. 16 merkkiä> npm start 
 | `DATABASE_URL` | – | Postgres-yhteysmerkkijono. Jos asetettu, käytetään Postgresia (`PgStore`) eikä SQLiteä. Skeema (`schema.pg.sql`) luodaan/päivitetään idempotentisti käynnistyksessä |
 | `DATABASE_SSL` | (pg:n oletus / `sslmode`) | `disable` \| `require` (SSL + sertifikaatin tarkistus) \| `no-verify` (SSL ilman tarkistusta) |
 | `APNS_KEY_P8`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID` | – | APNs token-pohjainen push (.p8 PEM-sisältö; `\n` sallittu). Jos jokin puuttuu, käytetään NoopSenderiä ja lokiin tulee rivi |
-| `TRUST_PROXY` | false | `1`/`true`: vieraskirjautumisen IP-raja käyttää `X-Forwarded-For`-otsakkeen ensimmäistä osoitetta (vain luotetun käänteisproxyn takana; muuten otsake on huijattavissa) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | – | Web Push (VAPID). Avaimet base64url (julkinen 65 tavua, yksityinen 32 tavua), subject `mailto:`- tai `https:`-osoite. Generoi: `node server/scripts/gen-vapid.ts mailto:sinä@example.com`. Jos jokin puuttuu tai avaimet ovat virheelliset, Web Push on pois (lokirivi) ja `GET /push/vapid-public-key` palauttaa `{publicKey:null}`. Älä vaihda avaimia tuotannossa: kaikki olemassa olevat selaintilaukset kuolevat |
+| `TRUST_PROXY` | false | `1`/`true`: vieraskirjautumisen IP-raja käyttää `X-Forwarded-For`-otsakkeen viimeistä osoitetta eli luotetun proxyn lisäämää (yksi hyppy; vain luotetun käänteisproxyn takana; muuten otsake on huijattavissa) |
 | `AUTH_SECRET` | satunnainen (varoitus lokiin) | Tokenien HMAC-avain; pakollinen tuotannossa, muuten tokenit mitätöityvät uudelleenkäynnistyksessä |
 
 ### Postgres / Supabase
@@ -36,7 +37,7 @@ TEST_DATABASE_URL=postgres://postgres:pg@localhost:55432/postgres TEST_STORE=pg 
 ```
 
 ## Rajapinta
-- REST: `GET /health`, `GET /games`, `GET /tables[?gameType=]` (julkiset pöydät), `POST /auth/guest {displayName, avatarId?}` → `{token, user}`, `POST /push/register` (Bearer-token; tallentaa push-tokenin), `POST /ws-ticket` (Bearer-token) → `{ticket, expiresInSec}`.
+- REST: `GET /health`, `GET /games`, `GET /tables[?gameType=]` (julkiset pöydät), `POST /auth/guest {displayName, avatarId?}` → `{token, user}`, `POST /push/register` (Bearer-token; tallentaa push-tokenin; `platform` `apns` tai `webpush`), `GET /push/vapid-public-key` → `{publicKey: string|null}`, `POST /ws-ticket` (Bearer-token) → `{ticket, expiresInSec}`.
 - WebSocket: `/ws`, joko otsake `Authorization: Bearer <token>` (natiiviasiakkaat) TAI `/ws?ticket=<lippu>` (selaimet, jotka eivät voi asettaa WS-otsakkeita). `?token=` ei ole tuettu (pitkäikäinen token ei saa päätyä URL:iin / proxy- ja palvelinlokeihin / selainhistoriaan). Palvelin ei lokita request-URL:eja eikä lippuja/tokeneita; käänteisproxyn pääsylokista kannattaa silti poistaa kyselyosa `/ws`-poluilta. Protokolla `shared/protocol/src/index.ts`. Viesti ≤ 16 kB, JSON; virheet `error`-viesteinä (`reqId` kaiutetaan). Pyyntö, jolla on `reqId`, saa `ok`- tai `error`-vastauksen.
 
 ## Rakenne
@@ -44,7 +45,7 @@ TEST_DATABASE_URL=postgres://postgres:pg@localhost:55432/postgres TEST_STORE=pg 
 - `auth.ts`: vieraskirjautuminen, `TokenAuth` (HMAC-SHA256, sessio tallennettu kantaan → mitätöitävissä), `AuthVerifier`-liitoskohta (Supabase/Apple-stubit, TODO).
 - `tables.ts`: pöydän elinkaari, paikat, katsojat, botit, aloitus, restore käynnistyksessä. `lobby.ts`: lobby-tilaukset ja jakelu. `hub.ts`: yhteysrekisteri.
 - `session.ts`: `GameSession` = `init(seed)` + siirrot. Jokainen siirto: seq-tarkistus → `apply` (laillisuus) → tallennus event logiin → lähetys (oma `clientView` per paikka, katsojalle `spectator`, `game.event` suodatettuna `visibleTo`:n mukaan). Koukku `onTurnChanged(activeSeats, lastMover)` vuoroajalle/pushille/boteille (kutsutaan ennen näkymän lähetystä, jotta `TurnInfo.deadline` on tuore). Katsojalle pidetään historiaa (`spectatorDelayMoves`+1 tilaa).
-- `clock.ts`: `Clock` (now/setTimeout/clearTimeout), `systemClock`, `ManualClock` (testit; `createServer({clock})`). `push.ts`: `PushSender`, `ApnsSender` (JWT ES256 `node:crypto`, HTTP/2 `node:http2`), `NoopSender`, `MemoryPushSender`, `pushSenderFromEnv`.
+- `clock.ts`: `Clock` (now/setTimeout/clearTimeout), `systemClock`, `ManualClock` (testit; `createServer({clock})`). `webpush.ts`: Web Push (RFC 8291 aes128gcm + RFC 8292 VAPID, pelkkä `node:crypto`, ei riippuvuuksia), `CompositeSender` (alustan mukaan). `push.ts`: `PushSender`, `ApnsSender` (JWT ES256 `node:crypto`, HTTP/2 `node:http2`), `NoopSender`, `MemoryPushSender`, `pushSenderFromEnv`.
 - `tickets.ts`: WS-liput. `ws.ts`: yhteydet, validointi, rate limit (oletus 20 viesti/s, purske 40), ping/pong. `bots.ts`: botti. `app.ts`: `createServer(...)`. `main.ts`: käynnistys.
 
 ## Pelin kulku
@@ -56,7 +57,7 @@ Paikkamäärä on kiinteä; peli alkaa heti kun kaikki paikat on täytetty (ihmi
 ## Vuoroaika ja push (2.5)
 - `turnTimeoutSec > 0`: `TurnInfo.deadline` (ISO) asetetaan. Puolen välin kohdalla pelaaja saa `table.notice {kind:'turn_reminder'}` (+ push jos offline). Aikarajan umpeuduttua palvelin pelaa siirron `bots.ts`-logiikalla (`turn_timeout`-notice). 3 peräkkäisen aikakatkaisun jälkeen paikka on autopilotilla (`SeatInfo.autopilot`, `autopilot_on`): botti pelaa kunnes pelaaja tekee siirron itse tai yhdistää uudelleen (`autopilot_off`). Deadline on null autopilot-/bottivuoroilla. Restoren jälkeen vuoroajat alkavat alusta (ei pushia).
 - `table.leave` kesken pelin: paikka siirtyy botille (`isBot`), poistuja saa `table.notice {kind:'replaced_by_bot'}` + `table.state` (`mySeat:null`), peli jatkuu.
-- Push: lähetetään vain jos käyttäjällä ei ole yhtään WS-yhteyttä. Teksti "Sinun vuorosi – <Peli>, pöytä <n>", payloadissa `deepLink: korttipeli://table/<id>`. Enintään yksi `turn`- ja yksi `turn_reminder`-ilmoitus per vuoro; tallennetaan `notifications`-tauluun. APNs 410/BadDeviceToken poistaa tokenin. Web Push: TODO (rajapinta on, lähetys puuttuu).
+- Push: lähetetään vain jos käyttäjällä ei ole yhtään WS-yhteyttä. Teksti "Sinun vuorosi – <Peli>, pöytä <n>", payloadissa `deepLink: korttipeli://table/<id>`. Enintään yksi `turn`- ja yksi `turn_reminder`-ilmoitus per vuoro; tallennetaan `notifications`-tauluun. APNs 410/BadDeviceToken poistaa tokenin. Web Push lähettää samat ilmoitukset (vuoro, muistutus) selaintilauksille; payload on salattu JSON `{title, body, deepLink, tableId, kind}`, TTL 1 h, urgency high, `Topic` korvaa saman lajin odottavan ilmoituksen. Virhe 404/410 poistaa tilauksen.
 
 ## Botit (2.6)
 `createBotPicker`: satunnainen laillinen siirto, mutta `pickUp`/`draw`/`pass` vältetään jos muuta on. `table.create {fillWithBots:true}` täyttää kaikki muut paikat boteilla ja aloittaa heti. `test/allgames.test.ts` pelaa kaikki 8 peliä palvelimen kautta (1 ihminen + botit) loppuun.
@@ -80,3 +81,8 @@ Paikkamäärä on kiinteä; peli alkaa heti kun kaikki paikat on täytetty (ihmi
 `POST /ws-ticket` (Bearer-token, vastaus `Cache-Control: no-store`) antaa lipun: 32 tavua CSPRNG:stä (base64url, 43 merkkiä), voimassa `wsTicketTtlMs` (30 s), kertakäyttöinen (kulutetaan upgradessa, myös epäonnistuneessa), sidottu käyttäjään ja sessioon. Vain muistissa (Map; vanhentuneet siivotaan jokaisella luonnilla), eli ei jaeta usean prosessin kesken: lippu pitää lunastaa samalta instanssilta, joka sen antoi (sticky routing tai yksi instanssi). Lipulla avattu yhteys käyttäytyy kuin tokenilla avattu: sessiota valvotaan samoin ja vanhentunut/mitätöity sessio sulkee yhteyden (4401). Rajat (`limits`): `wsTicketTtlMs` 30 s, `maxWsTicketsPerUser` 5 (ylitys poistaa käyttäjän vanhimman lipun), `maxWsTickets` 10 000 (ylitys poistaa kaikkien vanhimman lipun — kokonaisraja ei koskaan estä myöntämistä, joten lippuja keräämällä ei voi estää muiden yhteyksiä), `wsTicketIssuesPerUserPerMin` 30 (ylitys → 429 `rate_limited`).
 
 `POST /push/register` poistaa saman tokenin muilta käyttäjiltä (yksi laite = viimeisin käyttäjä).
+
+## Web Push (VAPID)
+- Toteutus `src/webpush.ts` ilman uusia riippuvuuksia: sisältösalaus RFC 8291 (`aes128gcm`, ECDH P-256 + HKDF, yksi tietue, enintään 4096 tavua) ja VAPID-JWT RFC 8292 (ES256, `aud` = push-palvelun origin, voimassa 12 h, välimuistissa origin-kohtaisesti). Salaus on testattu RFC 8291 §5:n esimerkkivektorilla. Syy omaan toteutukseen: protokolla on lyhyt ja vektorilla todennettavissa, eikä `web-push`-paketin (jolla on omat riippuvuutensa) tuonti ole tarpeen.
+- Token = `PushSubscription`-JSON `{"endpoint":"https://…","keys":{"p256dh":"…","auth":"…"}}`. `POST /push/register` validoi tiukasti: endpoint https, ≤ 512 merkkiä, ei tunnuksia/fragmenttia, portti 443, isäntä vain `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com` tai `*.notify.windows.com` (SSRF-esto: muita isäntiä ei kutsuta, IP-osoitteet/localhost hylätään); `p256dh` = kelvollinen P-256-piste (65 tavua), `auth` = 16 tavua. Tallennetaan kanonisena JSONina (ylimääräiset kentät pois). Lähetys tarkistaa saman uudelleen (kannan vanhat rivit) eikä seuraa uudelleenohjauksia (`redirect: 'error'`), aikaraja 10 s. Ilman VAPID-asetuksia webpush-rekisteröinti palauttaa 400.
+- Testit: `server/test/webpush.test.ts`.

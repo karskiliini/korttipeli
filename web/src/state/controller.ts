@@ -6,6 +6,7 @@ import type { AuthResponse, ClientMessage, GuestAuthRequest, ServerMessage, Visi
 import { GameConnection, ServerError, wsUrl } from '../net/connection.ts';
 import type { CloseReason, ConnectionOptions, ConnectionState } from '../net/connection.ts';
 import { fetchWsTicket, guestLogin } from '../net/rest.ts';
+import type { PushOutcome } from '../net/push.ts';
 import { closeTable, initialState, openTable, reduceConnection, reduceServerMessage } from './reducer.ts';
 import type { AppState } from './reducer.ts';
 
@@ -27,6 +28,8 @@ export interface ControllerDeps {
     handlers: ConstructorParameters<typeof GameConnection>[1],
   ) => Pick<GameConnection, 'start' | 'stop' | 'send' | 'request'>;
   connectionOptions?: Partial<ConnectionOptions>;
+  /** Web Push -tilaus (oletus: ei mitään). `prompt` = saa kysyä lupaa. Testeissä mock. */
+  enablePush?: (token: string, opts: { prompt: boolean }) => Promise<PushOutcome>;
 }
 
 export const TOKEN_KEY = 'korttipeli.token';
@@ -34,6 +37,7 @@ export const NAME_KEY = 'korttipeli.displayName';
 export const AVATAR_KEY = 'korttipeli.avatarId';
 export const FINNISH_INDEX_KEY = 'korttipeli.finnishIndex';
 export const FOUR_COLOR_KEY = 'korttipeli.fourColor';
+export const PUSH_ASKED_KEY = 'korttipeli.pushAsked';
 
 export interface CreateTableOptions {
   gameType: string;
@@ -132,9 +136,30 @@ export class AppController {
     this.conn.start();
   }
 
+  /**
+   * Web Push: lupaa kysytään vain kerran, ensimmäisen pöytään liittymisen/perustamisen yhteydessä
+   * (kutsutaan synkronisesti käyttäjän klikkauksesta, jotta selain sallii kyselyn). Jo annettu lupa
+   * uusitaan hiljaa yhteyden muodostuessa.
+   */
+  private pushDone = false;
+  private maybeEnablePush(prompt: boolean): void {
+    const enable = this.deps.enablePush;
+    const token = this.deps.storage.getItem(TOKEN_KEY);
+    if (!enable || !token) return;
+    if (prompt) {
+      if (this.deps.storage.getItem(PUSH_ASKED_KEY)) return;
+      this.deps.storage.setItem(PUSH_ASKED_KEY, '1');
+    } else if (this.pushDone) {
+      return;
+    }
+    this.pushDone = true;
+    void enable(token, { prompt }).catch(() => {});
+  }
+
   private onConnected(): void {
     const conn = this.conn;
     if (!conn) return;
+    this.maybeEnablePush(false);
     void conn.request({ type: 'lobby.subscribe' }).catch(() => {});
     for (const id of Object.keys(this.state.sessions)) this.resync(id);
   }
@@ -180,6 +205,7 @@ export class AppController {
   }
 
   async createTable(opts: CreateTableOptions): Promise<string | null> {
+    this.maybeEnablePush(true);
     const reply = await this.run({ type: 'table.create', ...opts }, 'Pöydän perustaminen epäonnistui.');
     if (!reply?.tableId) return null;
     this.openTable(reply.tableId);
@@ -187,6 +213,7 @@ export class AppController {
   }
 
   async join(tableId: string, seat?: number): Promise<void> {
+    this.maybeEnablePush(true);
     const r = await this.run({ type: 'table.join', tableId, ...(seat !== undefined ? { seat } : {}) }, 'Liittyminen epäonnistui.');
     if (r) this.openTable(tableId);
   }

@@ -654,7 +654,7 @@ export class TableManager {
       kind,
     };
     void (async () => {
-      const tokens = (await this.o.store.getPushTokens(user.id)).filter((x) => x.platform === 'apns'); // TODO: Web Push
+      const tokens = await this.o.store.getPushTokens(user.id);
       if (tokens.length === 0) return;
       await this.o.store.addNotification({
         id: randomUUID(), userId: user.id, gameId: game.id, kind, sentAt: new Date(this.o.now()).toISOString(),

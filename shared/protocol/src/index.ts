@@ -182,6 +182,21 @@ export interface RegisterPushRequest {
 }
 
 /**
+ * Web Push: `token` on PushSubscription.toJSON() merkkijonona: {"endpoint":"https://…","keys":{"p256dh":"…","auth":"…"}}
+ * (endpoint vain tunnetuilta push-palveluilta). Julkinen VAPID-avain haetaan GET /push/vapid-public-key.
+ * Payload (JSON, salattu): {title, body, deepLink, tableId, kind}.
+ */
+export interface WebPushSubscriptionJson {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}
+
+/** GET /push/vapid-public-key → julkinen avain (base64url, 65 tavua) tai null jos Web Push ei ole käytössä. */
+export interface VapidPublicKeyResponse {
+  publicKey: string | null;
+}
+
+/**
  * Push-ilmoituksen payload (APNs): aps.alert.body = "Sinun vuorosi – <Peli>, pöytä <n>",
  * lisäksi mukana kentät `deepLink` ("korttipeli://table/<tableId>"), `tableId` ja `kind`
  * ('turn' | 'turn_reminder'). Asiakas avaa pöydän deepLinkistä ja tekee yhteyden WS:llä.

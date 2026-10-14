@@ -1,11 +1,12 @@
 // Push-ilmoitukset (SPEC 2.5). PushSender-rajapinta; ApnsSender (token-pohjainen .p8, JWT ES256 + HTTP/2),
-// NoopSender (ei konfiguraatiota) ja MemorySender testeihin. Web Push: TODO.
+// NoopSender (ei konfiguraatiota) ja MemorySender testeihin. Web Push (VAPID): webpush.ts.
 
 import { createPrivateKey, sign, type KeyObject } from 'node:crypto';
 import { connect as http2Connect, type ClientHttp2Session } from 'node:http2';
 import type { PushPayloadFields } from '@korttipeli/protocol';
 import type { PushTokenRow } from './store.ts';
 import type { Logger } from './errors.ts';
+import { CompositeSender, webPushFromEnv } from './webpush.ts';
 
 export interface PushMessage extends PushPayloadFields {
   title?: string;
@@ -139,7 +140,7 @@ export class ApnsSender implements PushSender {
   }
 
   send(token: PushTokenRow, m: PushMessage): Promise<PushResult> {
-    if (token.platform !== 'apns') return Promise.resolve('failed'); // TODO: Web Push (VAPID)
+    if (token.platform !== 'apns') return Promise.resolve('failed'); // Web Push: WebPushSender
     const req = this.buildRequest(token, m);
     return new Promise((resolve) => {
       try {
@@ -178,8 +179,8 @@ export class ApnsSender implements PushSender {
   }
 }
 
-/** APNS_KEY_P8 / APNS_KEY_ID / APNS_TEAM_ID / APNS_BUNDLE_ID; puuttuessa NoopSender + lokirivi. */
-export function pushSenderFromEnv(env: NodeJS.ProcessEnv, logger: Logger): PushSender {
+/** APNs-lähettäjä env:stä (APNS_KEY_P8 / APNS_KEY_ID / APNS_TEAM_ID / APNS_BUNDLE_ID); puuttuessa NoopSender + lokirivi. */
+function apnsSenderFromEnv(env: NodeJS.ProcessEnv, logger: Logger): PushSender {
   const { APNS_KEY_P8: keyP8, APNS_KEY_ID: keyId, APNS_TEAM_ID: teamId, APNS_BUNDLE_ID: bundleId } = env;
   if (!keyP8 || !keyId || !teamId || !bundleId) {
     logger.info('APNs-asetukset puuttuvat (APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID, APNS_BUNDLE_ID): push-ilmoituksia ei lähetetä.');
@@ -191,4 +192,11 @@ export function pushSenderFromEnv(env: NodeJS.ProcessEnv, logger: Logger): PushS
     logger.error('APNs-avain virheellinen, push poissa käytöstä', e);
     return new NoopSender();
   }
+}
+
+/** APNs (APNS_*) ja Web Push (VAPID_*). Kumpikin puuttuessaan pois käytöstä; ilman VAPIDia palautuu pelkkä APNs-lähettäjä. */
+export function pushSenderFromEnv(env: NodeJS.ProcessEnv, logger: Logger): PushSender {
+  const apns = apnsSenderFromEnv(env, logger);
+  const web = webPushFromEnv(env, logger);
+  return web ? new CompositeSender(apns, web, web.publicKey) : apns;
 }

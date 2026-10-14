@@ -61,7 +61,7 @@ describe('pushSenderFromEnv', () => {
     const lines: unknown[][] = [];
     const s = pushSenderFromEnv({}, { info: (...a) => lines.push(a), warn() {}, error() {} });
     expect(s).toBeInstanceOf(NoopSender);
-    expect(lines.length).toBe(1);
+    expect(lines.length).toBe(2); // APNs + VAPID
   });
   it('täysi konfiguraatio -> ApnsSender', () => {
     const s = pushSenderFromEnv(

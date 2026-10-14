@@ -27,10 +27,16 @@ Savutesti (oikea AppController + GameConnection Nodessa, vaatii käynnissä palv
 - `src/components/` – Login, Lobby (+hover-sääntöpopover), CreateTable + RuleEditor (skeemasta), TableScreen (soikea huopa, paikat kehällä, pinot, käsi viuhkana, loki/chat, tulosikkuna, katsojatila), CardView (valmis SVG `assets/cards`-hakemistosta; jos puuttuu, piirretään itse), Avatar (`/avatars/<id>.svg`, varalla nimikirjaimet).
 - Pöytälinkki: `#/table/<id>`. "Suomalaiset indeksit" -valinta pöydän yläpalkissa (localStorage) vaihtaa myös kortti-SVG-variantin (`finnish`).
 
+## Web Push
+- `public/sw.js` (service worker, rekisteröidään osoitteeseen `/sw.js`): `push` näyttää ilmoituksen (payload `{title, body, tableId, kind}`), `notificationclick` fokusoi olemassa olevan välilehden ja avaa `#/table/<id>` tai avaa uuden ikkunan.
+- `src/net/push.ts`: `enableWebPush` – hakee `GET /api/push/vapid-public-key` (palvelin ilman VAPIDia: ei lupakyselyä), pyytää luvan, tilaa `PushManager.subscribe` ja rekisteröi `POST /api/push/register`. Selainriippuvuudet (`PushEnv`) ovat injektoitavissa.
+- Lupa pyydetään vasta ensimmäisellä pöytään liittymisellä/perustamisella (kerran, `korttipeli.pushAsked` localStoragessa; kutsutaan klikkauksen yhteydessä, jotta Safari sallii kyselyn), ei latauksessa. Jo annettu lupa uusitaan hiljaa yhteyden muodostuessa. Safari/iOS: Web Push toimii vain kun sivu on lisätty Koti-valikkoon (PWA); manifestia ei ole vielä.
+- Kehityksessä service worker toimii `localhost`issa; tuotannossa tarvitaan HTTPS.
+
 ## Testit
-`npm test` juuressa (`web/test/*`, vitest, node-ympäristö): protokolla-asiakas (mock WS), tilan redusointi, ohjain, korttiesitys (SSR), siirtopainikkeet, asettelu, tapahtumatekstit.
+`npm test` juuressa (`web/test/*`, vitest, node-ympäristö): protokolla-asiakas (mock WS), tilan redusointi, ohjain, korttiesitys (SSR), siirtopainikkeet, asettelu, tapahtumatekstit, Web Push -rekisteröinti (mock) ja lupakyselyn ajoitus.
 
 ## Puutteet
 - Ei komponenttitason (DOM) testejä eikä selainautomaatiota; UI on tarkistettu vain buildilla ja Node-savutestillä.
-- Ei animaatioita, ei emojeja/chat-reaktioita, ei Web Pushia (palvelimella TODO), ei Sign in with Applea.
+- Ei animaatioita, ei emojeja/chat-reaktioita, ei Sign in with Applea.
 - Korttigrafiikan neliväri-varianttia ei ole kytketty asetukseen.
