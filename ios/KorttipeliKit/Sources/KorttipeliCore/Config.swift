@@ -18,28 +18,47 @@ extension ConfigSchema {
     }
 
     /// Rivit muotoa "Kova kakkonen: kyllä" (skeeman järjestyksessä).
-    public func summarize(_ config: VariantConfig, yes: String = "kyllä", no: String = "ei") -> [String] {
+    /// `english`: käytä englanninkielisiä kenttiä (titleEn, enumTitlesEn), puuttuessa suomea.
+    public func summarize(_ config: VariantConfig, yes: String = "kyllä", no: String = "ei", english: Bool = false) -> [String] {
         orderedProperties.map { field in
-            "\(field.property.title): \(field.property.formatValue(config[field.key] ?? field.property.default, yes: yes, no: no))"
+            "\(field.property.displayTitle(english: english)): \(field.property.formatValue(config[field.key] ?? field.property.default, yes: yes, no: no, english: english))"
         }
     }
 }
 
 extension ConfigProperty {
     /// Arvon näyttömuoto: kyllä/ei, enumTitle tai arvo sellaisenaan.
-    public func formatValue(_ value: JSONValue, yes: String = "kyllä", no: String = "ei") -> String {
+    public func formatValue(_ value: JSONValue, yes: String = "kyllä", no: String = "ei", english: Bool = false) -> String {
         if type == .boolean {
             if case .bool(let b) = value { return b ? yes : no }
             return value == .null ? no : yes
         }
-        if let e = `enum`, let titles = enumTitles, let i = e.firstIndex(of: value), i < titles.count {
-            return titles[i]
-        }
+        if let e = `enum`, let i = e.firstIndex(of: value), let t = enumTitle(at: i, english: english) { return t }
         return value.compactDescription
+    }
+
+    /// Kentän nimi kielellä (en: titleEn, puuttuessa title).
+    public func displayTitle(english: Bool) -> String { english ? (titleEn ?? title) : title }
+
+    public func displayDescription(english: Bool) -> String? { english ? (descriptionEn ?? description) : description }
+
+    /// enum-arvon näyttönimi kielellä (en: enumTitlesEn, puuttuessa enumTitles); nil jos nimeä ei ole.
+    public func enumTitle(at i: Int, english: Bool) -> String? {
+        let titles = english ? (enumTitlesEn ?? enumTitles) : enumTitles
+        guard let titles, i < titles.count else { return nil }
+        return titles[i]
     }
 }
 
+extension ConfigPreset {
+    /// Esiasetuksen näyttönimi kielellä (en: nameEn, puuttuessa name).
+    public func displayName(english: Bool) -> String { english ? (nameEn ?? name) : name }
+}
+
 extension GameInfo {
+    /// Pelin näyttönimi kielellä (en: nameEn, puuttuessa name).
+    public func displayName(english: Bool) -> String { english ? (nameEn ?? name) : name }
+
     /// Esiasetuksen mukainen täysi config (oletukset + esiasetus).
     public func config(applying preset: ConfigPreset?) -> VariantConfig {
         configSchema.resolved(preset?.config ?? [:])

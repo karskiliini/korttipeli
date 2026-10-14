@@ -4,6 +4,7 @@ import KorttipeliCore
 struct CreateTableView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    private let loc = EventLoc.current
 
     let initialGame: String?
     @State private var gameId = ""
@@ -33,13 +34,13 @@ struct CreateTableView: View {
                 } else {
                     Section(String(localized: "Peli", bundle: .module)) {
                         Picker(String(localized: "Peli", bundle: .module), selection: $gameId) {
-                            ForEach(model.games) { Text($0.name).tag($0.id) }
+                            ForEach(model.games) { Text($0.displayName(english: loc.isEnglish)).tag($0.id) }
                         }
                         if let game, !game.presets.isEmpty {
                             Picker(String(localized: "Esiasetus", bundle: .module), selection: presetBinding(game)) {
                                 if currentPreset(game) == Self.customTag { Text("Mukautettu", bundle: .module).tag(Self.customTag) }
                                 Text("Oletukset", bundle: .module).tag(Self.defaultTag)
-                                ForEach(game.presets) { Text($0.name).tag($0.id) }
+                                ForEach(game.presets) { Text($0.displayName(english: loc.isEnglish)).tag($0.id) }
                             }
                         }
                     }
@@ -142,7 +143,7 @@ struct CreateTableView: View {
     }
 
     private func summary(_ game: GameInfo) -> [String] {
-        var lines = game.configSchema.summarize(values, yes: String(localized: "kyllä", bundle: .module), no: String(localized: "ei", bundle: .module))
+        var lines = game.configSchema.summarize(values, yes: String(localized: "kyllä", bundle: .module), no: String(localized: "ei", bundle: .module), english: loc.isEnglish)
         lines.append(String(localized: "Paikkoja: \(game.lockedSeats(for: values) ?? seats)", bundle: .module))
         lines.append(visibility == .public ? String(localized: "Julkinen pöytä", bundle: .module)
                                            : String(localized: "Yksityinen pöytä", bundle: .module))
@@ -169,12 +170,13 @@ struct CreateTableView: View {
 struct ConfigEditorView: View {
     let schema: ConfigSchema
     @Binding var values: VariantConfig
+    private let loc = EventLoc.current
 
     var body: some View {
         ForEach(schema.orderedProperties) { field in
             VStack(alignment: .leading, spacing: 2) {
                 control(field)
-                if let d = field.property.description, !d.isEmpty {
+                if let d = field.property.displayDescription(english: loc.isEnglish), !d.isEmpty {
                     Text(d).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -188,7 +190,7 @@ struct ConfigEditorView: View {
     private func control(_ field: ConfigField) -> some View {
         let prop = field.property
         if let options = prop.enum, !options.isEmpty {
-            Picker(prop.title, selection: Binding(get: { value(field) }, set: { values[field.key] = $0 })) {
+            Picker(prop.displayTitle(english: loc.isEnglish), selection: Binding(get: { value(field) }, set: { values[field.key] = $0 })) {
                 ForEach(Array(options.enumerated()), id: \.offset) { i, option in
                     Text(title(prop, i, option)).tag(option)
                 }
@@ -196,24 +198,24 @@ struct ConfigEditorView: View {
         } else {
             switch prop.type {
             case .boolean:
-                Toggle(prop.title, isOn: Binding(get: { value(field).boolValue ?? false }, set: { values[field.key] = .bool($0) }))
+                Toggle(prop.displayTitle(english: loc.isEnglish), isOn: Binding(get: { value(field).boolValue ?? false }, set: { values[field.key] = .bool($0) }))
             case .integer:
                 let binding = Binding(get: { value(field).intValue ?? 0 }, set: { values[field.key] = .int($0) })
                 if prop.minimum != nil || prop.maximum != nil {
                     Stepper(value: binding, in: (prop.minimum ?? Int.min / 2)...(prop.maximum ?? Int.max / 2)) {
-                        Text("\(prop.title): \(binding.wrappedValue)")
+                        Text("\(prop.displayTitle(english: loc.isEnglish)): \(binding.wrappedValue)")
                     }
                 } else {
-                    Stepper(value: binding) { Text("\(prop.title): \(binding.wrappedValue)") }
+                    Stepper(value: binding) { Text("\(prop.displayTitle(english: loc.isEnglish)): \(binding.wrappedValue)") }
                 }
             case .string:
-                TextField(prop.title, text: Binding(get: { value(field).stringValue ?? "" }, set: { values[field.key] = .string($0) }))
+                TextField(prop.displayTitle(english: loc.isEnglish), text: Binding(get: { value(field).stringValue ?? "" }, set: { values[field.key] = .string($0) }))
             }
         }
     }
 
     private func title(_ prop: ConfigProperty, _ i: Int, _ option: JSONValue) -> String {
-        if let t = prop.enumTitles, i < t.count { return t[i] }
+        if let t = prop.enumTitle(at: i, english: loc.isEnglish) { return t }
         return option.compactDescription
     }
 }

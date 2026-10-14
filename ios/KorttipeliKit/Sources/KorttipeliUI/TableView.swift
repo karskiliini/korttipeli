@@ -247,6 +247,10 @@ struct TableView: View {
 
     // MARK: Tilarivi
 
+    private var statusText: String {
+        EngineText.status(base, mySeat: mySeat, nameOf: { i in seats.first { $0.index == i }?.name })
+    }
+
     private var statusLine: some View {
         // Sirut ja tilateksti omille riveilleen: muuten teksti typistyy "Sinun vuorosi" -sirun vieressä.
         VStack(alignment: .leading, spacing: 2) {
@@ -259,11 +263,11 @@ struct TableView: View {
                     Button { showResult = true } label: { Text("Tulos", bundle: .module) }.buttonStyle(.bordered).controlSize(.small)
                 }
             }
-            Text(base?.status ?? "")
+            Text(statusText)
                 .font(.callout).lineLimit(3).minimumScaleFactor(0.8)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .animation(nil, value: base?.status) // ei ristiinhäivytystä: vanha ja uusi teksti näkyisivät päällekkäin
+                .animation(nil, value: statusText) // ei ristiinhäivytystä: vanha ja uusi teksti näkyisivät päällekkäin
             if !isSpectator, MoveSelection.showsAutoAcceptHint(moves) {
                 Text("Hyväksytään automaattisesti, ellei kukaan epäile", bundle: .module)
                     .font(.caption).foregroundStyle(.secondary)
@@ -456,7 +460,7 @@ struct TableView: View {
                 }
             }
             if let chosen {
-                Button(chosen.move.label) { chosenClaim = nil; play(chosen.move) }
+                Button(EngineText.label(chosen.move)) { chosenClaim = nil; play(chosen.move) }
                     .buttonStyle(.borderedProminent).tint(Color(hex: 0x1B6B3A))
                     .lineLimit(2)
                     .accessibilityIdentifier("claim-confirm")
@@ -472,7 +476,7 @@ struct TableView: View {
     private func moveButtons(_ shown: [LabeledMove], none: Bool) -> some View {
         FlowLayout(spacing: 8) {
             ForEach(Array(shown.enumerated()), id: \.offset) { _, move in
-                Button(move.label) { play(move) }
+                Button(EngineText.label(move)) { play(move) }
                     .buttonStyle(.borderedProminent).tint(Color(hex: 0x1B6B3A))
                     .lineLimit(2)
             }
@@ -686,7 +690,7 @@ struct TableView: View {
 
     /// Otsikko pelaajien nimillä (engine tuntee vain paikkanumerot); palvelimen teksti jos ei voittajaa/häviäjää.
     private func casinoTitle(_ r: GameResult, _ d: CasinoResultDetails) -> String {
-        guard let t = d.title(for: r) else { return r.summary }
+        guard let t = d.title(for: r) else { return EngineText.summary(r) }
         let names = t.seatGroups.map { $0.map(seatName).joined(separator: " + ") }.joined(separator: ", ")
         if t.isPlural {
             return t.lost
@@ -703,7 +707,7 @@ struct TableView: View {
             Color.black.opacity(0.55).ignoresSafeArea()
             VStack(spacing: 10) {
                 Text("Peli päättyi", bundle: .module).font(.title2.bold())
-                Text(r.summary).multilineTextAlignment(.center)
+                Text(EngineText.summary(r)).multilineTextAlignment(.center)
                 if !r.winners.isEmpty {
                     Text("Voittajat: \(r.winners.map(seatName).joined(separator: ", "))", bundle: .module).font(.callout.bold()).foregroundStyle(.green)
                 }

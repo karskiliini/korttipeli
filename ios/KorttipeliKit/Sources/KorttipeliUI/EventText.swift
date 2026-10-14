@@ -89,7 +89,9 @@ enum EventText {
             guard let first = EventLog.cardsText(c.event["revealed"]?["card"]) else { return c.L("\(a) yritti pelata \(tried) – ei sallittu") }
             return c.L("\(a) yritti pelata \(tried) – ei sallittu: \(first) on jo pelattu")
         case "gameOver":
-            if let summary = c.str("summary") { return c.L("Peli päättyi: \(summary)") }
+            if let summary = c.str("summary") {
+                return c.L("Peli päättyi: \(EngineText.text(json: c.event["summaryMsg"], fallback: summary, loc: c.loc))")
+            }
             return c.L("Peli päättyi")
         default: return nil
         }
@@ -180,7 +182,8 @@ enum EventText {
             guard let lost = c.int("lostScore") else { return c.L("\(a) paloi") }
             return c.L("\(a) paloi ja menetti \(lost) pistettä")
         case "chip":
-            switch (c.str("reason"), c.int("pot")) {
+            let reason = c.str("reason").map { EngineText.text(json: c.event["reasonMsg"], fallback: $0, loc: c.loc) }
+            switch (reason, c.int("pot")) {
             case (let reason?, let pot?): return c.L("\(a) maksoi potiin (\(reason)), potti \(pot)")
             case (let reason?, nil): return c.L("\(a) maksoi potiin (\(reason))")
             case (nil, let pot?): return c.L("\(a) maksoi potiin, potti \(pot)")
@@ -249,15 +252,20 @@ enum EventText {
 struct EventLoc: @unchecked Sendable {
     let bundle: Bundle
     let locale: Locale
+    /// Kielikoodi moottorin tekstejä varten ("fi" tai "en"; muut kielet käyttävät suomea).
+    var lang: String = "fi"
+    var isEnglish: Bool { lang == "en" }
 
-    static let current = EventLoc(bundle: .module, locale: .current)
+    static var current: EventLoc {
+        EventLoc(bundle: .module, locale: .current, lang: Bundle.module.preferredLocalizations.first == "en" ? "en" : "fi")
+    }
     static let finnish = forLanguage("fi")
     static let english = forLanguage("en")
 
     /// Pakottaa tietyn kielen käännökset (esim. "en"); puuttuvalla kielellä palataan oletukseen.
     static func forLanguage(_ code: String) -> EventLoc {
         let b = Bundle.module.path(forResource: code, ofType: "lproj").flatMap(Bundle.init(path:)) ?? .module
-        return EventLoc(bundle: b, locale: Locale(identifier: code))
+        return EventLoc(bundle: b, locale: Locale(identifier: code), lang: code == "en" ? "en" : "fi")
     }
 
     func string(_ v: String.LocalizationValue) -> String {

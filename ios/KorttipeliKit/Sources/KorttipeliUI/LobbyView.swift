@@ -64,7 +64,7 @@ struct LobbyView: View {
             HStack(spacing: 8) {
                 chip(String(localized: "Kaikki", bundle: .module), selected: model.gameFilter == nil) { model.gameFilter = nil }
                 ForEach(model.games) { game in
-                    chip(game.name, selected: model.gameFilter == game.id) { model.gameFilter = game.id }
+                    chip(game.displayName(english: EventLoc.current.isEnglish), selected: model.gameFilter == game.id) { model.gameFilter = game.id }
                 }
             }
         }
@@ -113,16 +113,19 @@ struct TableCardView: View {
     }
 
     private var summaryLines: [String] {
-        if !table.configSummary.isEmpty { return table.configSummary }
-        if let game = model.game(table.gameType) { return game.configSchema.summarize(table.variantConfig, yes: String(localized: "kyllä", bundle: .module), no: String(localized: "ei", bundle: .module)) }
-        return []
+        // Lasketaan asiakkaalla skeemasta valitulla kielellä; palvelimen (suomenkielinen) configSummary on varalla.
+        if let game = model.game(table.gameType), !game.configSchema.properties.isEmpty {
+            return game.configSchema.summarize(table.variantConfig, yes: String(localized: "kyllä", bundle: .module),
+                                               no: String(localized: "ei", bundle: .module), english: EventLoc.current.isEnglish)
+        }
+        return table.configSummary
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(table.gameName).font(.headline)
+                    Text(model.gameName(table.gameType, fallback: table.gameName)).font(.headline)
                     if let n = table.number { Text("Pöytä \(n)", bundle: .module).font(.caption).foregroundStyle(.secondary) }
                 }
                 Spacer()
@@ -160,7 +163,7 @@ struct TableCardView: View {
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.secondary.opacity(0.25)))
         .popover(isPresented: $showSummary, arrowEdge: .bottom) {
-            ConfigSummaryView(title: table.gameName, lines: summaryLines)
+            ConfigSummaryView(title: model.gameName(table.gameType, fallback: table.gameName), lines: summaryLines)
                 #if os(iOS)
                 .presentationCompactAdaptation(.popover)
                 #endif

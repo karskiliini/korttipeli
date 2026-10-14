@@ -152,17 +152,17 @@ struct SeatDisplay: Identifiable, Equatable {
         v == v.rounded() && abs(v) < 1e9 ? String(Int(v)) : String(v)
     }
 
-    static func infoLine(key: String, value: JSONValue) -> String? {
+    static func infoLine(key: String, value: JSONValue, valueText: String? = nil) -> String? {
         switch value {
         case .bool(let b): return b ? key : nil
         case .null: return nil
-        case .string(let s): return "\(key): \(s)"
+        case .string(let s): return "\(key): \(valueText ?? s)"
         default: return "\(key): \(value.compactDescription)"
         }
     }
 
     static func make(table: TableSummary?, base: BaseView?, activeSeats: [Int], mySeat: Int?,
-                     playing: Bool = true) -> [SeatDisplay] {
+                     playing: Bool = true, loc: EventLoc = .current) -> [SeatDisplay] {
         let count = base?.numPlayers ?? table?.seats.count ?? 0
         // Useampi botti samassa pöydässä numeroidaan paikkajärjestyksessä ("Botti 1", "Botti 2"), jotta nimet erottuvat.
         let botSeats = (table?.seats ?? []).filter { $0.isBot && $0.user == nil }.map(\.index).sorted()
@@ -183,7 +183,12 @@ struct SeatDisplay: Identifiable, Equatable {
             d.handCount = pv?.handCount ?? 0
             d.scoreText = pv?.score.map(scoreText)
             if let info = pv?.info {
-                d.infoLines = info.keys.sorted().compactMap { k in info[k].flatMap { infoLine(key: k, value: $0) } }
+                d.infoLines = info.keys.sorted().compactMap { k in
+                    guard let value = info[k] else { return nil }
+                    let name = EngineText.text(pv?.infoMsg?[k], fallback: k, loc: loc)
+                    let shown = pv?.infoValueMsg?[k].map { EngineText.text($0, fallback: value.stringValue ?? "", loc: loc) }
+                    return infoLine(key: name, value: value, valueText: shown)
+                }
             }
             d.isActive = playing && activeSeats.contains(i)
             d.isMe = mySeat == i

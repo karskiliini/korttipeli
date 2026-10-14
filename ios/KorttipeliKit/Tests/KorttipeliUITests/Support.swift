@@ -185,3 +185,11 @@ final class MockEmailAuth: EmailAuthAPI, @unchecked Sendable {
     func sendCode(email: String) async throws { lock.withLock { _sent.append(email) } }
     func verifyCode(email: String, code: String) async throws -> String { try verifyResult.get() }
 }
+
+enum UIFixture {
+    /// Aineisto luetaan lähdepuusta (#filePath): testikohde ei saa omaa resurssipakettia, koska se varjostaisi `Bundle.module`-viittaukset.
+    static func data(_ name: String) throws -> Data {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/\(name).json")
+        return try Data(contentsOf: url)
+    }
+}

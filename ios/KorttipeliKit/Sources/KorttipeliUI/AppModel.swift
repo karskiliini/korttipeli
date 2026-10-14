@@ -90,10 +90,15 @@ public final class AppModel {
     public var lastAvatarId: String { defaults.string(forKey: DefaultsKey.avatarId) ?? Avatar.defaultAvatar.id }
 
     public var tableGroups: [TableGroup] {
-        LobbyLayout.group(tables: Array(tables.values), games: games, filter: gameFilter)
+        LobbyLayout.group(tables: Array(tables.values), games: games, filter: gameFilter, english: EventLoc.current.isEnglish)
     }
 
     public func game(_ id: String) -> GameInfo? { games.first { $0.id == id } }
+
+    /// Pelin näyttönimi nykyisellä kielellä; tuntemattomalle pelille pöydän (suomenkielinen) nimi.
+    func gameName(_ id: String, fallback: String) -> String {
+        game(id)?.displayName(english: EventLoc.current.isEnglish) ?? fallback
+    }
 
     private func endpoint() -> ServerEndpoint? { ServerEndpoint(serverURLString) }
 

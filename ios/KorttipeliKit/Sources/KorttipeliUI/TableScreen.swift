@@ -10,8 +10,8 @@ struct TableScreen: View {
 
     private var session: TableSession? { model.sessions[tableId] }
 
-    static func title(_ t: TableSummary) -> String {
-        t.number.map { String(localized: "\(t.gameName), pöytä \($0)", bundle: .module) } ?? t.gameName
+    static func title(_ t: TableSummary, gameName: String) -> String {
+        t.number.map { String(localized: "\(gameName), pöytä \($0)", bundle: .module) } ?? gameName
     }
 
     var body: some View {
@@ -33,7 +33,7 @@ struct TableScreen: View {
                 ProgressView { Text("Avataan pöytää…", bundle: .module) }.frame(maxHeight: .infinity)
             }
         }
-        .navigationTitle(session?.table.map(Self.title) ?? String(localized: "Pöytä", bundle: .module))
+        .navigationTitle(session?.table.map { Self.title($0, gameName: model.gameName($0.gameType, fallback: $0.gameName)) } ?? String(localized: "Pöytä", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {

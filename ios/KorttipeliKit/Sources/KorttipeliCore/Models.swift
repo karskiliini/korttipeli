@@ -126,10 +126,14 @@ public struct ConfigProperty: Codable, Hashable, Sendable {
     }
     public var type: Kind
     public var title: String
+    /// Englanninkieliset tekstit (valinnaisia: vanha palvelin ei lähetä; silloin käytetään suomea).
+    public var titleEn: String?
     public var description: String?
+    public var descriptionEn: String?
     public var `default`: JSONValue
     public var `enum`: [JSONValue]?
     public var enumTitles: [String]?
+    public var enumTitlesEn: [String]?
     public var minimum: Int?
     public var maximum: Int?
     public var readOnly: Bool
@@ -138,24 +142,29 @@ public struct ConfigProperty: Codable, Hashable, Sendable {
 
     public init(type: Kind, title: String, description: String? = nil, default: JSONValue,
                 enum: [JSONValue]? = nil, enumTitles: [String]? = nil, minimum: Int? = nil,
-                maximum: Int? = nil, readOnly: Bool = false, hidden: Bool = false) {
+                maximum: Int? = nil, readOnly: Bool = false, hidden: Bool = false,
+                titleEn: String? = nil, descriptionEn: String? = nil, enumTitlesEn: [String]? = nil) {
         self.type = type; self.title = title; self.description = description; self.default = `default`
+        self.titleEn = titleEn; self.descriptionEn = descriptionEn; self.enumTitlesEn = enumTitlesEn
         self.enum = `enum`; self.enumTitles = enumTitles; self.minimum = minimum; self.maximum = maximum
         self.readOnly = readOnly; self.hidden = hidden
     }
 
     enum CodingKeys: String, CodingKey {
-        case type, title, description, `default`, `enum`, enumTitles, minimum, maximum, readOnly, hidden
+        case type, title, titleEn, description, descriptionEn, `default`, `enum`, enumTitles, enumTitlesEn, minimum, maximum, readOnly, hidden
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         type = try c.decode(Kind.self, forKey: .type)
         title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
+        titleEn = try c.decodeIfPresent(String.self, forKey: .titleEn)
         description = try c.decodeIfPresent(String.self, forKey: .description)
+        descriptionEn = try c.decodeIfPresent(String.self, forKey: .descriptionEn)
         self.default = try c.decodeIfPresent(JSONValue.self, forKey: .default) ?? .null
         self.enum = try c.decodeIfPresent([JSONValue].self, forKey: .enum)
         enumTitles = try c.decodeIfPresent([String].self, forKey: .enumTitles)
+        enumTitlesEn = try c.decodeIfPresent([String].self, forKey: .enumTitlesEn)
         minimum = try c.decodeIfPresent(Int.self, forKey: .minimum)
         maximum = try c.decodeIfPresent(Int.self, forKey: .maximum)
         readOnly = try c.decodeIfPresent(Bool.self, forKey: .readOnly) ?? false
@@ -166,10 +175,13 @@ public struct ConfigProperty: Codable, Hashable, Sendable {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(type, forKey: .type)
         try c.encode(title, forKey: .title)
+        try c.encodeIfPresent(titleEn, forKey: .titleEn)
         try c.encodeIfPresent(description, forKey: .description)
+        try c.encodeIfPresent(descriptionEn, forKey: .descriptionEn)
         try c.encode(self.default, forKey: .default)
         try c.encodeIfPresent(self.enum, forKey: .enum)
         try c.encodeIfPresent(enumTitles, forKey: .enumTitles)
+        try c.encodeIfPresent(enumTitlesEn, forKey: .enumTitlesEn)
         try c.encodeIfPresent(minimum, forKey: .minimum)
         try c.encodeIfPresent(maximum, forKey: .maximum)
         if readOnly { try c.encode(true, forKey: .readOnly) }
@@ -222,17 +234,21 @@ public struct ConfigSchema: Codable, Hashable, Sendable {
 public struct ConfigPreset: Codable, Hashable, Sendable, Identifiable {
     public var id: String
     public var name: String
+    /// Englanninkielinen näyttönimi (nil = vanha palvelin).
+    public var nameEn: String?
     public var config: VariantConfig
     /// Oletuspaikkamäärä tällä esiasetuksella (nil = pelin oletus).
     public var players: Int?
-    public init(id: String, name: String, config: VariantConfig = [:], players: Int? = nil) {
-        self.id = id; self.name = name; self.config = config; self.players = players
+    public init(id: String, name: String, config: VariantConfig = [:], players: Int? = nil, nameEn: String? = nil) {
+        self.id = id; self.name = name; self.config = config; self.players = players; self.nameEn = nameEn
     }
 }
 
 public struct GameInfo: Codable, Hashable, Sendable, Identifiable {
     public var id: String
     public var name: String
+    /// Englanninkielinen näyttönimi (nil = vanha palvelin).
+    public var nameEn: String?
     public var minPlayers: Int
     public var maxPlayers: Int
     /// Uuden pöydän oletuspaikkamäärä (nil = vanha käytäntö: min(4, maxPlayers)).
@@ -241,18 +257,20 @@ public struct GameInfo: Codable, Hashable, Sendable, Identifiable {
     public var presets: [ConfigPreset]
 
     public init(id: String, name: String, minPlayers: Int, maxPlayers: Int, defaultPlayers: Int? = nil,
-                configSchema: ConfigSchema, presets: [ConfigPreset] = []) {
+                configSchema: ConfigSchema, presets: [ConfigPreset] = [], nameEn: String? = nil) {
+        self.nameEn = nameEn
         self.id = id; self.name = name; self.minPlayers = minPlayers; self.maxPlayers = maxPlayers
         self.defaultPlayers = defaultPlayers
         self.configSchema = configSchema; self.presets = presets
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, minPlayers, maxPlayers, defaultPlayers, configSchema, presets }
+    enum CodingKeys: String, CodingKey { case id, name, nameEn, minPlayers, maxPlayers, defaultPlayers, configSchema, presets }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
         name = try c.decodeIfPresent(String.self, forKey: .name) ?? id
+        nameEn = try c.decodeIfPresent(String.self, forKey: .nameEn)
         minPlayers = try c.decodeIfPresent(Int.self, forKey: .minPlayers) ?? 2
         maxPlayers = try c.decodeIfPresent(Int.self, forKey: .maxPlayers) ?? minPlayers
         defaultPlayers = try c.decodeIfPresent(Int.self, forKey: .defaultPlayers)
@@ -295,17 +313,22 @@ public struct GameResult: Codable, Hashable, Sendable {
     public var losers: [Int]
     public var scores: [Double]?
     public var summary: String
+    /// Yhteenveto rakenteisena viestinä (asiakas kääntää; nil = vanha palvelin).
+    public var summaryMsg: Msg?
     public var details: JSONValue?
-    public init(winners: [Int] = [], losers: [Int] = [], scores: [Double]? = nil, summary: String = "", details: JSONValue? = nil) {
+    public init(winners: [Int] = [], losers: [Int] = [], scores: [Double]? = nil, summary: String = "", details: JSONValue? = nil,
+                summaryMsg: Msg? = nil) {
         self.winners = winners; self.losers = losers; self.scores = scores; self.summary = summary; self.details = details
+        self.summaryMsg = summaryMsg
     }
-    enum CodingKeys: String, CodingKey { case winners, losers, scores, summary, details }
+    enum CodingKeys: String, CodingKey { case winners, losers, scores, summary, summaryMsg, details }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         winners = try c.decodeIfPresent([Int].self, forKey: .winners) ?? []
         losers = try c.decodeIfPresent([Int].self, forKey: .losers) ?? []
         scores = try c.decodeIfPresent([Double].self, forKey: .scores)
         summary = try c.decodeIfPresent(String.self, forKey: .summary) ?? ""
+        summaryMsg = try? c.decodeIfPresent(Msg.self, forKey: .summaryMsg)
         details = try c.decodeIfPresent(JSONValue.self, forKey: .details)
     }
 }
@@ -315,16 +338,23 @@ public struct PlayerView: Codable, Hashable, Sendable {
     public var hand: [String]?
     public var score: Double?
     public var info: [String: JSONValue]?
-    public init(handCount: Int, hand: [String]? = nil, score: Double? = nil, info: [String: JSONValue]? = nil) {
+    /// info-avainten rakenteiset nimet (avain = info-avain) ja merkkijonoarvojen vastineet; nil = vanha palvelin.
+    public var infoMsg: [String: Msg]?
+    public var infoValueMsg: [String: Msg]?
+    public init(handCount: Int, hand: [String]? = nil, score: Double? = nil, info: [String: JSONValue]? = nil,
+                infoMsg: [String: Msg]? = nil, infoValueMsg: [String: Msg]? = nil) {
         self.handCount = handCount; self.hand = hand; self.score = score; self.info = info
+        self.infoMsg = infoMsg; self.infoValueMsg = infoValueMsg
     }
-    enum CodingKeys: String, CodingKey { case handCount, hand, score, info }
+    enum CodingKeys: String, CodingKey { case handCount, hand, score, info, infoMsg, infoValueMsg }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         handCount = try c.decodeIfPresent(Int.self, forKey: .handCount) ?? 0
         hand = try c.decodeIfPresent([String].self, forKey: .hand)
         score = try c.decodeIfPresent(Double.self, forKey: .score)
         info = try c.decodeIfPresent([String: JSONValue].self, forKey: .info)
+        infoMsg = try? c.decodeIfPresent([String: Msg].self, forKey: .infoMsg)
+        infoValueMsg = try? c.decodeIfPresent([String: Msg].self, forKey: .infoValueMsg)
     }
 
     public var handCards: [Card] { (hand ?? []).compactMap(Card.init) }
@@ -333,16 +363,19 @@ public struct PlayerView: Codable, Hashable, Sendable {
 public struct PileView: Codable, Hashable, Sendable, Identifiable {
     public var id: String
     public var label: String
+    /// Nimi rakenteisena viestinä (asiakas kääntää; nil = vanha palvelin).
+    public var labelMsg: Msg?
     public var cards: [String]
     public var count: Int
-    public init(id: String, label: String, cards: [String] = [], count: Int = 0) {
-        self.id = id; self.label = label; self.cards = cards; self.count = count
+    public init(id: String, label: String, cards: [String] = [], count: Int = 0, labelMsg: Msg? = nil) {
+        self.id = id; self.label = label; self.cards = cards; self.count = count; self.labelMsg = labelMsg
     }
-    enum CodingKeys: String, CodingKey { case id, label, cards, count }
+    enum CodingKeys: String, CodingKey { case id, label, labelMsg, cards, count }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
         label = try c.decodeIfPresent(String.self, forKey: .label) ?? id
+        labelMsg = try? c.decodeIfPresent(Msg.self, forKey: .labelMsg)
         cards = try c.decodeIfPresent([String].self, forKey: .cards) ?? []
         count = try c.decodeIfPresent(Int.self, forKey: .count) ?? cards.count
     }
@@ -378,17 +411,20 @@ public struct BaseView: Codable, Hashable, Sendable {
     public var players: [PlayerView]
     public var piles: [PileView]
     public var status: String?
+    /// Tilarivi rakenteisena viestinä (asiakas kääntää; nil = vanha palvelin).
+    public var statusMsg: Msg?
 
     public init(game: String, viewer: Viewer = .spectator, numPlayers: Int, phase: String = "playing",
                 result: GameResult? = nil, activePlayers: [Int] = [], players: [PlayerView] = [],
-                piles: [PileView] = [], status: String? = nil) {
+                piles: [PileView] = [], status: String? = nil, statusMsg: Msg? = nil) {
+        self.statusMsg = statusMsg
         self.game = game; self.viewer = viewer; self.numPlayers = numPlayers; self.phase = phase
         self.result = result; self.activePlayers = activePlayers; self.players = players
         self.piles = piles; self.status = status
     }
 
     enum CodingKeys: String, CodingKey {
-        case game, viewer, numPlayers, phase, result, activePlayers, players, piles, status
+        case game, viewer, numPlayers, phase, result, activePlayers, players, piles, status, statusMsg
     }
 
     public init(from decoder: Decoder) throws {
@@ -402,13 +438,24 @@ public struct BaseView: Codable, Hashable, Sendable {
         activePlayers = try c.decodeIfPresent([Int].self, forKey: .activePlayers) ?? []
         piles = try c.decodeIfPresent([PileView].self, forKey: .piles) ?? []
         status = try c.decodeIfPresent(String.self, forKey: .status)
+        statusMsg = try? c.decodeIfPresent(Msg.self, forKey: .statusMsg)
     }
 }
 
 public struct LabeledMove: Codable, Hashable, Sendable {
     public var move: JSONValue
     public var label: String
-    public init(move: JSONValue, label: String) { self.move = move; self.label = label }
+    /// Painikkeen teksti rakenteisena viestinä (asiakas kääntää; nil = vanha palvelin).
+    public var labelMsg: Msg?
+    public init(move: JSONValue, label: String, labelMsg: Msg? = nil) { self.move = move; self.label = label; self.labelMsg = labelMsg }
+
+    enum CodingKeys: String, CodingKey { case move, label, labelMsg }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        move = try c.decode(JSONValue.self, forKey: .move)
+        label = try c.decodeIfPresent(String.self, forKey: .label) ?? ""
+        labelMsg = try? c.decodeIfPresent(Msg.self, forKey: .labelMsg)
+    }
 }
 
 /// Palvelimen `game.view`-viestin `view`: tyypitetty perusnäkymä + lailliset siirrot + koko raaka JSON

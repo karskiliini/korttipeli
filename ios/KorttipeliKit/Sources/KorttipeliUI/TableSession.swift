@@ -51,7 +51,7 @@ public struct TableGroup: Equatable, Sendable, Identifiable {
 public enum LobbyLayout {
     /// Suodattaa (gameType) ja ryhmittelee pelin mukaan. Ryhmien järjestys: palvelimen pelilista,
     /// sitten tuntemattomat; pöydät: pöytänumero, sitten luontiaika.
-    public static func group(tables: [TableSummary], games: [GameInfo], filter: String?) -> [TableGroup] {
+    public static func group(tables: [TableSummary], games: [GameInfo], filter: String?, english: Bool = false) -> [TableGroup] {
         let filtered = tables.filter { filter == nil || $0.gameType == filter }
         let sorted = filtered.sorted {
             let a = $0.number ?? Int.max, b = $1.number ?? Int.max
@@ -62,7 +62,7 @@ public enum LobbyLayout {
         return order.compactMap { gid in
             let ts = sorted.filter { $0.gameType == gid }
             guard let first = ts.first else { return nil }
-            return TableGroup(gameType: gid, gameName: games.first { $0.id == gid }?.name ?? first.gameName, tables: ts)
+            return TableGroup(gameType: gid, gameName: games.first { $0.id == gid }?.displayName(english: english) ?? first.gameName, tables: ts)
         }
     }
 }

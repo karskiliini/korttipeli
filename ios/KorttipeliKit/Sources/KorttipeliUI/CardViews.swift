@@ -131,7 +131,7 @@ struct PileStackView: View {
         let hiddenCount = max(0, pile.count - visible.count)
         VStack(spacing: 3) {
             if showsLabel {
-                Text(pile.label + (pile.count > 0 ? " (\(pile.count))" : ""))
+                Text(EngineText.label(pile) + (pile.count > 0 ? " (\(pile.count))" : ""))
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.85))
                     .lineLimit(1)
@@ -157,7 +157,7 @@ struct PileStackView: View {
         }
         .flightAnchor("pile:\(pile.id)")
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("\(pile.label), \(pile.count) korttia", bundle: .module))
+        .accessibilityLabel(Text("\(EngineText.label(pile)), \(pile.count) korttia", bundle: .module))
     }
 
     private func backStack(_ n: Int) -> some View {
@@ -250,7 +250,7 @@ struct PileRowView: View {
         let labelW: CGFloat = 44
         let step = TableLayout.pileStep(count: cards.count, cardWidth: cardWidth, available: maxWidth - labelW - 6)
         HStack(spacing: 6) {
-            Text(pile.label).font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
+            Text(EngineText.label(pile)).font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
                 .frame(width: labelW, alignment: .trailing).lineLimit(1).minimumScaleFactor(0.6)
             ZStack(alignment: .leading) {
                 if cards.isEmpty {
@@ -271,7 +271,7 @@ struct PileRowView: View {
         .frame(maxWidth: .infinity)
         .flightAnchor("pile:\(pile.id)")
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("\(pile.label), \(cards.count) korttia", bundle: .module))
+        .accessibilityLabel(Text("\(EngineText.label(pile)), \(cards.count) korttia", bundle: .module))
     }
 }
 

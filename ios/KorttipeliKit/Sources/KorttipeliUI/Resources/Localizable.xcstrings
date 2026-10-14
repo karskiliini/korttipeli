@@ -4436,6 +4436,2863 @@
           }
         }
       }
+    },
+    "eng.card": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{suit}-{rank}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{rank} of {suit}"
+          }
+        }
+      }
+    },
+    "eng.casino.info.sweeps": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mökit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sweeps"
+          }
+        }
+      }
+    },
+    "eng.casino.move.capture": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{moveCard} ottaa: {takeCards}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{moveCard} takes: {takeCards}"
+          }
+        }
+      }
+    },
+    "eng.casino.move.trail": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pöytää {moveCard}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trail {moveCard}"
+          }
+        }
+      }
+    },
+    "eng.casino.pile.dead": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ottamatta jääneet"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taken by nobody"
+          }
+        }
+      }
+    },
+    "eng.casino.pile.removed": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syrjään pantu (kuvapuoli alas)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set aside (face down)"
+          }
+        }
+      }
+    },
+    "eng.casino.pile.takenSeat": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kääntöpakka (paikka {n})"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Won pile (seat {n})"
+          }
+        }
+      }
+    },
+    "eng.casino.pile.takenTeam": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kääntöpakka (joukkue {n})"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Won pile (team {n})"
+          }
+        }
+      }
+    },
+    "eng.common.gameEnded": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peli päättyi"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game over"
+          }
+        }
+      }
+    },
+    "eng.common.pile.deck": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pakka"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deck"
+          }
+        }
+      }
+    },
+    "eng.common.pile.table": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pöytä"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Table"
+          }
+        }
+      }
+    },
+    "eng.common.pile.trick": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tikki"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trick"
+          }
+        }
+      }
+    },
+    "eng.common.seatLower": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "paikka {n}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "seat {n}"
+          }
+        }
+      }
+    },
+    "eng.common.turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paikan {seat} vuoro: {rest}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {seat}’s turn: {rest}"
+          }
+        }
+      }
+    },
+    "eng.kasino.move.build": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rakentaa {value}: {partsCardsSum}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build {value}: {partsCardsSum}"
+          }
+        }
+      }
+    },
+    "eng.kasino.move.buildMulti": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monirakennus {value}: {partsCardsSum}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multiple build {value}: {partsCardsSum}"
+          }
+        }
+      }
+    },
+    "eng.kasino.move.raise": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{moveCard} korottaa rakennuksen (paikka {seat}) arvoon {value}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{moveCard} raises the build (seat {seat}) to {value}"
+          }
+        }
+      }
+    },
+    "eng.kasino.pile.build": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rakennus {value}, paikka {seat}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build {value}, seat {seat}"
+          }
+        }
+      }
+    },
+    "eng.kasino.pile.buildMulti": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rakennus {value} (monirakennus), paikka {seat}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build {value} (multiple build), seat {seat}"
+          }
+        }
+      }
+    },
+    "eng.kasino.result.winSeat": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paikka {seats} voitti {points} pisteellä"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {seats} won with {points} points"
+          }
+        }
+      }
+    },
+    "eng.kasino.result.winTeam": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joukkue {seats} voitti {points} pisteellä"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Team {seats} won with {points} points"
+          }
+        }
+      }
+    },
+    "eng.kasino.status": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jako {deal}, vuorossa paikka {seat}. Pisteet: {scores} (tavoite {target})"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deal {deal}, seat {seat} to play. Score: {scores} (target {target})"
+          }
+        }
+      }
+    },
+    "eng.laistokasino.result.most.seat": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eniten pisteitä ({points}) saanut: paikka {seats} hävisi"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most points ({points}): seat {seats} lost"
+          }
+        }
+      }
+    },
+    "eng.laistokasino.result.most.team": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eniten pisteitä ({points}) saanut: joukkue {seats} hävisi"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most points ({points}): team {seats} lost"
+          }
+        }
+      }
+    },
+    "eng.laistokasino.result.reached.seat": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paikka {seats} saavutti {points} pistettä ja hävisi"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {seats} reached {points} points and lost"
+          }
+        }
+      }
+    },
+    "eng.laistokasino.result.reached.team": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joukkue {seats} saavutti {points} pistettä ja hävisi"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Team {seats} reached {points} points and lost"
+          }
+        }
+      }
+    },
+    "eng.laistokasino.result.tie": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasapeli: kaikilla sama pistemäärä"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw: everyone has the same score"
+          }
+        }
+      }
+    },
+    "eng.laistokasino.status": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kierros {round}, vuorossa paikka {seat}. Pisteet: {scores}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Round {round}, seat {seat} to play. Score: {scores}"
+          }
+        }
+      }
+    },
+    "eng.laistokasino.statusLimit": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kierros {round}, vuorossa paikka {seat}. Pisteet: {scores} (häviöraja {limit})"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Round {round}, seat {seat} to play. Score: {scores} (losing score {limit})"
+          }
+        }
+      }
+    },
+    "eng.marjapussi.info.team": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "joukkue"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "team"
+          }
+        }
+      }
+    },
+    "eng.marjapussi.info.tricks": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tikit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tricks"
+          }
+        }
+      }
+    },
+    "eng.marjapussi.move.answerNo": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vastaa: ei"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer: no"
+          }
+        }
+      }
+    },
+    "eng.marjapussi.move.answerYes": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vastaa: kyllä ({answerSuit})"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer: yes ({answerSuit})"
+          }
+        }
+      }
+    },
+    "eng.marjapussi.move.askHalf": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kysy: puolikas ({askSuit})?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask: half ({askSuit})?"
+          }
+        }
+      }
+    },
+    "eng.marjapussi.move.askWhole": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kysy: kokonainen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask: whole?"
+          }
+        }
+      }
+    },
+    "eng.marjapussi.move.declare": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ilmoita avioliitto: {declareSuit}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declare marriage: {declareSuit}"
+          }
+        }
+      }
+    },
+    "eng.marjapussi.move.play": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{moveCard}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{moveCard}"
+          }
+        }
+      }
+    },
+    "eng.marjapussi.pile.devil": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pirunpakka"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devil’s pile"
+          }
+        }
+      }
+    },
+    "eng.marjapussi.pile.taken": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voitetut tikit {n}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tricks won {n}"
+          }
+        }
+      }
+    },
+    "eng.marjapussi.result.pair.1": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pari {a} voitti pisteillä {points}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair {a} won with {points} points"
+          }
+        }
+      }
+    },
+    "eng.marjapussi.result.pair.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pari {a} ja {b} voitti pisteillä {points}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairs {a} and {b} won with {points} points"
+          }
+        }
+      }
+    },
+    "eng.marjapussi.result.seat.1": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paikka {a} voitti pisteillä {points}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {a} won with {points} points"
+          }
+        }
+      }
+    },
+    "eng.marjapussi.result.seat.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paikka {a} ja {b} voitti pisteillä {points}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seats {a} and {b} won with {points} points"
+          }
+        }
+      }
+    },
+    "eng.marjapussi.result.seat.3": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paikka {a} ja {b} ja {c} voitti pisteillä {points}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seats {a}, {b} and {c} won with {points} points"
+          }
+        }
+      }
+    },
+    "eng.marjapussi.status.none.answer": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jako {deal}. Valtti: ei vielä. Paikka {seat} vastaa kyselyyn."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deal {deal}. Trump: not yet. Seat {seat} answers the question."
+          }
+        }
+      }
+    },
+    "eng.marjapussi.status.none.lead": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jako {deal}. Valtti: ei vielä. Aloitettava maalla {leadSuit}."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deal {deal}. Trump: not yet. Must lead with {leadSuit}."
+          }
+        }
+      }
+    },
+    "eng.marjapussi.status.none.plain": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jako {deal}. Valtti: ei vielä."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deal {deal}. Trump: not yet."
+          }
+        }
+      }
+    },
+    "eng.marjapussi.status.trump.answer": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jako {deal}. Valtti: {trumpSuit}. Paikka {seat} vastaa kyselyyn."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deal {deal}. Trump: {trumpSuit}. Seat {seat} answers the question."
+          }
+        }
+      }
+    },
+    "eng.marjapussi.status.trump.lead": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jako {deal}. Valtti: {trumpSuit}. Aloitettava maalla {leadSuit}."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deal {deal}. Trump: {trumpSuit}. Must lead with {leadSuit}."
+          }
+        }
+      }
+    },
+    "eng.marjapussi.status.trump.plain": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jako {deal}. Valtti: {trumpSuit}."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deal {deal}. Trump: {trumpSuit}."
+          }
+        }
+      }
+    },
+    "eng.paskahousu.info.hiddenCards": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "piilokortteja"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hidden cards"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.info.out": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ulkona"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "out"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.info.tableCards": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pöytäkortteja"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "table cards"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.move.accept": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hyväksy (ei epäilyä)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accept (no challenge)"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.move.challenge": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valetta! (epäile)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluff! (challenge)"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.move.pickUp": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nosta pino"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick up the pile"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.move.play": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyö {playCards}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play {playCards}"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.move.playClaim": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyö {playCards} kuvapuoli alas, ilmoita {claimRank}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play {playCards} face down, claim {claimRank}"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.move.playHidden": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Käännä piilokortti {slot}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flip hidden card {slot}"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.move.playTable": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyö pöytäkortti {tableCard}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play table card {tableCard}"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.move.playTableMany": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyö pöytäkortit {tableCards}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play table cards {tableCards}"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.move.ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valmis (ei enempää vaihtoja)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready (no more swaps)"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.move.swap": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaihda {handCard} pöytäkorttiin {tableCard}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swap {handCard} for table card {tableCard}"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.move.tryDeck": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kokeile pakasta"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try the deck"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.pile.hidden": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piilo · paikka {seat}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden · seat {seat}"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.pile.pile": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pino"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pile"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.pile.removed": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poistetut"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.pile.table": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pöytä · paikka {seat}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Table · seat {seat}"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.result.loser": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paikka {seat} on paskahousu"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {seat} is the paskahousu (loser)"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.status.claimed": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ilmoitettu {claimRank} ({count} korttia kuvapuoli alas, kuka tahansa muu voi epäillä)"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.status.claimed.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{claimRank} claimed ({count} card face down, anyone else may call bluff)"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.status.claimed.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{claimRank} claimed ({count} cards face down, anyone else may call bluff)"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.status.claimedBurner": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pinon päälle ilmoitettiin kaataja ({claimRank}) – epäile vai hyväksy (muut voivat epäillä)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a burner ({claimRank}) was claimed on the pile – call bluff or accept (others may call bluff too)"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.status.claimedDeadBurner": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pinon päälle ilmoitettiin kaatamaton kaataja ({claimRank}); nosta pino tai epäile (muutkin voivat epäillä)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a dead burner ({claimRank}) was claimed on the pile; pick up the pile or call bluff (others may call bluff too)"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.status.dead": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pinon päällä kaatamaton kaataja, pino on nostettava"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a dead burner is on the pile, the pile must be picked up"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.status.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pöytä tyhjä"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "table empty"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.status.onTop": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "päällä {topCard}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on top: {topCard}"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.status.swapping": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vaihda käsikortteja pöytäkortteihin tai ilmoittaudu valmiiksi"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "swap hand cards with table cards or declare yourself ready"
+          }
+        }
+      }
+    },
+    "eng.ramina.info.chips": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merkit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chips"
+          }
+        }
+      }
+    },
+    "eng.ramina.info.state": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tila"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "State"
+          }
+        }
+      }
+    },
+    "eng.ramina.info.state.play": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pelaa"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "playing"
+          }
+        }
+      }
+    },
+    "eng.ramina.info.state.rest": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "huilaa"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "resting"
+          }
+        }
+      }
+    },
+    "eng.ramina.info.state.undecided": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ei päättänyt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "undecided"
+          }
+        }
+      }
+    },
+    "eng.ramina.info.tricks": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tikit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tricks"
+          }
+        }
+      }
+    },
+    "eng.ramina.move.exchange": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaihda {count} korttia ({exchangeCards})"
+          }
+        }
+      }
+    },
+    "eng.ramina.move.exchange.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exchange {count} card ({exchangeCards})"
+          }
+        }
+      }
+    },
+    "eng.ramina.move.exchange.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exchange {count} cards ({exchangeCards})"
+          }
+        }
+      }
+    },
+    "eng.ramina.move.noExchange": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ei vaihtoa"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No exchange"
+          }
+        }
+      }
+    },
+    "eng.ramina.move.play": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pelaa"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
+          }
+        }
+      }
+    },
+    "eng.ramina.move.playCard": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pelaa {moveCard}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play {moveCard}"
+          }
+        }
+      }
+    },
+    "eng.ramina.move.rest": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huilaa"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest"
+          }
+        }
+      }
+    },
+    "eng.ramina.pile.discards": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hylätyt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discards"
+          }
+        }
+      }
+    },
+    "eng.ramina.pile.won": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voitetut tikit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tricks won"
+          }
+        }
+      }
+    },
+    "eng.ramina.reason.ante": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "osallistuminen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "participation"
+          }
+        }
+      }
+    },
+    "eng.ramina.reason.burn": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "palaminen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "burning"
+          }
+        }
+      }
+    },
+    "eng.ramina.result.capped": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peli päätettiin {deals} jaon jälkeen, korkein pistemäärä {best}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The game was ended after {deals} deals, highest score {best}"
+          }
+        }
+      }
+    },
+    "eng.ramina.result.win": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paikka {seat} sai {score} pistettä ja voitti pelin"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {seat} reached {score} points and won the game"
+          }
+        }
+      }
+    },
+    "eng.ramina.result.winPot": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paikka {seat} sai {score} pistettä ja voitti pelin (potti {pot})"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {seat} reached {score} points and won the game (pot {pot})"
+          }
+        }
+      }
+    },
+    "eng.ramina.status.exchange": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valtti: {trumpSuit}. Paikka {seat} vaihtaa kortteja"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trump: {trumpSuit}. Seat {seat} is exchanging cards"
+          }
+        }
+      }
+    },
+    "eng.ramina.status.participation": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valtti: {trumpSuit}. Paikka {seat} päättää: pelaako vai huilaako"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trump: {trumpSuit}. Seat {seat} decides: play or rest"
+          }
+        }
+      }
+    },
+    "eng.ramina.status.trick": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valtti: {trumpSuit}. Paikka {seat} pelaa tikkiin"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trump: {trumpSuit}. Seat {seat} is playing to the trick"
+          }
+        }
+      }
+    },
+    "eng.rank.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2"
+          }
+        }
+      }
+    },
+    "eng.rank.3": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3"
+          }
+        }
+      }
+    },
+    "eng.rank.4": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4"
+          }
+        }
+      }
+    },
+    "eng.rank.5": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5"
+          }
+        }
+      }
+    },
+    "eng.rank.6": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6"
+          }
+        }
+      }
+    },
+    "eng.rank.7": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7"
+          }
+        }
+      }
+    },
+    "eng.rank.8": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "8"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "8"
+          }
+        }
+      }
+    },
+    "eng.rank.9": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "9"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "9"
+          }
+        }
+      }
+    },
+    "eng.rank.A": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ässä"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ace"
+          }
+        }
+      }
+    },
+    "eng.rank.J": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jätkä"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jack"
+          }
+        }
+      }
+    },
+    "eng.rank.K": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kuningas"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "king"
+          }
+        }
+      }
+    },
+    "eng.rank.Q": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rouva"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "queen"
+          }
+        }
+      }
+    },
+    "eng.rank.T": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10"
+          }
+        }
+      }
+    },
+    "eng.ristikontra.gameEnded": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peli päättyi."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game over."
+          }
+        }
+      }
+    },
+    "eng.ristikontra.info.team": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "joukkue"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "team"
+          }
+        }
+      }
+    },
+    "eng.ristikontra.move.play": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pelaa {moveCard}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play {moveCard}"
+          }
+        }
+      }
+    },
+    "eng.ristikontra.move.playFromDeck": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pelaa pakan päällimmäinen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play the top card of the deck"
+          }
+        }
+      }
+    },
+    "eng.ristikontra.move.tryRedKing": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yritä pelata {moveCard}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try to play {moveCard}"
+          }
+        }
+      }
+    },
+    "eng.ristikontra.pile.won": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joukkueen {team} tikit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Team {team}’s tricks"
+          }
+        }
+      }
+    },
+    "eng.ristikontra.result.draw": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasapeli {p0}–{p1}."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw {p0}–{p1}."
+          }
+        }
+      }
+    },
+    "eng.ristikontra.result.kusi": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joukkue {w} (paikat {w1} ja {w2}) voitti {wp}–{lp}. Joukkue {l} (paikat {l1} ja {l2}): kusi (1 kusi)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Team {w} (seats {w1} and {w2}) won {wp}–{lp}. Team {l} (seats {l1} and {l2}): kusi (1 kus)."
+          }
+        }
+      }
+    },
+    "eng.ristikontra.result.kusilappi": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joukkue {w} (paikat {w1} ja {w2}) voitti {wp}–{lp}. Joukkue {l} (paikat {l1} ja {l2}): kusilappi ({kusi} kusta)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Team {w} (seats {w1} and {w2}) won {wp}–{lp}. Team {l} (seats {l1} and {l2}): kusilappi ({kusi} kus)."
+          }
+        }
+      }
+    },
+    "eng.ristikontra.result.lappi": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joukkue {w} (paikat {w1} ja {w2}) voitti {wp}–{lp}. Joukkue {l} (paikat {l1} ja {l2}): lappi ({kusi} kusta)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Team {w} (seats {w1} and {w2}) won {wp}–{lp}. Team {l} (seats {l1} and {l2}): lappi ({kusi} kus)."
+          }
+        }
+      }
+    },
+    "eng.ristikontra.result.lost": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joukkue {w} (paikat {w1} ja {w2}) voitti {wp}–{lp}. Joukkue {l} (paikat {l1} ja {l2}) hävisi."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Team {w} (seats {w1} and {w2}) won {wp}–{lp}. Team {l} (seats {l1} and {l2}) lost."
+          }
+        }
+      }
+    },
+    "eng.ristikontra.status.dirty0": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuorossa paikka {seat}. Pakassa {deck} korttia."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {seat} to play. Cards in the deck: {deck}."
+          }
+        }
+      }
+    },
+    "eng.ristikontra.status.dirty1": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuorossa paikka {seat}. Pakassa {deck} korttia. Joukkue {d1} (paikat {d11} ja {d12}) on likainen ({q1} akkaa)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {seat} to play. Cards in the deck: {deck}. Team {d1} (seats {d11} and {d12}) is dirty (queens: {q1})."
+          }
+        }
+      }
+    },
+    "eng.ristikontra.status.dirty2": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuorossa paikka {seat}. Pakassa {deck} korttia. Joukkue {d1} (paikat {d11} ja {d12}) on likainen ({q1} akkaa). Joukkue {d2} (paikat {d21} ja {d22}) on likainen ({q2} akkaa)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {seat} to play. Cards in the deck: {deck}. Team {d1} (seats {d11} and {d12}) is dirty (queens: {q1}). Team {d2} (seats {d21} and {d22}) is dirty (queens: {q2})."
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.ace.high": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ylimmäisenä"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "high"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.ace.low": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "alimmaisena"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "low"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.info.pledges": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pantit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pledges"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.move.ask": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pyydä kortti edeltäjältä"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask the previous player for a card"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.move.give": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anna {moveCard}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give {moveCard}"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.move.pass": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohita"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pass"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.move.play": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pelaa {moveCard}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play {moveCard}"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.move.play.aceHigh": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pelaa {moveCard} (ässä ylimmäiseksi)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play {moveCard} (ace high)"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.move.play.aceLow": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pelaa {moveCard} (ässä alimmaiseksi)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play {moveCard} (ace low)"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.move.pledge": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maksa pantti ({pledge} p)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay a pledge ({pledge} pts)"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.move.take": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ota kortti edeltäjältä"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take a card from the previous player"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.pile.row.C": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risti"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clubs"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.pile.row.D": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruutu"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diamonds"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.pile.row.H": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hertta"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hearts"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.pile.row.S": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pata"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spades"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.result.win": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paikka {seat} pääsi korteistaan eroon ensimmäisenä"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {seat} got rid of their cards first"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.result.win.ace": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paikka {seat} pääsi korteistaan eroon ensimmäisenä. Ässä: {aceKey}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {seat} got rid of their cards first. Ace: {aceKey}"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.result.winScored": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paikka {seat} pääsi korteistaan eroon ensimmäisenä. Pisteet: {totals}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {seat} got rid of their cards first. Scores: {totals}"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.result.winScored.ace": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paikka {seat} pääsi korteistaan eroon ensimmäisenä. Pisteet: {totals}. Ässä: {aceKey}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {seat} got rid of their cards first. Scores: {totals}. Ace: {aceKey}"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.status.pending": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paikka {from} antaa kortin paikalle {to}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {from} gives a card to seat {to}"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.status.pending.ace": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paikka {from} antaa kortin paikalle {to}. Ässä: {aceKey}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {from} gives a card to seat {to}. Ace: {aceKey}"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.status.start": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paikka {seat} aloittaa risti-seiskalla"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {seat} starts with the seven of clubs"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.status.start.ace": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paikka {seat} aloittaa risti-seiskalla. Ässä: {aceKey}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {seat} starts with the seven of clubs. Ace: {aceKey}"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.status.turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuorossa paikka {seat}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {seat} to play"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.status.turn.ace": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuorossa paikka {seat}. Ässä: {aceKey}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {seat} to play. Ace: {aceKey}"
+          }
+        }
+      }
+    },
+    "eng.seiskanvaihto.move.draw": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nosta kortti"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw a card"
+          }
+        }
+      }
+    },
+    "eng.seiskanvaihto.move.pass": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohi"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pass"
+          }
+        }
+      }
+    },
+    "eng.seiskanvaihto.move.play": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{playCardsSum}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{playCardsSum}"
+          }
+        }
+      }
+    },
+    "eng.seiskanvaihto.move.play.forgot": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{playCardsSum} (unohda lappu)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{playCardsSum} (forget the slip)"
+          }
+        }
+      }
+    },
+    "eng.seiskanvaihto.move.play.lappu": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{playCardsSum} (Lappu!)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{playCardsSum} (Slip!)"
+          }
+        }
+      }
+    },
+    "eng.seiskanvaihto.move.seven": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{moveCard}: vaihda maaksi {newSuit}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{moveCard}: change the suit to {newSuit}"
+          }
+        }
+      }
+    },
+    "eng.seiskanvaihto.move.seven.forgot": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{moveCard}: vaihda maaksi {newSuit} (unohda lappu)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{moveCard}: change the suit to {newSuit} (forget the slip)"
+          }
+        }
+      }
+    },
+    "eng.seiskanvaihto.move.seven.lappu": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{moveCard}: vaihda maaksi {newSuit} (Lappu!)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{moveCard}: change the suit to {newSuit} (Slip!)"
+          }
+        }
+      }
+    },
+    "eng.seiskanvaihto.pile.stock": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nostopakka"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw pile"
+          }
+        }
+      }
+    },
+    "eng.seiskanvaihto.result.stalled": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peli pysähtyi: {winnerSeats} voitti vähiten kortteja ({fewest})"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The game stalled: {winnerSeats} won with the fewest cards ({fewest})"
+          }
+        }
+      }
+    },
+    "eng.seiskanvaihto.result.win": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paikka {seat} voitti"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {seat} won"
+          }
+        }
+      }
+    },
+    "eng.seiskanvaihto.status": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuorossa paikka {seat}, maa: {currentSuit}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat {seat} to play, suit: {currentSuit}"
+          }
+        }
+      }
+    },
+    "eng.suit.C": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "risti"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "clubs"
+          }
+        }
+      }
+    },
+    "eng.suit.D": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ruutu"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "diamonds"
+          }
+        }
+      }
+    },
+    "eng.suit.H": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hertta"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hearts"
+          }
+        }
+      }
+    },
+    "eng.suit.S": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pata"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "spades"
+          }
+        }
+      }
+    },
+    "Sinun vuorosi: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your turn: %@"
+          }
+        }
+      }
+    },
+    "Vuorossa %@: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@’s turn: %2$@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
