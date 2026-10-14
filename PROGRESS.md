@@ -151,6 +151,10 @@ Päivitetty: 2026-10-14
 - **Tilannetarkistukset 14.10. klo 18:00–18:10 (3 istuntoa, sama tulos):** TS 1181 ok (+22 pg ohitettu), typecheck ok,
   lint 0 virhettä (22 varoitusta), Swift 165 ok (106 + 30 + 29). Työpuu puhdas. Ilman käyttäjää tehtävää SPEC-työtä ei ole jäljellä;
   odotetaan käyttäjän päätöksiä (ks. Seuraavaksi / Avoimet kysymykset). Uusia istuntoja ei kannata käynnistää ennen niitä.
+- **Chat-ilmoitusten säilytys (päätös 18.10, toteutettu 14.10. klo 18:20):** `purgeOldReports` poistaa yli 183 vrk vanhat
+  ilmoitukset tuntisiivouksessa (`purgeExpired` → `reports`); tilin poistossa `reporter_id`/`reported_user_id` → vartijakäyttäjä
+  `deleted` (`DELETED_USER_ID`, luodaan skeemassa idempotentisti, ei voi kirjautua). server/README + tietosuojaseloste päivitetty.
+  Testit: TS 1186 ok (+25 pg ohitettu), Postgres-ajo Dockerissa 259/259 (server), typecheck + lint ok.
 
 ## Seuraavaksi
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
@@ -172,12 +176,11 @@ Päivitetty: 2026-10-14
 - Kasino: rakennuskasino toteutettu mutta piilotettu (`hidden`), koska säännöt ovat muistinvaraisia.
 
 ## Avoimet kysymykset
-- Chat-ilmoitukset (`reports`, alkuperäinen suodattamaton teksti) säilyvät toistaiseksi eikä niitä poisteta tilin poistossa.
-  Säilytysaika (esim. 6 kk) ja poisto/anonymisointi tilin poistossa? Tietosuojaselosteessa `[KÄYTTÄJÄ]`-kohta.
-- Tietosuojaselosteen paikkamerkit: rekisterinpitäjä, tukisähköposti, URL, hosting/tietokannan sijainti (EU-siirrot), ikäraja.
+- Tietosuojaselosteen paikkamerkit (jätetään auki julkaisuun asti, päätös 18.10): rekisterinpitäjä, tukisähköposti, URL, hosting/tietokannan sijainti (EU-siirrot), ikäraja.
 - Englanninkieliset tapahtumaverbit (`ev.verb.*`, esim. "dead pile", "sweep") ovat kömpelöitä, mutta sidottu iOS:n String Catalogiin;
   korjaus vaatii molempien muuttamisen yhtä aikaa.
 - Hahmot: Sibelius (k. 1957), Einstein (nimen kaupalliset oikeudet) ja Mannerheimin sävy kannattaa tarkistaa ennen julkaisua.
+- (Ratkaistu 14.10. klo 18.10, toteutettu) Chat-ilmoitukset: 6 kk säilytys, anonymisointi tilin poistossa.
 - (Ratkaistu 14.10. klo 17.24) Katsojien chat yhteinen kaikille ilman rajoitusta; tilalle hiljennys/bannaus.
 - (Ratkaistu 14.10.) Ristikontran kusi aina 1; valepaskassa kaikki voivat epäillä ja kortit samanarvoisia; ulkoinen JWT vain exchangen kautta; marjapussin vaikeat muunnelmat pois; rakennuskasino piiloon.
 - (Ratkaistu 13.11, toteutettu) Ruotsalaisen piilokortit/vaihtovaihe ok; valepaskan automaattinen accept + todennäköisyysepäily; laistokasinon noMokkiAfter10 pois; marjapussi perussäännöillä mukana.
