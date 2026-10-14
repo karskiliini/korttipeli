@@ -776,3 +776,14 @@ describe('kasino: rakennuskasino (buildingCasino)', () => {
     expect(multis + incs).toBeGreaterThan(0);
   });
 });
+
+describe('kasino: ottaminen ei pakollista', () => {
+  it('kortin saa aina pöytää, vaikka sillä voisi ottaa', () => {
+    const s = setup({}, 2, [['7C', '9C'], ['3C']], ['7H', 'KD'], { deck: ['2C'] });
+    const moves = kasino.legalMoves(s, 0);
+    expect(moves).toContainEqual(cap('7C', ['7H']));
+    expect(moves).toContainEqual(trail('7C'));
+    expect(moves).toContainEqual(trail('9C'));
+    expect(kasino.apply(s, 0, trail('7C')).state.table).toEqual(['7H', 'KD', '7C']);
+  });
+});

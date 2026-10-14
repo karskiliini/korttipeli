@@ -3,13 +3,15 @@
 // tasatilanteiden säännöt, kierros- tai pisteisiin asti -lopetus ja 8 kortin poisto.
 //
 // Tulkinnat:
+// - Ottaminen ei ole pakollista (mustCapture oletuksena false): kortin saa aina laittaa pöytään (trail),
+//   vaikka sillä voisi ottaa. Valittavana on edelleen muunnelma mustCapture=true (esiasetus "Ottopakko").
 // - Kääntöpakka: kuten kasinossa (ks. kasino.ts): otetut kortit ovat omassa pakassa kuvapuoli alas, view()
 //   ei paljasta niitä eikä johdettuja tietoja (padat, korttimäärävertailu, pistetilanne) kenellekään ennen
 //   kierroksen/pelin päättymistä; pakan koko ja mökit (julkinen tapahtuma) näkyvät. Pisteet (`scores`)
 //   ovat päättyneiden kierrosten pisteitä. Pelin päätyttyä pakat paljastetaan.
 // - Oletuspaikkamäärä on 2 (defaultPlayers). Esiasetus "Pareittain" vaatii 4 pelaajaa (parit 0+2, 1+3),
 //   joten sen `players` on 4: muuten oletuspöytä ei kävisi esiasetukseen.
-// - Ottopakko: jos millä tahansa käsikortilla on laillinen otto, pöytääminen (trail) ei ole laillista.
+// - Ottopakko (vain mustCapture=true): jos millä tahansa käsikortilla on laillinen otto, pöytääminen (trail) ei ole laillista.
 //   Otettava on siis jollakin kortilla, mutta ei välttämättä maksimiottoa: kaikki kelvolliset
 //   ottovaihtoehdot (myös osittaiset) ovat sallittuja ja valinta on vapaa.
 // - Pisteet: kasinon pisteytys (ruutu-10 2, pata-2 1, ässät 1/kpl, eniten kortteja 1, eniten patoja 2,
@@ -207,9 +209,8 @@ const configSchema: ConfigSchema = {
     mustCapture: {
       type: 'boolean',
       title: 'Ottopakko',
-      description: 'Jos voi ottaa, on otettava. Kiinteä.',
-      default: true,
-      readOnly: true,
+      description: 'Jos voi ottaa, on otettava. Oletuksena pois: kortin saa aina pelata pöytään.',
+      default: false,
     },
     mokkiMode: {
       type: 'string',
@@ -257,6 +258,7 @@ const presets: ConfigPreset<LaistokasinoConfig>[] = [
   { id: 'toScore16', name: 'Pisteisiin 16', config: { endCondition: 'toScore' } },
   { id: 'eight', name: 'Kahdeksan pois', config: { removeEightCards: true } },
   { id: 'noMokki', name: 'Ei mökkejä', config: { mokkiMode: 'none' } },
+  { id: 'mustCapture', name: 'Ottopakko', config: { mustCapture: true } },
   { id: 'partnership', name: 'Pareittain (4 pelaajaa)', config: { partnership: true }, players: 4 },
 ];
 

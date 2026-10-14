@@ -58,12 +58,12 @@ function endByTrail(over: Partial<LaistokasinoConfig>, scores: number[], capture
 }
 
 describe('laistokasino: konfiguraatio', () => {
-  it('oletukset: singleRound, 16 pistettä, ottopakko, ei 8 kortin poistoa', () => {
+  it('oletukset: singleRound, 16 pistettä, ei ottopakkoa, ei 8 kortin poistoa', () => {
     const c = defaultConfig<LaistokasinoConfig>(laistokasino.configSchema);
     expect(c.removeEightCards).toBe(false);
     expect(c.endCondition).toBe('singleRound');
     expect(c.loseAtScore).toBe(16);
-    expect(c.mustCapture).toBe(true);
+    expect(c.mustCapture).toBe(false);
     expect(c.spadesTie).toBe('split1each');
     expect(c.cardsTie).toBe('noPoint');
   });
@@ -80,8 +80,8 @@ describe('laistokasino: konfiguraatio', () => {
       }),
     ).not.toThrow();
   });
-  it('ottopakko ja tasatilannesäännöt ovat kiinteitä', () => {
-    expect(() => def({ mustCapture: false })).toThrow(ConfigError);
+  it('ottopakko on valinnainen, tasatilannesäännöt ovat kiinteitä', () => {
+    expect(def({ mustCapture: true }).mustCapture).toBe(true);
     expect(() => resolveConfig(laistokasino.configSchema, { spadesTie: 'split' })).toThrow(ConfigError);
     expect(() => resolveConfig(laistokasino.configSchema, { cardsTie: 'split' })).toThrow(ConfigError);
   });
@@ -172,9 +172,25 @@ describe('laistokasino: vajaa viimeinen jako', () => {
   });
 });
 
-describe('laistokasino: ottopakko', () => {
-  it('jos voit ottaa, sinun on otettava: pöytääminen ei ole laillista', () => {
+describe('laistokasino: ottaminen ei pakollista (oletus)', () => {
+  it('oletuksena kortin saa aina pöytää, vaikka sillä voisi ottaa', () => {
     const s = setup({}, 2, [['7C', '9C'], ['3C']], ['7H', 'KD'], { deck: ['2C'] });
+    const moves = laistokasino.legalMoves(s, 0);
+    expect(moves).toContainEqual(cap('7C', ['7H']));
+    expect(moves).toContainEqual(trail('7C'));
+    expect(moves).toContainEqual(trail('9C'));
+    const r = laistokasino.apply(s, 0, trail('7C'));
+    expect(r.state.table).toEqual(['7H', 'KD', '7C']);
+  });
+  it('esiasetus Ottopakko kytkee pakon päälle', () => {
+    const p = laistokasino.presets.find((x) => x.id === 'mustCapture');
+    expect(p?.config).toEqual({ mustCapture: true });
+  });
+});
+
+describe('laistokasino: ottopakko (mustCapture=true)', () => {
+  it('jos voit ottaa, sinun on otettava: pöytääminen ei ole laillista', () => {
+    const s = setup({ mustCapture: true }, 2, [['7C', '9C'], ['3C']], ['7H', 'KD'], { deck: ['2C'] });
     const moves = laistokasino.legalMoves(s, 0);
     expect(moves.every((m) => m.type === 'capture')).toBe(true);
     expect(moves).toContainEqual(cap('7C', ['7H']));
@@ -182,7 +198,7 @@ describe('laistokasino: ottopakko', () => {
     expect(() => laistokasino.apply(s, 0, trail('7C'))).toThrow(IllegalMoveError);
   });
   it('jos ei voi ottaa, pöytääminen on laillinen', () => {
-    const s = setup({}, 2, [['7C', '9C'], ['3C']], ['KD'], { deck: ['2C'] });
+    const s = setup({ mustCapture: true }, 2, [['7C', '9C'], ['3C']], ['KD'], { deck: ['2C'] });
     const moves = laistokasino.legalMoves(s, 0);
     expect(moves).toContainEqual(trail('7C'));
     expect(moves).toContainEqual(trail('9C'));
@@ -192,7 +208,7 @@ describe('laistokasino: ottopakko', () => {
     expect(r.state.current).toBe(1);
   });
   it('pakko koskee koko kättä: kortti jolla ei voi ottaa ei saa pöytää, jos toinen kortti voi ottaa', () => {
-    const s = setup({}, 2, [['7C', '9C'], ['3C']], ['7H', '9D'], { deck: ['2C'] });
+    const s = setup({ mustCapture: true }, 2, [['7C', '9C'], ['3C']], ['7H', '9D'], { deck: ['2C'] });
     expect(() => laistokasino.apply(s, 0, trail('7C'))).toThrow(IllegalMoveError);
     expect(laistokasino.legalMoves(s, 0)).toContainEqual(cap('9C', ['9D']));
   });
@@ -536,8 +552,12 @@ describe('laistokasino: pareittain', () => {
   it('allCards säilyttää kortit ja ottopakko pätee pareittain', () => {
     const s = laistokasino.init(def({ partnership: true }), 4, 3);
     expect(laistokasino.allCards(s).length).toBe(52);
-    const t = four({}, [['7C', '9C'], [], [], []], ['7H'], {});
+    const t = four({ mustCapture: true }, [['7C', '9C'], [], [], []], ['7H'], {});
     expect(laistokasino.legalMoves(t, 0).every((m) => m.type === 'capture')).toBe(true);
+  });
+  it('pareittain: oletuksena pöytääminen sallittu otollisessakin tilanteessa', () => {
+    const t = four({}, [['7C', '9C'], [], [], []], ['7H'], {});
+    expect(laistokasino.legalMoves(t, 0)).toContainEqual(trail('7C'));
   });
 });
 
