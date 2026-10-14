@@ -65,6 +65,7 @@ enum EventText {
             if let pair = c.cardPair { return c.L("\(a) vaihtoi \(pair.0) ↔ \(pair.1)") }
             return c.L("\(a) vaihtoi pöytäkortin")
         case "ready": return c.L("\(a) on valmis")
+        case "starter": return c.withCard({ "\(a) aloittaa (pienin punainen kortti): \($0)" }, else: "\(a) aloittaa")
         default: return nil
         }
     }

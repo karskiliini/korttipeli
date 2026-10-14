@@ -247,6 +247,7 @@ export const fi = {
   'ev.toldTruth': '{actor} puhui totta: {cards}',
   'ev.swapped': '{actor} vaihtoi {a} ↔ {b}',
   'ev.swappedTable': '{actor} vaihtoi pöytäkortin',
+  'ev.starter': '{actor} aloittaa (pienin punainen kortti):',
   'ev.ready': '{actor} on valmis',
   'ev.trickWonPts': '{actor} voitti tikin ({points} p)',
   'ev.trickWonCardsPts': '{actor} voitti tikin: {cards} ({points} p)',

@@ -31,6 +31,8 @@ function setup(o: { config?: Partial<PaskahousuConfig>; hands: Card[][]; pile?: 
   const used = [...o.hands.flat(), ...(o.pile ?? []), ...(o.tableUp ?? []).flat().filter((x): x is Card => x !== null)];
   return {
     ...base,
+    starter: null,
+    starterAnnounced: true,
     hands: o.hands.map((h) => [...h]),
     pile: [...(o.pile ?? [])],
     deck: [],

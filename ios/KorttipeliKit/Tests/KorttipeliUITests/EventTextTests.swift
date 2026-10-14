@@ -26,6 +26,14 @@ struct EventTextTests {
         #expect(text("paskahousu", ev("out", ["player": 2])) == "P3 pääsi pois")
     }
 
+    @Test func paskahousuAloittaja() {
+        let e = ev("starter", ["player": 1, "card": .string("2H")])
+        let fi = text("paskahousu", e) ?? ""
+        #expect(fi.hasPrefix("P2 aloittaa (pienin punainen kortti):") && fi.contains("2"))
+        let enText = en("paskahousu", e) ?? ""
+        #expect(enText.hasPrefix("P2 starts (lowest red card):"))
+    }
+
     @Test func paskahousuValepaska() {
         let one = ev("play", ["player": 0, "count": 1, "claim": .string("K"), "faceDown": .bool(true)])
         #expect(text("paskahousu", one) == "P1 löi 1 kortin kuvapuoli alas: K")

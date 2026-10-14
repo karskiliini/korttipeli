@@ -137,7 +137,10 @@ struct CardFlightPlanTests {
         #expect(faceDown.count == 2 && faceDown.allSatisfy { $0.card == nil && $0.from == .seat(1) })
         let pick = plan([ev(["type": "pickUp", "player": 1, "count": 4])], c)
         #expect(pick.count == 4 && pick.allSatisfy { $0.from == .pile("pile") && $0.to == .seat(1) && $0.card == nil })
-        #expect(plan([ev(["type": "burn", "player": 0, "count": 5])], c).first?.to == .pile("removed"))
+        // Poistopakka on piilossa: kaato lentää pinosta poistoon selkäpuoli ylöspäin.
+        let burn = plan([ev(["type": "burn", "player": 0, "count": 5])], c)
+        #expect(burn.count == 5 && burn.allSatisfy { $0.card == nil && $0.from == .pile("pile") && $0.to == .pile("removed") })
+        #expect(plan([ev(["type": "starter", "player": 1, "card": "2H"])], c).isEmpty)
         let swap = plan([ev(["type": "swap", "player": 0, "cards": cards("2S", "KH")])], c)
         #expect(swap.map(\.to) == [.pile("table-0"), .seat(0)])
         let hidden = plan([ev(["type": "reveal", "player": 0, "card": "4D", "hidden": true])], c)
@@ -260,7 +263,7 @@ struct CardFlightPlanTests {
             "kasino": ["build", "buildIncrease", "capture", "dealHand", "dealMore", "dealScore", "draw", "gameEnd", "mokki", "newDeal", "sweepRest", "trail"],
             "laistokasino": ["capture", "dealHand", "dealMore", "gameEnd", "mokki", "newRound", "roundScore", "sweepRest", "trail", "draw"],
             "marjapussi": ["answer", "ask", "deal", "declare", "hand", "play", "trick"],
-            "paskahousu": ["accept", "burn", "challenge", "deadPile", "draw", "drawn", "out", "pickUp", "play", "ready", "reveal", "swap", "tryDeck"],
+            "paskahousu": ["accept", "burn", "challenge", "deadPile", "draw", "drawn", "out", "pickUp", "play", "ready", "reveal", "starter", "swap", "tryDeck"],
             "ramina": ["burn", "chip", "deal", "decision", "draw", "exchange", "lonePlayer", "play", "rest", "takeTrump", "trickWon", "trump", "voidDeal", "win"],
             "ristikontra": ["draw", "drawCount", "gameOver", "play", "redKingRejected", "trickWon"],
             "ristiseiska": ["aceEnd", "ask", "continue", "give", "giveCard", "pass", "play", "pledge", "take", "takeCard", "win"],

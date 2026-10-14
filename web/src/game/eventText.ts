@@ -128,6 +128,7 @@ function paskahousu(type: string, c: Ctx): string | null {
       return cs.length === 2 && cs[0] && cs[1] ? c.said('ev.swapped', { a: cs[0], b: cs[1] }) : c.said('ev.swappedTable');
     }
     case 'ready': return c.said('ev.ready');
+    case 'starter': return c.said('ev.starter', {}, c.card);
     default: return null;
   }
 }

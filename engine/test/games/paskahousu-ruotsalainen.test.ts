@@ -31,6 +31,8 @@ function setup(o: Setup): PaskahousuState {
   for (const c of used) rest.splice(rest.indexOf(c), 1);
   return {
     ...base,
+    starter: null,
+    starterAnnounced: true,
     hands: o.hands.map((h) => sortCards(h)),
     pile: [...(o.pile ?? [])],
     deck: [],

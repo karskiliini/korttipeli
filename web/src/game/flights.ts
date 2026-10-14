@@ -178,7 +178,8 @@ function paskahousuEvent(ev: GameEvent, b: Builder, ctx: FlightCtx): void {
       return;
     case 'burn': {
       const k = n ?? 0;
-      for (const c of prevTail(ctx.prev, 'pile', k)) b.add(c, pileAt('pile'), pileAt('removed'));
+      // Poistopakka on piilossa: kaadetut kortit lentävät pinosta poistoon selkäpuoli ylöspäin.
+      for (let i = 0; i < Math.min(k, MAX_BACKS * 2); i++) b.add(null, pileAt('pile'), pileAt('removed'));
       return;
     }
     case 'pickUp': {

@@ -248,6 +248,7 @@ export const en: Record<FiKey, string> = {
   'ev.toldTruth': '{actor} told the truth: {cards}',
   'ev.swapped': '{actor} swapped {a} ↔ {b}',
   'ev.swappedTable': '{actor} swapped a table card',
+  'ev.starter': '{actor} starts (lowest red card):',
   'ev.ready': '{actor} is ready',
   'ev.trickWonPts': '{actor} won the trick ({points} pts)',
   'ev.trickWonCardsPts': '{actor} won the trick: {cards} ({points} pts)',

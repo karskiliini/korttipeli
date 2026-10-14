@@ -59,6 +59,8 @@ describe('deriveFlights: muut pelit', () => {
     expect(pick.intoSeat).toEqual({ 2: 3 });
     const burn = derive('paskahousu', [{ type: 'burn', player: 1, count: 2 }], { prev });
     expect(burn.flights).toHaveLength(2);
+    expect(burn.flights.map((f) => f.card)).toEqual([null, null]); // poistopakka piilossa: selkäpuoli ylöspäin
+    expect(burn.flights[0].from).toEqual({ k: 'pile', id: 'pile' });
     expect(burn.flights[0].to).toEqual({ k: 'pile', id: 'removed' });
   });
   it('paskahousu: vastustajan nosto selkäkorttina, oma nosto kasvoilla (ei kahdesti)', () => {

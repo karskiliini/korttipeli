@@ -60,7 +60,7 @@ enum FlightPlanner {
     static let staticTypes: Set<String> = [
         "accept", "challenge", "deadPile", "out", "ready", "gameEnd", "gameOver", "dealMore", "dealScore", "roundScore", "mokki", "ask", "answer",
         "declare", "hand", "chip", "decision", "lonePlayer", "voidDeal", "win", "rest", "trump", "card", "continue", "pass", "pledge", "aceEnd",
-        "finish", "lappu", "reverse", "tryRedKing", "redKingRejected", "playTable", "playHidden",
+        "finish", "lappu", "reverse", "tryRedKing", "redKingRejected", "playTable", "playHidden", "starter",
     ]
 
     // MARK: Julkinen rajapinta

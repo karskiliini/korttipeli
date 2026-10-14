@@ -4298,6 +4298,38 @@
           }
         }
       }
+    },
+    "%@ aloittaa (pienin punainen kortti): %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ starts (lowest red card): %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ aloittaa (pienin punainen kortti): %@"
+          }
+        }
+      }
+    },
+    "%@ aloittaa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ starts"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ aloittaa"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

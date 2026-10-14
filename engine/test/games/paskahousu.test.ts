@@ -4,7 +4,7 @@ import type { Card } from '../../src/core/cards.ts';
 import { resolveConfig } from '../../src/core/config.ts';
 import { checkInvariants, runStandardPlayouts as runPlayouts } from '../../src/core/testing.ts';
 import { ConfigError, IllegalMoveError } from '../../src/core/types.ts';
-import { configSchema, paskahousu, presets } from '../../src/games/paskahousu.ts';
+import { configSchema, findStarter, paskahousu, presets } from '../../src/games/paskahousu.ts';
 import type { PaskahousuConfig, PaskahousuMove, PaskahousuState } from '../../src/games/paskahousu.ts';
 
 // Vapaaehtoinen nosto on aina sallittu, joten täysin satunnainen peli voi kiertää loputtomiin:
@@ -53,6 +53,8 @@ function setup(o: Setup): PaskahousuState {
   const top = [...(o.deckTop ?? [])].reverse();
   return {
     ...base,
+    starter: null,
+    starterAnnounced: true,
     hands: o.hands.map((h) => sortCards(h)),
     pile: [...(o.pile ?? [])],
     deck: o.emptyDeck ? [] : [...rest, ...top],
@@ -128,14 +130,65 @@ describe('paskahousu: config ja alustus', () => {
     expect(s.deck).toHaveLength(52 - 24);
     expect(s.pile).toHaveLength(0);
   });
-  it('aloittaja on pienimmän kortin haltija (risti ennen ruutua)', () => {
-    for (let seed = 1; seed <= 20; seed++) {
+  it('aloittaja: punainen kakkonen, muuten punainen kolmonen jne.; jakajasta myötäpäivään (paikkajärjestys) ensimmäinen', () => {
+    for (let seed = 1; seed <= 30; seed++) {
       const s = paskahousu.init(cfg(), 4, seed);
-      const order = (c: Card) => ['3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K', 'A', '2'].indexOf(c[0]) * 4 + 'CDHS'.indexOf(c[1]);
-      let best = '';
-      let who = -1;
-      s.hands.forEach((h, p) => h.forEach((c) => { if (!best || order(c) < order(best)) { best = c; who = p; } }));
-      expect(s.current).toBe(who);
+      const st = s.starter!;
+      expect(s.current).toBe(st.player);
+      expect(s.hands[st.player]).toContain(st.card);
+      expect(paskahousu.view(s, 'spectator').starter).toEqual(st);
+      const order = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 1];
+      const rv = (c: Card) => order.indexOf(c[0] === 'A' ? 1 : c[0] === 'T' ? 10 : c[0] === 'J' ? 11 : c[0] === 'Q' ? 12 : c[0] === 'K' ? 13 : Number(c[0]));
+      const reds = s.hands.flatMap((h, p) => h.filter((c) => c[1] === 'H' || c[1] === 'D').map((c) => [p, c] as const));
+      const minRank = Math.min(...reds.map(([, c]) => rv(c)));
+      expect(rv(st.card)).toBe(minRank);
+      expect(Math.min(...reds.filter(([, c]) => rv(c) === minRank).map(([p]) => p))).toBe(st.player);
+    }
+  });
+  it('aloittaja: ♥2 ja ♦2 eri pelaajilla -> pienempi paikka; sama pelaaja -> hänelle', () => {
+    expect(findStarter([['3C', '2D'], ['2H', '3D'], ['4C']]).player).toBe(0);
+    expect(findStarter([['3C', '2H'], ['2D', '3D'], ['4C']])).toEqual({ player: 0, card: '2H' });
+    expect(findStarter([['3C', '5C'], ['2D', '3D'], ['2H']])).toEqual({ player: 1, card: '2D' });
+    expect(findStarter([['3C', '5C'], ['4D', '3D'], ['2S']]).player).toBe(1); // musta kakkonen ei kelpaa, ruutu 3
+  });
+  it('aloittaja: ei punaisia kakkosia -> punainen kolmonen, nelonen jne.', () => {
+    expect(findStarter([['2C', '3C'], ['4H', '5D'], ['3D', '2S']])).toEqual({ player: 2, card: '3D' });
+    expect(findStarter([['2C', '3C'], ['4H', '5D'], ['6D', '2S']])).toEqual({ player: 1, card: '4H' });
+    expect(findStarter([['2C', '3C'], ['KH', 'AD'], ['QD', '2S']])).toEqual({ player: 2, card: 'QD' });
+  });
+  it('aloittaja: ei punaisia lainkaan -> sama järjestys mustilla (risti ennen pataa)', () => {
+    expect(findStarter([['3S', '5C'], ['2S', '9C'], ['3C']])).toEqual({ player: 1, card: '2S' });
+  });
+  it('aloittaja: kahdella pakalla sama sääntö', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = paskahousu.init(cfg({ twoDecks: true }), 5, seed);
+      expect(s.hands[s.starter!.player]).toContain(s.starter!.card);
+      const reds = s.hands.flatMap((h) => h.filter((c) => (c[1] === 'H' || c[1] === 'D') && c[0] === '2'));
+      if (reds.length > 0) expect(s.starter!.card[0]).toBe('2');
+    }
+    expect(findStarter([['3H', '5D'], ['2D', '2D'], ['2H']])).toEqual({ player: 1, card: '2D' });
+  });
+  it('aloittaja: starter-tapahtuma julkinen ensimmäisen siirron tapahtumissa, vain kerran', () => {
+    const s = paskahousu.init(cfg(), 3, 4);
+    const st = s.starter!;
+    const mv = paskahousu.legalMoves(s, s.current).find((m) => m.type === 'play')!;
+    const r = paskahousu.apply(s, s.current, mv);
+    const evs = r.events.filter((e) => e.type === 'starter');
+    expect(evs).toEqual([{ type: 'starter', player: st.player, card: st.card }]);
+    expect(evs[0].visibleTo).toBeUndefined();
+    const r2 = paskahousu.apply(r.state, r.state.current, paskahousu.legalMoves(r.state, r.state.current)[0]);
+    expect(r2.events.some((e) => e.type === 'starter')).toBe(false);
+  });
+  it('aloittaja ei vaadi aloituskortin lyömistä', () => {
+    const s = paskahousu.init(cfg(), 3, 4);
+    const moves = paskahousu.legalMoves(s, s.current).filter((m) => m.type === 'play');
+    expect(moves.some((m) => m.type === 'play' && !m.cards.includes(s.starter!.card))).toBe(true);
+  });
+  it('ruotsalainen ilman vaihtoa: aloittaja vain käsikorteista (ei pöytä-/piilokortit)', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = paskahousu.init(cfg({ faceDownTableCards: true, tableCardSwap: false }), 3, seed);
+      expect(s.hands[s.starter!.player]).toContain(s.starter!.card);
+      expect(s.current).toBe(s.starter!.player);
     }
   });
 });
@@ -508,7 +561,7 @@ describe('paskahousu: näkymä', () => {
     expect(v.piles.find((p) => p.id === 'pile')!.cards).toEqual(['4H', '6H']);
     const rem = v.piles.find((p) => p.id === 'removed')!;
     expect(rem.label).toBe('Poistetut');
-    expect(rem.cards).toEqual(['2C']);
+    expect(rem.cards).toEqual([]); // poistopakka on piilossa: vain määrä
     expect(rem.count).toBe(1);
   });
   it('katsojalla ei ole omia kortteja', () => {
@@ -742,35 +795,23 @@ describe('paskahousu: pöytäkorttien vaihto (tableCardSwap)', () => {
     expect(s.current).toBe(2);
     const r = ok(s, 2, { type: 'ready' });
     expect(r.state.swapping).toBe(false);
-    const all = r.state.hands.flatMap((h, p) => h.map((c) => [p, c] as const));
-    const handVal = (c: string) => ({ A: 14, '2': 15, T: 10, J: 11, Q: 12, K: 13 } as Record<string, number>)[c[0]] ?? Number(c[0]);
-    const min = Math.min(...all.map(([, c]) => handVal(c)));
-    expect(r.state.hands[r.state.current].some((c) => handVal(c) === min)).toBe(true);
+    expect(r.state.starter).toEqual(findStarter(r.state.hands));
+    expect(r.state.current).toBe(r.state.starter!.player);
+    expect(r.events.filter((e) => e.type === 'starter')).toEqual([{ type: 'starter', player: r.state.starter!.player, card: r.state.starter!.card }]);
     // Peli jatkuu normaalisti: pelaajalla on play-siirtoja, ei enää swap/ready.
     const mv = paskahousu.legalMoves(r.state, r.state.current);
     expect(mv.some((x) => x.type === 'play')).toBe(true);
     expect(mv.every((x) => x.type !== 'swap' && x.type !== 'ready')).toBe(true);
   });
-  it('vaihto voi muuttaa aloittajaa', () => {
+  it('vaihtovaiheessa aloittajaa ei ole; vaihdon jälkeen se lasketaan vaihdon jälkeisistä käsistä', () => {
     let s = init(2, 3);
-    const lowestOwner = (st: PaskahousuState) => {
-      const v = (c: string) => ({ A: 14, '2': 15, T: 10, J: 11, Q: 12, K: 13 } as Record<string, number>)[c[0]] ?? Number(c[0]);
-      let best = 99;
-      let who = 0;
-      st.hands.forEach((h, p) => h.forEach((c) => v(c) < best && ((best = v(c)), (who = p))));
-      return who;
-    };
-    // Pelaaja 0 vaihtaa kaikki pienimmät pöydälle; pelaaja 1 pysyy.
-    const before = lowestOwner(s);
-    for (let i = 0; i < 3; i++) {
-      const hand = s.hands[0];
-      s = ok(s, 0, swapMove(hand[0], s.tableUp[0][i]!)).state;
-    }
+    expect(s.starter).toBeNull();
+    expect(paskahousu.view(s, 0).starter).toBeNull();
     s = ok(s, 0, { type: 'ready' }).state;
     s = ok(s, 1, { type: 'ready' }).state;
     expect(s.swapping).toBe(false);
-    expect(s.current).toBe(lowestOwner(s));
-    expect(typeof before).toBe('number');
+    expect(s.starter).toEqual(findStarter(s.hands));
+    expect(s.current).toBe(s.starter!.player);
   });
   it('view: ei vuoda muiden käsiä; pöytäkortit näkyvät vaihdon jälkeen; swapping-lippu', () => {
     let s = init(3);

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TableScreen } from '../../src/components/TableScreen.tsx';
+import { eventLine } from '../../src/game/eventText.ts';
+import { setLocale } from '../../src/i18n/index.ts';
 import { GAME, makeHarness, table, view } from './helpers.tsx';
 import type { Harness } from './helpers.tsx';
 
@@ -214,5 +216,48 @@ describe('TableScreen', () => {
     act(() => h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'pickUp', player: 0 }] }));
     const me = document.querySelector('.seat.me[data-seat="0"]') as HTMLElement;
     expect(me.querySelectorAll('.seat-react .react-prop')).toHaveLength(1);
+  });
+});
+
+describe('Paskahousu: piilotettu poistopakka', () => {
+  const pileView = (removedCount: number) =>
+    view({
+      piles: [
+        { id: 'deck', label: 'Pakka', cards: [], count: 20 },
+        { id: 'pile', label: 'Pino', cards: ['4H', '6H'], count: 2 },
+        { id: 'removed', label: 'Poistetut', cards: [], count: removedCount },
+      ],
+    });
+
+  it('poisto näytetään selkäpuolin korttimäärän kanssa, kortteja ei näy', async () => {
+    const h = makeHarness();
+    await open(h, { mySeat: 0, v: pileView(6) });
+    const removed = document.querySelector('[data-pile="removed"]') as HTMLElement;
+    expect(removed.querySelector('.pile-label')?.textContent).toBe('Poistetut · 6');
+    expect(removed.querySelectorAll('[data-pcard]')).toHaveLength(0);
+    expect(removed.querySelector('.pile-cards')?.children.length).toBeGreaterThan(0); // selkäkortti
+    expect(removed.querySelector('.pile-empty')).toBeNull();
+    // pino sen sijaan näkyy
+    expect(document.querySelectorAll('[data-pile="pile"] [data-pcard]')).toHaveLength(2);
+  });
+
+  it('kaato-tapahtuma lennättää kortit pinosta poistoon selkäpuoli ylöspäin', async () => {
+    const h = makeHarness();
+    await open(h, { mySeat: 0, v: pileView(0) });
+    h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'burn', player: 1, count: 2 }] } as never);
+    const fl = [...document.querySelectorAll('[data-testid="flight"]')] as HTMLElement[];
+    expect(fl.map((f) => f.dataset.card)).toEqual(['back', 'back']);
+  });
+
+  it('aloittajan tapahtumateksti kertoo aloituskortin (fi ja en)', () => {
+    const line = eventLine('paskahousu', { type: 'starter', player: 1, card: '2H' }, (p) => `P${p}`);
+    expect(line).toContain('P1');
+    expect(line).toContain('aloittaa');
+    setLocale('en');
+    try {
+      expect(eventLine('paskahousu', { type: 'starter', player: 1, card: '2H' }, (p) => `P${p}`)).toContain('starts');
+    } finally {
+      setLocale('fi');
+    }
   });
 });
