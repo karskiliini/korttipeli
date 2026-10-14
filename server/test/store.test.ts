@@ -22,6 +22,19 @@ for (const backend of backends) describe.skipIf(!backend.enabled)(backend.name, 
   const open = async () => { const s = await backend.open(); opened.push(s); return s; };
   afterEach(async () => { await Promise.all(opened.splice(0).map((s) => s.close())); });
 
+  it('findOrCreateExternalUser on idempotentti', async () => {
+    const s = await open();
+    const c = (id: string, name: string): UserRow => ({ ...user(id), displayName: name, authProvider: 'supabase', externalId: 'sub-1' });
+    const a = await s.findOrCreateExternalUser(c('e1', 'Ensimmäinen'));
+    const b = await s.findOrCreateExternalUser(c('e2', 'Toinen'));
+    expect(a.id).toBe('e1');
+    expect(b.id).toBe('e1');
+    expect(b.displayName).toBe('Ensimmäinen');
+    const other = await s.findOrCreateExternalUser({ ...c('e3', 'X'), authProvider: 'apple' });
+    expect(other.id).toBe('e3');
+    expect(await s.getUser('e2')).toBeNull();
+  });
+
   it('käyttäjät ja sessiot', async () => {
     const s = await open();
     await s.createUser(user('u1'));

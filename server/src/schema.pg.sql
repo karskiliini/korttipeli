@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS users (
   created_at    TEXT NOT NULL
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS users_external ON users(auth_provider, external_id) WHERE external_id IS NOT NULL;
+
 CREATE TABLE IF NOT EXISTS sessions (
   id          TEXT PRIMARY KEY,
   user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

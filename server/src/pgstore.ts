@@ -97,6 +97,14 @@ export class PgStore implements Store {
       authProvider: r.auth_provider, externalId: r.external_id, createdAt: r.created_at,
     };
   }
+  async findOrCreateExternalUser(c: UserRow): Promise<UserRow> {
+    await this.exec(
+      'INSERT INTO users (id, display_name, avatar_id, auth_provider, external_id, created_at) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING',
+      [c.id, c.displayName, c.avatarId, c.authProvider, c.externalId, c.createdAt],
+    );
+    const r = await this.one('SELECT * FROM users WHERE auth_provider = $1 AND external_id = $2', [c.authProvider, c.externalId]);
+    return this.userRow(r!);
+  }
   async getUser(id: string): Promise<UserRow | null> {
     const r = await this.one('SELECT * FROM users WHERE id = $1', [id]);
     return r ? this.userRow(r) : null;

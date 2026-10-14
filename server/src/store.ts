@@ -80,6 +80,8 @@ export interface Store {
   // users & sessions
   createUser(user: UserRow): Promise<void>;
   getUser(id: string): Promise<UserRow | null>;
+  /** Palauttaa käyttäjän (auth_provider, external_id):llä tai luo `candidate`n (atomisesti; kilpailutilanteessa voittajan rivi). */
+  findOrCreateExternalUser(candidate: UserRow): Promise<UserRow>;
   getUsers(ids: string[]): Promise<UserRow[]>;
   createSession(session: SessionRow): Promise<void>;
   getSession(id: string): Promise<SessionRow | null>;
@@ -154,6 +156,14 @@ export class SqliteStore implements Store {
       id: r.id, displayName: r.display_name, avatarId: r.avatar_id,
       authProvider: r.auth_provider, externalId: r.external_id, createdAt: r.created_at,
     };
+  }
+  async findOrCreateExternalUser(c: UserRow): Promise<UserRow> {
+    this.run(
+      'INSERT INTO users (id, display_name, avatar_id, auth_provider, external_id, created_at) VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING',
+      c.id, c.displayName, c.avatarId, c.authProvider, c.externalId, c.createdAt,
+    );
+    const r = this.one('SELECT * FROM users WHERE auth_provider = ? AND external_id = ?', c.authProvider, c.externalId);
+    return this.userRow(r!);
   }
   async getUser(id: string): Promise<UserRow | null> {
     const r = this.one('SELECT * FROM users WHERE id = ?', id);

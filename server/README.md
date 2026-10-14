@@ -19,6 +19,9 @@ PORT=8080 DB_PATH=./korttipeli.sqlite AUTH_SECRET=<väh. 16 merkkiä> npm start 
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | – | Web Push (VAPID). Avaimet base64url (julkinen 65 tavua, yksityinen 32 tavua), subject `mailto:`- tai `https:`-osoite. Generoi: `node server/scripts/gen-vapid.ts mailto:sinä@example.com`. Jos jokin puuttuu tai avaimet ovat virheelliset, Web Push on pois (lokirivi) ja `GET /push/vapid-public-key` palauttaa `{publicKey:null}`. Älä vaihda avaimia tuotannossa: kaikki olemassa olevat selaintilaukset kuolevat |
 | `TRUST_PROXY` | false | `1`/`true`: vieraskirjautumisen IP-raja käyttää `X-Forwarded-For`-otsakkeen viimeistä osoitetta eli luotetun proxyn lisäämää (yksi hyppy; vain luotetun käänteisproxyn takana; muuten otsake on huijattavissa) |
 | `AUTH_SECRET` | satunnainen (varoitus lokiin) | Tokenien HMAC-avain; pakollinen tuotannossa, muuten tokenit mitätöityvät uudelleenkäynnistyksessä |
+| `SUPABASE_JWT_SECRET` | – | Supabase-JWT:n HS256-salaisuus (Project Settings > API > JWT Secret). Ilman tätä HS256-tokeneita ei hyväksytä |
+| `SUPABASE_URL` | – | Supabase-projektin URL (`https://<ref>.supabase.co`). Ottaa käyttöön ES256/RS256-tarkistuksen JWKS:llä (`${SUPABASE_URL}/auth/v1/.well-known/jwks.json`) ja vaatii `iss` = `${SUPABASE_URL}/auth/v1`. Ilman kumpaakin Supabase-vaihto on pois (400) |
+| `APPLE_BUNDLE_IDS` | – | Pilkuilla erotetut sallitut `aud`-arvot (iOS-sovelluksen bundle id, web: Services ID). Tyhjä = Sign in with Apple pois päältä (400) |
 
 ### Postgres / Supabase
 ```
@@ -37,12 +40,12 @@ TEST_DATABASE_URL=postgres://postgres:pg@localhost:55432/postgres TEST_STORE=pg 
 ```
 
 ## Rajapinta
-- REST: `GET /health`, `GET /games`, `GET /tables[?gameType=]` (julkiset pöydät), `POST /auth/guest {displayName, avatarId?}` → `{token, user}`, `POST /push/register` (Bearer-token; tallentaa push-tokenin; `platform` `apns` tai `webpush`), `GET /push/vapid-public-key` → `{publicKey: string|null}`, `POST /ws-ticket` (Bearer-token) → `{ticket, expiresInSec}`.
+- REST: `GET /health`, `GET /games`, `GET /tables[?gameType=]` (julkiset pöydät), `POST /auth/guest {displayName, avatarId?}` → `{token, user}`, `POST /auth/exchange {provider:'supabase'|'apple', token}` → `{token, user}` (sama muoto kuin vieraskirjautuminen; virheellinen token 401, provider ei käytössä 400, IP-/globaaliraja `exchangesPerIpPerMin`/`exchangesGlobalPerMin` 30/600, ylitys 429), `POST /push/register` (Bearer-token; tallentaa push-tokenin; `platform` `apns` tai `webpush`), `GET /push/vapid-public-key` → `{publicKey: string|null}`, `POST /ws-ticket` (Bearer-token) → `{ticket, expiresInSec}`.
 - WebSocket: `/ws`, joko otsake `Authorization: Bearer <token>` (natiiviasiakkaat) TAI `/ws?ticket=<lippu>` (selaimet, jotka eivät voi asettaa WS-otsakkeita). `?token=` ei ole tuettu (pitkäikäinen token ei saa päätyä URL:iin / proxy- ja palvelinlokeihin / selainhistoriaan). Palvelin ei lokita request-URL:eja eikä lippuja/tokeneita; käänteisproxyn pääsylokista kannattaa silti poistaa kyselyosa `/ws`-poluilta. Protokolla `shared/protocol/src/index.ts`. Viesti ≤ 16 kB, JSON; virheet `error`-viesteinä (`reqId` kaiutetaan). Pyyntö, jolla on `reqId`, saa `ok`- tai `error`-vastauksen.
 
 ## Rakenne
 - `store.ts` + `schema.sql`: `Store`-rajapinta (async) ja `SqliteStore`. `pgstore.ts` + `schema.pg.sql`: `PgStore` (`PgStore.open(url, opts)`, migraatio advisory-lukon sisällä).
-- `auth.ts`: vieraskirjautuminen, `TokenAuth` (HMAC-SHA256, sessio tallennettu kantaan → mitätöitävissä), `AuthVerifier`-liitoskohta (Supabase/Apple-stubit, TODO).
+- `auth.ts`: vieraskirjautuminen, `TokenAuth` (HMAC-SHA256, sessio tallennettu kantaan → mitätöitävissä), `AuthVerifier`-liitoskohta ja ulkoiset verifierit (ks. alla).
 - `tables.ts`: pöydän elinkaari, paikat, katsojat, botit, aloitus, restore käynnistyksessä. `lobby.ts`: lobby-tilaukset ja jakelu. `hub.ts`: yhteysrekisteri.
 - `session.ts`: `GameSession` = `init(seed)` + siirrot. Jokainen siirto: seq-tarkistus → `apply` (laillisuus) → tallennus event logiin → lähetys (oma `clientView` per paikka, katsojalle `spectator`, `game.event` suodatettuna `visibleTo`:n mukaan). Koukku `onTurnChanged(activeSeats, lastMover)` vuoroajalle/pushille/boteille (kutsutaan ennen näkymän lähetystä, jotta `TurnInfo.deadline` on tuore). Katsojalle pidetään historiaa (`spectatorDelayMoves`+1 tilaa).
 - `clock.ts`: `Clock` (now/setTimeout/clearTimeout), `systemClock`, `ManualClock` (testit; `createServer({clock})`). `webpush.ts`: Web Push (RFC 8291 aes128gcm + RFC 8292 VAPID, pelkkä `node:crypto`, ei riippuvuuksia), `CompositeSender` (alustan mukaan). `push.ts`: `PushSender`, `ApnsSender` (JWT ES256 `node:crypto`, HTTP/2 `node:http2`), `NoopSender`, `MemoryPushSender`, `pushSenderFromEnv`.
@@ -86,3 +89,11 @@ Paikkamäärä on kiinteä; peli alkaa heti kun kaikki paikat on täytetty (ihmi
 - Toteutus `src/webpush.ts` ilman uusia riippuvuuksia: sisältösalaus RFC 8291 (`aes128gcm`, ECDH P-256 + HKDF, yksi tietue, enintään 4096 tavua) ja VAPID-JWT RFC 8292 (ES256, `aud` = push-palvelun origin, voimassa 12 h, välimuistissa origin-kohtaisesti). Salaus on testattu RFC 8291 §5:n esimerkkivektorilla. Syy omaan toteutukseen: protokolla on lyhyt ja vektorilla todennettavissa, eikä `web-push`-paketin (jolla on omat riippuvuutensa) tuonti ole tarpeen.
 - Token = `PushSubscription`-JSON `{"endpoint":"https://…","keys":{"p256dh":"…","auth":"…"}}`. `POST /push/register` validoi tiukasti: endpoint https, ≤ 512 merkkiä, ei tunnuksia/fragmenttia, portti 443, isäntä vain `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com` tai `*.notify.windows.com` (SSRF-esto: muita isäntiä ei kutsuta, IP-osoitteet/localhost hylätään); `p256dh` = kelvollinen P-256-piste (65 tavua), `auth` = 16 tavua. Tallennetaan kanonisena JSONina (ylimääräiset kentät pois). Lähetys tarkistaa saman uudelleen (kannan vanhat rivit) eikä seuraa uudelleenohjauksia (`redirect: 'error'`), aikaraja 10 s. Ilman VAPID-asetuksia webpush-rekisteröinti palauttaa 400.
 - Testit: `server/test/webpush.test.ts`.
+
+## Ulkoinen kirjautuminen (Supabase, Sign in with Apple)
+- `POST /auth/exchange` validoi ulkoisen tokenin ja antaa oman sessiotokenin (`TokenAuth.issue`); WS/REST näkevät vain omia tokeneita, ulkoista JWT:tä ei hyväksytä Bearer-tokenina suoraan.
+- `SupabaseJwtVerifier`: HS256 vain `SUPABASE_JWT_SECRET`illä (`timingSafeEqual`), ES256 (raw r||s) / RS256 vain JWKS:llä ja `kid`-täsmäyksellä; alg-whitelist (ei `none`, ei algoritmisekaannusta: kty/crv sidottu algoritmiin). Tarkistaa `exp`, `nbf`, `aud` = `authenticated`, `iss` (kun `SUPABASE_URL` annettu), `sub`.
+- `AppleIdentityVerifier`: RS256, JWKS `https://appleid.apple.com/auth/keys`, `iss` `https://appleid.apple.com`, `aud` ∈ `APPLE_BUNDLE_IDS`, `exp`.
+- `JwksClient`: välimuisti 10 min, uudelleenhaku tuntemattomalla `kid`:llä enintään kerran 30 s, haun epäonnistuessa vanhat avaimet säilyvät; haku `redirect: 'error'`, 5 s aikaraja, ≤ 64 kB. `fetch` ja `now` ovat injektoitavissa (testeissä ei verkkoa).
+- Käyttäjä haetaan/luodaan `Store.findOrCreateExternalUser`:lla (`auth_provider` + `external_id` = `sub`; uniikki osittaisindeksi `users_external`, atominen). Näyttönimi: sähköpostin alkuosa (Supabase) tai `Pelaaja`; sähköpostia ei tallenneta.
+- Testit: `server/test/auth-external.test.ts`.

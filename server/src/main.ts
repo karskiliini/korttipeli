@@ -1,6 +1,6 @@
 // Käynnistys: PORT, HOST, DATABASE_URL (Postgres) tai DB_PATH (SQLite), AUTH_SECRET, TRUST_PROXY.
 import { createServer } from './app.ts';
-import { generateDevSecret } from './auth.ts';
+import { externalVerifiersFromEnv, generateDevSecret } from './auth.ts';
 import { consoleLogger } from './errors.ts';
 import { pushSenderFromEnv } from './push.ts';
 import { PgStore } from './pgstore.ts';
@@ -21,7 +21,9 @@ if (sslEnv && !['disable', 'require', 'no-verify'].includes(sslEnv)) throw new E
 const store: Store = databaseUrl ? await PgStore.open(databaseUrl, { ssl: sslEnv }) : new SqliteStore(dbPath);
 const dbLabel = databaseUrl ? 'postgres' : dbPath;
 const pushSender = pushSenderFromEnv(process.env, consoleLogger);
-const server = await createServer({ store, port, host, authSecret, pushSender, limits: { trustProxy: /^(1|true)$/i.test(process.env.TRUST_PROXY ?? '') } });
+const exchangeVerifiers = externalVerifiersFromEnv(store, process.env);
+console.log(`Ulkoinen kirjautuminen: ${Object.keys(exchangeVerifiers).join(', ') || 'ei käytössä'}`);
+const server = await createServer({ store, port, host, authSecret, pushSender, exchangeVerifiers, limits: { trustProxy: /^(1|true)$/i.test(process.env.TRUST_PROXY ?? '') } });
 console.log(`Korttipelipalvelin kuuntelee ${server.address.host}:${server.address.port} (DB: ${dbLabel})`);
 
 let stopping = false;

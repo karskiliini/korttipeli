@@ -19,6 +19,10 @@ export interface Limits {
   guestLoginsPerIpPerMin: number;
   /** Vieraskirjautumisia yhteensä / min. */
   guestLoginsGlobalPerMin: number;
+  /** `POST /auth/exchange` -yrityksiä per IP / min. */
+  exchangesPerIpPerMin: number;
+  /** `POST /auth/exchange` -yrityksiä yhteensä / min. */
+  exchangesGlobalPerMin: number;
   /** Kuinka usein (ms) avoimen WS-yhteyden sessio tarkistetaan viestin yhteydessä. */
   sessionCheckIntervalMs: number;
   /** WS-lipun voimassaoloaika (ms). */
@@ -43,6 +47,8 @@ export const DEFAULT_LIMITS: Limits = {
   waitingTableTtlMs: 30 * 60_000,
   guestLoginsPerIpPerMin: 20,
   guestLoginsGlobalPerMin: 600,
+  exchangesPerIpPerMin: 30,
+  exchangesGlobalPerMin: 600,
   sessionCheckIntervalMs: 60_000,
   wsTicketTtlMs: 30_000,
   maxWsTicketsPerUser: 5,

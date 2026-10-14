@@ -1,8 +1,9 @@
 // Kirjautuminen: vieraskäyttäjät + HMAC-allekirjoitetut sessiotokenit.
-// `AuthVerifier` on liitoskohta: Supabase-JWT ja Sign in with Apple lisätään myöhemmin
-// uusina verifiereinä (ks. stubit alla), ilman muutoksia WS-/REST-koodiin.
+// `AuthVerifier` on liitoskohta. Supabase-JWT ja Sign in with Apple vaihdetaan omaksi sessiotokeniksi
+// `POST /auth/exchange`:ssa, joten WS-/REST-koodi näkee vain omat tokenit.
 
-import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import type { JsonWebKey } from 'node:crypto';
+import { createHmac, createPublicKey, randomBytes, randomUUID, timingSafeEqual, verify as cryptoVerify } from 'node:crypto';
 import type { UserSummary } from '@korttipeli/protocol';
 import type { Store, UserRow } from './store.ts';
 
@@ -110,22 +111,274 @@ export class TokenAuth implements AuthVerifier {
   }
 }
 
-/**
- * TODO (Supabase): tarkista Supabase-JWT (JWKS/HS256 SUPABASE_JWT_SECRET), hae/luo käyttäjä
- * auth_provider='supabase', external_id=sub. Nyt stubi: hylkää kaiken. Ei ulkoisia kutsuja.
- */
-export class SupabaseJwtVerifier implements AuthVerifier {
-  async verify(_token: string): Promise<UserRow | null> {
+// ---------------------------------------------------------------------------
+// Ulkoiset tunnistajat (Supabase JWT, Sign in with Apple). Vain node:crypto, ei riippuvuuksia.
+// Verifier validoi tokenin ja hakee/luo käyttäjän; oma sessiotoken annetaan `POST /auth/exchange`:ssa.
+// ---------------------------------------------------------------------------
+
+/** JWKS:n haku: palauttaa jäsennellyn JSON:n tai heittää. Injektoitavissa (testit, ei verkkoa). */
+export type JwksFetch = (url: string) => Promise<unknown>;
+
+const JWKS_TIMEOUT_MS = 5000;
+const JWKS_MAX_BYTES = 64 * 1024;
+const JWT_MAX_LENGTH = 4096;
+
+export const defaultJwksFetch: JwksFetch = async (url) => {
+  const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(JWKS_TIMEOUT_MS), headers: { accept: 'application/json' } });
+  if (!res.ok) throw new Error(`JWKS-haku epäonnistui: ${res.status}`);
+  const text = await res.text();
+  if (text.length > JWKS_MAX_BYTES) throw new Error('JWKS liian suuri');
+  return JSON.parse(text);
+};
+
+export interface JwksClientOptions {
+  fetch?: JwksFetch;
+  now?: () => number;
+  /** Avainjoukon voimassaolo välimuistissa (ms). Oletus 10 min. */
+  ttlMs?: number;
+  /** Vähimmäisväli hakuyritysten välillä (ms); rajoittaa uudelleenhaut tuntemattomalla kid:llä. Oletus 30 s. */
+  minRefetchMs?: number;
+}
+
+/** JWKS-välimuisti: haku vanhentuessa tai tuntemattomalla kid:llä (taajuusrajoitettuna). Vanhat avaimet säilyvät haun epäonnistuessa. */
+export class JwksClient {
+  private keys = new Map<string, JsonWebKey>();
+  private fetchedAt = -Infinity;
+  private lastAttempt = -Infinity;
+  private inflight: Promise<void> | null = null;
+  private fetchFn: JwksFetch;
+  private now: () => number;
+  private ttlMs: number;
+  private minRefetchMs: number;
+
+  readonly url: string;
+
+  constructor(url: string, opts: JwksClientOptions = {}) {
+    this.url = url;
+    this.fetchFn = opts.fetch ?? defaultJwksFetch;
+    this.now = opts.now ?? Date.now;
+    this.ttlMs = opts.ttlMs ?? 10 * 60_000;
+    this.minRefetchMs = opts.minRefetchMs ?? 30_000;
+  }
+
+  async getKey(kid: string): Promise<JsonWebKey | null> {
+    const t = this.now();
+    const stale = t - this.fetchedAt >= this.ttlMs;
+    if ((stale || !this.keys.has(kid)) && t - this.lastAttempt >= this.minRefetchMs) {
+      this.inflight ??= this.refresh().finally(() => { this.inflight = null; });
+    }
+    if (this.inflight) await this.inflight;
+    return this.keys.get(kid) ?? null;
+  }
+
+  private async refresh(): Promise<void> {
+    this.lastAttempt = this.now();
+    try {
+      const body = (await this.fetchFn(this.url)) as { keys?: unknown } | null;
+      if (!body || !Array.isArray(body.keys)) return;
+      const next = new Map<string, JsonWebKey>();
+      for (const k of body.keys.slice(0, 50)) {
+        if (k && typeof k === 'object' && typeof (k as { kid?: unknown }).kid === 'string') next.set((k as { kid: string }).kid, k as JsonWebKey);
+      }
+      this.keys = next;
+      this.fetchedAt = this.now();
+    } catch {
+      // Säilytä vanhat avaimet; seuraava yritys aikaisintaan minRefetchMs:n päästä.
+    }
+  }
+}
+
+interface ParsedJwt {
+  header: Record<string, unknown>;
+  payload: Record<string, unknown>;
+  signingInput: string;
+  signature: Buffer;
+}
+
+const B64URL_RE = /^[A-Za-z0-9_-]+$/;
+
+function parseJwt(token: unknown): ParsedJwt | null {
+  if (typeof token !== 'string' || token.length === 0 || token.length > JWT_MAX_LENGTH) return null;
+  const parts = token.split('.');
+  if (parts.length !== 3 || !parts.every((p) => B64URL_RE.test(p))) return null;
+  try {
+    const header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    const isObj = (x: unknown) => typeof x === 'object' && x !== null && !Array.isArray(x);
+    if (!isObj(header) || !isObj(payload)) return null;
+    return { header, payload, signingInput: `${parts[0]}.${parts[1]}`, signature: Buffer.from(parts[2], 'base64url') };
+  } catch {
     return null;
   }
 }
 
-/** TODO (Sign in with Apple): validoi Applen identity token (JWKS appleid.apple.com). Stubi. */
-export class AppleIdentityVerifier implements AuthVerifier {
-  async verify(_token: string): Promise<UserRow | null> {
-    return null;
+/** Epäsymmetrinen allekirjoitus JWK:lla. kty/crv on sidottava algoritmiin (ei algoritmisekaannusta). */
+function verifyAsymmetric(alg: 'ES256' | 'RS256', jwk: JsonWebKey, jwt: ParsedJwt): boolean {
+  try {
+    if (alg === 'ES256' && !(jwk.kty === 'EC' && jwk.crv === 'P-256')) return false;
+    if (alg === 'RS256' && jwk.kty !== 'RSA') return false;
+    if (typeof jwk.alg === 'string' && jwk.alg !== alg) return false;
+    if (typeof jwk.use === 'string' && jwk.use !== 'sig') return false;
+    const key = createPublicKey({ key: jwk, format: 'jwk' });
+    const data = Buffer.from(jwt.signingInput);
+    if (alg === 'ES256') {
+      if (jwt.signature.length !== 64) return false;
+      return cryptoVerify('sha256', data, { key, dsaEncoding: 'ieee-p1363' }, jwt.signature);
+    }
+    return cryptoVerify('sha256', data, key, jwt.signature);
+  } catch {
+    return false;
   }
 }
+
+function verifyHs256(secret: Buffer, jwt: ParsedJwt): boolean {
+  const want = createHmac('sha256', secret).update(jwt.signingInput).digest();
+  return jwt.signature.length === want.length && timingSafeEqual(jwt.signature, want);
+}
+
+/** exp (pakollinen), nbf (valinnainen), iss, aud. Aika sekunteina. */
+function claimsValid(p: Record<string, unknown>, nowMs: number, iss: string | null, audOk: (aud: string[]) => boolean): boolean {
+  const nowS = nowMs / 1000;
+  if (typeof p.exp !== 'number' || !Number.isFinite(p.exp) || p.exp <= nowS) return false;
+  if (p.nbf !== undefined && (typeof p.nbf !== 'number' || p.nbf > nowS)) return false;
+  if (iss !== null && p.iss !== iss) return false;
+  const aud = typeof p.aud === 'string' ? [p.aud] : Array.isArray(p.aud) && p.aud.every((a) => typeof a === 'string') ? (p.aud as string[]) : null;
+  if (!aud || !audOk(aud)) return false;
+  return typeof p.sub === 'string' && p.sub.length > 0 && p.sub.length <= 128;
+}
+
+function nameFromEmail(email: unknown): string {
+  const local = typeof email === 'string' ? email.split('@')[0] : '';
+  const cleaned = [...local.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '')].slice(0, DISPLAY_NAME_MAX).join('').trim();
+  return cleaned || 'Pelaaja';
+}
+
+async function findOrCreateExternal(store: Store, provider: string, sub: string, displayName: string, nowMs: number): Promise<UserRow> {
+  return store.findOrCreateExternalUser({
+    id: randomUUID(), displayName: validateDisplayName(displayName), avatarId: DEFAULT_AVATAR,
+    authProvider: provider, externalId: sub, createdAt: new Date(nowMs).toISOString(),
+  });
+}
+
+export interface SupabaseVerifierOptions {
+  /** HS256-salaisuus (SUPABASE_JWT_SECRET). */
+  jwtSecret?: string;
+  /** Projektin URL (SUPABASE_URL): antaa issuerin `${url}/auth/v1` ja JWKS-osoitteen. */
+  url?: string;
+  fetch?: JwksFetch;
+  now?: () => number;
+  jwksTtlMs?: number;
+  jwksMinRefetchMs?: number;
+}
+
+/**
+ * Supabase-JWT: HS256 vain SUPABASE_JWT_SECRETillä, ES256/RS256 vain JWKS:llä (kid täsmättävä).
+ * Ilman kumpaakaan asetusta hylkää kaiken. Käyttäjä: auth_provider='supabase', external_id=sub.
+ */
+export class SupabaseJwtVerifier implements AuthVerifier {
+  private secret: Buffer | null;
+  private issuer: string | null;
+  private jwks: JwksClient | null;
+  private now: () => number;
+  private store: Store;
+
+  constructor(store: Store, opts: SupabaseVerifierOptions = {}) {
+    this.store = store;
+    this.now = opts.now ?? Date.now;
+    this.secret = opts.jwtSecret ? Buffer.from(opts.jwtSecret) : null;
+    const base = opts.url ? opts.url.replace(/\/+$/, '') : null;
+    this.issuer = base ? `${base}/auth/v1` : null;
+    this.jwks = base
+      ? new JwksClient(`${base}/auth/v1/.well-known/jwks.json`, { fetch: opts.fetch, now: this.now, ttlMs: opts.jwksTtlMs, minRefetchMs: opts.jwksMinRefetchMs })
+      : null;
+  }
+
+  get enabled(): boolean {
+    return this.secret !== null || this.jwks !== null;
+  }
+
+  async verify(token: string): Promise<UserRow | null> {
+    try {
+      const jwt = parseJwt(token);
+      if (!jwt) return null;
+      const alg = jwt.header.alg;
+      let ok = false;
+      if (alg === 'HS256') {
+        ok = this.secret !== null && verifyHs256(this.secret, jwt);
+      } else if (alg === 'ES256' || alg === 'RS256') {
+        const kid = jwt.header.kid;
+        if (this.jwks && typeof kid === 'string' && kid.length > 0 && kid.length <= 128) {
+          const jwk = await this.jwks.getKey(kid);
+          ok = jwk !== null && verifyAsymmetric(alg, jwk, jwt);
+        }
+      }
+      if (!ok) return null;
+      if (!claimsValid(jwt.payload, this.now(), this.issuer, (aud) => aud.includes('authenticated'))) return null;
+      return await findOrCreateExternal(this.store, 'supabase', jwt.payload.sub as string, nameFromEmail(jwt.payload.email), this.now());
+    } catch {
+      return null;
+    }
+  }
+}
+
+export const APPLE_ISSUER = 'https://appleid.apple.com';
+export const APPLE_JWKS_URL = 'https://appleid.apple.com/auth/keys';
+
+export interface AppleVerifierOptions {
+  /** Sallitut aud-arvot (sovelluksen bundle id / Services ID). Tyhjä = verifier pois päältä. */
+  bundleIds: string[];
+  fetch?: JwksFetch;
+  now?: () => number;
+  jwksTtlMs?: number;
+  jwksMinRefetchMs?: number;
+}
+
+/** Sign in with Apple -identity token: RS256, iss appleid.apple.com, aud ∈ bundleIds. Käyttäjä: auth_provider='apple'. */
+export class AppleIdentityVerifier implements AuthVerifier {
+  private bundleIds: Set<string>;
+  private jwks: JwksClient;
+  private now: () => number;
+  private store: Store;
+
+  constructor(store: Store, opts: AppleVerifierOptions) {
+    this.store = store;
+    this.now = opts.now ?? Date.now;
+    this.bundleIds = new Set(opts.bundleIds.map((b) => b.trim()).filter(Boolean));
+    this.jwks = new JwksClient(APPLE_JWKS_URL, { fetch: opts.fetch, now: this.now, ttlMs: opts.jwksTtlMs, minRefetchMs: opts.jwksMinRefetchMs });
+  }
+
+  get enabled(): boolean {
+    return this.bundleIds.size > 0;
+  }
+
+  async verify(token: string): Promise<UserRow | null> {
+    try {
+      if (!this.enabled) return null;
+      const jwt = parseJwt(token);
+      if (!jwt || jwt.header.alg !== 'RS256') return null;
+      const kid = jwt.header.kid;
+      if (typeof kid !== 'string' || kid.length === 0 || kid.length > 128) return null;
+      const jwk = await this.jwks.getKey(kid);
+      if (!jwk || !verifyAsymmetric('RS256', jwk, jwt)) return null;
+      if (!claimsValid(jwt.payload, this.now(), APPLE_ISSUER, (aud) => aud.some((a) => this.bundleIds.has(a)))) return null;
+      return await findOrCreateExternal(this.store, 'apple', jwt.payload.sub as string, 'Pelaaja', this.now());
+    } catch {
+      return null;
+    }
+  }
+}
+
+/** Rakentaa ulkoiset verifierit ympäristömuuttujista; pois päältä olevat jätetään pois. Ei verkkokutsuja rakentaessa. */
+export function externalVerifiersFromEnv(store: Store, env: Record<string, string | undefined>): Partial<Record<ExternalProvider, AuthVerifier>> {
+  const out: Partial<Record<ExternalProvider, AuthVerifier>> = {};
+  const supabase = new SupabaseJwtVerifier(store, { jwtSecret: env.SUPABASE_JWT_SECRET || undefined, url: env.SUPABASE_URL || undefined });
+  if (supabase.enabled) out.supabase = supabase;
+  const apple = new AppleIdentityVerifier(store, { bundleIds: (env.APPLE_BUNDLE_IDS ?? '').split(',') });
+  if (apple.enabled) out.apple = apple;
+  return out;
+}
+
+export type ExternalProvider = 'supabase' | 'apple';
 
 /** Kokeilee verifiereitä järjestyksessä. */
 export class CompositeVerifier implements AuthVerifier {

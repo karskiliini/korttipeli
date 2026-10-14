@@ -4,7 +4,7 @@ import { createServer as createHttpServer, type IncomingMessage, type Server, ty
 import type { AddressInfo } from 'node:net';
 import { GAMES } from '@korttipeli/engine';
 import type { AuthResponse, RegisterPushRequest, VapidPublicKeyResponse, WsTicketResponse } from '@korttipeli/protocol';
-import { AuthError, AppleIdentityVerifier, CompositeVerifier, SupabaseJwtVerifier, TokenAuth, toSummary, type AuthVerifier } from './auth.ts';
+import { AuthError, CompositeVerifier, TokenAuth, toSummary, type AuthVerifier, type ExternalProvider } from './auth.ts';
 import { consoleLogger, ServerError, type Logger } from './errors.ts';
 import { Hub } from './hub.ts';
 import { gameInfos, Lobby } from './lobby.ts';
@@ -39,6 +39,8 @@ export interface ServerOptions {
   rateBurst?: number;
   /** Lisäverifierit (Supabase/Apple) tokenin tarkistukseen. */
   extraVerifiers?: AuthVerifier[];
+  /** Ulkoiset tunnistajat `POST /auth/exchange`:lle (main.ts rakentaa ympäristöstä). Puuttuva = ei käytössä (400). */
+  exchangeVerifiers?: Partial<Record<ExternalProvider, AuthVerifier>>;
   /** Käyttö- ja suojarajat (oletukset: ks. limits.ts / README). */
   limits?: Partial<Limits>;
 }
@@ -84,8 +86,9 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
   const now = () => clock.now();
   const { store } = options;
   const tokenAuth = new TokenAuth(store, options.authSecret, now);
-  const auth = new CompositeVerifier([tokenAuth, new SupabaseJwtVerifier(), new AppleIdentityVerifier(), ...(options.extraVerifiers ?? [])]);
+  const auth = new CompositeVerifier([tokenAuth, ...(options.extraVerifiers ?? [])]);
   const limits = resolveLimits(options.limits);
+  const exchangeVerifiers = options.exchangeVerifiers ?? {};
   const tickets = new TicketStore(now, limits);
   const hub = new Hub();
   const lobby = new Lobby();
@@ -101,32 +104,36 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
   });
   await tables.restore();
 
-  // Vieraskirjautumisen rajoitus: per IP ja globaalisti / min. Siivous kerran minuutissa.
-  const guestHits = new Map<string, number[]>();
-  let guestGlobal: number[] = [];
-  let lastGuestSweep = now();
-  const guestAllowed = (ip: string): boolean => {
-    const t = now();
-    if (t - lastGuestSweep >= 60_000) {
-      lastGuestSweep = t;
-      for (const [k, v] of guestHits) {
-        const fresh = v.filter((x) => t - x < 60_000);
-        if (fresh.length === 0) guestHits.delete(k);
-        else guestHits.set(k, fresh);
+  // Kirjautumisrajoitus: per IP ja globaalisti / min. Siivous kerran minuutissa.
+  const makeRateLimiter = (perIp: () => number, global: () => number) => {
+    const hitsByIp = new Map<string, number[]>();
+    let globalHits: number[] = [];
+    let lastSweep = now();
+    return (ip: string): boolean => {
+      const t = now();
+      if (t - lastSweep >= 60_000) {
+        lastSweep = t;
+        for (const [k, v] of hitsByIp) {
+          const fresh = v.filter((x) => t - x < 60_000);
+          if (fresh.length === 0) hitsByIp.delete(k);
+          else hitsByIp.set(k, fresh);
+        }
       }
-    }
-    guestGlobal = guestGlobal.filter((x) => t - x < 60_000);
-    if (guestGlobal.length >= limits.guestLoginsGlobalPerMin) return false;
-    const hits = (guestHits.get(ip) ?? []).filter((x) => t - x < 60_000);
-    if (hits.length >= limits.guestLoginsPerIpPerMin) {
-      guestHits.set(ip, hits);
-      return false;
-    }
-    hits.push(t);
-    guestHits.set(ip, hits);
-    guestGlobal.push(t);
-    return true;
+      globalHits = globalHits.filter((x) => t - x < 60_000);
+      if (globalHits.length >= global()) return false;
+      const hits = (hitsByIp.get(ip) ?? []).filter((x) => t - x < 60_000);
+      if (hits.length >= perIp()) {
+        hitsByIp.set(ip, hits);
+        return false;
+      }
+      hits.push(t);
+      hitsByIp.set(ip, hits);
+      globalHits.push(t);
+      return true;
+    };
   };
+  const guestAllowed = makeRateLimiter(() => limits.guestLoginsPerIpPerMin, () => limits.guestLoginsGlobalPerMin);
+  const exchangeAllowed = makeRateLimiter(() => limits.exchangesPerIpPerMin, () => limits.exchangesGlobalPerMin);
   const clientIp = (req: IncomingMessage): string => {
     if (limits.trustProxy) {
       const xff = req.headers['x-forwarded-for'];
@@ -168,6 +175,20 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       const b = body as Record<string, unknown>;
       const { token, user } = await tokenAuth.createGuest(b.displayName, b.avatarId);
       const out: AuthResponse = { token, user: toSummary(user) };
+      return sendJson(res, 200, out);
+    }
+    if (method === 'POST' && url.pathname === '/auth/exchange') {
+      if (!exchangeAllowed(clientIp(req))) throw new ServerError('rate_limited', 'Liian monta kirjautumista');
+      const body = await readJson(req);
+      if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new ServerError('bad_request', 'Pyyntörunko puuttuu');
+      const b = body as Record<string, unknown>;
+      if (b.provider !== 'supabase' && b.provider !== 'apple') throw new ServerError('bad_request', 'Virheellinen provider');
+      if (typeof b.token !== 'string' || b.token.length === 0) throw new ServerError('bad_request', 'Token puuttuu');
+      const verifier = exchangeVerifiers[b.provider];
+      if (!verifier) throw new ServerError('bad_request', 'Kirjautumistapa ei ole käytössä');
+      const user = await verifier.verify(b.token);
+      if (!user) throw new ServerError('unauthorized', 'Virheellinen token');
+      const out: AuthResponse = { token: await tokenAuth.issue(user.id), user: toSummary(user) };
       return sendJson(res, 200, out);
     }
     if (method === 'POST' && url.pathname === '/ws-ticket') {
