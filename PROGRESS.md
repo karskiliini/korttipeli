@@ -148,10 +148,9 @@ Päivitetty: 2026-10-14
   botit eivät jumitu kun ottaminen on vapaaehtoista, `removeEightCards` > 2 pelaajalla → `config_error`. TS 1180 ok, typecheck ok.
 - **Kasino `removeEightCards` lukitsee paikkamäärän 2:een (14.10. klo 18):** web (`lockedSeats`, valitsin pois käytöstä)
   ja iOS (`GameInfo.lockedSeats(for:)`, Stepper pois käytöstä) + testit. TS 1181 ok, lint 0 virhettä, Swift ok.
-- **Tilannetarkistus 14.10. klo 18:00 (uusi istunto):** TS 1181 ok (+22 pg ohitettu), typecheck ok, lint 0 virhettä
-  (22 varoitusta), Swift 165 ok. Ei uusia ilman käyttäjää tehtäviä kohtia; jäljellä vain alla olevat käyttäjää vaativat asiat.
-- **Tilannetarkistus 14.10. klo 18:05 (uusi istunto):** sama tulos — TS 1181 ok (+22 pg ohitettu), typecheck ok, lint 0 virhettä,
-  Swift 165 ok (106 + 30 + 29 kolmessa testikohteessa). Työpuu puhdas. Odotetaan käyttäjän päätöksiä (ks. Seuraavaksi / Avoimet kysymykset).
+- **Tilannetarkistukset 14.10. klo 18:00–18:10 (3 istuntoa, sama tulos):** TS 1181 ok (+22 pg ohitettu), typecheck ok,
+  lint 0 virhettä (22 varoitusta), Swift 165 ok (106 + 30 + 29). Työpuu puhdas. Ilman käyttäjää tehtävää SPEC-työtä ei ole jäljellä;
+  odotetaan käyttäjän päätöksiä (ks. Seuraavaksi / Avoimet kysymykset). Uusia istuntoja ei kannata käynnistää ennen niitä.
 
 ## Seuraavaksi
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
