@@ -119,10 +119,14 @@ Päivitetty: 2026-10-14
   tilarivi ei typisty, tulosikkuna ei peitä reaktiota. Löytö: yläpaikan kupla avatarin alla peitti nimen -> kupla nyt avatarin viereen
   keskustaa kohti (`PropPlacement.left/.right`). Reduce Motion: `MotionPreference` (järjestelmä TAI DEBUG `-kpReduceMotion`/`KP_REDUCE_MOTION=1`),
   kortti-/valinta-/vuoroanimaatiot pois; reaktiot staattisina. DEBUG `-kpDemoReactions` laukaisee reaktiot kaikille paikoille (KP_DEMO_REACTIONS=1).
+- **[O] Piilotietokatselmointi paskahousun uusista muunnelmista (14.10. klo 17):** valepaska (1 ja 2 pakkaa), piilopöytäkortit,
+  vaihtovaihe: ei vuotoja näkymissä, laillisissa siirroissa, tapahtumissa, vuorotiedoissa, autoMove-vihjeessä, katsojapolussa
+  eikä boteissa. Lukitsevat testit `engine/test/games/paskahousu-hiddeninfo.test.ts` (5). Webin englanti kielentarkistettu
+  (4 tekstiä; `ev.verb.*` sidottu iOS-katalogiin pariteettitestillä). Testit: TS 1127 (+21 Postgres ohitettu), typecheck ok.
 - **Testit 14.10. klo 14:** TS 1080 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift-paketti 143 ok, iOS- ja macOS-build ok.
 
 ## Seuraavaksi
-- Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi. Webin englanti kielentarkistettava.
+- Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
 - Sign in with Apple -tokenin mitätöinti: verifioi oikeaa Applea vasten kun Apple-tiimi on käytössä (refresh tokenit salattu levossa AES-256-GCM:llä 14.10.).
@@ -139,6 +143,10 @@ Päivitetty: 2026-10-14
 - Kasino: rakennuskasino toteutettu mutta piilotettu (`hidden`), koska säännöt ovat muistinvaraisia.
 
 ## Avoimet kysymykset
+- Katsojat voivat chatata pelaajille kesken pelin (mahdollinen kuppaus/vihjailu, ei engine-vuoto). Rajoitetaanko katsojien chat
+  pelin ajaksi vain katsojien kesken? Ei muutettu ilman päätöstä.
+- Englanninkieliset tapahtumaverbit (`ev.verb.*`, esim. "dead pile", "sweep") ovat kömpelöitä, mutta sidottu iOS:n String Catalogiin;
+  korjaus vaatii molempien muuttamisen yhtä aikaa.
 - Hahmot: Sibelius (k. 1957), Einstein (nimen kaupalliset oikeudet) ja Mannerheimin sävy kannattaa tarkistaa ennen julkaisua.
 - (Ratkaistu 14.10.) Ristikontran kusi aina 1; valepaskassa kaikki voivat epäillä ja kortit samanarvoisia; ulkoinen JWT vain exchangen kautta; marjapussin vaikeat muunnelmat pois; rakennuskasino piiloon.
 - (Ratkaistu 13.11, toteutettu) Ruotsalaisen piilokortit/vaihtovaihe ok; valepaskan automaattinen accept + todennäköisyysepäily; laistokasinon noMokkiAfter10 pois; marjapussi perussäännöillä mukana.
