@@ -200,6 +200,13 @@ struct MoveSelectionTests {
         #expect(!MoveSelection.isDimmed(h("7H"), moves: tm, myTurn: false))
     }
 
+    @Test func autoAcceptHintOnlyWhenChallengeAndAcceptLegal() {
+        #expect(MoveSelection.showsAutoAcceptHint([move("challenge"), move("accept")]))
+        #expect(!MoveSelection.showsAutoAcceptHint([move("challenge")]))
+        #expect(!MoveSelection.showsAutoAcceptHint([move("accept")]))
+        #expect(!MoveSelection.showsAutoAcceptHint([]))
+    }
+
     @Test func paskahousuMultiTableCardMoveShowsAsButton() throws {
         let json = #"""
         [{"move":{"type":"playTable","card":"9H"},"label":"Lyö pöytäkortti ♥9"},

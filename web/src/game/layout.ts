@@ -122,6 +122,14 @@ export function turnStatusText(status: string, mySeat: number | null, nameOf: (s
   return name ? `Vuorossa ${name}: ${rest}` : status;
 }
 
+export const AUTO_ACCEPT_HINT = 'Hyväksytään automaattisesti, ellei kukaan epäile';
+
+/** Valepaska: ilmoitettu kaato odottaa (vuorossa olevalla on sekä challenge että accept) → palvelin hyväksyy sen itsestään. */
+export function showAutoAcceptHint(moves: ReadonlyArray<{ move: { type?: unknown } }>): boolean {
+  const has = (t: string) => moves.some((m) => m.move.type === t);
+  return has('accept') && has('challenge');
+}
+
 /** Jäljellä oleva aika millisekunteina (null = ei rajaa). */
 export function remainingMs(deadline: string | null, nowMs: number): number | null {
   if (!deadline) return null;

@@ -107,6 +107,25 @@ describe('TableScreen', () => {
     expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: { type: 'challenge' }, seq: 4 });
   });
 
+  it('valepaska: ilmoitetun kaadon odotuksessa näkyy automaattisen hyväksynnän vihje, muuten ei', async () => {
+    const h = makeHarness();
+    const v = view({
+      legalMoves: [
+        { move: { type: 'challenge' }, label: 'Valetta! (epäile)' },
+        { move: { type: 'accept' }, label: 'Hyväksy (ei epäilyä)' },
+      ],
+      status: 'Paikan 1 vuoro: pinon päälle ilmoitettiin kaataja (10) – epäile vai hyväksy',
+    });
+    await open(h, { mySeat: 0, v });
+    expect(screen.getByTestId('auto-accept-hint')).toHaveTextContent('Hyväksytään automaattisesti, ellei kukaan epäile');
+  });
+
+  it('ei vihjettä tavallisella vuorolla', async () => {
+    const h = makeHarness();
+    await open(h, { mySeat: 0 });
+    expect(screen.queryByTestId('auto-accept-hint')).toBeNull();
+  });
+
   it('ruotsalainen: useamman avoimen pöytäkortin valinta lähettää playTable tableCards -siirron', async () => {
     const h = makeHarness();
     const v = view({

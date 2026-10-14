@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LabeledMove, PileView } from '@korttipeli/engine';
 import type { ChatLine, TableSession } from '../state/reducer.ts';
 import { eventLines } from '../game/eventText.ts';
-import { displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, timerProgress, timerText, turnStatusText } from '../game/layout.ts';
+import { AUTO_ACCEPT_HINT, showAutoAcceptHint, displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, timerProgress, timerText, turnStatusText } from '../game/layout.ts';
 import type { SeatDisplay } from '../game/layout.ts';
 import { hasCardMoves, isDimmed, moveButtons, playableTableCards, quickMove, uniqueIds } from '../game/moves.ts';
 import { FINNISH_INDEX_KEY, FOUR_COLOR_KEY } from '../state/controller.ts';
@@ -321,6 +321,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                     ))}
                   </div>
                   {base?.status && <div className="status-line">{turnStatusText(base.status, mySeat, (i) => playerName(seats, i))}</div>}
+                  {!spectator && showAutoAcceptHint(moves) && <div className="status-line muted" data-testid="auto-accept-hint">{AUTO_ACCEPT_HINT}</div>}
                 </>
               )}
             </div>

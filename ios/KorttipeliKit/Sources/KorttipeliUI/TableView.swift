@@ -117,15 +117,24 @@ struct TableView: View {
     // MARK: Tilarivi
 
     private var statusLine: some View {
-        HStack(spacing: 8) {
-            if isSpectator { chip(String(localized: "Katsoja", bundle: .module), systemImage: "eye", color: .gray) }
-            if let t = session.table { StatusPill(status: t.status) }
-            if myTurn { chip(String(localized: "Sinun vuorosi", bundle: .module), systemImage: "hand.point.right.fill", color: .yellow) }
+        // Sirut ja tilateksti omille riveilleen: muuten teksti typistyy "Sinun vuorosi" -sirun vieressä.
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                if isSpectator { chip(String(localized: "Katsoja", bundle: .module), systemImage: "eye", color: .gray) }
+                if let t = session.table { StatusPill(status: t.status) }
+                if myTurn { chip(String(localized: "Sinun vuorosi", bundle: .module), systemImage: "hand.point.right.fill", color: .yellow) }
+                Spacer(minLength: 0)
+                if session.result != nil, !showResult {
+                    Button { showResult = true } label: { Text("Tulos", bundle: .module) }.buttonStyle(.bordered).controlSize(.small)
+                }
+            }
             Text(base?.status ?? "")
-                .font(.callout).lineLimit(2).minimumScaleFactor(0.8)
+                .font(.callout).lineLimit(3).minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if session.result != nil, !showResult {
-                Button { showResult = true } label: { Text("Tulos", bundle: .module) }.buttonStyle(.bordered).controlSize(.small)
+            if !isSpectator, MoveSelection.showsAutoAcceptHint(moves) {
+                Text("Hyväksytään automaattisesti, ellei kukaan epäile", bundle: .module)
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
         .padding(.top, 4)

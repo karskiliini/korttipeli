@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, timerProgress, timerText, turnStatusText } from '../src/game/layout.ts';
+import { showAutoAcceptHint, displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, timerProgress, timerText, turnStatusText } from '../src/game/layout.ts';
 import { eventLine, eventLines } from '../src/game/eventText.ts';
 
 describe('pöytäasettelu', () => {
@@ -66,6 +66,13 @@ describe('pelin tilarivi', () => {
   it('toisen paikan vuoro: pelaajan nimi, muuten alkuperäinen teksti', () => {
     expect(turnStatusText('Paikan 2 vuoro: päällä ♥7', 0, nameOf)).toBe('Vuorossa Botti: päällä ♥7');
     expect(turnStatusText('Paikan 3 vuoro: pöytä tyhjä', 0, nameOf)).toBe('Paikan 3 vuoro: pöytä tyhjä');
+  });
+  it('automaattisen hyväksynnän vihje vain kun challenge ja accept ovat molemmat laillisia', () => {
+    const m = (type: string) => ({ move: { type } });
+    expect(showAutoAcceptHint([m('challenge'), m('accept')])).toBe(true);
+    expect(showAutoAcceptHint([m('challenge')])).toBe(false);
+    expect(showAutoAcceptHint([m('accept')])).toBe(false);
+    expect(showAutoAcceptHint([])).toBe(false);
   });
   it('katsojalle (mySeat null) kaikki muut paikat nimettyinä; muu teksti ennallaan', () => {
     expect(turnStatusText('Paikan 1 vuoro: x', null, nameOf)).toBe('Vuorossa Ann: x');

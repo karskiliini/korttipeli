@@ -42,6 +42,12 @@ enum MoveSelection {
         Set(moves.flatMap { tableCards(of: $0) })
     }
 
+    /// Valepaska: ilmoitettu kaato odottaa (sekä challenge että accept laillisia) → palvelin hyväksyy sen itsestään.
+    static func showsAutoAcceptHint(_ moves: [LabeledMove]) -> Bool {
+        func has(_ t: String) -> Bool { moves.contains { $0.move["type"]?.stringValue == t } }
+        return has("accept") && has("challenge")
+    }
+
     /// Himmennetäänkö kortti: vain omalla vuorolla ja kun laillisia siirtoja on.
     static func isDimmed(_ card: Card, moves: [LabeledMove], myTurn: Bool) -> Bool {
         guard myTurn, !moves.isEmpty else { return false }

@@ -911,6 +911,16 @@
         }
       }
     },
+    "Hyväksytään automaattisesti, ellei kukaan epäile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accepted automatically unless someone calls bluff"
+          }
+        }
+      }
+    },
     "Sinun vuorosi": {
       "localizations": {
         "en": {
