@@ -91,6 +91,8 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 **Ristikontra:**
 - Ensimmäinen pelattu punainen kurko jää ottajan ottopakkaan piiloon. Jos joku yrittää pelata toisen punaisen kurkon ennen kahta viimeistä tikkiä, peli näyttää animoidusti, ettei siirto ole sallittu: ottopakan punainen kurko käännetään hetkeksi näkyviin, käännetään takaisin piiloon ja yritetty kortti palaa pelaajan käteen.
 
+- Bugikorjaus 14.10.: kortin pöytääminen pitää olla aina sallittu myös silloin, kun kortilla voisi ottaa (engine ja kaikki UI:t).
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)

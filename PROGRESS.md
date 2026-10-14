@@ -258,3 +258,6 @@ Päivitetty: 2026-10-14
 - (23.18) BUGI, KORKEA PRIORITEETTI kasino/laisto: lopputulosnäkymässä kääntöpakoissa näkyy vain osa korteista (kuvakaappauksessa botti 8 korttia "30" ja pelaaja 8 korttia "22", padat puuttuvat). Tarkista että kaikki otetut kortit kirjautuvat kääntöpakkaan ja näkyvät tuloksessa, ja että pisteet lasketaan oikein. LISÄKSI: jokaisen jaon/pelin lopussa aina pisteyhteenveto per pelaaja: eniten kortteja 1 p, eniten patoja 2 p, ruutukymppi 2 p, ässät 1 p kukin, patakakkonen 1 p, mökit 1 p kukin; näytä erittely ja summa. Lisää regressiotesti.
 - (23.19) VAATIMUS kasino/laisto tulosnäkymä: kummankin pelaajan KOKO kääntöpakka näkyvissä (kaikki kortit, viuhkana/riveinä). Jokainen pistekortti (ässät, ruutukymppi, patakakkonen; padat korostettuna erikseen) on hieman nostettu esiin siirtämällä sitä pöydän keskustaa kohti. Web + iOS + macOS.
 - (23.50) VAATIMUS kasino/laisto UI: kädestä voi valita vain YHDEN kortin kerrallaan. Toisen käsikortin klikkaus poistaa aiemman valinnan samalla (ei monivalintaa). Web + iOS + macOS.
+
+## Käyttäjän bugiraportti 2026-10-14 (KORKEA PRIORITEETTI)
+- Casino/laisto: jos lyödyllä kortilla voi ottaa pöydästä, peli pakottaa ottamaan. VÄÄRIN: ottaminen ei ole koskaan pakollista – pelaajan pitää aina voida pöydätä kortti (myös tuplaklikkaus/pöytää-nappi), sekä enginessä että UI:ssa (web + iOS). Lisää testi.
