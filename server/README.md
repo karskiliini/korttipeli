@@ -75,6 +75,10 @@ Paikkamäärä on kiinteä; peli alkaa heti kun kaikki paikat on täytetty (ihmi
 ## Botit (2.6)
 `createBotPicker`: satunnainen laillinen siirto, mutta `pickUp`/`draw`/`pass` vältetään jos muuta on. `table.create {fillWithBots:true}` täyttää kaikki muut paikat boteilla ja aloittaa heti. `test/allgames.test.ts` pelaa kaikki 8 peliä palvelimen kautta (1 ihminen + botit) loppuun.
 
+### Valepaska: automaattinen accept ja botin epäily
+- `GameModule.autoMove(state)` on valinnainen, aikariippumaton vihje `{move, seat, delayMs} | null`. Palvelin (`TableManager.scheduleAutoMove`, pöytäkohtainen ajastin injektoitavalla `clock`illa) pelaa vihjeen siirron session jonon ja event login kautta, jos tila ei ole muuttunut (`seq`-tarkistus) `delayMs` kuluessa; mikä tahansa siirto (epäily, manuaalinen accept) mitätöi ajastimen. Paskahousun valepaska: ilmoitettu kaato (`burnPending`) hyväksytään vuorossa olevan puolesta **4 s** kuluttua (`BURN_AUTO_ACCEPT_MS`), ellei kukaan epäile. Viive ylikirjoitetaan `createServer({ autoMoveDelayMs })`. Vuoroaika, autopilot ja botit eivät muutu (botti voi silti itse epäillä/hyväksyä aiemmin).
+- Botti epäilee valepaskassa todennäköisyyden mukaan (`lieProbability`/`challengeProbability` `bots.ts`:ssä): varmasti mahdoton ilmoitus aina; muuten arvio valheen todennäköisyydestä omasta kädestä + lyöjän käsikoosta (hypergeometrinen) ja rehellisyysprioristä 0,8, epäilytodennäköisyys ~3–60 % (kaato ja iso pino painavat enemmän). Myös vuoron ulkopuoliset botit harkitsevat epäilyä (`BotPicker` voi palauttaa `null` = ei epäile); satunnaisuus botin omasta siemenellisestä PRNG:stä.
+
 ## Rajat (`createServer({ limits })`, oletukset `src/limits.ts`)
 | Asetus | Oletus | Selitys |
 |---|---|---|

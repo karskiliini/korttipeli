@@ -98,6 +98,10 @@
 //   siirtoa: challenge tai accept. accept: pino poistetaan ("Poistetut", edelleen kuvapuoli alaspäin ja
 //   piilossa) ja kaataja jatkaa; challenge: epäily ratkeaa kuten yllä (kaato ei toteudu, pino nostetaan).
 //   Kaatoilmoituksen voi epäillä myös vuoron ulkopuolelta, mutta accept on vain seuraavan pelaajan siirto.
+//   Automaattinen accept: jos kukaan ei epäile BURN_AUTO_ACCEPT_MS (4 s) kuluessa, palvelin pelaa accept-siirron
+//   vuorossa olevan puolesta (GameModule.autoMove-vihje; moottori itse on aikaton). Aikaraja ei ole tilassa:
+//   accept kulkee palvelimen jonon ja event login kautta tavallisena siirtona, joten replay on identtinen.
+//   Aiempi epäily tai manuaalinen accept mitätöi ajastimen (tila muuttuu). Käsin tehtävä accept säilyy.
 //   Tyhjään pöytään ilmoitettu 10/ässä on edelleen kuollut pino (julkinen ilmoitus), jonka kuka tahansa
 //   muu (ikkunan aikana) voi epäillä. Viimeisen kortin lyönti ei vielä vie ulos (state.pendingOut): pelaaja merkitään ulos vasta kun
 //   seuraava pelaaja ei epäile (tai epäily epäonnistuu); näin ulospääsy ei paljasta lyönnin todenperäisyyttä.
@@ -556,6 +560,9 @@ function pickUpPile(s: PaskahousuState, player: PlayerIndex, extra: Card[], even
 
 // ---------- Valepaska (bluffMode) ----------
 
+/** Vihje palvelimelle: ilmoitettu kaato hyväksytään automaattisesti, ellei kukaan epäile tässä ajassa (ms). */
+export const BURN_AUTO_ACCEPT_MS = 4000;
+
 const RANK_NAMES_FI = ['ässä', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'jätkä', 'rouva', 'kuningas'];
 const rankName = (rank: number): string => RANK_NAMES_FI[rank - 1];
 const claimChar = (rank: number): string => RANK_CHARS[rank - 1];
@@ -776,6 +783,11 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       if (canChallenge(state, p)) out.push(p);
     }
     return out;
+  },
+
+  autoMove(state: PaskahousuState) {
+    if (!isBluff(state) || state.phase !== 'playing' || !state.burnPending) return null;
+    return { move: { type: 'accept' } as PaskahousuMove, seat: state.current, delayMs: BURN_AUTO_ACCEPT_MS };
   },
 
   turnPlayers(state: PaskahousuState): PlayerIndex[] {

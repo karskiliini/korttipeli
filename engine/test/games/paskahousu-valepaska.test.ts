@@ -582,3 +582,24 @@ describe('paskahousu valepaska: property-testit', () => {
     run(presets.find((p) => p.id === 'valepaska')!.config, [3, 4], 10);
   }, 60000);
 });
+
+describe('valepaska: autoMove-vihje (kaadon automaattinen accept)', () => {
+  it('vihje vain kun kaato odottaa epäilyä: accept vuorossa olevalle, viive 4 s', () => {
+    const plain = bs({ pile: ['3C'], claims: [3], lastPlay: { player: 0, count: 1 }, current: 1 });
+    expect(paskahousu.autoMove!(plain)).toBeNull();
+    const burn = { ...plain, burnPending: true };
+    expect(paskahousu.autoMove!(burn)).toEqual({ move: { type: 'accept' }, seat: 1, delayMs: 4000 });
+    // Vihjeen siirto on laillinen ja ratkaisee kaadon kuten käsin tehty accept.
+    const r = paskahousu.apply(burn, 1, paskahousu.autoMove!(burn)!.move);
+    expect(r.state.burnPending).toBe(false);
+    expect(r.events.some((e) => e.type === 'burn')).toBe(true);
+    // Epäily vie vihjeen pois (tila ei ole enää burnPending).
+    const ch = paskahousu.apply(burn, 2, { type: 'challenge' });
+    expect(paskahousu.autoMove!(ch.state)).toBeNull();
+  });
+
+  it('ei vihjettä ilman valepaskaa', () => {
+    const s = paskahousu.init(resolveConfig<PaskahousuConfig>(configSchema, {}), 3, 1);
+    expect(paskahousu.autoMove!(s)).toBeNull();
+  });
+});

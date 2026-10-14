@@ -60,29 +60,87 @@ function chooseSwapMove(moves: BaseMove[]): BaseMove | null {
   return best ?? ready;
 }
 
-/** Valepaskan botille annettava (julkisesti pääteltävissä oleva) tieto. */
+/** Valepaskan botille annettava tieto: vain botin omasta kädestä ja julkisista tiedoista johdettu (ei kurkita pinoon). */
 export interface ValepaskaInfo {
   /** Epäiltävä lyönti on mahdoton: ilmoitettua arvoa on kädessä + lyödyissä korteissa yli 4 (8 kahdella pakalla). */
   impossible?: boolean;
+  /** Arvio todennäköisyydestä, että epäiltävä ilmoitus on valhe (0–1); puuttuu jos ei epäiltävää. */
+  pLie?: number;
+  /** Pinon koko ja onko kyseessä ilmoitettu kaato: vaikuttavat epäilyn arvoon. */
+  pileSize?: number;
+  burn?: boolean;
+}
+
+/** Prioriarvio: kuinka suuri osa ilmoituksista on rehellisiä. */
+const HONEST_PRIOR = 0.8;
+/** Perustaso, jonka alla valheen todennäköisyys ei vielä houkuta epäilemään (= 1 − HONEST_PRIOR). */
+const LIE_BASE = 0.2;
+
+function choose(n: number, k: number): number {
+  if (k < 0 || k > n) return 0;
+  let r = 1;
+  for (let i = 1; i <= k; i++) r = (r * (n - k + i)) / i;
+  return r;
+}
+
+/** P(X >= k), X ~ hypergeometrinen: n korttia nostetaan joukosta U, jossa R on haluttua arvoa. */
+export function hypergeomAtLeast(U: number, R: number, n: number, k: number): number {
+  if (n > U) n = U;
+  let p = 0;
+  for (let x = k; x <= Math.min(R, n); x++) p += (choose(R, x) * choose(U - R, n - x)) / choose(U, n);
+  return Math.min(1, p);
 }
 
 /**
- * Valepaska (bluffMode): botti epäilee varmasti mahdottoman ilmoituksen, muuten silloin tällöin
- * (kaatoilmoitusta useammin); lyö useimmiten rehellisesti (pienin arvo, eniten kortteja) mutta bluffaa
- * joskus, ja nostaa pinon vain jos lyötävää ei ole. Termination: bluffi on harvinainen ja epäily
- * muuttaa pinon käden korteiksi, joten kädet tyhjenevät lopulta.
+ * Todennäköisyys, että k kortin ilmoitus arvolla r on valhe, kun botti näkee vain oman kätensä.
+ * Rehellinen lyöjä (prioriosuus HONEST_PRIOR) pystyy ilmoitukseen vain jos hänellä on k kappaletta arvoa
+ * (hypergeometrinen pHold lyöjän käsikoolla jäljellä olevista kopioista); bluffaaja voi ilmoittaa mitä
+ * tahansa (vakiopaino 0,5). Posteriori: P(totta) = h·pHold / (h·pHold + (1−h)·0,5).
  */
-function chooseValepaskaMove(moves: BaseMove[], random: () => number, info: ValepaskaInfo): BaseMove {
+export function lieProbability(args: { ownOfRank: number; claimCount: number; handOfPlayer: number; copies: number; deckTotal: number; ownHand: number }): number {
+  const { ownOfRank, claimCount: k, handOfPlayer, copies, deckTotal, ownHand } = args;
+  const R = copies - ownOfRank;
+  if (k > R) return 1;
+  const U = deckTotal - ownHand;
+  const pHold = hypergeomAtLeast(U, R, Math.max(handOfPlayer, k), k);
+  const truth = HONEST_PRIOR * pHold;
+  return 1 - truth / (truth + (1 - HONEST_PRIOR) * 0.5);
+}
+
+/**
+ * Epäilyn todennäköisyys: varmasti mahdoton aina; muuten kohtuullinen ja valheen todennäköisyyteen sidottu
+ * (perustason LIE_BASE ylittävä osuus, katto 0,6), isompi pino ja kaato painavat enemmän. Pieni pohja pitää
+ * epäilyn mahdollisena ja pelin kulun elävänä.
+ */
+export function challengeProbability(info: ValepaskaInfo): number {
+  if (info.impossible) return 1;
+  if (info.pLie === undefined) return 0.15;
+  let p = Math.max(0, info.pLie - LIE_BASE);
+  if ((info.pileSize ?? 0) >= 8) p *= 1.3;
+  if (info.burn) p *= 1.5;
+  return Math.min(0.6, Math.max(0.03, p));
+}
+
+/**
+ * Valepaska (bluffMode): botti epäilee varmasti mahdottoman ilmoituksen ja muuten todennäköisyyden
+ * mukaan (challengeProbability); lyö useimmiten rehellisesti (pienin arvo, eniten kortteja) mutta bluffaa
+ * joskus, ja nostaa pinon vain jos lyötävää ei ole. Termination: bluffi on harvinainen ja epäily
+ * muuttaa pinon käden korteiksi, joten kädet tyhjenevät lopulta. Vuoron ulkopuolella (vain challenge
+ * laillinen) palauttaa null, jos botti ei epäile.
+ */
+function chooseValepaskaMove(moves: BaseMove[], random: () => number, info: ValepaskaInfo): BaseMove | null {
   const challenge = moves.find((m) => m.type === 'challenge')!;
   const accept = moves.find((m) => m.type === 'accept');
   if (info.impossible) return challenge;
-  if (accept) return random() < 0.35 ? challenge : accept;
+  const pC = challengeProbability(info);
+  if (moves.every((m) => m.type === 'challenge')) return random() < pC ? challenge : null;
+  if (accept) return random() < Math.max(pC, 0.1) ? challenge : accept;
   const plays = moves.filter((m) => m.type === 'play');
   if (plays.length === 0) {
     // Ei lyötävää (kuollut pino): nosta tai epäile.
-    return random() < 0.4 ? challenge : (moves.find((m) => m.type === 'pickUp') ?? challenge);
+    return random() < Math.max(pC, 0.3) ? challenge : (moves.find((m) => m.type === 'pickUp') ?? challenge);
   }
-  if (random() < 0.15) return challenge;
+  if (random() < pC) return challenge;
   const honest = plays.filter((m) => m.cards?.[0]?.[0] === (m as BaseMove & { claim?: string }).claim);
   const bluffs = plays.filter((m) => m.cards?.[0]?.[0] !== (m as BaseMove & { claim?: string }).claim);
   if (bluffs.length > 0 && (honest.length === 0 || random() < 0.2)) {
@@ -104,7 +162,10 @@ function chooseValepaskaMove(moves: BaseMove[], random: () => number, info: Vale
  * Jaettu testiasiakkaan (server/test/helpers.ts) kanssa.
  */
 export function choosePaskahousuMove(moves: BaseMove[], pileSize: number, random: () => number, info: ValepaskaInfo = {}): BaseMove {
-  if (moves.some((m) => m.type === 'challenge')) return chooseValepaskaMove(moves, random, info);
+  if (moves.some((m) => m.type === 'challenge')) {
+    // Ei-epäily (null) on mahdollinen vain pelkän epäilyn tilanteessa; tämä jaettu apuri palauttaa silloin epäilyn.
+    return chooseValepaskaMove(moves, random, info) ?? moves.find((m) => m.type === 'challenge')!;
+  }
   const swap = chooseSwapMove(moves);
   if (swap) return swap;
   const active = moves.filter((m) => !PASSIVE_TYPES.has(m.type));
@@ -120,7 +181,8 @@ export function choosePaskahousuMove(moves: BaseMove[], pileSize: number, random
   return pool[Math.floor(random() * pool.length)];
 }
 
-export type BotPicker = (module: GameModule, state: BaseState<any>, seat: number) => BaseMove;
+/** Palauttaa null vain vuoron ulkopuoliselle botille, joka päättää olla epäilemättä. */
+export type BotPicker = (module: GameModule, state: BaseState<any>, seat: number) => BaseMove | null;
 
 export function createBotPicker(random: () => number = createBotRandom()): BotPicker {
   return (module, state, seat) => {
@@ -130,18 +192,39 @@ export function createBotPicker(random: () => number = createBotRandom()): BotPi
     const pool = active.length > 0 ? active : moves;
     if (module.id === 'paskahousu') {
       const pile = (state as unknown as { pile: string[] }).pile;
-      return choosePaskahousuMove(moves, pile.length, random, valepaskaInfo(state, seat));
+      const info = valepaskaInfo(state, seat);
+      // Valepaska: vuoron ulkopuolella epäily tai ei mitään (null).
+      if (moves.some((m) => m.type === 'challenge')) return chooseValepaskaMove(moves, random, info);
+      return choosePaskahousuMove(moves, pile.length, random, info);
     }
     return pool[Math.floor(random() * pool.length)];
   };
 }
 
-/** Valepaska: onko viimeisin ilmoitus mahdoton botin oman käden perusteella (ei kurkita pinoon). */
+/** Valepaska: botin tieto viimeisimmästä ilmoituksesta omasta kädestä ja julkisista tiedoista (ei kurkita pinoon). */
 export function valepaskaInfo(state: BaseState<any>, seat: number): ValepaskaInfo {
-  const s = state as unknown as { config: { bluffMode?: string; twoDecks?: boolean }; hands: string[][]; claims?: number[]; lastPlay?: { count: number } | null };
+  const s = state as unknown as {
+    config: { bluffMode?: string; twoDecks?: boolean };
+    hands: string[][];
+    claims?: number[];
+    pile?: string[];
+    burnPending?: boolean;
+    lastPlay?: { player: number; count: number } | null;
+  };
   if (s.config.bluffMode !== 'valepaska' || !s.lastPlay || !s.claims?.length) return {};
   const claim = s.claims[s.claims.length - 1];
   const ch = 'A23456789TJQK'[claim - 1];
+  const copies = s.config.twoDecks ? 8 : 4;
   const own = s.hands[seat].filter((c) => c[0] === ch).length;
-  return { impossible: own + s.lastPlay.count > (s.config.twoDecks ? 8 : 4) };
+  const k = s.lastPlay.count;
+  const pLie = lieProbability({
+    ownOfRank: own,
+    claimCount: k,
+    // Lyöjän käsikoko ennen lyöntiä (kädet näkyvät lukumäärinä).
+    handOfPlayer: s.hands[s.lastPlay.player].length + k,
+    copies,
+    deckTotal: s.config.twoDecks ? 104 : 52,
+    ownHand: s.hands[seat].length,
+  });
+  return { impossible: own + k > copies, pLie, pileSize: s.pile?.length ?? 0, burn: s.burnPending === true };
 }

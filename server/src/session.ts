@@ -16,7 +16,7 @@ import {
 import type { ServerMessage, TurnInfo } from '@korttipeli/protocol';
 import type { GameRow, Store } from './store.ts';
 import { Serial, ServerError, type Logger } from './errors.ts';
-import { valepaskaInfo, type BotPicker } from './bots.ts';
+import type { BotPicker } from './bots.ts';
 
 /** Kasvata kun sääntömoottorin käyttäytyminen muuttuu replay-yhteensopimattomasti. */
 export const ENGINE_VERSION = '1';
@@ -134,13 +134,9 @@ export class GameSession {
     return turnSeats(this.module, this.state);
   }
 
-  /**
-   * Epäilisikö vuoron ulkopuolinen botti nyt: vain jos ilmoitus on botin oman käden perusteella
-   * varmasti mahdoton (ei piilotiedon käyttöä). Muuten botti ei tee mitään vuoron ulkopuolella.
-   */
-  botWouldChallenge(seat: number): boolean {
-    if (this.finished || this.turnSeats().includes(seat) || !this.activeSeats().includes(seat)) return false;
-    return this.module.id === 'paskahousu' && valepaskaInfo(this.state, seat).impossible === true;
+  /** Voiko vuoron ulkopuolinen (epäilyoikeutettu) botti nyt harkita epäilyä; päätös tehdään botChallengessa. */
+  canBotChallenge(seat: number): boolean {
+    return !this.finished && !this.turnSeats().includes(seat) && this.activeSeats().includes(seat);
   }
 
   /** Katsojan (viivästetty) tila; ilman viivettä sama kuin todellinen tila. */
@@ -179,15 +175,35 @@ export class GameSession {
       // Pakotettu/botin siirto vain vuoropaikalle: vuoron ulkopuolista ei koskaan pakoteta siirtoon.
       if (this.finished || !this.turnSeats().includes(seat)) return;
       if (onlyAtSeq !== undefined && onlyAtSeq !== this.seq) return;
-      await this.commit(seat, this.pickBot(this.module, this.state, seat), this.seq);
+      const move = this.pickBot(this.module, this.state, seat);
+      if (move) await this.commit(seat, move, this.seq);
     });
   }
 
-  /** Vuoron ulkopuolisen botin epäily (vain jos se on varmasti perusteltu, ks. botWouldChallenge). */
+  /** Vuoron ulkopuolisen botin epäily: botti päättää tuoreesta tilasta (todennäköisyysheuristiikka), voi jättää epäilemättä. */
   botChallenge(seat: number): Promise<void> {
     return this.queue.run(async () => {
-      if (!this.botWouldChallenge(seat)) return;
-      await this.commit(seat, { type: 'challenge' } as BaseMove, this.seq);
+      if (!this.canBotChallenge(seat)) return;
+      const move = this.pickBot(this.module, this.state, seat);
+      if (move) await this.commit(seat, move, this.seq);
+    });
+  }
+
+  /** Moduulin aikariippumaton vihje automaattisesta siirrosta (GameModule.autoMove) nykytilassa. */
+  autoMoveHint(): { move: BaseMove; seat: number; delayMs: number } | null {
+    if (this.finished || !this.module.autoMove) return null;
+    return this.module.autoMove(this.state);
+  }
+
+  /**
+   * Pelaa moduulin automaattisen siirron palvelimen jonon kautta (event logiin kuten muutkin siirrot),
+   * mutta vain jos tila on yhä sama (`atSeq`): aiempi siirto mitätöi vihjeen.
+   */
+  autoMove(atSeq: number): Promise<void> {
+    return this.queue.run(async () => {
+      if (this.seq !== atSeq) return;
+      const hint = this.autoMoveHint();
+      if (hint) await this.commit(hint.seat, hint.move, this.seq);
     });
   }
 

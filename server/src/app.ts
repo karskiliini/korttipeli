@@ -34,6 +34,8 @@ export interface ServerOptions {
   logger?: Logger;
   /** Botin ajatteluviive (ms). Oletus 800; testeissä 0. */
   botDelayMs?: number;
+  /** Ohittaa pelimoduulin autoMove-viiveen (valepaskan kaadon automaattinen accept, oletus 4000 ms); testeissä pienempi. */
+  autoMoveDelayMs?: number;
   botPicker?: BotPicker;
   finishedLingerMs?: number;
   pingIntervalMs?: number;
@@ -110,6 +112,7 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
     store, hub, lobby, logger, now, clock, blocks,
     push: pushSender,
     botDelayMs: options.botDelayMs ?? 800,
+    autoMoveDelayMs: options.autoMoveDelayMs,
     finishedLingerMs: options.finishedLingerMs ?? 30_000,
     botPicker: options.botPicker ?? createBotPicker(),
     limits,
