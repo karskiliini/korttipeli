@@ -134,6 +134,7 @@ export class PgStore implements Store {
     try {
       await client.query('BEGIN');
       await client.query('DELETE FROM sessions WHERE user_id = $1', [userId]);
+      await client.query('DELETE FROM apple_tokens WHERE user_id = $1', [userId]);
       await client.query('DELETE FROM push_tokens WHERE user_id = $1', [userId]);
       await client.query('DELETE FROM notifications WHERE user_id = $1', [userId]);
       await client.query('DELETE FROM spectators WHERE user_id = $1', [userId]);
@@ -146,6 +147,17 @@ export class PgStore implements Store {
     } finally {
       client.release();
     }
+  }
+
+  async saveAppleToken(userId: string, clientId: string, refreshToken: string, createdAt: string): Promise<void> {
+    await this.pool.query(
+      'INSERT INTO apple_tokens (user_id, client_id, refresh_token, created_at) VALUES ($1,$2,$3,$4) ON CONFLICT (user_id) DO UPDATE SET client_id = EXCLUDED.client_id, refresh_token = EXCLUDED.refresh_token, created_at = EXCLUDED.created_at',
+      [userId, clientId, refreshToken, createdAt],
+    );
+  }
+  async getAppleToken(userId: string): Promise<{ clientId: string; refreshToken: string } | null> {
+    const r = await this.pool.query('SELECT client_id, refresh_token FROM apple_tokens WHERE user_id = $1', [userId]);
+    return r.rows[0] ? { clientId: r.rows[0].client_id, refreshToken: r.rows[0].refresh_token } : null;
   }
 
   // tables & seats

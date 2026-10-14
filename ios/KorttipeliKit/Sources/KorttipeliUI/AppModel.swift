@@ -128,13 +128,15 @@ public final class AppModel {
     }
 
     /// Sign in with Apple: `identityToken` (JWT UTF-8-tavuina) vaihdetaan omaksi sessioksi.
+    /// `authorizationCode` (UTF-8) lähetetään palvelimelle, jotta tilin poisto voi mitätöidä Apple-tunnuksen.
     /// `rawNonce` on pyynnössä (hashattuna) lähetetyn nonce-arvon alkuperäinen muoto; palvelin vertaa sitä tokenin `nonce`-claimiin.
-    public func signInWithApple(identityToken: Data?, rawNonce: String?) async {
+    public func signInWithApple(identityToken: Data?, rawNonce: String?, authorizationCode: Data? = nil) async {
         guard let identityToken, let rawNonce, !rawNonce.isEmpty, let token = String(data: identityToken, encoding: .utf8), !token.isEmpty else {
             errorMessage = String(localized: "Apple-kirjautuminen epäonnistui.", bundle: .module)
             return
         }
-        await signInExternal(.apple, token: token, nonce: rawNonce)
+        let code = authorizationCode.flatMap { String(data: $0, encoding: .utf8) }.flatMap { $0.isEmpty ? nil : $0 }
+        await signInExternal(.apple, token: token, nonce: rawNonce, authorizationCode: code)
     }
 
     /// Lähettää kertakäyttökoodin sähköpostiin. Palauttaa true kun koodi on lähetetty.
@@ -170,12 +172,12 @@ public final class AppModel {
         }
     }
 
-    private func signInExternal(_ provider: ExternalProvider, token: String, nonce: String?) async {
+    private func signInExternal(_ provider: ExternalProvider, token: String, nonce: String?, authorizationCode: String? = nil) async {
         guard let ep = endpoint() else { errorMessage = NetError.badURL.errorDescription; return }
         isBusy = true
         defer { isBusy = false }
         do {
-            let auth = try await restFactory(ep).exchange(provider: provider, token: token, nonce: nonce)
+            let auth = try await restFactory(ep).exchange(provider: provider, token: token, nonce: nonce, authorizationCode: authorizationCode)
             tokenStore.save(auth.token)
             defaults.set(auth.user.displayName, forKey: DefaultsKey.displayName)
             defaults.set(auth.user.avatarId, forKey: DefaultsKey.avatarId)

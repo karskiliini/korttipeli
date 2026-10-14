@@ -146,8 +146,10 @@ struct LoginView: View {
     private func handleApple(_ result: Result<ASAuthorization, Error>) {
         switch result {
         case .success(let auth):
-            let token = (auth.credential as? ASAuthorizationAppleIDCredential)?.identityToken
-            Task { await model.signInWithApple(identityToken: token, rawNonce: appleRawNonce) }
+            let credential = auth.credential as? ASAuthorizationAppleIDCredential
+            let token = credential?.identityToken
+            let code = credential?.authorizationCode
+            Task { await model.signInWithApple(identityToken: token, rawNonce: appleRawNonce, authorizationCode: code) }
         case .failure(let error):
             // Käyttäjän peruutus ei ole virhe.
             if (error as? ASAuthorizationError)?.code == .canceled { return }

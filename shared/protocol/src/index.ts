@@ -196,6 +196,8 @@ export interface ExchangeAuthRequest {
   token: string;
   /** Pakollinen Applella: pyynnössä (`request.nonce`) käytetyn arvon alkuperäinen muoto (rawNonce); tokenin `nonce`-claim = sha256hex(nonce). */
   nonce?: string;
+  /** Vain Apple, valinnainen: `ASAuthorizationAppleIDCredential.authorizationCode` (UTF-8). Palvelin vaihtaa sen refresh tokeniksi ja mitätöi tilin poistossa (jos konfiguroitu). */
+  authorizationCode?: string;
 }
 
 export interface AuthResponse {

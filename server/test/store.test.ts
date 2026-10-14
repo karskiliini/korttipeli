@@ -247,6 +247,19 @@ for (const backend of backends) describe.skipIf(!backend.enabled)(backend.name, 
     await s.deletePushToken('u2', 'tok');
     expect(await s.getPushTokens('u2')).toEqual([]);
   });
+
+  it('Apple-refresh token: tallennus, korvaus ja poisto tilin poistossa', async () => {
+    const s = await open();
+    await s.createUser(user('u1')); await s.createUser(user('u2'));
+    expect(await s.getAppleToken('u1')).toBeNull();
+    await s.saveAppleToken('u1', 'fi.example.app', 'r1', 'a');
+    await s.saveAppleToken('u2', 'fi.example.app', 'r-other', 'a');
+    await s.saveAppleToken('u1', 'fi.example.app', 'r2', 'b');
+    expect(await s.getAppleToken('u1')).toEqual({ clientId: 'fi.example.app', refreshToken: 'r2' });
+    await s.deleteAccount('u1', 'Poistettu pelaaja');
+    expect(await s.getAppleToken('u1')).toBeNull();
+    expect(await s.getAppleToken('u2')).toEqual({ clientId: 'fi.example.app', refreshToken: 'r-other' });
+  });
 });
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)('PgStore-migraatio', () => {

@@ -22,8 +22,9 @@ struct AppModelTests {
 
     @Test func appleSignInExchangesIdentityToken() async throws {
         let h = Harness(authConfig: AuthConfig(appleSignIn: true))
-        await h.model.signInWithApple(identityToken: Data("apple.jwt".utf8), rawNonce: "raw-1")
+        await h.model.signInWithApple(identityToken: Data("apple.jwt".utf8), rawNonce: "raw-1", authorizationCode: Data("code-1".utf8))
         #expect(h.rest.exchangeCalls == ["apple:apple.jwt"])
+        #expect(h.rest.exchangeCodes == ["code-1"])
         #expect(h.rest.exchangeNonces == ["raw-1"])
         #expect(h.model.phase == .signedIn)
         #expect(h.tokens.load() == "own-tok")

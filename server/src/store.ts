@@ -107,6 +107,9 @@ export interface Store {
    * päättyneiden pelien paikat/event logit ja uusinnat säilyvät. Ei kosketa pöytäpaikkoihin (TableManager hoitaa).
    */
   deleteAccount(userId: string, anonymizedName: string): Promise<void>;
+  /** Sign in with Apple -refresh token (tunnuksen mitätöintiä varten tilin poistossa). Yksi per käyttäjä; uusi korvaa vanhan. */
+  saveAppleToken(userId: string, clientId: string, refreshToken: string, createdAt: string): Promise<void>;
+  getAppleToken(userId: string): Promise<{ clientId: string; refreshToken: string } | null>;
   // tables & seats
   insertTable(table: TableRow, seats: SeatRow[]): Promise<void>;
   updateTableStatus(tableId: string, status: TableRow['status']): Promise<void>;
@@ -230,12 +233,21 @@ export class SqliteStore implements Store {
   async deleteAccount(userId: string, anonymizedName: string): Promise<void> {
     this.transaction(() => {
       this.run('DELETE FROM sessions WHERE user_id = ?', userId);
+      this.run('DELETE FROM apple_tokens WHERE user_id = ?', userId);
       this.run('DELETE FROM push_tokens WHERE user_id = ?', userId);
       this.run('DELETE FROM notifications WHERE user_id = ?', userId);
       this.run('DELETE FROM spectators WHERE user_id = ?', userId);
       this.run('DELETE FROM blocks WHERE blocker_id = ? OR blocked_id = ?', userId, userId);
       this.run("UPDATE users SET display_name = ?, auth_provider = 'deleted', external_id = NULL WHERE id = ?", anonymizedName, userId);
     });
+  }
+
+  async saveAppleToken(userId: string, clientId: string, refreshToken: string, createdAt: string): Promise<void> {
+    this.run('INSERT OR REPLACE INTO apple_tokens (user_id, client_id, refresh_token, created_at) VALUES (?,?,?,?)', userId, clientId, refreshToken, createdAt);
+  }
+  async getAppleToken(userId: string): Promise<{ clientId: string; refreshToken: string } | null> {
+    const r = this.db.prepare('SELECT client_id, refresh_token FROM apple_tokens WHERE user_id = ?').get(userId) as { client_id: string; refresh_token: string } | undefined;
+    return r ? { clientId: r.client_id, refreshToken: r.refresh_token } : null;
   }
 
   private tableRow(r: Record<string, any>): TableRow {
