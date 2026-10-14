@@ -1,11 +1,8 @@
 # SITE_ADDRESS: tuotannossa verkkotunnus (esim. pelit.example.fi) -> automaattinen Let's Encrypt -sertifikaatti.
 # Paikallisesti oletus :80 (ei TLS:ää). UPSTREAM: palvelimen osoite (compose: server:8080).
-{
-	# Ei ACME-yhteyttä paikallisajossa, kun SITE_ADDRESS on portti
-	servers {
-		trusted_proxies static private_ranges
-	}
-}
+# Caddy on reunapalvelin: saapuvaan X-Forwarded-Foriin ei luoteta (ei trusted_proxies), vaan Caddy asettaa sen
+# itse vertaisosoitteesta. Jos Caddyn edessä on kuormantasaaja (esim. Fly.io:n proxy), lisää globaaliin lohkoon
+# `servers { trusted_proxies static <TASAAJAN TARKKA IP-ALUE> }` — älä private_ranges.
 
 {$SITE_ADDRESS::80} {
 	encode zstd gzip

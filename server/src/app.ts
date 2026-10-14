@@ -3,7 +3,7 @@
 import { createServer as createHttpServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { GAMES } from '@korttipeli/engine';
-import type { AuthResponse, RegisterPushRequest, WsTicketResponse } from '@korttipeli/protocol';
+import type { AuthResponse, RegisterPushRequest, VapidPublicKeyResponse, WsTicketResponse } from '@korttipeli/protocol';
 import { AuthError, AppleIdentityVerifier, CompositeVerifier, SupabaseJwtVerifier, TokenAuth, toSummary, type AuthVerifier } from './auth.ts';
 import { consoleLogger, ServerError, type Logger } from './errors.ts';
 import { Hub } from './hub.ts';
@@ -13,6 +13,7 @@ import { TableManager } from './tables.ts';
 import { attachWebSocket } from './ws.ts';
 import { resolveClock, type Clock } from './clock.ts';
 import { NoopSender, type PushSender } from './push.ts';
+import { canonicalWebPushToken, CompositeSender, MAX_WEBPUSH_TOKEN_LENGTH, parseWebPushToken } from './webpush.ts';
 import { createBotPicker, type BotPicker } from './bots.ts';
 import { TicketStore } from './tickets.ts';
 import { resolveLimits, type Limits } from './limits.ts';
@@ -88,9 +89,11 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
   const tickets = new TicketStore(now, limits);
   const hub = new Hub();
   const lobby = new Lobby();
+  const pushSender = options.pushSender ?? new NoopSender();
+  const vapidPublicKey = pushSender instanceof CompositeSender ? pushSender.vapidPublicKey : null;
   const tables = new TableManager({
     store, hub, lobby, logger, now, clock,
-    push: options.pushSender ?? new NoopSender(),
+    push: pushSender,
     botDelayMs: options.botDelayMs ?? 800,
     finishedLingerMs: options.finishedLingerMs ?? 30_000,
     botPicker: options.botPicker ?? createBotPicker(),
@@ -127,8 +130,10 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
   const clientIp = (req: IncomingMessage): string => {
     if (limits.trustProxy) {
       const xff = req.headers['x-forwarded-for'];
-      const first = (Array.isArray(xff) ? xff[0] : xff)?.split(',')[0]?.trim();
-      if (first && first.length <= 64) return first;
+      // Viimeinen arvo = luotetun proxyn (yksi hyppy) lisäämä vertaisosoite; aiemmat arvot ovat asiakkaan väärennettävissä.
+      const raw = Array.isArray(xff) ? xff[xff.length - 1] : xff;
+      const last = raw?.split(',').pop()?.trim();
+      if (last && last.length <= 64) return last;
     }
     return req.socket.remoteAddress ?? 'unknown';
   };
@@ -176,13 +181,26 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       res.setHeader('cache-control', 'no-store');
       return sendJson(res, 200, out);
     }
+    if (method === 'GET' && url.pathname === '/push/vapid-public-key') {
+      const out: VapidPublicKeyResponse = { publicKey: vapidPublicKey };
+      return sendJson(res, 200, out);
+    }
     if (method === 'POST' && url.pathname === '/push/register') {
       const header = req.headers.authorization ?? '';
       const user = header.startsWith('Bearer ') ? await auth.verify(header.slice(7)) : null;
       if (!user) throw new ServerError('unauthorized', 'Kirjautuminen vaaditaan');
       const b = (await readJson(req)) as Partial<RegisterPushRequest>;
-      if ((b.platform !== 'apns' && b.platform !== 'webpush') || typeof b.token !== 'string' || b.token.length === 0 || b.token.length > 512) {
+      const maxLen = b.platform === 'webpush' ? MAX_WEBPUSH_TOKEN_LENGTH : 512;
+      if ((b.platform !== 'apns' && b.platform !== 'webpush') || typeof b.token !== 'string' || b.token.length === 0 || b.token.length > maxLen) {
         throw new ServerError('bad_request', 'Virheellinen push-token');
+      }
+      // Web Push: token = PushSubscription-JSON; tiukka validointi + vain tunnetut push-palvelut (SSRF).
+      let token = b.token;
+      if (b.platform === 'webpush') {
+        if (vapidPublicKey === null) throw new ServerError('bad_request', 'Web Push ei ole käytössä');
+        const sub = parseWebPushToken(b.token);
+        if (!sub) throw new ServerError('bad_request', 'Virheellinen Web Push -tilaus');
+        token = canonicalWebPushToken(sub);
       }
       // APNs-token päätyy HTTP/2-polkuun: vain heksaa, ympäristö vain tunnetuista arvoista.
       if (b.platform === 'apns' && !/^[0-9a-fA-F]{64,200}$/.test(b.token)) {
@@ -192,10 +210,10 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
         throw new ServerError('bad_request', 'Virheellinen push-ympäristö');
       }
       // Yksi laite = viimeisin käyttäjä: poista sama token muilta.
-      await store.deletePushTokenFromOthers(b.token, user.id);
+      await store.deletePushTokenFromOthers(token, user.id);
       await store.upsertPushToken({
-        userId: user.id, platform: b.platform, token: b.token,
-        environment: b.environment ?? null,
+        userId: user.id, platform: b.platform, token,
+        environment: b.platform === 'webpush' ? null : (b.environment ?? null),
         createdAt: new Date(now()).toISOString(),
       });
       return sendJson(res, 200, { ok: true });

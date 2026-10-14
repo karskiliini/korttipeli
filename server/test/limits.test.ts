@@ -161,9 +161,10 @@ describe('vieraskirjautumisen rajoitus', () => {
     const trusted = await startServer({ limits: { trustProxy: true, guestLoginsPerIpPerMin: 2 } });
     const plain = await startServer({ limits: { guestLoginsPerIpPerMin: 2 } });
     try {
-      expect((await post(trusted.server, { 'x-forwarded-for': '1.1.1.1, 9.9.9.9' })).status).toBe(200);
+      expect((await post(trusted.server, { 'x-forwarded-for': '9.9.9.9, 1.1.1.1' })).status).toBe(200);
       expect((await post(trusted.server, { 'x-forwarded-for': '1.1.1.1' })).status).toBe(200);
-      expect((await post(trusted.server, { 'x-forwarded-for': '1.1.1.1' })).status).toBe(429);
+      // asiakkaan väärentämä etuliite ei kierrä rajaa (proxyn lisäämä viimeinen arvo ratkaisee)
+      expect((await post(trusted.server, { 'x-forwarded-for': '8.8.8.8, 1.1.1.1' })).status).toBe(429);
       expect((await post(trusted.server, { 'x-forwarded-for': '2.2.2.2' })).status).toBe(200);
       // ilman luottoa otsake ei kierrä rajaa
       expect((await post(plain.server, { 'x-forwarded-for': 'a' })).status).toBe(200);
