@@ -45,6 +45,12 @@ extension GameInfo {
         configSchema.resolved(preset?.config ?? [:])
     }
 
+    /// Uuden pöydän oletuspaikkamäärä: esiasetuksen players, pelin defaultPlayers tai min(4, max); rajattuna.
+    public func defaultSeats(applying preset: ConfigPreset? = nil) -> Int {
+        let n = preset?.players ?? defaultPlayers ?? min(4, maxPlayers)
+        return min(max(n, minPlayers), maxPlayers)
+    }
+
     /// Sallittu paikkamäärä.
     public var seatRange: ClosedRange<Int> { minPlayers...max(minPlayers, maxPlayers) }
 }

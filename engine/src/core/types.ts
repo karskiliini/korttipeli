@@ -42,6 +42,8 @@ export interface ConfigPreset<C> {
   /** Näyttönimi, esim. "Perinteinen". */
   name: string;
   config: Partial<C>;
+  /** Pöydän oletuspaikkamäärä tällä esiasetuksella (puuttuu = pelin defaultPlayers). */
+  players?: number;
 }
 
 // ---------- Tila, siirrot, tapahtumat ----------
@@ -138,6 +140,8 @@ export interface GameModule<
   name: string;
   minPlayers: number;
   maxPlayers: number;
+  /** Uuden pöydän oletuspaikkamäärä (puuttuu = vanha käytäntö: min(4, maxPlayers)). */
+  defaultPlayers?: number;
   configSchema: ConfigSchema;
   presets: ConfigPreset<C>[];
 

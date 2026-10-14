@@ -91,6 +91,8 @@ export interface GameInfo {
   name: string;
   minPlayers: number;
   maxPlayers: number;
+  /** (valinnainen) Uuden pöydän oletuspaikkamäärä. */
+  defaultPlayers?: number;
   configSchema: ConfigSchema;
   presets: ConfigPreset<Record<string, unknown>>[];
 }

@@ -3,6 +3,8 @@
 // tasatilanteiden säännöt, kierros- tai pisteisiin asti -lopetus ja 8 kortin poisto.
 //
 // Tulkinnat:
+// - Oletuspaikkamäärä on 2 (defaultPlayers). Esiasetus "Pareittain" vaatii 4 pelaajaa (parit 0+2, 1+3),
+//   joten sen `players` on 4: muuten oletuspöytä ei kävisi esiasetukseen.
 // - Ottopakko: jos millä tahansa käsikortilla on laillinen otto, pöytääminen (trail) ei ole laillista.
 //   Otettava on siis jollakin kortilla, mutta ei välttämättä maksimiottoa: kaikki kelvolliset
 //   ottovaihtoehdot (myös osittaiset) ovat sallittuja ja valinta on vapaa.
@@ -250,7 +252,7 @@ const presets: ConfigPreset<LaistokasinoConfig>[] = [
   { id: 'toScore16', name: 'Pisteisiin 16', config: { endCondition: 'toScore' } },
   { id: 'eight', name: 'Kahdeksan pois', config: { removeEightCards: true } },
   { id: 'noMokki', name: 'Ei mökkejä', config: { mokkiMode: 'none' } },
-  { id: 'partnership', name: 'Pareittain (4 pelaajaa)', config: { partnership: true } },
+  { id: 'partnership', name: 'Pareittain (4 pelaajaa)', config: { partnership: true }, players: 4 },
 ];
 
 // ---------- Kierros ja tilanmuutokset ----------
@@ -509,6 +511,7 @@ export const laistokasino: GameModule<LaistokasinoConfig, LaistokasinoState, Lai
   name: 'Laistokasino',
   minPlayers: 2,
   maxPlayers: 4,
+  defaultPlayers: 2,
   configSchema,
   presets,
   fullDeck: () => standardDeck(),

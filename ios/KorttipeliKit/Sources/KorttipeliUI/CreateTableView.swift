@@ -83,6 +83,10 @@ struct CreateTableView: View {
             }
             .onAppear(perform: setup)
             .onChange(of: gameId) { _, _ in resetForGame() }
+            .onChange(of: values["partnership"]?.boolValue) { _, on in
+                // Pareittain-asetus vaatii 4 paikkaa.
+                if on == true, let game, game.seatRange.contains(4) { seats = 4 }
+            }
             .onChange(of: model.games) { _, _ in setup() }
         }
         #if os(macOS)
@@ -106,7 +110,9 @@ struct CreateTableView: View {
             get: { currentPreset(game) },
             set: { id in
                 if id == Self.customTag { return }
-                values = game.config(applying: game.presets.first { $0.id == id })
+                let preset = game.presets.first { $0.id == id }
+                values = game.config(applying: preset)
+                seats = game.defaultSeats(applying: preset)
             }
         )
     }
@@ -124,7 +130,7 @@ struct CreateTableView: View {
     private func resetForGame() {
         guard let game else { return }
         values = game.config(applying: nil)
-        seats = min(max(4, game.minPlayers), game.maxPlayers)
+        seats = game.defaultSeats()
     }
 
     private func summary(_ game: GameInfo) -> [String] {

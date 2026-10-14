@@ -3,6 +3,7 @@
 // jotta Laistokasino voi rakentua tämän päälle vaihtamalla ottopakon ja pisteytyksen suunnan.
 //
 // Tulkinnat:
+// - Oletuspaikkamäärä on 2 (defaultPlayers); 3–4 valittavissa, parikasino vaatii 4.
 // - Arvot: kädessä A=14, pata-2=15, ruutu-10=16, muut numerokortit omalla arvollaan, J/Q/K 11/12/13.
 //   Pöydässä A=1, pata-2=2, ruutu-10=10. Ottoryhmän (yksi tai useampi pöytäkortti) summan pitää
 //   olla täsmälleen pelatun käsikortin arvo. Käsiässä (14) ottaa siis pöydästä esim. 5+9.
@@ -919,6 +920,7 @@ export const kasino: GameModule<KasinoConfig, KasinoState, KasinoMove, KasinoVie
   name: 'Kasino',
   minPlayers: 2,
   maxPlayers: 4,
+  defaultPlayers: 2,
   configSchema,
   presets,
   fullDeck: () => standardDeck(),

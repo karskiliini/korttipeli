@@ -43,6 +43,13 @@ export function currentPreset(game: GameInfo, values: ConfigValues): string {
   return hit ? hit.id : CUSTOM_PRESET;
 }
 
+/** Uuden pöydän oletuspaikkamäärä: esiasetuksen players, pelin defaultPlayers tai min(4, max); rajattuna sallittuun. */
+export function defaultSeats(game: GameInfo, presetId: string | null): number {
+  const preset = presetId ? game.presets.find((p) => p.id === presetId) : undefined;
+  const n = preset?.players ?? game.defaultPlayers ?? Math.min(4, game.maxPlayers);
+  return Math.min(game.maxPlayers, Math.max(game.minPlayers, n));
+}
+
 export function seatRange(game: GameInfo): { min: number; max: number } {
   return { min: game.minPlayers, max: game.maxPlayers };
 }

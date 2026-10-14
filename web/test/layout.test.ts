@@ -106,3 +106,13 @@ describe('tapahtumatekstit', () => {
     expect(eventLines('x', Array.from({ length: 9 }, () => ({ type: 'pass', player: 0 })), name, 3)).toHaveLength(3);
   });
 });
+
+describe('oletuspaikkamäärä', () => {
+  const g = { id: 'x', name: 'x', minPlayers: 2, maxPlayers: 4, defaultPlayers: 2, configSchema: { type: 'object', properties: {} }, presets: [{ id: 'p', name: 'p', config: {}, players: 4 }] } as unknown as import('@korttipeli/protocol').GameInfo;
+  it('pelin oletus, esiasetus ja vanha käytäntö', async () => {
+    const { defaultSeats } = await import('../src/game/config.ts');
+    expect(defaultSeats(g, null)).toBe(2);
+    expect(defaultSeats(g, 'p')).toBe(4);
+    expect(defaultSeats({ ...g, defaultPlayers: undefined, maxPlayers: 8 }, null)).toBe(4);
+  });
+});

@@ -106,3 +106,16 @@ struct ConfigTests {
         #expect(Avatar.find("da-vinci")?.name == "Da Vinci")
     }
 }
+
+@Suite("Oletuspaikkamäärä")
+struct DefaultSeatsTests {
+    @Test func defaults() {
+        var g = GameInfo(id: "kasino", name: "Kasino", minPlayers: 2, maxPlayers: 4, defaultPlayers: 2,
+                         configSchema: ConfigSchema(properties: [:]),
+                         presets: [ConfigPreset(id: "partnership", name: "Pareittain", players: 4)])
+        #expect(g.defaultSeats() == 2)
+        #expect(g.defaultSeats(applying: g.presets[0]) == 4)
+        g.defaultPlayers = nil
+        #expect(g.defaultSeats() == 4)
+    }
+}
