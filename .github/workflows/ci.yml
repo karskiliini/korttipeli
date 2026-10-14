@@ -36,3 +36,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: swift test
         working-directory: ios/KorttipeliKit
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Palvelin-image (ei pushia)
+        run: docker build --target server -t korttipeli-server .
+      - name: Caddy + web -image (ei pushia)
+        run: docker build --target caddy -t korttipeli-caddy .

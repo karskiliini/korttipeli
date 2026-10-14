@@ -1,0 +1,16 @@
+**/node_modules
+**/dist
+.git
+.github
+ios
+docs
+*.log
+*.sqlite*
+.env
+.env.*
+.remember
+.DS_Store
+claude-run*
+ORCHESTRATOR_PROMPT.md
+deploy
+!deploy/Caddyfile

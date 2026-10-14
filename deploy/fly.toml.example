@@ -1,0 +1,32 @@
+# Esimerkki, EI käytössä. Kopioi repon juureen nimellä fly.toml ja muokkaa (app, primary_region).
+# Palvelin kuuntelee 8080:ssa; Fly päättää TLS:n reunalla (ei Caddyä).
+# Web (web/dist) tarjoillaan erikseen (esim. Vercel/Cloudflare Pages) tai Caddy-kohteella toisena appina.
+app = "korttipeli-server"
+primary_region = "arn"
+
+[build]
+  dockerfile = "Dockerfile"
+  build-target = "server"
+
+[env]
+  PORT = "8080"
+  TRUST_PROXY = "1"
+  DB_PATH = "/data/korttipeli.sqlite"
+  # AUTH_SECRET, DATABASE_URL, APNS_*, VAPID_* -> `fly secrets set` (ei tähän tiedostoon)
+
+[[mounts]]
+  source = "korttipeli_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"   # pitkät WebSocket-yhteydet ja botti/vuoroajastimet muistissa
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "30s"
+    timeout = "3s"
+    grace_period = "10s"

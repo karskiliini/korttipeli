@@ -1,0 +1,42 @@
+# SITE_ADDRESS: tuotannossa verkkotunnus (esim. pelit.example.fi) -> automaattinen Let's Encrypt -sertifikaatti.
+# Paikallisesti oletus :80 (ei TLS:ää). UPSTREAM: palvelimen osoite (compose: server:8080).
+{
+	# Ei ACME-yhteyttä paikallisajossa, kun SITE_ADDRESS on portti
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# Pääsyloki stdoutiin; kyselyosa (WS-liput: /ws?ticket=...) pois kaikilta poluilta
+	log {
+		output stdout
+		format filter {
+			request>uri query {
+				delete ticket
+				delete token
+			}
+		}
+	}
+
+	# /api/* -> palvelimen juureen, etuliite pois. Caddy asettaa X-Forwarded-For/-Proto itse
+	# (aja palvelin TRUST_PROXY=1).
+	handle_path /api/* {
+		reverse_proxy {$UPSTREAM:server:8080}
+	}
+
+	# WebSocket (Caddy hoitaa Upgrade-otsakkeet)
+	handle /ws {
+		reverse_proxy {$UPSTREAM:server:8080}
+	}
+
+	# Staattinen web (SPA)
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+}
