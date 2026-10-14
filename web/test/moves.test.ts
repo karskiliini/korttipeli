@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LabeledMove } from '@korttipeli/engine';
-import { cardsOf, hasCardMoves, isDimmed, matchingMoves, moveButtons, playableCards, quickMove, sameCards, tableCardsOf, uniqueIds } from '../src/game/moves.ts';
+import { cardsOf, hasCardMoves, isDimmed, matchingMoves, moveButtons, playableCards, quickMove, sameCards, tableCardsOf, toggleHandSelection, trailMove, uniqueIds } from '../src/game/moves.ts';
 import { configFor, currentPreset, CUSTOM_PRESET, DEFAULT_PRESET } from '../src/game/config.ts';
 import { GAMES } from '@korttipeli/engine';
 
@@ -67,5 +67,22 @@ describe('sääntöeditorin esiasetukset', () => {
     const key = Object.keys(g.configSchema.properties).find((k) => g.configSchema.properties[k].type === 'boolean' && !g.configSchema.properties[k].readOnly)!;
     expect(currentPreset(info, { ...configFor(info, null), [key]: !g.configSchema.properties[key].default })).not.toBe(DEFAULT_PRESET);
     expect(CUSTOM_PRESET).toBeTruthy();
+  });
+});
+
+describe('käsikortin valinta', () => {
+  it('kasino/laisto: yksi kortti kerrallaan, toinen korvaa aiemman', () => {
+    expect(toggleHandSelection([], 2, true)).toEqual([2]);
+    expect(toggleHandSelection([2], 0, true)).toEqual([0]);
+    expect(toggleHandSelection([0], 0, true)).toEqual([]);
+  });
+  it('muut pelit: monivalinta', () => {
+    expect(toggleHandSelection([2], 0, false)).toEqual([0, 2]);
+    expect(toggleHandSelection([0, 2], 0, false)).toEqual([2]);
+  });
+  it('trailMove löytyy kortille, jolla on otto', () => {
+    const mv = (move: object): LabeledMove => ({ move, label: '' }) as LabeledMove;
+    const moves = [mv({ type: 'capture', cards: ['8H'], take: ['8C'] }), mv({ type: 'trail', cards: ['8H'] })];
+    expect(trailMove('8H', moves)?.move).toEqual({ type: 'trail', cards: ['8H'] });
   });
 });

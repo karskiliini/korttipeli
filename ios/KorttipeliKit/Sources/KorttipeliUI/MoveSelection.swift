@@ -63,6 +63,13 @@ enum MoveSelection {
         return (claims.sorted { $0.rank < $1.rank }, shown.filter { claimRank(of: $0) == nil })
     }
 
+    /// Käsikortin valinnan vaihto. Kasino/laisto (`singleSelect`): vain yksi kortti kerrallaan – toisen kortin valinta
+    /// korvaa aiemman, saman uudelleen valinta poistaa valinnan. Muut pelit: monivalinta.
+    static func toggledSelection(_ current: Set<Int>, index: Int, singleSelect: Bool) -> Set<Int> {
+        if current.contains(index) { return current.subtracting([index]) }
+        return singleSelect ? [index] : current.union([index])
+    }
+
     /// Himmennetäänkö kortti: vain omalla vuorolla ja kun laillisia siirtoja on.
     static func isDimmed(_ card: Card, moves: [LabeledMove], myTurn: Bool) -> Bool {
         guard myTurn, !moves.isEmpty else { return false }

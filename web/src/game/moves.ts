@@ -116,3 +116,12 @@ export function uniqueIds(cards: readonly string[]): string[] {
     return `${c}#${n}`;
   });
 }
+
+/**
+ * Käsikortin valinnan vaihto. Kasino/laisto (singleSelect): vain yksi kortti kerrallaan – toisen kortin valinta
+ * korvaa aiemman, saman uudelleen valinta poistaa valinnan. Muut pelit: monivalinta.
+ */
+export function toggleHandSelection(cur: readonly number[], i: number, singleSelect: boolean): number[] {
+  if (cur.includes(i)) return cur.filter((x) => x !== i);
+  return singleSelect ? [i] : [...cur, i].sort((a, b) => a - b);
+}
