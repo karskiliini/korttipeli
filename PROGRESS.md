@@ -182,3 +182,4 @@ Päivitetty: 2026-10-14
 - Marjapussi: pidetään mukana perussäännöillä.
 - Hahmot: oikeuksien tarkistus tehdään ennen julkaisua, ei nyt; Mannerheim mukaan kunnioittavana karikatyyrinä.
 - Kasino (normaali) JA laistokasino: mökkiä ei tule enää, kun pakka on loppunut. Toteuta molempiin (oletuksena päällä).
+- (17.16) Englanninkieliset ev.verb.*-tekstit: jätetään myöhemmäksi, korjataan web ja iOS kerralla ennen julkaisua.
