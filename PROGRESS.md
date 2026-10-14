@@ -146,10 +146,10 @@ Päivitetty: 2026-10-14
 - **[O] Katselmointi kasino/laisto-yhdistämisistä (14.10. klo 17:55):** ei virheitä — neljä rinnakkain tehtyä muutosta
   eivät kumoa toisiaan, ei piilotietovuotoja (view, lailliset siirrot, tapahtumat, katsoja), 44 kortin pisteytys ok,
   botit eivät jumitu kun ottaminen on vapaaehtoista, `removeEightCards` > 2 pelaajalla → `config_error`. TS 1180 ok, typecheck ok.
+- **Kasino `removeEightCards` lukitsee paikkamäärän 2:een (14.10. klo 18):** web (`lockedSeats`, valitsin pois käytöstä)
+  ja iOS (`GameInfo.lockedSeats(for:)`, Stepper pois käytöstä) + testit. TS 1181 ok, lint 0 virhettä, Swift ok.
 
 ## Seuraavaksi
-- Pieni UX-korjaus: kasinon `removeEightCards` asettaa luontidialogissa 2 paikkaa, mutta paikkamäärää voi sen jälkeen nostaa
-  (palvelin hylkää `config_error`illa). Paikkamäärä kannattaa lukita 2:een, kun asetus on päällä (web + iOS).
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
