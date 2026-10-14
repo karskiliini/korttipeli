@@ -62,7 +62,9 @@
 //   * Mökki syntyy vain jos sekä irtokortit että rakennukset loppuvat pöydältä.
 //   * Pisteytys: eniten kortteja 3 p, eniten patoja 1 p (tasapelissä piste kertyy seuraavalle jaolle kuten
 //     ennenkin, arvoina 3 ja 1), ässät 1, pata-2 1, ruutu-10 2, mökit 1 (kuten pagat: Big/Little Casino,
-//     aces, sweeps). targetScore 21 tulee presetistä "Rakennuskasino"; 16 on silti valittavissa.
+//     aces, sweeps). targetScore 21 tulee presetistä "Rakennuskasino" (poistettu); 16 on silti valittavissa.
+//   * Rakennuskasino piilotettu käyttäjän päätöksellä 14.10., koodi säilyy (skeeman avain hidden: true,
+//     esiasetus poistettu).
 //   * Tapahtumat: build {player, card, take, value, multi}, buildIncrease {player, card, onto, value};
 //     capture-tapahtumassa lisäkenttä builds (kaapattujen rakennusten määrä).
 
@@ -503,6 +505,8 @@ const configSchema: ConfigSchema = {
       title: 'Rakennuskasino',
       description: 'Rakennukset käytössä: kortit 3 p, padat 1 p (perinteisesti peli 21 pisteeseen).',
       default: false,
+      // Piilotettu käyttäjän päätöksellä 14.10.; koodi säilyy, palvelin hyväksyy avaimen.
+      hidden: true,
     },
   },
 };
@@ -511,7 +515,6 @@ const presets: ConfigPreset<KasinoConfig>[] = [
   { id: 'traditional', name: 'Perinteinen', config: {} },
   { id: 'deck', name: 'Pakkakasino', config: { refillImmediately: true } },
   { id: 'to21', name: '21 pisteeseen', config: { targetScore: 21 } },
-  { id: 'building', name: 'Rakennuskasino', config: { buildingCasino: true, targetScore: 21 } },
 ];
 
 // ---------- Moduuli ----------

@@ -9,3 +9,4 @@
 - **Peli päättyy:** 16 pistettä (pakka loppuun tai heti).
 ## Muunnelmat
 `targetScore` 16|21 · `stopImmediately` bool · `exactTarget` + `overshootPenalty` · `faceCardsNumeric` bool · `refillImmediately` (pakkakasino) · `lastCaptureScores` · `splitTies` · `mokkiMode` normal|none|onlyOne · `mokkiInLastDeal` · `noMokkiAfter10` · `buildingCasino` (rakennus, kortit 3 p, padat 1 p, 21 p).
+Huom: rakennuskasino piilotettu käyttäjän päätöksellä 14.10., koodi säilyy (`hidden: true`, esiasetus "Rakennuskasino" poistettu).

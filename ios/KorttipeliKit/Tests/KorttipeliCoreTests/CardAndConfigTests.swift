@@ -67,6 +67,23 @@ struct ConfigTests {
         #expect(schema.summarize([:]) == ["Kova kakkonen: kyllä", "Käsi: 5 korttia", "Raja: 7", "Lopetus: x"])
     }
 
+    @Test func hiddenKeyIsNotShownButAccepted() throws {
+        let schema = ConfigSchema(properties: [
+            "a": ConfigProperty(type: .boolean, title: "Kova kakkonen", default: true),
+            "h": ConfigProperty(type: .boolean, title: "Piilotettu", default: false, hidden: true),
+        ], order: ["a", "h"])
+        #expect(schema.summarize([:]) == ["Kova kakkonen: kyllä"])
+        #expect(schema.summarize(["h": true]) == ["Kova kakkonen: kyllä"])
+        #expect(schema.orderedProperties.map(\.key) == ["a"])
+        // palvelin hyväksyy avaimen: resolved säilyttää sen
+        #expect(schema.resolved(["h": true])["h"] == .bool(true))
+        // dekoodaus: hidden luetaan skeemasta, oletus false
+        let json = Data(#"{"type":"boolean","title":"X","default":false,"hidden":true}"#.utf8)
+        #expect(try JSONDecoder().decode(ConfigProperty.self, from: json).hidden)
+        let plain = Data(#"{"type":"boolean","title":"X","default":false}"#.utf8)
+        #expect(try JSONDecoder().decode(ConfigProperty.self, from: plain).hidden == false)
+    }
+
     @Test func resolveAndPresets() throws {
         let game = try paskahousu()
         let kuusi = try #require(game.presets.first { $0.id == "kuusi-korttia" })

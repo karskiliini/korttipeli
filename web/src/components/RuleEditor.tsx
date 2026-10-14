@@ -9,7 +9,7 @@ export function RuleEditor(props: { schema: ConfigSchema; values: ConfigValues; 
     onChange({ ...values, [key]: coerceValue(prop, raw) });
   return (
     <div className="rule-editor">
-      {Object.entries(schema.properties).map(([key, prop]) => {
+      {Object.entries(schema.properties).filter(([, prop]) => !prop.hidden).map(([key, prop]) => {
         const value = values[key] ?? prop.default;
         const id = `rule-${key}`;
         return (

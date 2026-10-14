@@ -12,6 +12,7 @@ const schema: ConfigSchema = {
     deal: { type: 'integer', title: 'Korttimäärä', default: 5, minimum: 3, maximum: 7 },
     suit: { type: 'string', title: 'Valtti', default: 'h', enum: ['h', 's'], enumTitles: ['Hertta', 'Pata'] },
     fixed: { type: 'boolean', title: 'Lukittu', default: false, readOnly: true },
+    secret: { type: 'boolean', title: 'Piilotettu', default: false, hidden: true },
   },
 };
 
@@ -25,6 +26,11 @@ describe('RuleEditor', () => {
     expect(screen.getByRole('option', { name: 'Pata' })).toBeInTheDocument();
     expect(screen.getByLabelText('Lukittu')).toBeDisabled();
     expect(screen.getByText('Kakkonen ei kaada')).toBeInTheDocument();
+  });
+
+  it('piilotettua avainta ei renderöidä', () => {
+    render(<RuleEditor schema={schema} values={{}} onChange={() => {}} />);
+    expect(screen.queryByLabelText('Piilotettu')).toBeNull();
   });
 
   it('muutokset kutsuvat onChangeä oikeaksi muunnetulla arvolla ja säilyttävät muut', () => {

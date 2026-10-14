@@ -133,17 +133,19 @@ public struct ConfigProperty: Codable, Hashable, Sendable {
     public var minimum: Int?
     public var maximum: Int?
     public var readOnly: Bool
+    /// true = palvelin hyväksyy avaimen, mutta editori ja yhteenveto eivät näytä sitä.
+    public var hidden: Bool
 
     public init(type: Kind, title: String, description: String? = nil, default: JSONValue,
                 enum: [JSONValue]? = nil, enumTitles: [String]? = nil, minimum: Int? = nil,
-                maximum: Int? = nil, readOnly: Bool = false) {
+                maximum: Int? = nil, readOnly: Bool = false, hidden: Bool = false) {
         self.type = type; self.title = title; self.description = description; self.default = `default`
         self.enum = `enum`; self.enumTitles = enumTitles; self.minimum = minimum; self.maximum = maximum
-        self.readOnly = readOnly
+        self.readOnly = readOnly; self.hidden = hidden
     }
 
     enum CodingKeys: String, CodingKey {
-        case type, title, description, `default`, `enum`, enumTitles, minimum, maximum, readOnly
+        case type, title, description, `default`, `enum`, enumTitles, minimum, maximum, readOnly, hidden
     }
 
     public init(from decoder: Decoder) throws {
@@ -157,6 +159,7 @@ public struct ConfigProperty: Codable, Hashable, Sendable {
         minimum = try c.decodeIfPresent(Int.self, forKey: .minimum)
         maximum = try c.decodeIfPresent(Int.self, forKey: .maximum)
         readOnly = try c.decodeIfPresent(Bool.self, forKey: .readOnly) ?? false
+        hidden = try c.decodeIfPresent(Bool.self, forKey: .hidden) ?? false
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -170,6 +173,7 @@ public struct ConfigProperty: Codable, Hashable, Sendable {
         try c.encodeIfPresent(minimum, forKey: .minimum)
         try c.encodeIfPresent(maximum, forKey: .maximum)
         if readOnly { try c.encode(true, forKey: .readOnly) }
+        if hidden { try c.encode(true, forKey: .hidden) }
     }
 }
 
@@ -204,11 +208,14 @@ public struct ConfigSchema: Codable, Hashable, Sendable {
         try c.encode(properties, forKey: .properties)
     }
 
-    /// Kentät esitysjärjestyksessä.
+    /// Näytettävät kentät esitysjärjestyksessä (piilotetut, `hidden`, ohitetaan; käytetään editorissa ja yhteenvedossa).
     public var orderedProperties: [ConfigField] {
         var keys = order.filter { properties[$0] != nil }
         for k in properties.keys.sorted() where !keys.contains(k) { keys.append(k) }
-        return keys.map { ConfigField(key: $0, property: properties[$0]!) }
+        return keys.compactMap { key in
+            guard let prop = properties[key], !prop.hidden else { return nil }
+            return ConfigField(key: key, property: prop)
+        }
     }
 }
 

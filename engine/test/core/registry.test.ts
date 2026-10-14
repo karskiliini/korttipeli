@@ -43,7 +43,8 @@ describe('registry', () => {
 
     it('summarizeConfig palauttaa rivin per property', () => {
       const lines = summarizeConfig(g.configSchema, resolveConfig(g.configSchema, {}));
-      expect(lines).toHaveLength(Object.keys(g.configSchema.properties).length);
+      const visible = Object.values(g.configSchema.properties).filter((p) => !p.hidden).length;
+      expect(lines).toHaveLength(visible);
       for (const l of lines) expect(l.length).toBeGreaterThan(0);
     });
 

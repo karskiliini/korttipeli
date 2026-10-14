@@ -9,7 +9,7 @@ import {
   dealNewDeal,
 } from '../../src/games/kasino.ts';
 import type { KasinoConfig, KasinoState, KasinoMove } from '../../src/games/kasino.ts';
-import { defaultConfig, resolveConfig } from '../../src/core/config.ts';
+import { defaultConfig, resolveConfig, summarizeConfig } from '../../src/core/config.ts';
 import { runStandardPlayouts } from '../../src/core/testing.ts';
 import { IllegalMoveError, ConfigError } from '../../src/core/types.ts';
 import { seedRng } from '../../src/core/rng.ts';
@@ -524,11 +524,18 @@ describe('kasino: rakennuskasino (buildingCasino)', () => {
   const has = (s: KasinoState, p: number, m: KasinoMove) =>
     kasino.legalMoves(s, p).some((x) => JSON.stringify(x) === JSON.stringify(m));
 
-  it('konfiguraatio: oletus pois, preset ja tavoite 21', () => {
+  it('konfiguraatio: oletus pois, ei esiasetusta, tavoite 16 oletuksena', () => {
     expect(def().buildingCasino).toBe(false);
     expect(kasino.init(def({ ...B, targetScore: 16 }), 2, 1).config.targetScore).toBe(16);
-    expect(kasino.presets.find((p) => p.name === 'Rakennuskasino')?.config).toMatchObject({ buildingCasino: true, targetScore: 21 });
+    expect(kasino.presets.find((p) => p.name === 'Rakennuskasino')).toBeUndefined();
     expect(kasino.init(def(), 2, 1).config.targetScore).toBe(16);
+  });
+  it('piilotettu avain: ei sääntöeditorissa eikä yhteenvedossa, mutta palvelin hyväksyy sen', () => {
+    expect(kasino.configSchema.properties.buildingCasino.hidden).toBe(true);
+    const lines = summarizeConfig(kasino.configSchema, def({ ...B, targetScore: 21 }));
+    expect(lines.some((l) => l.startsWith('Rakennuskasino'))).toBe(false);
+    expect(lines.length).toBe(Object.keys(kasino.configSchema.properties).length - 1);
+    expect(() => resolveConfig(kasino.configSchema, { buildingCasino: true })).not.toThrow();
   });
   it('ilman muunnelmaa ei rakennussiirtoja', () => {
     const s = setup({}, 2, [['4H', '9C'], ['2H']], ['5S']);

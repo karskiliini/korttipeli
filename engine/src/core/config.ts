@@ -59,12 +59,12 @@ function formatValue(prop: ConfigProperty, value: unknown): string {
   return String(value);
 }
 
-/** Rivit muotoa "Kova kakkonen: kyllä" lobbyn popoveriin. */
+/** Rivit muotoa "Kova kakkonen: kyllä" lobbyn popoveriin. Piilotetut avaimet (hidden) ohitetaan. */
 export function summarizeConfig(schema: ConfigSchema, config: object): string[] {
   const values = config as Record<string, unknown>;
-  return Object.entries(schema.properties).map(
-    ([key, prop]) => `${prop.title}: ${formatValue(prop, values[key] ?? prop.default)}`,
-  );
+  return Object.entries(schema.properties)
+    .filter(([, prop]) => !prop.hidden)
+    .map(([key, prop]) => `${prop.title}: ${formatValue(prop, values[key] ?? prop.default)}`);
 }
 
 export function checkPlayerCount(module: Pick<GameModule, 'name' | 'minPlayers' | 'maxPlayers'>, n: number): void {

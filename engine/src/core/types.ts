@@ -25,6 +25,11 @@ export interface ConfigProperty {
   maximum?: number;
   /** true = näytetään editorissa mutta ei muokattavissa (esim. laistokasinon mustCapture). */
   readOnly?: boolean;
+  /**
+   * true = avain on skeemassa ja palvelin hyväksyy sen (yhteensopivuus), mutta sääntöeditori
+   * ja sääntöyhteenveto eivät näytä sitä. Oletus false.
+   */
+  hidden?: boolean;
 }
 
 export interface ConfigSchema {
