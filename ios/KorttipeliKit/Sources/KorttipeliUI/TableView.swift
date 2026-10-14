@@ -43,6 +43,11 @@ struct TableView: View {
     @State private var rejection: RedKingRejection?
     @State private var rejectionTask: Task<Void, Never>?
     @Namespace private var cardNS
+    /// Aktiiviset lentoerät (kortit lentävät lähteestä kohteeseen) ja juokseva erätunniste.
+    @State private var flightBatches: [FlightBatch] = []
+    @State private var flightCounter = 0
+    /// Valittu (esikatseltava) ottokombinaatio.
+    @State private var previewIndex: Int?
 
     private var base: BaseView? { session.view?.base }
     private var moves: [LabeledMove] { session.view?.legalMoves ?? [] }
@@ -72,6 +77,17 @@ struct TableView: View {
         return TablePick(pileID: pile.id, playable: playable, selected: selectedTable,
                          toggle: { i in if selectedTable.contains(i) { selectedTable.remove(i) } else { selectedTable.insert(i) } },
                          quickPlay: { card in if let m = MoveSelection.quickTableMove(for: card, in: moves) { play(m) } })
+    }
+    private var gameType: String { session.table?.gameType ?? base?.game ?? "" }
+    /// Kasino/laistokasino: valitulla käsikortilla useita ottokombinaatioita -> valintanapit pöydän päällä.
+    private var captureOptions: [CaptureOption] {
+        guard myTurn, CaptureChoice.supports(game: gameType), selectedCards.count == 1, selectedTable.isEmpty else { return [] }
+        let o = CaptureChoice.options(for: selectedCards[0], in: moves)
+        return CaptureChoice.isActive(o) ? o : []
+    }
+    private var previewOption: CaptureOption? {
+        let o = captureOptions
+        return previewIndex.flatMap { $0 < o.count ? o[$0] : nil }
     }
     private var seats: [SeatDisplay] {
         // Pöytä-/piilokorttien määrät näkyvät jo keskialueen pinoissa: jätetään ne pois paikkakorteista (tilaa).
@@ -103,12 +119,17 @@ struct TableView: View {
         .animation(.snappy(duration: 0.25).unless(reduceMotion), value: selectedTable)
         .environment(\.tablePick, tablePick)
         .environment(\.redKingReveal, redKingReveal)
-        .onChange(of: session.seq) { _, _ in selected = []; selectedTable = [] }
+        .onChange(of: session.seq) { _, _ in selected = []; selectedTable = []; previewIndex = nil }
+        .onChange(of: selected) { _, _ in previewIndex = nil }
+        .overlayPreferenceValue(FlightAnchorKey.self) { anchors in
+            FlightOverlay(batches: flightBatches, anchors: anchors, mySeat: mySeat, finnishIndex: finnishIndex)
+        }
         .onChange(of: session.eventCount) { old, new in
             let n = min(max(new - old, 0), session.events.count)
             let fresh = Array(session.events.suffix(n))
             react(ReactionMapper.reactions(game: session.table?.gameType ?? "", events: fresh))
             if let r = RedKingRejection.latest(in: fresh) { showRejection(r) }
+            startFlights(fresh)
         }
         .onChange(of: session.result) { _, r in
             if let r {
@@ -133,7 +154,23 @@ struct TableView: View {
             }
         }
         #endif
-        .environment(\.cardMatchEnabled, !hasDuplicateCards)
+        // Kortin liike hoidetaan lentokerroksella (FlightOverlay), ei matchedGeometryEffectillä (ei kaksoisanimaatiota).
+        .environment(\.cardMatchEnabled, false)
+        .environment(\.captureHighlight, previewOption.map { CaptureHighlight(preview: $0) })
+    }
+
+    /// Käynnistää tapahtumista johdetun lentoerän; poistaa sen kun animaatio on päättynyt. Reduce Motion: ei liikettä.
+    private func startFlights(_ events: [JSONValue]) {
+        let ctx = FlightContext(game: gameType, mySeat: mySeat, numPlayers: base?.numPlayers ?? seats.count,
+                                pileIDs: Set(base?.piles.map(\.id) ?? []))
+        flightCounter += 1
+        guard let batch = FlightPlanner.batch(id: flightCounter, events: events, context: ctx, reduceMotion: reduceMotion) else { return }
+        flightBatches.append(batch)
+        let id = batch.id
+        Task {
+            try? await Task.sleep(for: .seconds(batch.duration + 0.2))
+            flightBatches.removeAll { $0.id == id }
+        }
     }
 
     /// Kaksi pakkaa: sama kortti voi olla usealla paikalla yhtä aikaa.
@@ -233,7 +270,17 @@ struct TableView: View {
                 let center = TableLayout.centerSize(table: size, seatBox: seatBox, seatCount: n)
                 centerArea(in: center)
                     .frame(width: center.width, height: center.height)
+                    .flightAnchor("center")
                     .position(x: size.width / 2, y: size.height / 2)
+                if !captureOptions.isEmpty {
+                    CaptureChooserView(options: captureOptions, preview: $previewIndex, finnishIndex: finnishIndex) { opt in
+                        previewIndex = nil
+                        play(opt.move)
+                    }
+                    .frame(width: min(size.width - 24, center.width + 40))
+                    .position(x: size.width / 2, y: size.height / 2 + center.height / 2 - 20)
+                    .zIndex(4)
+                }
                 ForEach(Array(order.enumerated()), id: \.element) { slot, seatIndex in
                     if let seat = seats.first(where: { $0.index == seatIndex }) {
                         let pos = TableLayout.position(slot: slot, count: n, in: size, seatSize: seatBox)
@@ -243,6 +290,7 @@ struct TableView: View {
                                       propPlacement: TableLayout.propPlacement(seatCenter: pos, seatHeight: seatBox.height, needed: bubbleRoom, tableWidth: size.width))
                             .scaleEffect(scale)
                             .frame(width: seatBox.width, height: seatBox.height)
+                            .flightAnchor("seat:\(seat.index)")
                             .position(pos)
                             .zIndex(reactions[seat.index] == nil ? 0 : 1)
                     }
@@ -320,10 +368,12 @@ struct TableView: View {
     private var moveBar: some View {
         let sel = selectedCards, selTable = selectedTableCards
         let none = sel.isEmpty && selTable.isEmpty
-        let shown = MoveSelection.matching(moves, selected: sel, selectedTable: selTable)
+        var shown = MoveSelection.matching(moves, selected: sel, selectedTable: selTable)
+        // Kasino: ottokombinaatiot ovat valintanappeina pöydän päällä; muut siirrot (esim. "Lyö pöytään") jäävät tähän.
+        if !captureOptions.isEmpty { shown = CaptureChoice.withoutCaptures(shown) }
         return VStack(spacing: 4) {
             if canAct {
-                if myTurn, !none && shown.isEmpty {
+                if myTurn, !none && shown.isEmpty && captureOptions.isEmpty {
                     Text("Ei laillista siirtoa valituilla korteilla.", bundle: .module).font(.caption).foregroundStyle(.secondary)
                 } else if myTurn, none && shown.isEmpty && MoveSelection.hasCardMoves(moves) {
                     Text("Valitse kortti tai kortteja.", bundle: .module).font(.caption).foregroundStyle(.secondary)
@@ -443,6 +493,7 @@ struct TableView: View {
                 }
             }
             .frame(height: TableLayout.handHeight(cardWidth: TableLayout.handCardWidth(available: containerWidth - 16)))
+            .flightAnchor("hand")
         }
     }
 

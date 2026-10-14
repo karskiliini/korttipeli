@@ -1,0 +1,212 @@
+import Testing
+import Foundation
+import KorttipeliCore
+@testable import KorttipeliUI
+
+private func ev(_ pairs: KeyValuePairs<String, JSONValue>) -> JSONValue {
+    var o: [String: JSONValue] = [:]
+    for (k, v) in pairs { o[k] = v }
+    return .object(o)
+}
+private func cards(_ cs: String...) -> JSONValue { .array(cs.map { .string($0) }) }
+private func ctx(_ game: String, me: Int? = 0, n: Int = 2, piles: [String]) -> FlightContext {
+    FlightContext(game: game, mySeat: me, numPlayers: n, pileIDs: Set(piles))
+}
+private func plan(_ events: [JSONValue], _ c: FlightContext) -> [CardFlight] {
+    FlightPlanner.flights(for: events, context: c, reduceMotion: false)
+}
+private func capture(_ hand: String, _ take: [String]) -> LabeledMove {
+    LabeledMove(move: ev(["type": "capture", "cards": cards(hand), "take": .array(take.map { .string($0) })]), label: "Ota")
+}
+private func trailMove(_ c: String) -> LabeledMove { LabeledMove(move: ev(["type": "trail", "cards": cards(c)]), label: "Lyö pöytään") }
+
+@Suite("Kasino: ottokombinaatiot")
+struct CaptureChoiceTests {
+    let moves = [capture("7H", ["3C", "4D"]), capture("7H", ["7S"]), capture("9H", ["9C"]), trailMove("7H"), trailMove("9H")]
+
+    @Test func optionsBuiltFromSelectedCard() {
+        let o = CaptureChoice.options(for: Card("7H")!, in: moves)
+        #expect(o.count == 2)
+        #expect(o[0].take == [Card("3C")!, Card("4D")!])
+        #expect(o[1].take == [Card("7S")!])
+        #expect(CaptureChoice.options(for: Card("9H")!, in: moves).count == 1)
+        #expect(CaptureChoice.options(for: Card("2H")!, in: moves).isEmpty)
+    }
+
+    @Test func chooserOnlyWhenSeveralOptions() {
+        #expect(CaptureChoice.isActive(CaptureChoice.options(for: Card("7H")!, in: moves)))
+        #expect(!CaptureChoice.isActive(CaptureChoice.options(for: Card("9H")!, in: moves)))
+        #expect(CaptureChoice.supports(game: "kasino") && CaptureChoice.supports(game: "laistokasino"))
+        #expect(!CaptureChoice.supports(game: "paskahousu"))
+    }
+
+    @Test func trailStaysSelectable() {
+        let shown = MoveSelection.matching(moves, selected: [Card("7H")!])
+        let rest = CaptureChoice.withoutCaptures(shown)
+        #expect(rest.map { $0.move["type"]?.stringValue } == ["trail"])
+    }
+
+    @Test func highlightsTakenAndDimsRest() {
+        let o = CaptureChoice.options(for: Card("7H")!, in: moves)
+        #expect(CaptureChoice.mark(Card("3C")!, preview: o[0]) == .taken)
+        #expect(CaptureChoice.mark(Card("7S")!, preview: o[0]) == .left)
+        #expect(CaptureChoice.mark(Card("7S")!, preview: o[1]) == .taken)
+        #expect(CaptureChoice.mark(Card("3C")!, preview: nil) == nil)
+        #expect(CaptureChoice.affects(pileID: "table") && CaptureChoice.affects(pileID: "build-1"))
+        #expect(!CaptureChoice.affects(pileID: "deck") && !CaptureChoice.affects(pileID: "taken-0"))
+    }
+}
+
+@Suite("Lentävät kortit: tapahtuma -> lentosuunnitelma")
+struct CardFlightPlanTests {
+    let kasino = ctx("kasino", piles: ["table", "deck", "taken-0", "taken-1", "build-1"])
+
+    @Test func kasinoCaptureFliesHandAndTableCardsToTakenPile() {
+        let f = plan([ev(["type": "capture", "player": 1, "card": "7H", "take": cards("3C", "4D")])], kasino)
+        #expect(f.count == 3)
+        #expect(f[0].from == .seat(1) && f[0].to == .pile("taken-1") && f[0].card == Card("7H"))
+        #expect(f[1].from == .pile("table") && f[1].to == .pile("taken-1") && f[1].card == Card("3C"))
+        #expect(f[2].delay > f[1].delay)
+    }
+
+    @Test func kasinoTrailBuildDrawDealSweep() {
+        let trail = plan([ev(["type": "trail", "player": 0, "card": "5S"])], kasino)
+        #expect(trail.first?.from == .seat(0) && trail.first?.to == .pile("table"))
+        let build = plan([ev(["type": "build", "player": 1, "card": "5S", "take": cards("2C"), "value": 7])], kasino)
+        #expect(build.map(\.to) == [.pile("build-1"), .pile("build-1")])
+        let draw = plan([ev(["type": "draw", "player": 0, "card": "AS", "visibleTo": .array([0])])], kasino)
+        #expect(draw.first?.from == .pile("deck") && draw.first?.to == .seat(0) && draw.first?.card == Card("AS"))
+        let deal = plan([ev(["type": "dealHand", "player": 1, "cards": cards("2C", "3C"), "visibleTo": .array([1])])], kasino)
+        #expect(deal.count == 2 && deal.allSatisfy { $0.card == nil }) // toisen pelaajan käsi: selkäpuoli
+        let sweep = plan([ev(["type": "sweepRest", "player": 0, "cards": cards("2C")])], kasino)
+        #expect(sweep.first?.from == .pile("table") && sweep.first?.to == .pile("taken-0"))
+        let newDeal = plan([ev(["type": "newDeal", "table": cards("2C", "3C", "4C", "5C"), "deckCount": 40])], kasino)
+        #expect(newDeal.count == 4 && newDeal.allSatisfy { $0.from == .pile("deck") && $0.to == .pile("table") })
+    }
+
+    @Test func partnershipUsesTeamTakenPile() {
+        let c = ctx("laistokasino", n: 4, piles: ["table", "deck", "taken-0", "taken-1"])
+        let f = plan([ev(["type": "capture", "player": 3, "card": "7H", "take": cards("7S")])], c)
+        #expect(f.first?.to == .pile("taken-1"))
+    }
+
+    @Test func paskahousuEvents() {
+        let c = ctx("paskahousu", piles: ["deck", "pile", "removed", "table-0", "hidden-0"])
+        #expect(plan([ev(["type": "play", "player": 1, "cards": cards("5S", "5H")])], c).map(\.to) == [.pile("pile"), .pile("pile")])
+        let faceDown = plan([ev(["type": "play", "player": 1, "count": 2, "faceDown": true])], c)
+        #expect(faceDown.count == 2 && faceDown.allSatisfy { $0.card == nil && $0.from == .seat(1) })
+        let pick = plan([ev(["type": "pickUp", "player": 1, "count": 4])], c)
+        #expect(pick.count == 4 && pick.allSatisfy { $0.from == .pile("pile") && $0.to == .seat(1) && $0.card == nil })
+        #expect(plan([ev(["type": "burn", "player": 0, "count": 5])], c).first?.to == .pile("removed"))
+        let swap = plan([ev(["type": "swap", "player": 0, "cards": cards("2S", "KH")])], c)
+        #expect(swap.map(\.to) == [.pile("table-0"), .seat(0)])
+        let hidden = plan([ev(["type": "reveal", "player": 0, "card": "4D", "hidden": true])], c)
+        #expect(hidden.first?.from == .pile("hidden-0") && hidden.first?.to == .pile("pile"))
+    }
+
+    @Test func drawPublicAndPrivateAreNotDoubled() {
+        let c = ctx("paskahousu", piles: ["deck", "pile"])
+        let mine = plan([ev(["type": "draw", "player": 0, "count": 2]), ev(["type": "drawn", "player": 0, "cards": cards("2S", "3S"), "visibleTo": .array([0])])], c)
+        #expect(mine.count == 2 && mine.allSatisfy { $0.card != nil })
+        let theirs = plan([ev(["type": "draw", "player": 1, "count": 2])], c)
+        #expect(theirs.count == 2 && theirs.allSatisfy { $0.card == nil && $0.to == .seat(1) })
+    }
+
+    @Test func privateEventsNeverRevealToOthers() {
+        let c = ctx("paskahousu", me: 1, piles: ["deck", "pile"])
+        let f = plan([ev(["type": "drawn", "player": 0, "cards": cards("2S"), "visibleTo": .array([0])])], c)
+        #expect(f.allSatisfy { $0.card == nil })
+        let spectator = ctx("kasino", me: nil, piles: ["deck", "table"])
+        #expect(plan([ev(["type": "draw", "player": 0, "card": "AS", "visibleTo": .array([0])])], spectator).allSatisfy { $0.card == nil })
+    }
+
+    @Test func raminaEvents() {
+        let c = ctx("ramina", n: 3, piles: ["stock", "trick", "won", "discards"])
+        #expect(plan([ev(["type": "play", "player": 1, "card": "KS"])], c).first?.to == .pile("trick"))
+        #expect(plan([ev(["type": "trickWon", "player": 0, "card": "KS", "score": 1])], c).first?.to == .pile("won"))
+        #expect(plan([ev(["type": "trickWon", "player": 2, "card": "KS", "score": 1])], c).first?.to == .seat(2))
+        let ex = plan([ev(["type": "exchange", "player": 1, "count": 2]), ev(["type": "exchange", "player": 0, "cards": cards("2S")])], c)
+        #expect(ex.count == 2 && ex.allSatisfy { $0.to == .pile("discards") && $0.card == nil })
+        #expect(plan([ev(["type": "takeTrump", "player": 1, "card": "9H"])], c).first?.from == .pile("stock"))
+        #expect(plan([ev(["type": "deal", "dealer": 0, "deal": 1])], c).count == 3)
+    }
+
+    @Test func ristikontraEvents() {
+        let c = ctx("ristikontra", n: 4, piles: ["deck", "trick", "won0", "won1"])
+        #expect(plan([ev(["type": "play", "player": 2, "card": "KS", "fromDeck": true])], c).first?.from == .pile("deck"))
+        let won = plan([ev(["type": "trickWon", "player": 1, "team": 1, "cards": cards("2S", "3S", "4S", "5S"), "points": 0])], c)
+        #expect(won.count == 4 && won.allSatisfy { $0.from == .pile("trick") && $0.to == .pile("won1") })
+        let draw = plan([ev(["type": "drawCount", "player": 1, "count": 1]), ev(["type": "draw", "player": 1, "cards": cards("2S"), "visibleTo": .array([1])])], c)
+        #expect(draw.count == 1)
+        #expect(plan([ev(["type": "redKingRejected", "player": 1, "card": "KD"])], c).isEmpty)
+    }
+
+    @Test func ristiseiskaEvents() {
+        let c = ctx("ristiseiska", n: 3, piles: ["row-S", "row-H", "row-D", "row-C"])
+        #expect(plan([ev(["type": "play", "player": 1, "card": "7H"])], c).first?.to == .pile("row-H"))
+        let give = plan([ev(["type": "give", "player": 0, "to": 1])], c)
+        #expect(give.first?.from == .seat(0) && give.first?.to == .seat(1) && give.first?.card == nil)
+        let take = plan([ev(["type": "takeCard", "player": 0, "from": 2, "card": "4S", "visibleTo": .array([0, 2])])], c)
+        #expect(take.first?.from == .seat(2) && take.first?.to == .seat(0) && take.first?.card == Card("4S"))
+    }
+
+    @Test func seiskanvaihtoEvents() {
+        let c = ctx("seiskanvaihto", piles: ["stock", "discard"])
+        #expect(plan([ev(["type": "play", "player": 1, "cards": cards("7S", "7H")])], c).count == 2)
+        #expect(plan([ev(["type": "play", "player": 1, "cards": cards("7S")])], c).first?.to == .pile("discard"))
+        #expect(plan([ev(["type": "draw", "player": 1, "count": 3])], c).count == 3)
+        #expect(plan([ev(["type": "lappuPenalty", "player": 1, "count": 3])], c).count == 3)
+        #expect(plan([ev(["type": "reshuffle", "count": 20])], c).first?.to == .pile("stock"))
+    }
+
+    @Test func marjapussiEvents() {
+        let c = ctx("marjapussi", n: 4, piles: ["trick", "devil", "taken0", "taken1"])
+        #expect(plan([ev(["type": "play", "player": 3, "card": "AH"])], c).first?.to == .pile("trick"))
+        let trick = plan([ev(["type": "trick", "winner": 3, "cards": cards("AH", "2H", "3H", "4H")])], c)
+        #expect(trick.count == 4 && trick.allSatisfy { $0.to == .pile("taken1") })
+    }
+
+    @Test func batchStaggersEventsAndLimitsCards() {
+        let c = ctx("paskahousu", piles: ["deck", "pile"])
+        let f = plan([ev(["type": "play", "player": 1, "cards": cards("5S")]), ev(["type": "pickUp", "player": 0, "count": 30])], c)
+        #expect(f.count == 1 + FlightPlanner.maxCardsPerEvent)
+        #expect(f[1].delay >= FlightPlanner.eventGap)
+        #expect(Set(f.map(\.id)).count == f.count)
+        let b = FlightPlanner.batch(id: 1, events: [ev(["type": "play", "player": 1, "cards": cards("5S")])], context: c, reduceMotion: false)
+        #expect(b != nil && b!.duration > FlightPlanner.flightTime)
+    }
+
+    @Test func reduceMotionDisablesFlights() {
+        let e = [ev(["type": "capture", "player": 1, "card": "7H", "take": cards("3C")])]
+        #expect(FlightPlanner.flights(for: e, context: kasino, reduceMotion: true).isEmpty)
+        #expect(FlightPlanner.batch(id: 1, events: e, context: kasino, reduceMotion: true) == nil)
+        #expect(!FlightPlanner.flights(for: e, context: kasino, reduceMotion: false).isEmpty)
+    }
+
+    @Test func staticEventsHaveNoFlights() {
+        let c = ctx("kasino", piles: ["table", "deck"])
+        for t in ["gameEnd", "dealScore", "mokki", "dealMore", "redKingRejected", "pass", "win"] {
+            #expect(plan([ev(["type": .string(t), "player": 0])], c).isEmpty, "\(t)")
+        }
+    }
+
+    /// Kaikki enginen tapahtumatyypit (8 peliä) on luokiteltu: joko animoitu tai tietoisesti liikkeetön.
+    @Test func everyEngineEventTypeIsClassified() {
+        let engineTypes: [String: [String]] = [
+            "kasino": ["build", "buildIncrease", "capture", "dealHand", "dealMore", "dealScore", "draw", "gameEnd", "mokki", "newDeal", "sweepRest", "trail"],
+            "laistokasino": ["capture", "dealHand", "dealMore", "gameEnd", "mokki", "newRound", "roundScore", "sweepRest", "trail", "draw"],
+            "marjapussi": ["answer", "ask", "deal", "declare", "hand", "play", "trick"],
+            "paskahousu": ["accept", "burn", "challenge", "deadPile", "draw", "drawn", "out", "pickUp", "play", "ready", "reveal", "swap", "tryDeck"],
+            "ramina": ["burn", "chip", "deal", "decision", "draw", "exchange", "lonePlayer", "play", "rest", "takeTrump", "trickWon", "trump", "voidDeal", "win"],
+            "ristikontra": ["draw", "drawCount", "gameOver", "play", "redKingRejected", "trickWon"],
+            "ristiseiska": ["aceEnd", "ask", "continue", "give", "giveCard", "pass", "play", "pledge", "take", "takeCard", "win"],
+            "seiskanvaihto": ["draw", "drawn", "finish", "lappu", "lappuPenalty", "pass", "play", "reshuffle", "reverse", "seven"],
+        ]
+        #expect(engineTypes.count == 8)
+        for (game, types) in engineTypes {
+            for t in types {
+                #expect(FlightPlanner.animatedTypes.contains(t) || FlightPlanner.staticTypes.contains(t), "\(game): \(t)")
+            }
+        }
+    }
+}
