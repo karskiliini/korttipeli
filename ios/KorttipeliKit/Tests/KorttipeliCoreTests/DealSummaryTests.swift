@@ -30,6 +30,17 @@ struct DealSummaryTests {
         #expect(d.deals[0].units[1].pile.count == 20)
     }
 
+    @Test func resultTitleParts() {
+        func unit(_ u: Int, _ seats: [Int]) -> UnitSummary { UnitSummary(unit: u, seats: seats) }
+        let deal = DealSummary(dealNo: 1, units: [unit(0, [0, 2]), unit(1, [1, 3])])
+        let lost = CasinoResultDetails(lowerIsBetter: true, deals: [deal])
+        let r = GameResult(winners: [1, 3], losers: [0, 2], scores: [21, 5, 21, 5], summary: "x")
+        #expect(lost.title(for: r) == .init(seatGroups: [[0, 2]], points: 21, lost: true))
+        let won = CasinoResultDetails(lowerIsBetter: false, deals: [deal])
+        #expect(won.title(for: r) == .init(seatGroups: [[1, 3]], points: 5, lost: false))
+        #expect(lost.title(for: GameResult(winners: [0, 1], losers: [], scores: [3, 3], summary: "x")) == nil)
+    }
+
     @Test func ignoresOtherEventsAndMissingSummary() {
         #expect(DealSummary.from(event: .object(["type": .string("newDeal")])) == nil)
         #expect(DealSummary.from(event: .object(["type": .string("dealScore"), "points": .array([.int(1)])])) == nil)

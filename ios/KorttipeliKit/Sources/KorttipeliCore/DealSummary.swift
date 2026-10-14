@@ -98,4 +98,20 @@ public struct CasinoResultDetails: Hashable, Sendable {
         guard !deals.isEmpty else { return nil }
         return CasinoResultDetails(lowerIsBetter: details["lowerIsBetter"]?.boolValue ?? false, deals: deals)
     }
+
+    /// Tulosotsikon osat: voittaja- (kasino) tai häviäjäyksiköt (laistokasino, pienin voittaa) paikkaryhminä + pisteet.
+    /// nil = tasapeli tms., jolloin näytetään palvelimen teksti.
+    public struct Title: Hashable, Sendable {
+        public var seatGroups: [[Int]]
+        public var points: Int
+        public var lost: Bool
+    }
+
+    public func title(for r: GameResult) -> Title? {
+        let seatsOf = lowerIsBetter ? r.losers : r.winners
+        guard !r.winners.isEmpty, !r.losers.isEmpty, let first = seatsOf.first,
+              let sc = r.scores, first < sc.count, let last = deals.last else { return nil }
+        let groups = last.units.map(\.seats).filter { $0.contains(where: seatsOf.contains) }
+        return Title(seatGroups: groups.isEmpty ? seatsOf.map { [$0] } : groups, points: Int(sc[first]), lost: lowerIsBetter)
+    }
 }

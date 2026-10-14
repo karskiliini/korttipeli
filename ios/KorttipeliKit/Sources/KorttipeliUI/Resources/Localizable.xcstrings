@@ -1201,6 +1201,26 @@
         }
       }
     },
+    "%@ hävisi %lld pisteellä": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ lost with %lld points"
+          }
+        }
+      }
+    },
+    "%@ voitti %lld pisteellä": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ won with %lld points"
+          }
+        }
+      }
+    },
     "Voittajat: %@": {
       "localizations": {
         "en": {

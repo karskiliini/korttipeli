@@ -22,6 +22,7 @@ struct LocalizationCatalogTests {
         "ässä", "jätkä", "rouva", "kuningas", "%@, pöytä %lld",
         "Eniten kortteja", "Eniten patoja", "Ruutukymppi", "Patakakkonen", "Mökit", "Jaon pisteet", "Pienin pistemäärä voittaa", "Valitse jako", "Pistekortti",
         "Syrjään pantu (%lld korttia)", "Kukaan ei saanut (%lld korttia)",
+        "%@ voitti %lld pisteellä", "%@ hävisi %lld pisteellä",
     ]
     private static let netKeys: [String] = [
         "Palvelimen osoite on virheellinen.", "Ei yhteyttä palvelimeen.", "Yhteys katkesi.", "Palvelin ei vastannut ajoissa.",

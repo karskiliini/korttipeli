@@ -24,7 +24,7 @@ import { bubbleContent, characterReaction, eventsAfter, reactionClass, reactions
 import type { Reaction, ReactionKind } from '../game/reactions.ts';
 import type { GameEvent } from '@korttipeli/engine';
 import type { DealSummary, UnitSummary } from '../../../engine/src/games/kasino.ts';
-import { CasinoResultView, DealSummaryView, casinoDetails, summaryOfEvent } from './CasinoSummary.tsx';
+import { CasinoResultView, DealSummaryView, casinoDetails, casinoResultTitle, summaryOfEvent } from './CasinoSummary.tsx';
 
 function useNow(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -156,7 +156,7 @@ function ResultDialog({ session, seats, name, onClose, finnish, fourColor }: { s
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={t('result.aria')}>
       <div className={`modal result${casino ? ' wide' : ''}`}>
         <h2>{t('result.title')}</h2>
-        <p>{r.summary}</p>
+        <p>{(casino && casinoResultTitle(r, casino, name, t)) ?? r.summary}</p>
         <div className="result-faces" aria-hidden="true">
           {r.winners.map((i) => face(i, 'win'))}
           {r.losers.map((i) => face(i, 'lose'))}

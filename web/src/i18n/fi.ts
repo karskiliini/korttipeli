@@ -170,6 +170,8 @@ export const fi = {
   'result.title': 'Peli päättyi',
   'result.winners': 'Voittajat: {names}',
   'result.losers': 'Häviäjät: {names}',
+  'result.casinoWon': '{names} voitti {points} pisteellä',
+  'result.casinoLost': '{names} hävisi {points} pisteellä',
   'result.watchTable': 'Katso pöytää',
 
   // ---- Ilmoitukset (table.notice) ja virheet ----

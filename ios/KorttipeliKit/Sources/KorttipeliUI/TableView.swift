@@ -670,7 +670,7 @@ struct TableView: View {
                 deals: d.deals, lowerIsBetter: d.lowerIsBetter, isRound: isRoundGame, name: seatName,
                 header: AnyView(VStack(alignment: .leading, spacing: 4) {
                     Text("Peli päättyi", bundle: .module).font(.title2.bold())
-                    Text(r.summary)
+                    Text(casinoTitle(r, d))
                     if !r.winners.isEmpty {
                         Text("Voittajat: \(r.winners.map(seatName).joined(separator: ", "))", bundle: .module).font(.callout.bold()).foregroundStyle(.green)
                     }
@@ -682,6 +682,15 @@ struct TableView: View {
             )
         }
         .transition(.opacity)
+    }
+
+    /// Otsikko pelaajien nimillä (engine tuntee vain paikkanumerot); palvelimen teksti jos ei voittajaa/häviäjää.
+    private func casinoTitle(_ r: GameResult, _ d: CasinoResultDetails) -> String {
+        guard let t = d.title(for: r) else { return r.summary }
+        let names = t.seatGroups.map { $0.map(seatName).joined(separator: " + ") }.joined(separator: ", ")
+        return t.lost
+            ? String(localized: "\(names) hävisi \(t.points) pisteellä", bundle: .module)
+            : String(localized: "\(names) voitti \(t.points) pisteellä", bundle: .module)
     }
 
     private func plainResultOverlay(_ r: GameResult) -> some View {

@@ -11,6 +11,26 @@ export function casinoDetails(details: Record<string, unknown> | undefined): Cas
   return { lowerIsBetter: d.lowerIsBetter === true, deals: d.deals };
 }
 
+/**
+ * Kasinon/laistokasinon tulosotsikko pelaajien nimillä (engine tuntee vain paikkanumerot): voittaja(t) tai laistossa
+ * häviäjä(t) + pisteet; null = tasapeli tms., jolloin käytetään palvelimen tekstiä.
+ */
+export function casinoResultTitle(
+  r: { winners: number[]; losers: number[]; scores?: number[] },
+  d: CasinoResultDetails,
+  name: (i: number) => string,
+  t: (key: 'result.casinoWon' | 'result.casinoLost', params: { names: string; points: number }) => string,
+): string | null {
+  const lost = d.lowerIsBetter;
+  const seatsOf = lost ? r.losers : r.winners;
+  if (seatsOf.length === 0 || r.losers.length === 0 || r.winners.length === 0) return null;
+  const points = r.scores?.[seatsOf[0]];
+  if (points === undefined) return null;
+  const units = d.deals[d.deals.length - 1].units.filter((u) => u.seats.some((s) => seatsOf.includes(s)));
+  const names = (units.length > 0 ? units.map((u) => u.seats.map(name).join(' + ')) : seatsOf.map(name)).join(', ');
+  return t(lost ? 'result.casinoLost' : 'result.casinoWon', { names, points });
+}
+
 /** Jaon/kierroksen lopun summary tapahtumasta (dealScore / roundScore), muuten null. */
 export function summaryOfEvent(ev: { type?: unknown; summary?: unknown }): DealSummary | null {
   if (ev.type !== 'dealScore' && ev.type !== 'roundScore') return null;
