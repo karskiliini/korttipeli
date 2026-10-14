@@ -145,9 +145,16 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       if ((b.platform !== 'apns' && b.platform !== 'webpush') || typeof b.token !== 'string' || b.token.length === 0 || b.token.length > 512) {
         throw new ServerError('bad_request', 'Virheellinen push-token');
       }
+      // APNs-token päätyy HTTP/2-polkuun: vain heksaa, ympäristö vain tunnetuista arvoista.
+      if (b.platform === 'apns' && !/^[0-9a-fA-F]{64,200}$/.test(b.token)) {
+        throw new ServerError('bad_request', 'Virheellinen push-token');
+      }
+      if (b.environment !== undefined && b.environment !== 'sandbox' && b.environment !== 'production') {
+        throw new ServerError('bad_request', 'Virheellinen push-ympäristö');
+      }
       await store.upsertPushToken({
         userId: user.id, platform: b.platform, token: b.token,
-        environment: typeof b.environment === 'string' ? b.environment.slice(0, 32) : null,
+        environment: b.environment ?? null,
         createdAt: new Date(now()).toISOString(),
       });
       return sendJson(res, 200, { ok: true });

@@ -96,6 +96,8 @@ export class ApnsSender implements PushSender {
   }
 
   buildRequest(token: PushTokenRow, m: PushMessage): ApnsRequest {
+    // Puolustus syvyyssuunnassa: rekisteröinti validoi jo, mutta kannassa voi olla vanhoja rivejä.
+    if (!/^[0-9a-fA-F]{64,200}$/.test(token.token)) throw new Error('Virheellinen APNs-token');
     const sandbox = token.environment === 'sandbox';
     const body = JSON.stringify({
       aps: {

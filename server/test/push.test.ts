@@ -10,7 +10,7 @@ function p8(): { pem: string; publicKey: ReturnType<typeof createPublicKey> } {
 }
 const cfg = (pem: string) => ({ keyP8: pem, keyId: 'KEY1234567', teamId: 'TEAM123456', bundleId: 'fi.example.korttipeli' });
 const tok = (environment: string | null = 'production') => ({
-  userId: 'u1', platform: 'apns' as const, token: 'abc123', environment, createdAt: '2026-01-01T00:00:00Z',
+  userId: 'u1', platform: 'apns' as const, token: 'abc123abc123abc123abc123abc123abc123abc123abc123abc123abc123abc123', environment, createdAt: '2026-01-01T00:00:00Z',
 });
 const msg = { body: turnText('Paskahousu', 3), deepLink: deepLinkFor('t-1'), tableId: 't-1', kind: 'turn' as const };
 
@@ -40,7 +40,7 @@ describe('ApnsSender', () => {
     const s = new ApnsSender(cfg(p8().pem), silentLogger);
     const prod = s.buildRequest(tok('production'), msg);
     expect(prod.host).toBe('api.push.apple.com');
-    expect(prod.path).toBe('/3/device/abc123');
+    expect(prod.path).toBe('/3/device/abc123abc123abc123abc123abc123abc123abc123abc123abc123abc123abc123');
     expect(prod.headers['apns-topic']).toBe('fi.example.korttipeli');
     expect(prod.headers['apns-push-type']).toBe('alert');
     expect(prod.headers.authorization).toMatch(/^bearer [\w-]+\.[\w-]+\.[\w-]+$/);
@@ -87,5 +87,12 @@ describe('ManualClock', () => {
     c.advance(25);
     expect(order).toEqual([1, 2]);
     expect(c.now()).toBe(25);
+  });
+});
+
+describe('push-tokenin validointi', () => {
+  it('ApnsSender hylkää muun kuin heksatokenin (polkuinjektio)', () => {
+    const s = new ApnsSender(cfg(p8().pem), silentLogger);
+    expect(() => s.buildRequest({ ...tok(), token: '../../x?y' }, msg)).toThrow();
   });
 });

@@ -143,7 +143,7 @@ describe('push', () => {
     const reg = await fetch(`http://127.0.0.1:${server.address.port}/push/register`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${a.token}` },
-      body: JSON.stringify({ platform: 'apns', token: 'devtoken-a', environment: 'sandbox' }),
+      body: JSON.stringify({ platform: 'apns', token: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', environment: 'sandbox' }),
     });
     expect(reg.status).toBe(200);
     return { server, store, a, b };
@@ -167,7 +167,7 @@ describe('push', () => {
       // A:lla on vuoro eikä hän ole yhteydessä
       expect(push.sent).toHaveLength(1);
       const p = push.sent[0];
-      expect(p.token.token).toBe('devtoken-a');
+      expect(p.token.token).toBe('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
       expect(p.message.body).toMatch(/^Sinun vuorosi – Ristiseiska, pöytä \d+$/);
       expect(p.message.deepLink).toBe(`korttipeli://table/${tableId}`);
       expect(p.message.kind).toBe('turn');
