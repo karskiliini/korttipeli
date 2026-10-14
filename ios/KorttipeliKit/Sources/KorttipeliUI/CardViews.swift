@@ -123,6 +123,7 @@ struct PileStackView: View {
     var showsLabel = true
     @Environment(\.tablePick) private var tablePick
     @Environment(\.redKingReveal) private var redKingReveal
+    @Environment(\.captureHighlight) private var captureHighlight
 
     var body: some View {
         let visible = pile.visibleCards
@@ -153,6 +154,7 @@ struct PileStackView: View {
                 visibleCards(visible)
             }
         }
+        .flightAnchor("pile:\(pile.id)")
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("\(pile.label), \(pile.count) korttia", bundle: .module))
     }
@@ -178,9 +180,15 @@ struct PileStackView: View {
             ForEach(Array(zip(ids, cards).enumerated()), id: \.element.0) { i, pair in
                 let pick = (tablePick?.pileID == pile.id && tablePick?.playable.contains(pair.1) == true) ? tablePick : nil
                 let isSel = pick?.selected.contains(i) == true
-                CardFaceView(card: pair.1, width: cardWidth, finnishIndex: finnishIndex)
+                let mark = CaptureChoice.affects(pileID: pile.id) ? CaptureChoice.mark(pair.1, preview: captureHighlight?.preview) : nil
+                CardFaceView(card: pair.1, width: cardWidth, finnishIndex: finnishIndex, dimmed: mark == .left)
+                    .overlay {
+                        if mark == .taken {
+                            RoundedRectangle(cornerRadius: cardWidth * 0.1, style: .continuous).strokeBorder(Color.yellow, lineWidth: 3)
+                        }
+                    }
                     .cardMatch(id: pair.0, in: namespace)
-                    .offset(x: CGFloat(i) * step, y: isSel ? -cardWidth * 0.25 : 0)
+                    .offset(x: CGFloat(i) * step, y: isSel || mark == .taken ? -cardWidth * 0.25 : 0)
                     .transition(.asymmetric(insertion: .scale(scale: 1.35).combined(with: .opacity), removal: .opacity))
                     .modifier(TablePickGesture(pick: pick, index: i, card: pair.1))
             }
@@ -257,6 +265,7 @@ struct PileRowView: View {
             .frame(width: max(cardWidth, cardWidth + step * CGFloat(max(0, cards.count - 1))), height: cardWidth * 1.4, alignment: .leading)
         }
         .frame(maxWidth: .infinity)
+        .flightAnchor("pile:\(pile.id)")
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("\(pile.label), \(cards.count) korttia", bundle: .module))
     }

@@ -16,6 +16,7 @@ struct LocalizationCatalogTests {
         "Katsojat", "Hiljennä", "Poista hiljennys", "Bannaa", "Bannaa katsoja", "Bannataanko katsoja?", "Hiljennys epäonnistui.",
         "Bannaus epäonnistui.", "Sinut on poistettu pöydästä, etkä voi liittyä siihen uudelleen.",
         "Säännöt", "Pöytä", "Palvelin", "Botti", "Napauta valitaksesi", "Pelaa kortti", "Ei sallittu",
+        "Ota kortit", "Ota %@", "Napauta uudelleen vahvistaaksesi",
         "Vuoroaikaraja: %@", "Paikka %lld",
         "kyllä", "ei", "sinä", "botti", "autopilotilla", "ei yhteyttä", "%@ pistettä", "vuorossa",
         "ässä", "jätkä", "rouva", "kuningas", "%@, pöytä %lld",

@@ -4058,6 +4058,36 @@
           }
         }
       }
+    },
+    "Ota kortit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take cards"
+          }
+        }
+      }
+    },
+    "Ota %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take %@"
+          }
+        }
+      }
+    },
+    "Napauta uudelleen vahvistaaksesi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap again to confirm"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
