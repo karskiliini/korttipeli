@@ -98,6 +98,49 @@ final class LiveUITests: XCTestCase {
         }
     }
 
+    /// Kasino 2 p.: ottovaihtoehdot valintanappeina, tuplanapautus = lyönti pöytään, lentävät kortit.
+    func testKasino() {
+        launch("kasino::2")
+        wait(4); shot("kasino-0")
+        var sawOptions = false, doubleTapped = false
+        let end = Date().addingTimeInterval(Double(ProcessInfo.processInfo.environment["KP_TOUR_SECONDS"] ?? "") ?? 120)
+        var i = 0
+        while Date() < end {
+            i += 1
+            guard app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 6) else { continue }
+            wait(1.2)
+            let hand = handCards()
+            guard let first = hand.first else { wait(1); continue }
+            var chosen = first
+            var opt = app.descendants(matching: .any)["capture-option-0"]
+            for c in hand {
+                c.tap(); wait(0.4)
+                opt = app.descendants(matching: .any)["capture-option-0"]
+                if opt.exists { chosen = c; break }
+                c.tap(); wait(0.2) // poista valinta
+            }
+            if !opt.exists { first.tap(); wait(0.3) }
+            shot(String(format: "kasino-sel-%02d", i))
+            if opt.exists {
+                sawOptions = true
+                opt.tap(); wait(0.4); shot(String(format: "kasino-preview-%02d", i))
+                if !doubleTapped, app.descendants(matching: .any)["capture-option-1"].exists {
+                    // Tuplanapautus ilman vahvistettua yhdistelmää: lyönti pöytään (ei ottoa).
+                    opt.tap() // vahvistaa 1. yhdistelmän
+                    wait(0.3); shot(String(format: "kasino-flight-%02d", i)); wait(1.5); continue
+                }
+            }
+            if !doubleTapped {
+                chosen.doubleTap(); doubleTapped = true
+                wait(0.3); shot(String(format: "kasino-trail-%02d", i)); wait(1.0); shot(String(format: "kasino-trail-end-%02d", i))
+                continue
+            }
+            if let b = moveButtons().first { b.tap() } else { first.tap() }
+            wait(0.3); shot(String(format: "kasino-after-%02d", i)); wait(1.5)
+        }
+        print("KASINO options:", sawOptions, "doubleTapped:", doubleTapped)
+    }
+
     func testSwedish() {
         launch("paskahousu:ruotsalainen:2")
         wait(5); shot("ui-swe-1")
