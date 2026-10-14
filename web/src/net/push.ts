@@ -2,6 +2,7 @@
 // Selainriippuvuudet (PushEnv) ovat injektoitavissa testejä varten.
 
 import type { RegisterPushRequest, VapidPublicKeyResponse } from '@korttipeli/protocol';
+import { t } from '../i18n/index.ts';
 
 export interface PushSubscriptionLike {
   toJSON(): { endpoint?: string; keys?: Record<string, string> };
@@ -49,7 +50,7 @@ export async function registerSubscription(
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`Push-rekisteröinti epäonnistui (${res.status})`);
+  if (!res.ok) throw new Error(t('err.pushRegister', { status: res.status }));
 }
 
 export interface EnablePushOptions {

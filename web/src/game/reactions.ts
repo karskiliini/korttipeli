@@ -1,6 +1,8 @@
 // Avatarien reaktiot: puhdas funktio tapahtuma/tulos → reaktio. Animaatiot ovat CSS:ssä (styles.css, .react-*).
 
 import type { GameEvent, GameResult } from '@korttipeli/engine';
+import { t } from '../i18n/index.ts';
+import type { MessageKey } from '../i18n/index.ts';
 
 /** win = pomppu + pyörähdys + kultainen hehku; lose = tärinä + harmaannus (häviö, paskahousu, pinon nosto). */
 export type ReactionKind = 'win' | 'lose';
@@ -51,7 +53,7 @@ export function reactionsForEvents(events: readonly GameEvent[]): Reaction[] {
 /** Liiketyyppi (CSS-luokka `m-<tyyppi>` styles.css:ssä; sama lista kuin iOS:n ReactionMotionStyle). */
 export type ReactionMotion = 'spin' | 'hop' | 'shake' | 'bow' | 'rise';
 
-/** Rekvisiittakupla avatarin päällä: emoji tai lyhyt teksti (web on vain suomeksi, kuten muutkin tekstit). */
+/** Rekvisiittakupla avatarin päällä: emoji tai lyhyt teksti (taulukossa suomeksi = iOS-avain; näytetään käännettynä, ks. bubbleContent). */
 export interface CharacterReaction {
   motion: ReactionMotion;
   emoji?: string;
@@ -77,6 +79,21 @@ export const CHARACTER_REACTIONS: Readonly<Record<string, { win: CharacterReacti
   tesla: { win: { motion: 'spin', emoji: '⚡' }, lose: { motion: 'shake', emoji: '✨' } },
   mannerheim: { win: { motion: 'bow', emoji: '🫡' }, lose: { motion: 'shake', emoji: '😳' } },
 };
+
+/** Kuplatekstin (suomenkielinen lähde, sama kuin iOS:n String Catalogin avain) käännösavain. Emojit eivät tarvitse käännöstä. */
+export const BUBBLE_TEXT_KEYS: Readonly<Record<string, MessageKey>> = {
+  'E=mc²': 'bubble.emc2',
+  'Ei, ei, ei!': 'bubble.noNoNo',
+  'Olla vai ei…': 'bubble.toBe',
+};
+
+/** Kuplan sisältö nykyisellä kielellä: emoji sellaisenaan, teksti käännettynä (tuntematon teksti sellaisenaan). */
+export function bubbleContent(r: CharacterReaction): string | undefined {
+  if (r.emoji) return r.emoji;
+  if (!r.text) return undefined;
+  const key = BUBBLE_TEXT_KEYS[r.text];
+  return key ? t(key) : r.text;
+}
 
 /** Yleinen reaktio (fallback tuntemattomalle/puuttuvalle avatarille): ei rekvisiittaa. */
 export function genericReaction(kind: ReactionKind): CharacterReaction {
