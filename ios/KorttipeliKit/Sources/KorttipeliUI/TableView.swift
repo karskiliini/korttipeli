@@ -62,8 +62,12 @@ struct TableView: View {
                          quickPlay: { card in if let m = MoveSelection.quickTableMove(for: card, in: moves) { play(m) } })
     }
     private var seats: [SeatDisplay] {
-        SeatDisplay.make(table: session.table, base: base, activeSeats: session.turn.activeSeats.isEmpty ? (base?.activePlayers ?? []) : session.turn.effectiveTurnSeats,
+        // Pöytä-/piilokorttien määrät näkyvät jo keskialueen pinoissa: jätetään ne pois paikkakorteista (tilaa).
+        let hasSeatPiles = base?.piles.contains { $0.id.hasPrefix("table-") } ?? false
+        let all = SeatDisplay.make(table: session.table, base: base, activeSeats: session.turn.activeSeats.isEmpty ? (base?.activePlayers ?? []) : session.turn.effectiveTurnSeats,
                          mySeat: mySeat, playing: base?.phase != "finished" && session.table?.status != .waiting)
+        guard hasSeatPiles else { return all }
+        return all.map { var d = $0; d.infoLines = []; return d }
     }
     private func seatName(_ i: Int) -> String { seats.first { $0.index == i }?.name ?? "Paikka \(i + 1)" }
 

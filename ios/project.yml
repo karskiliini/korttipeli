@@ -82,11 +82,25 @@ targets:
           - CFBundleURLName: fi.korttipeli.app
             CFBundleURLSchemes:
               - korttipeli
+  KorttipeliUITests:
+    type: bundle.ui-testing
+    supportedDestinations: [iOS]
+    sources:
+      - path: UITests
+    dependencies:
+      - target: Korttipeli
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: fi.korttipeli.uitests
 schemes:
   Korttipeli:
     build:
       targets:
         Korttipeli: all
+    test:
+      config: Debug
+      targets: [KorttipeliUITests]
     run:
       config: Debug
     archive:
