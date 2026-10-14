@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LabeledMove, PileView } from '@korttipeli/engine';
 import type { ChatLine, TableSession } from '../state/reducer.ts';
 import { eventLines } from '../game/eventText.ts';
-import { autoAcceptHint, showAutoAcceptHint, displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, timerProgress, timerText, turnStatusText } from '../game/layout.ts';
+import { autoAcceptHint, showAutoAcceptHint, displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, statusLine, timerProgress, timerText } from '../game/layout.ts';
 import type { SeatDisplay } from '../game/layout.ts';
 import { toggleHandSelection, hasCardMoves, isDimmed, moveButtons, playableTableCards, quickMove, takeOptions, trailMove, tryRedKingMove, uniqueIds } from '../game/moves.ts';
 import { useFlights } from '../game/useFlights.ts';
@@ -12,7 +12,9 @@ import { parseRedKingRejected, useRedKingAnim } from '../game/redking.ts';
 import type { RedKingAnim } from '../game/redking.ts';
 import { FINNISH_INDEX_KEY, FOUR_COLOR_KEY } from '../state/controller.ts';
 import { useAppState, useController, useLocalFlag } from '../state/useApp.ts';
+import { tMsg } from '../i18n/index.ts';
 import { useI18n } from '../i18n/react.ts';
+import { gameLabel } from '../game/config.ts';
 import { symbolLabel } from '../game/cards.ts';
 import { Avatar } from './Avatar.tsx';
 import { LanguageSwitch } from './LanguageSwitch.tsx';
@@ -131,7 +133,7 @@ function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all }: { pile:
           </div>
         )}
       </div>
-      <div className="pile-label">{pile.label} · {pile.count}</div>
+      <div className="pile-label">{tMsg(pile.labelMsg, pile.label)} · {pile.count}</div>
     </div>
   );
 }
@@ -156,7 +158,7 @@ function ResultDialog({ session, seats, name, onClose, finnish, fourColor }: { s
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={t('result.aria')}>
       <div className={`modal result${casino ? ' wide' : ''}`}>
         <h2>{t('result.title')}</h2>
-        <p>{(casino && casinoResultTitle(r, casino, name, t)) ?? r.summary}</p>
+        <p>{(casino && casinoResultTitle(r, casino, name, t)) ?? tMsg(r.summaryMsg, r.summary)}</p>
         <div className="result-faces" aria-hidden="true">
           {r.winners.map((i) => face(i, 'win'))}
           {r.losers.map((i) => face(i, 'lose'))}
@@ -259,7 +261,7 @@ function SidePanel({ session, game, name, tableId }: { session: TableSession; ga
 
 export function TableScreen({ tableId }: { tableId: string }) {
   const app = useController();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const state = useAppState();
   const session = state.sessions[tableId];
   const [finnish, setFinnish] = useLocalFlag(FINNISH_INDEX_KEY);
@@ -415,12 +417,13 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const scale = count > 6 ? 0.85 : 1;
   const angles = fanAngles(hand.length);
   const iAmHost = !!table && table.createdBy === state.user?.id;
+  const tableGameName = table ? gameLabel(state.games.find((g) => g.id === table.gameType), table.gameName, locale) : '';
 
   return (
     <div className="table-screen" ref={rootRef}>
       <header className="topbar">
         <button type="button" onClick={() => app.closeTable(tableId)}>{t('table.back')}</button>
-        <h2>{table?.number !== undefined ? t('table.titleNumbered', { game: table.gameName, n: table.number }) : (table?.gameName ?? t('table.title'))}</h2>
+        <h2>{table ? (table.number !== undefined ? t('table.titleNumbered', { game: tableGameName, n: table.number }) : tableGameName) : t('table.title')}</h2>
         <span className="muted">{spectator ? t('table.spectating') : ''}</span>
         <button type="button" onClick={() => void app.leave(tableId)}>{spectator ? t('table.stopWatching') : t('table.leave')}</button>
         <div className="topbar-opts">
@@ -465,7 +468,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                       />
                     ))}
                   </div>
-                  {base?.status && <div className="status-line">{turnStatusText(base.status, mySeat, (i) => playerName(seats, i))}</div>}
+                  {base && (base.status || base.statusMsg) && <div className="status-line">{statusLine(base, mySeat, (i) => playerName(seats, i))}</div>}
                   {!spectator && showAutoAcceptHint(moves) && <div className="status-line muted" data-testid="auto-accept-hint">{autoAcceptHint()}</div>}
                 </>
               )}
@@ -485,7 +488,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
               <>
                 <div className="move-bar" aria-label={t('table.moves')}>
                   {canAct && barButtons.map((m, i) => (
-                    <button key={i} type="button" className="primary move" onClick={() => play(m)}>{m.label}</button>
+                    <button key={i} type="button" className="primary move" onClick={() => play(m)}>{tMsg(m.labelMsg, m.label)}</button>
                   ))}
                   {myTurn && buttons.length === 0 && (
                     <span className="muted">{selectedCards.length + selectedTableCards.length > 0 ? t('table.noMoveForSelection') : hasCardMoves(moves) ? t('table.selectCards') : ''}</span>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { GameInfo, TableSummary } from '@korttipeli/protocol';
-import { filledSeats, hasFreeSeat, isSeated, statusText, summaryLines } from '../game/config.ts';
+import { filledSeats, gameLabel, hasFreeSeat, isSeated, statusText, summaryLines } from '../game/config.ts';
 import { useI18n } from '../i18n/react.ts';
 import { groupTables } from '../state/reducer.ts';
 import { useAppState, useController } from '../state/useApp.ts';
@@ -13,7 +13,7 @@ import { PushToggle } from './PushToggle.tsx';
 
 function TableCard({ table, game }: { table: TableSummary; game: GameInfo | undefined }) {
   const app = useController();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { user } = useAppState();
   const [hover, setHover] = useState(false);
   const mine = isSeated(table, user?.id);
@@ -22,7 +22,7 @@ function TableCard({ table, game }: { table: TableSummary; game: GameInfo | unde
   return (
     <article className="table-card" data-table-id={table.id} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} onFocus={() => setHover(true)} onBlur={() => setHover(false)}>
       <header>
-        <h3>{table.gameName}</h3>
+        <h3>{gameLabel(game, table.gameName, locale)}</h3>
         {table.number !== undefined && <span className="muted">{t('lobby.tableNumber', { n: table.number })}</span>}
       </header>
       <div className="seat-dots" aria-label={seatsText}>
@@ -53,11 +53,11 @@ function TableCard({ table, game }: { table: TableSummary; game: GameInfo | unde
       {hover && (
         <div className="popover" role="tooltip">
           <strong>{t('lobby.rules')}</strong>
-          {summaryLines(table, game).length === 0 ? (
+          {summaryLines(table, game, locale).length === 0 ? (
             <p className="muted">{t('lobby.noExtraRules')}</p>
           ) : (
             <ul>
-              {summaryLines(table, game).map((l) => (
+              {summaryLines(table, game, locale).map((l) => (
                 <li key={l}>{l}</li>
               ))}
             </ul>
@@ -70,7 +70,7 @@ function TableCard({ table, game }: { table: TableSummary; game: GameInfo | unde
 
 export function Lobby() {
   const app = useController();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { tables, games, user, connection } = useAppState();
   const [filter, setFilter] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -95,7 +95,7 @@ export function Lobby() {
       <nav className="filters" aria-label={t('lobby.filterAria')}>
         <button type="button" className={filter === null ? 'chosen' : ''} onClick={() => setFilter(null)}>{t('lobby.all')}</button>
         {games.map((g) => (
-          <button key={g.id} type="button" className={filter === g.id ? 'chosen' : ''} onClick={() => setFilter(g.id)}>{g.name}</button>
+          <button key={g.id} type="button" className={filter === g.id ? 'chosen' : ''} onClick={() => setFilter(g.id)}>{gameLabel(g, g.name, locale)}</button>
         ))}
       </nav>
       <main>
@@ -106,7 +106,7 @@ export function Lobby() {
         {groups.length === 0 && <p className="muted empty">{t('lobby.noTables')}</p>}
         {groups.map((g) => (
           <section key={g.gameType}>
-            <h2>{g.gameName}</h2>
+            <h2>{gameLabel(gameOf(g.gameType), g.gameName, locale)}</h2>
             <div className="grid">
               {g.tables.map((tb) => (
                 <TableCard key={tb.id} table={tb} game={gameOf(tb.gameType)} />

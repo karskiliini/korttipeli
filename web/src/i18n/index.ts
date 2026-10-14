@@ -2,6 +2,8 @@
 // Kieli: tallennettu asetus (localStorage) > selaimen kieli (fi* -> fi, muuten en).
 // Monikko: avain `foo.one` / `foo.other` (+ muut Intl-luokat); t('foo', { count }) valitsee luokan.
 
+import { ENG_EN, ENG_FI, renderMsgWith } from '@korttipeli/engine';
+import type { Msg } from '@korttipeli/engine';
 import { en } from './en.ts';
 import { fi } from './fi.ts';
 import type { FiKey } from './fi.ts';
@@ -15,7 +17,14 @@ type Base<K> = K extends `${infer B}.${'zero' | 'one' | 'two' | 'few' | 'many' |
 export type MessageKey = Base<FiKey>;
 export type Params = Record<string, string | number>;
 
-export const DICTIONARIES: Record<Locale, Readonly<Record<string, string>>> = { fi, en };
+/**
+ * Sanakirjat. Web-omien tekstien lisäksi mukana on moottorin näyttötekstien katalogi (`eng.*`, engine/src/i18n):
+ * se on moottorin ja webin yhteinen totuus, joten moottorin suomenkielinen teksti ja webin fi-käännös ovat sama malli.
+ */
+export const DICTIONARIES: Record<Locale, Readonly<Record<string, string>>> = {
+  fi: { ...fi, ...ENG_FI },
+  en: { ...en, ...ENG_EN },
+};
 
 function isLocale(v: unknown): v is Locale {
   return v === 'fi' || v === 'en';
@@ -106,14 +115,29 @@ export function interpolate(template: string, params: Params | undefined): strin
   return template.replace(/\{(\w+)\}/g, (m, name: string) => (name in params ? String(params[name]) : m));
 }
 
-/** Käännös annetulle kielelle. Puuttuva avain -> fi -> avain itse. */
-export function translate(locale: Locale, key: MessageKey, params?: Params): string {
+/** Käännös annetulle kielelle (mikä tahansa avain, myös moottorin `eng.*`). Puuttuva avain -> fi -> avain itse. */
+export function translateKey(locale: Locale, key: string, params?: Params): string {
   const dict = DICTIONARIES[locale];
   const count = params?.count;
   let msg: string | undefined;
   if (typeof count === 'number') msg = dict[`${key}.${pluralCategory(locale, count)}`] ?? dict[`${key}.other`];
-  msg ??= dict[key] ?? (fi as Readonly<Record<string, string>>)[key] ?? key;
+  msg ??= dict[key] ?? DICTIONARIES.fi[key] ?? key;
   return interpolate(msg, params);
+}
+
+/** Käännös annetulle kielelle. */
+export function translate(locale: Locale, key: MessageKey, params?: Params): string {
+  return translateKey(locale, key, params);
+}
+
+/** Moottorin rakenteinen viesti (Msg) annetulle kielelle. */
+export function translateMsg(locale: Locale, m: Msg): string {
+  return renderMsgWith(m, (key, params) => translateKey(locale, key, params));
+}
+
+/** Moottorin viesti nykyisellä kielellä; puuttuessa viestiä palautetaan moottorin suomenkielinen teksti. */
+export function tMsg(m: Msg | undefined, fallback: string): string {
+  return m ? translateMsg(getLocale(), m) : fallback;
 }
 
 /** Onko avain (tai monikon kantaosa) sanakirjassa? Dynaamisille avaimille (esim. `ev.verb.${tyyppi}`). */

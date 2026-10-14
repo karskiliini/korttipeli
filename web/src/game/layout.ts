@@ -1,8 +1,8 @@
 // Pöytänäkymän geometria ja paikkojen näyttötiedot (peilaa iOS:n TableLayout / SeatDisplay / TurnTimer).
 
-import type { BaseView } from '@korttipeli/engine';
+import type { BaseView, Msg } from '@korttipeli/engine';
 import type { SeatInfo, TableSummary } from '@korttipeli/protocol';
-import { t } from '../i18n/index.ts';
+import { getLocale, t, tMsg, translateMsg } from '../i18n/index.ts';
 
 /** Paikkaindeksit näyttöjärjestyksessä: slotti 0 = oma paikka (alhaalla), seuraavat myötäpäivään. */
 export function displayOrder(count: number, mySeat: number | null): number[] {
@@ -96,7 +96,7 @@ export function makeSeatDisplays(args: {
       scoreText: pv?.score !== undefined ? scoreText(pv.score) : null,
       infoLines: Object.keys(info)
         .sort()
-        .flatMap((k) => infoLine(k, info[k]) ?? []),
+        .flatMap((k) => infoLine(tMsg(pv?.infoMsg?.[k], k), pv?.infoValueMsg?.[k] ? tMsg(pv.infoValueMsg[k], String(info[k])) : info[k]) ?? []),
       isActive: playing && activeSeats.includes(i),
       isMe: mySeat === i,
     };
@@ -123,6 +123,24 @@ export function turnStatusText(status: string, mySeat: number | null, nameOf: (s
   if (seat === mySeat) return t('status.yourTurn', { rest });
   const name = nameOf(seat);
   return name ? t('status.turnOf', { name, rest }) : status;
+}
+
+/**
+ * Pelin tilarivi nykyisellä kielellä. Rakenteisesta viestistä (statusMsg): `turn`-parametri (1-pohjainen paikka)
+ * muotoillaan kuten turnStatusText: oma vuoro → "Sinun vuorosi: …", muu paikka → "Vuorossa <nimi>: …" jos nimi tiedossa,
+ * muuten moottorin oma "Paikan N vuoro: …" -muoto. Ilman statusMsg:tä käytetään suomenkielistä status-tekstiä.
+ */
+export function statusLine(base: { status?: string; statusMsg?: Msg }, mySeat: number | null, nameOf: (seat: number) => string | null): string | null {
+  const m = base.statusMsg;
+  if (!m) return base.status ? turnStatusText(base.status, mySeat, nameOf) : null;
+  const turn = m.params?.turn;
+  if (typeof turn !== 'number') return translateMsg(getLocale(), m);
+  const { turn: _turn, ...rest } = m.params ?? {};
+  void _turn;
+  const restText = translateMsg(getLocale(), { key: m.key, params: rest });
+  if (turn - 1 === mySeat) return t('status.yourTurn', { rest: restText });
+  const name = nameOf(turn - 1);
+  return name ? t('status.turnOf', { name, rest: restText }) : translateMsg(getLocale(), m);
 }
 
 /** Valepaskan automaattisen hyväksynnän vihje (nykyisellä kielellä). */

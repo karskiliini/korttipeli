@@ -1,10 +1,11 @@
 // Sääntöeditorin logiikka: esiasetukset ja pöytäkortin apufunktiot. Käyttää enginen
 // defaultConfig/summarizeConfig-funktioita (sama skeema kuin palvelimella ja iOS:llä).
 
-import { defaultConfig, summarizeConfig } from '@korttipeli/engine';
+import { defaultConfig, gameName, summarizeConfig } from '@korttipeli/engine';
 import type { ConfigProperty } from '@korttipeli/engine';
 import type { GameInfo, TableSummary } from '@korttipeli/protocol';
-import { t } from '../i18n/index.ts';
+import { getLocale, t } from '../i18n/index.ts';
+import type { Locale } from '../i18n/index.ts';
 import type { MessageKey } from '../i18n/index.ts';
 
 export type ConfigValues = Record<string, boolean | number | string>;
@@ -60,10 +61,18 @@ export function seatRange(game: GameInfo): { min: number; max: number } {
   return { min: game.minPlayers, max: game.maxPlayers };
 }
 
-/** Rivit "Kova kakkonen: kyllä" pöydälle (palvelimen configSummary, tai laskettuna skeemasta). */
-export function summaryLines(table: TableSummary, game: GameInfo | undefined): string[] {
-  if (table.configSummary.length > 0) return table.configSummary;
-  return game ? summarizeConfig(game.configSchema, table.variantConfig) : [];
+/**
+ * Rivit "Kova kakkonen: kyllä" pöydälle. Lasketaan asiakkaalla skeemasta ja pöydän asetuksista valitulla kielellä
+ * (palvelimen configSummary on aina suomeksi); se on varalla vain jos pelin skeemaa ei tunneta.
+ */
+export function summaryLines(table: TableSummary, game: GameInfo | undefined, locale: Locale = getLocale()): string[] {
+  if (game && Object.keys(game.configSchema.properties).length > 0) return summarizeConfig(game.configSchema, table.variantConfig, locale);
+  return table.configSummary;
+}
+
+/** Pelin näyttönimi valitulla kielellä; tuntemattomalle pelille `fallback` (palvelimen suomenkielinen nimi). */
+export function gameLabel(game: Pick<GameInfo, 'name' | 'nameEn'> | undefined, fallback: string, locale: Locale = getLocale()): string {
+  return game ? gameName(game, locale) : fallback;
 }
 
 export function filledSeats(table: TableSummary): number {

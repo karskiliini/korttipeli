@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { summarizeConfig } from '@korttipeli/engine';
+import { gameName, presetName, summarizeConfig } from '@korttipeli/engine';
 import type { GameInfo } from '@korttipeli/protocol';
 import { configFor, currentPreset, defaultSeats, lockedSeats, CUSTOM_PRESET, DEFAULT_PRESET, TIMEOUTS } from '../game/config.ts';
 import type { ConfigValues } from '../game/config.ts';
@@ -10,7 +10,7 @@ import { RuleEditor } from './RuleEditor.tsx';
 /** "Perusta peli" -dialogi: peli, esiasetus, säännöt skeemasta, paikat, näkyvyys, vuoroaikaraja. */
 export function CreateTable(props: { initialGame: string | null; onClose: () => void }) {
   const app = useController();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { games, connection } = useAppState();
   const [gameId, setGameId] = useState('');
   const [values, setValues] = useState<ConfigValues>({});
@@ -57,7 +57,7 @@ export function CreateTable(props: { initialGame: string | null; onClose: () => 
               <label htmlFor="ct-game">{t('create.game')}</label>
               <select id="ct-game" value={gameId} onChange={(e) => { const g = games.find((x) => x.id === e.target.value); if (g) pick(g); }}>
                 {games.map((g) => (
-                  <option key={g.id} value={g.id}>{g.name}</option>
+                  <option key={g.id} value={g.id}>{gameName(g, locale)}</option>
                 ))}
               </select>
             </div>
@@ -79,7 +79,7 @@ export function CreateTable(props: { initialGame: string | null; onClose: () => 
                       {preset === CUSTOM_PRESET && <option value={CUSTOM_PRESET}>{t('create.presetCustom')}</option>}
                       <option value={DEFAULT_PRESET}>{t('create.presetDefaults')}</option>
                       {game.presets.map((p) => (
-                        <option key={p.id} value={p.id}>{p.name}</option>
+                        <option key={p.id} value={p.id}>{presetName(p, locale)}</option>
                       ))}
                     </select>
                   </div>
@@ -133,7 +133,7 @@ export function CreateTable(props: { initialGame: string | null; onClose: () => 
                 <fieldset>
                   <legend>{t('create.summary')}</legend>
                   <ul className="summary">
-                    {summarizeConfig(game.configSchema, values).map((l) => (
+                    {summarizeConfig(game.configSchema, values, locale).map((l) => (
                       <li key={l}>{l}</li>
                     ))}
                   </ul>

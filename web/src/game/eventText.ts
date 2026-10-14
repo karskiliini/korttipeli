@@ -1,9 +1,9 @@
 // Pelikohtaiset tapahtumatekstit (game.event), käännetty (i18n/fi.ts, en.ts: avaimet `ev.*`). Peilaa iOS:n EventText.swift.
 // Tyyppi tulkitaan pelin id:n mukaan, koska sama tyyppinimi voi tarkoittaa eri asiaa eri peleissä.
 
-import type { GameEvent } from '@korttipeli/engine';
+import type { GameEvent, Msg } from '@korttipeli/engine';
 import type { TableNoticeKind } from '@korttipeli/protocol';
-import { hasMessage, t } from '../i18n/index.ts';
+import { getLocale, hasMessage, t, translateMsg } from '../i18n/index.ts';
 import type { MessageKey, Params } from '../i18n/index.ts';
 import { isCard, suitName, symbolLabel } from './cards.ts';
 
@@ -47,6 +47,12 @@ class Ctx {
   str(k: string): string | undefined {
     const v = this.ev[k];
     return typeof v === 'string' ? v : undefined;
+  }
+  /** Tekstikenttä k kielen mukaan: rakenteinen `<k>Msg` käännetään, muuten moottorin (suomenkielinen) merkkijono. */
+  text(k: string): string | undefined {
+    const m = this.ev[`${k}Msg`] as { key?: unknown; params?: unknown } | undefined;
+    if (m && typeof m.key === 'string') return translateMsg(getLocale(), m as Msg);
+    return this.str(k);
   }
   bool(k: string): boolean {
     return this.ev[k] === true;
@@ -147,7 +153,7 @@ function ristikontra(type: string, c: Ctx): string | null {
     }
     case 'drawCount': return c.count === undefined ? c.said('ev.drewSome') : c.said('ev.drewCards', { count: c.count });
     case 'draw': return c.said('ev.drewSome');
-    case 'gameOver': return c.str('summary') ? t('ev.gameOverSummary', { summary: c.str('summary') ?? '' }) : t('ev.gameOver');
+    case 'gameOver': return c.text('summary') ? t('ev.gameOverSummary', { summary: c.text('summary') ?? '' }) : t('ev.gameOver');
     default: return null;
   }
 }
@@ -224,7 +230,7 @@ function ramina(type: string, c: Ctx): string | null {
       return lost === undefined ? c.said('ev.burned') : c.said('ev.burnedLost', { count: lost });
     }
     case 'chip': {
-      const reason = c.str('reason');
+      const reason = c.text('reason');
       const pot = c.int('pot');
       if (reason && pot !== undefined) return c.said('ev.chipReasonPot', { reason, pot });
       if (reason) return c.said('ev.chipReason', { reason });
