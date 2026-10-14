@@ -39,6 +39,10 @@ struct DealSummaryTests {
         let won = CasinoResultDetails(lowerIsBetter: false, deals: [deal])
         #expect(won.title(for: r) == .init(seatGroups: [[1, 3]], points: 5, lost: false))
         #expect(lost.title(for: GameResult(winners: [0, 1], losers: [], scores: [3, 3], summary: "x")) == nil)
+        #expect(lost.title(for: r)?.isPlural == true)
+        let singles = CasinoResultDetails(lowerIsBetter: false, deals: [DealSummary(dealNo: 1, units: [unit(0, [0]), unit(1, [1]), unit(2, [3])])])
+        #expect(singles.title(for: GameResult(winners: [1], losers: [0], scores: [10, 14, 0, 0], summary: "x"))?.isPlural == false)
+        #expect(singles.title(for: GameResult(winners: [1, 3], losers: [0], scores: [1, 2, 0, 2], summary: "x"))?.isPlural == true)
     }
 
     @Test func ignoresOtherEventsAndMissingSummary() {

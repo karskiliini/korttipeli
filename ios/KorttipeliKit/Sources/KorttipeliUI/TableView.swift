@@ -688,6 +688,11 @@ struct TableView: View {
     private func casinoTitle(_ r: GameResult, _ d: CasinoResultDetails) -> String {
         guard let t = d.title(for: r) else { return r.summary }
         let names = t.seatGroups.map { $0.map(seatName).joined(separator: " + ") }.joined(separator: ", ")
+        if t.isPlural {
+            return t.lost
+                ? String(localized: "\(names) hävisivät \(t.points) pisteellä", bundle: .module)
+                : String(localized: "\(names) voittivat \(t.points) pisteellä", bundle: .module)
+        }
         return t.lost
             ? String(localized: "\(names) hävisi \(t.points) pisteellä", bundle: .module)
             : String(localized: "\(names) voitti \(t.points) pisteellä", bundle: .module)

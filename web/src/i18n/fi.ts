@@ -173,6 +173,8 @@ export const fi = {
   'result.losers': 'Häviäjät: {names}',
   'result.casinoWon': '{names} voitti {points} pisteellä',
   'result.casinoLost': '{names} hävisi {points} pisteellä',
+  'result.casinoWonPlural': '{names} voittivat {points} pisteellä',
+  'result.casinoLostPlural': '{names} hävisivät {points} pisteellä',
   'result.watchTable': 'Katso pöytää',
 
   // ---- Ilmoitukset (table.notice) ja virheet ----

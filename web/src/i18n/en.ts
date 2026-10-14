@@ -174,6 +174,8 @@ export const en: Record<FiKey, string> = {
   'result.losers': 'Losers: {names}',
   'result.casinoWon': '{names} won with {points} points',
   'result.casinoLost': '{names} lost with {points} points',
+  'result.casinoWonPlural': '{names} won with {points} points',
+  'result.casinoLostPlural': '{names} lost with {points} points',
   'result.watchTable': 'Show table',
 
   // ---- Notices (table.notice) and errors ----

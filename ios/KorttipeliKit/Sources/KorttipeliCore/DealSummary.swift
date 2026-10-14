@@ -105,6 +105,9 @@ public struct CasinoResultDetails: Hashable, Sendable {
         public var seatGroups: [[Int]]
         public var points: Int
         public var lost: Bool
+
+        /// Useampi kuin yksi nimi (esim. pari tai useampi voittaja): käytetään monikon verbiä.
+        public var isPlural: Bool { seatGroups.reduce(0) { $0 + $1.count } > 1 }
     }
 
     public func title(for r: GameResult) -> Title? {

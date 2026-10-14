@@ -19,7 +19,10 @@ export function casinoResultTitle(
   r: { winners: number[]; losers: number[]; scores?: number[] },
   d: CasinoResultDetails,
   name: (i: number) => string,
-  t: (key: 'result.casinoWon' | 'result.casinoLost', params: { names: string; points: number }) => string,
+  t: (
+    key: 'result.casinoWon' | 'result.casinoLost' | 'result.casinoWonPlural' | 'result.casinoLostPlural',
+    params: { names: string; points: number },
+  ) => string,
 ): string | null {
   const lost = d.lowerIsBetter;
   const seatsOf = lost ? r.losers : r.winners;
@@ -27,8 +30,11 @@ export function casinoResultTitle(
   const points = r.scores?.[seatsOf[0]];
   if (points === undefined) return null;
   const units = d.deals[d.deals.length - 1].units.filter((u) => u.seats.some((s) => seatsOf.includes(s)));
+  const nameSeats = units.length > 0 ? units.flatMap((u) => u.seats) : seatsOf;
   const names = (units.length > 0 ? units.map((u) => u.seats.map(name).join(' + ')) : seatsOf.map(name)).join(', ');
-  return t(lost ? 'result.casinoLost' : 'result.casinoWon', { names, points });
+  const plural = nameSeats.length > 1;
+  const key = lost ? (plural ? 'result.casinoLostPlural' : 'result.casinoLost') : (plural ? 'result.casinoWonPlural' : 'result.casinoWon');
+  return t(key, { names, points });
 }
 
 /** Jaon/kierroksen lopun summary tapahtumasta (dealScore / roundScore), muuten null. */
