@@ -65,7 +65,8 @@ public struct AvatarBadge: View {
             ReactionPropView(prop: prop, size: size, rises: characterReaction.motion == .rise,
                              reduceMotion: reduceMotion)
                 .id(reactionToken)
-                .alignmentGuide(.top) { $0[.bottom] - 3 }
+                .frame(height: 0, alignment: .bottom)   // kupla kokonaan avatarin yläpuolelle (ei peitä kasvoja)
+                .offset(y: -2)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }

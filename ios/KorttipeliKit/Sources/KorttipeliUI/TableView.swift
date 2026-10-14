@@ -198,6 +198,7 @@ struct TableView: View {
                             .scaleEffect(scale)
                             .frame(width: seatBox.width, height: seatBox.height)
                             .position(TableLayout.position(slot: slot, count: n, in: size, seatSize: seatBox))
+                            .zIndex(reactions[seat.index] == nil ? 0 : 1)
                     }
                 }
             }
