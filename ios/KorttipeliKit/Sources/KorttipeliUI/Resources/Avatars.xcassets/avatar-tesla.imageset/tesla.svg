@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<title>tesla</title>
+<defs><clipPath id="c"><circle cx="64" cy="64" r="62"/></clipPath></defs>
+<circle cx="64" cy="64" r="62" fill="#2F5D8C"/>
+<g clip-path="url(#c)">
+<path d="M10 130 C10 102 36 92 64 92 C92 92 118 102 118 130 Z" fill="#222831" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M50 92 L64 112 L78 92Z" fill="#FFFFFF" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M64 100 l-4 6 l4 20 l4 -20Z" fill="#2F5D8C" stroke="#1E1B18" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.5"/>
+<rect x="55" y="78" width="18" height="18" rx="3" fill="#F2C9A0" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<ellipse cx="64" cy="56" rx="23" ry="27" fill="#F2C9A0" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<ellipse cx="40" cy="58" rx="4.5" ry="7" fill="#F2C9A0" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" /><ellipse cx="88" cy="58" rx="4.5" ry="7" fill="#F2C9A0" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M41 54 Q38 22 64 22 Q90 22 87 54 Q84 38 64 36 Q44 38 41 54Z" fill="#1E1B18" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M64 22 Q60 30 56 38" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="2"/>
+<path d="M46 50 l10 -2 M82 50 l-10 -2" fill="none" stroke="#1E1B18" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.5"/>
+<circle cx="54" cy="57" r="3" fill="#1E1B18"/><circle cx="74" cy="57" r="3" fill="#1E1B18"/>
+<path d="M64 59 q-4 8 1 8" fill="none" stroke="#1E1B18" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.5"/>
+<path d="M48 70 Q56 66 64 70 Q72 66 80 70 Q72 72 64 71 Q56 72 48 70Z" fill="#1E1B18" stroke="#1E1B18" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/>
+<path d="M57 77 Q64 79 71 77" fill="none" stroke="#1E1B18" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/>
+<path d="M96 84 L104 96 L98 98 L108 114" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#FFE24A" stroke-width="5"/>
+<path d="M96 84 L104 96 L98 98 L108 114" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#FFFFFF" stroke-width="1.8"/>
+<path d="M22 34 l8 8 l-6 2 l8 8" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#FFE24A" stroke-width="3.5"/>
+</g>
+<circle cx="64" cy="64" r="62" fill="none" stroke="#1E1B18" stroke-width="4"/>
+</svg>

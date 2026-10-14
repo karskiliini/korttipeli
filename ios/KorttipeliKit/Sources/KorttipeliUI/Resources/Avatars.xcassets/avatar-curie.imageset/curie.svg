@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<title>curie</title>
+<defs><clipPath id="c"><circle cx="64" cy="64" r="62"/></clipPath></defs>
+<circle cx="64" cy="64" r="62" fill="#3A8F9E"/>
+<g clip-path="url(#c)">
+<path d="M10 130 C10 102 36 92 64 92 C92 92 118 102 118 130 Z" fill="#FFFFFF" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M50 94 L64 128 L78 94 L64 100Z" fill="#D8E6EA" stroke="#1E1B18" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/>
+<path d="M58 92 L64 100 L70 92Z" fill="#3A3A3A" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="55" y="78" width="18" height="18" rx="3" fill="#F2C9A0" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M34 56 Q30 24 64 22 Q98 24 94 56 Q90 36 64 36 Q38 36 34 56Z" fill="#5A3E2B" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<ellipse cx="64" cy="56" rx="24" ry="27" fill="#F2C9A0" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<ellipse cx="40" cy="58" rx="4.5" ry="7" fill="#F2C9A0" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" /><ellipse cx="88" cy="58" rx="4.5" ry="7" fill="#F2C9A0" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M40 52 Q42 34 64 34 Q86 34 88 52 Q76 40 64 42 Q52 40 40 52Z" fill="#5A3E2B" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="64" cy="18" r="12" fill="#5A3E2B" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="54" cy="58" r="3.2" fill="#1E1B18"/><circle cx="74" cy="58" r="3.2" fill="#1E1B18"/>
+<path d="M64 60 q-4 8 1 8" fill="none" stroke="#1E1B18" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.5"/>
+<path d="M58 71 Q64 79 70 71" fill="none" stroke="#1E1B18" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/>
+<path d="M94 96 h13 v18 q0 8 -6.5 8 q-6.5 0 -6.5 -8Z" fill="#B6F5C8" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="92" y="92" width="17" height="6" rx="2" fill="#E8E8E8" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M100 86 l0 -10 M92 90 l-6 -6 M108 90 l6 -6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#7DFF9E" stroke-width="3"/>
+</g>
+<circle cx="64" cy="64" r="62" fill="none" stroke="#1E1B18" stroke-width="4"/>
+</svg>

@@ -29,6 +29,8 @@ struct ConnectionBanner: View {
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(CardIndex.storageKey) private var finnishIndex = false
+    @AppStorage(CardIndex.fourColorKey) private var fourColor = false
 
     var body: some View {
         @Bindable var model = model
@@ -41,6 +43,12 @@ struct SettingsView: View {
                             Text(user.displayName).font(.headline)
                         }
                     }
+                }
+                Section {
+                    Toggle(isOn: $finnishIndex) { Text("Suomalaiset indeksit (1, 11–13)", bundle: .module) }
+                    Toggle(isOn: $fourColor) { Text("Nelivärinen pakka", bundle: .module) }
+                } header: {
+                    Text("Kortit", bundle: .module)
                 }
                 Section {
                     TextField("ws://localhost:8080", text: $model.serverURLString)

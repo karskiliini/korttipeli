@@ -1,4 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 import KorttipeliCore
 
 extension Color {
@@ -7,7 +12,22 @@ extension Color {
     }
 }
 
-/// Väripallo, jossa SF Symbol (tunnettu hahmo) tai nimikirjaimet.
+/// Avatar-kuvitus (assets/avatars → Avatars.xcassets, kuvanimi `avatar-<id>`).
+enum AvatarArtwork {
+    static func name(_ id: String) -> String { "avatar-\(id)" }
+
+    static func exists(_ id: String) -> Bool {
+        #if canImport(UIKit)
+        return UIImage(named: name(id), in: .module, compatibleWith: nil) != nil
+        #elseif canImport(AppKit)
+        return Bundle.module.image(forResource: NSImage.Name(name(id))) != nil
+        #else
+        return false
+        #endif
+    }
+}
+
+/// Avatar: kuva kun resurssi löytyy, muuten väripallo, jossa SF Symbol (tunnettu hahmo) tai nimikirjaimet.
 public struct AvatarBadge: View {
     let avatarId: String
     let name: String
@@ -20,8 +40,13 @@ public struct AvatarBadge: View {
     public var body: some View {
         let avatar = Avatar.find(avatarId)
         ZStack {
-            Circle().fill(Color(hex: avatar?.colorHex ?? 0x6B7280).gradient)
-            if let avatar {
+            if let avatar, AvatarArtwork.exists(avatar.id) {
+                Image(AvatarArtwork.name(avatar.id), bundle: .module)
+                    .resizable().scaledToFit()
+            } else {
+                Circle().fill(Color(hex: avatar?.colorHex ?? 0x6B7280).gradient)
+            }
+            if let avatar, !AvatarArtwork.exists(avatar.id) {
                 Image(systemName: avatar.symbol)
                     .font(.system(size: size * 0.45, weight: .semibold))
                     .foregroundStyle(.white)

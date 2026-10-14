@@ -9,7 +9,8 @@ struct CardFaceView: View {
     var dimmed = false
 
     private var height: CGFloat { width * 1.4 }
-    private var ink: Color { card.suit.isRed ? Color(hex: 0xC62828) : Color(hex: 0x1A1A1A) }
+    @AppStorage(CardIndex.fourColorKey) private var fourColor = false
+    private var ink: Color { CardIndex.suitColor(card.suit, fourColor: fourColor) }
 
     var body: some View {
         ZStack {
@@ -58,18 +59,34 @@ struct CardFaceView: View {
     }
 }
 
-/// Kortin selkäpuoli.
+/// Kortin selkäpuoli: vihreä pohja, kultainen kehys ja ruutukuvio (docs/characters.md tyyliopas).
 struct CardBackView: View {
     var width: CGFloat = 40
 
     var body: some View {
         let r = width * 0.1
+        let felt = Color(hex: 0x1F6B3A), gold = Color(hex: 0xE0B23A)
         RoundedRectangle(cornerRadius: r, style: .continuous)
-            .fill(LinearGradient(colors: [Color(hex: 0x1D3F8F), Color(hex: 0x102760)], startPoint: .topLeading, endPoint: .bottomTrailing))
-            .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).inset(by: width * 0.07)
-                .strokeBorder(Color.white.opacity(0.85), lineWidth: max(0.6, width * 0.02)))
-            .overlay(RoundedRectangle(cornerRadius: r * 0.6, style: .continuous).inset(by: width * 0.16)
-                .strokeBorder(Color.white.opacity(0.35), style: StrokeStyle(lineWidth: max(0.5, width * 0.015), dash: [2, 2])))
+            .fill(felt)
+            .overlay(
+                Canvas { ctx, size in
+                    let step = max(4, size.width * 0.14)
+                    var p = Path()
+                    var x = -size.height
+                    while x < size.width + size.height {
+                        p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x + size.height, y: size.height))
+                        p.move(to: CGPoint(x: x + size.height, y: 0)); p.addLine(to: CGPoint(x: x, y: size.height))
+                        x += step
+                    }
+                    ctx.stroke(p, with: .color(gold.opacity(0.75)), lineWidth: max(0.4, size.width * 0.012))
+                }
+                .clipShape(RoundedRectangle(cornerRadius: r * 0.6, style: .continuous))
+                .padding(width * 0.07)
+            )
+            .overlay(RoundedRectangle(cornerRadius: r * 0.7, style: .continuous).inset(by: width * 0.07)
+                .strokeBorder(gold, lineWidth: max(0.8, width * 0.03)))
+            .overlay(RoundedRectangle(cornerRadius: r, style: .continuous)
+                .strokeBorder(Color(hex: 0x1E1B18), lineWidth: max(0.6, width * 0.02)))
             .frame(width: width, height: width * 1.4)
             .shadow(color: .black.opacity(0.3), radius: 1.2, x: 0, y: 1)
             .accessibilityHidden(true)

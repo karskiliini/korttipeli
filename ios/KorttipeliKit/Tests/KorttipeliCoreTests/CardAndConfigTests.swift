@@ -81,7 +81,8 @@ struct ConfigTests {
     }
 
     @Test func avatars() {
-        #expect(Avatar.all.map(\.name) == ["Napoleon", "Kleopatra", "Sibelius", "Einstein", "Da Vinci", "Mozart"])
+        #expect(Avatar.all.map(\.name) == ["Napoleon", "Kleopatra", "Sibelius", "Einstein", "Da Vinci", "Mozart",
+                "Marie Curie", "Minna Canth", "Aleksis Kivi", "Shakespeare", "Nikola Tesla", "Elisabet I"])
         #expect(Avatar.initials(of: "Da Vinci") == "DV")
         #expect(Avatar.initials(of: "testi") == "T")
         #expect(Avatar.initials(of: "") == "?")

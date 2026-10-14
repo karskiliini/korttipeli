@@ -5,6 +5,7 @@ import KorttipeliCore
 struct TableScreen: View {
     @Environment(AppModel.self) private var model
     @AppStorage(CardIndex.storageKey) private var finnishIndex = false
+    @AppStorage(CardIndex.fourColorKey) private var fourColor = false
     let tableId: String
 
     private var session: TableSession? { model.sessions[tableId] }
@@ -28,6 +29,7 @@ struct TableScreen: View {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Toggle(isOn: $finnishIndex) { Text("Suomalaiset indeksit (1, 11–13)", bundle: .module) }
+                    Toggle(isOn: $fourColor) { Text("Nelivärinen pakka", bundle: .module) }
                     Button(role: .destructive) { Task { await model.leave(tableId) } } label: { Text("Poistu pöydästä", bundle: .module) }
                 } label: {
                     Label { Text("Valinnat", bundle: .module) } icon: { Image(systemName: "ellipsis.circle") }

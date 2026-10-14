@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 import KorttipeliCore
 
 /// Valittujen korttien ja laillisten siirtojen yhdistäminen (puhdas logiikka).
@@ -41,6 +41,20 @@ enum MoveSelection {
 /// Korttien indeksiteksti (asetus: suomalaiset indeksit ässä 1, J 11, Q 12, K 13).
 enum CardIndex {
     static let storageKey = "finnishCardIndex"
+    static let fourColorKey = "fourColorDeck"
+
+    /// Tyyliopas: 2 väriä (punainen/musta) tai nelivärinen pakka (♠ musta, ♥ punainen, ♦ sininen, ♣ vihreä).
+    static func suitColor(_ suit: Suit, fourColor: Bool) -> Color {
+        if fourColor {
+            switch suit {
+            case .spades: return Color(hex: 0x1A1A1A)
+            case .hearts: return Color(hex: 0xC62828)
+            case .diamonds: return Color(hex: 0x1E5BB8)
+            case .clubs: return Color(hex: 0x1F7A3A)
+            }
+        }
+        return suit.isRed ? Color(hex: 0xC62828) : Color(hex: 0x1A1A1A)
+    }
 
     static func rankText(_ card: Card, finnish: Bool) -> String {
         finnish ? String(card.rank) : card.rankLabel

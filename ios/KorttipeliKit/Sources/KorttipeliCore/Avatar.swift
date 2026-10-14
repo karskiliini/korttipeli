@@ -1,6 +1,6 @@
 import Foundation
 
-/// Paikkamerkkiavatarit (SPEC §4): historiallisia hahmoja, kunnes kuvitus valmistuu (vaihe 4).
+/// Hahmot (docs/characters.md). Kuvitus: assets/avatars/*.svg → KorttipeliUI-resurssi `avatar-<id>`; symboli/nimikirjaimet ovat varalla.
 public struct Avatar: Hashable, Sendable, Identifiable {
     public let id: String
     public let name: String
@@ -16,6 +16,12 @@ public struct Avatar: Hashable, Sendable, Identifiable {
         Avatar(id: "einstein", name: "Einstein", symbol: "atom", colorHex: 0x7A4FB5),
         Avatar(id: "da-vinci", name: "Da Vinci", symbol: "paintpalette.fill", colorHex: 0xC0562B),
         Avatar(id: "mozart", name: "Mozart", symbol: "pianokeys", colorHex: 0xB03A6B),
+        Avatar(id: "curie", name: "Marie Curie", symbol: "flask.fill", colorHex: 0x3A8F9E),
+        Avatar(id: "canth", name: "Minna Canth", symbol: "pencil", colorHex: 0x6B4E9C),
+        Avatar(id: "kivi", name: "Aleksis Kivi", symbol: "book.fill", colorHex: 0x5C6B2E),
+        Avatar(id: "shakespeare", name: "Shakespeare", symbol: "theatermasks.fill", colorHex: 0x8C2F39),
+        Avatar(id: "tesla", name: "Nikola Tesla", symbol: "bolt.fill", colorHex: 0x2F5D8C),
+        Avatar(id: "elisabet", name: "Elisabet I", symbol: "star.fill", colorHex: 0xA3342B),
     ]
 
     public static let defaultAvatar = all[0]
