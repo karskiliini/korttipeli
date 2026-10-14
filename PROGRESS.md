@@ -215,3 +215,4 @@ Päivitetty: 2026-10-14
 - (17.27) VAATIMUS: kasino JA laistokasino: ottaminen EI ole pakollista; pelaaja saa aina laittaa kortin pöytään, vaikka sillä voisi ottaa. Laistokasinon mustCapture oletus pois (false). Engine + botit + testit.
 - (17.28) VAATIMUS: kasino ja laistokasino, konfiguroitava (removeEightCards, kaksinpelissä): pelin alussa 8 korttia syrjään kuvapuoli alas; ne paljastetaan kaikille vasta pelin päätyttyä (tulosnäkymässä). Piilotieto enginessä + testit.
 - (17.28) UI: pelikortit liian pieniä ja vaikea nähdä. Suurenna kortteja selvästi (käsi ja pöytä) webissä ja iOS:ssä, tarkista eri näyttökoot.
+- (18.10) Chat-ilmoitukset: säilytys 6 kk; tilin poistossa ilmoitukset säilyvät mutta käyttäjätunniste anonymisoidaan. Tietosuojaselosteen paikkamerkit jätetään auki julkaisuun asti (älä blokkaa niihin).
