@@ -36,8 +36,10 @@ export interface ServerOptions {
   /** Push-lähettäjä (oletus NoopSender; main.ts antaa env-pohjaisen). */
   pushSender?: PushSender;
   logger?: Logger;
-  /** Botin ajatteluviive (ms). Oletus 800; testeissä 0. */
+  /** Botin ajatteluviive (ms). Oletus 1000 + satunnainen 0–1000 (eli 1–2 s); testeissä 0. */
   botDelayMs?: number;
+  /** Satunnainen lisäviive botille (ms, tasajakauma 0…arvo). Oletus 1000 jos botDelayMs puuttuu, muuten 0. */
+  botDelayJitterMs?: number;
   /** Ohittaa pelimoduulin autoMove-viiveen (valepaskan kaadon automaattinen accept, oletus 4000 ms); testeissä pienempi. */
   autoMoveDelayMs?: number;
   botPicker?: BotPicker;
@@ -117,7 +119,8 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
   const tables = new TableManager({
     store, hub, lobby, logger, now, clock, blocks,
     push: pushSender,
-    botDelayMs: options.botDelayMs ?? 800,
+    botDelayMs: options.botDelayMs ?? 1000,
+    botDelayJitterMs: options.botDelayJitterMs ?? (options.botDelayMs === undefined ? 1000 : 0),
     autoMoveDelayMs: options.autoMoveDelayMs,
     finishedLingerMs: options.finishedLingerMs ?? 30_000,
     botPicker: options.botPicker ?? createBotPicker(),

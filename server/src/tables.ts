@@ -37,6 +37,8 @@ export interface TableManagerOptions {
   push: PushSender;
   /** Botin ajatteluviive ms (testeissä 0). */
   botDelayMs: number;
+  /** Satunnainen lisäviive 0…arvo ms, jotta botin siirto ei tule mekaanisen tasaisesti. */
+  botDelayJitterMs?: number;
   /** Ohittaa moduulin autoMove-vihjeen viiveen (ms); testeissä lyhyt/ManualClock. */
   autoMoveDelayMs?: number;
   /** Kuinka kauan valmis pöytä pysyy lobbyssa/muistissa. */
@@ -704,7 +706,7 @@ export class TableManager {
         run.catch((e) => {
           if (!this.closed) this.o.logger.error('Botin siirto epäonnistui', e);
         });
-      }, this.o.botDelayMs);
+      }, this.o.botDelayMs + Math.floor(Math.random() * (this.o.botDelayJitterMs ?? 0)));
       timer.unref?.();
       rec.botTimers.add(timer);
     }
