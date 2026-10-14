@@ -1,0 +1,276 @@
+// WebSocket-kerros: yhteys /ws?token=…, viestien validointi, rate limit, ping/pong,
+// reitytys TableManagerille ja Lobbylle. Asiakkaaseen ei luoteta: kaikki kentät tarkistetaan.
+
+import type { IncomingMessage, Server } from 'node:http';
+import type { Duplex } from 'node:stream';
+import { randomUUID } from 'node:crypto';
+import { WebSocket, WebSocketServer } from 'ws';
+import type { BaseMove } from '@korttipeli/engine';
+import { PROTOCOL_VERSION, type ClientMessage, type ServerMessage } from '@korttipeli/protocol';
+import type { AuthVerifier } from './auth.ts';
+import { toSummary } from './auth.ts';
+import { Serial, ServerError, type Logger } from './errors.ts';
+import type { Client, Hub } from './hub.ts';
+import { gameInfos, type Lobby } from './lobby.ts';
+import type { TableManager } from './tables.ts';
+
+export const MAX_MESSAGE_BYTES = 16 * 1024;
+const MAX_BUFFERED_BYTES = 2 * 1024 * 1024;
+
+export interface WsOptions {
+  http: Server;
+  auth: AuthVerifier;
+  hub: Hub;
+  lobby: Lobby;
+  tables: TableManager;
+  logger: Logger;
+  now: () => number;
+  pingIntervalMs: number;
+  /** Viestejä sekunnissa (täyttönopeus) ja purskekoko. */
+  rateLimitPerSec: number;
+  rateBurst: number;
+}
+
+// ---------- Viestien validointi ----------
+
+function isObj(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+function bad(msg: string): never {
+  throw new ServerError('bad_request', msg);
+}
+function str(o: Record<string, unknown>, k: string, max = 200): string {
+  const v = o[k];
+  if (typeof v !== 'string' || v.length === 0 || v.length > max) bad(`Kenttä "${k}" puuttuu tai on virheellinen`);
+  return v as string;
+}
+function int(o: Record<string, unknown>, k: string): number {
+  const v = o[k];
+  if (typeof v !== 'number' || !Number.isSafeInteger(v)) bad(`Kenttä "${k}" pitää olla kokonaisluku`);
+  return v as number;
+}
+function optInt(o: Record<string, unknown>, k: string): number | undefined {
+  return o[k] === undefined ? undefined : int(o, k);
+}
+
+export function parseClientMessage(text: string): ClientMessage {
+  if (text.length > MAX_MESSAGE_BYTES) bad('Viesti on liian suuri');
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    bad('Virheellinen JSON');
+  }
+  if (!isObj(raw)) bad('Viestin pitää olla JSON-olio');
+  const o = raw as Record<string, unknown>;
+  const type = o.type;
+  if (typeof type !== 'string') bad('Kenttä "type" puuttuu');
+  let reqId: string | undefined;
+  if (o.reqId !== undefined) {
+    if (typeof o.reqId !== 'string' || o.reqId.length === 0 || o.reqId.length > 64) bad('Virheellinen reqId');
+    reqId = o.reqId as string;
+  }
+  const base = { reqId };
+  switch (type) {
+    case 'hello':
+      return { type, ...base, protocolVersion: int(o, 'protocolVersion') };
+    case 'lobby.subscribe':
+      return { type, ...base, gameType: o.gameType === undefined ? undefined : str(o, 'gameType', 64) };
+    case 'lobby.unsubscribe':
+    case 'ping':
+      return { type, ...base };
+    case 'table.create': {
+      if (!isObj(o.variantConfig)) bad('variantConfig pitää olla olio');
+      if (o.visibility !== 'public' && o.visibility !== 'private') bad('visibility pitää olla public tai private');
+      if (o.fillWithBots !== undefined && typeof o.fillWithBots !== 'boolean') bad('fillWithBots pitää olla boolean');
+      return {
+        type, ...base,
+        gameType: str(o, 'gameType', 64),
+        variantConfig: o.variantConfig as Record<string, unknown>,
+        seats: int(o, 'seats'),
+        visibility: o.visibility,
+        turnTimeoutSec: int(o, 'turnTimeoutSec'),
+        fillWithBots: o.fillWithBots as boolean | undefined,
+      };
+    }
+    case 'table.join':
+    case 'table.addBot':
+      return { type, ...base, tableId: str(o, 'tableId', 64), seat: optInt(o, 'seat') };
+    case 'table.leave':
+    case 'table.spectate':
+    case 'table.start':
+    case 'game.resync':
+      return { type, ...base, tableId: str(o, 'tableId', 64) };
+    case 'game.move': {
+      if (!isObj(o.move) || typeof o.move.type !== 'string') bad('move pitää olla olio, jolla on type');
+      const seq = int(o, 'seq');
+      if (seq < 0) bad('seq ei voi olla negatiivinen');
+      return { type, ...base, tableId: str(o, 'tableId', 64), move: o.move as unknown as BaseMove, seq };
+    }
+    case 'chat.send':
+      return { type, ...base, tableId: str(o, 'tableId', 64), text: str(o, 'text', 1000) };
+    default:
+      return bad(`Tuntematon viestityyppi "${String(type).slice(0, 40)}"`);
+  }
+}
+
+// ---------- Palvelin ----------
+
+export interface WsHandle {
+  close(): Promise<void>;
+}
+
+export function attachWebSocket(opts: WsOptions): WsHandle {
+  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES });
+  const alive = new WeakMap<WebSocket, boolean>();
+
+  opts.http.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+    const reject = (status: string) => {
+      socket.write(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+      socket.destroy();
+    };
+    socket.on('error', () => undefined);
+    let url: URL;
+    try {
+      url = new URL(req.url ?? '/', 'http://localhost');
+    } catch {
+      return reject('400 Bad Request');
+    }
+    if (url.pathname !== '/ws') return reject('404 Not Found');
+    const token = url.searchParams.get('token');
+    if (!token) return reject('401 Unauthorized');
+    opts.auth
+      .verify(token)
+      .then((user) => {
+        if (!user) return reject('401 Unauthorized');
+        if (socket.destroyed) return;
+        wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, user));
+      })
+      .catch(() => reject('500 Internal Server Error'));
+  });
+
+  function onConnection(ws: WebSocket, user: import('./store.ts').UserRow): void {
+    const client: Client = {
+      id: randomUUID(),
+      user,
+      send(msg: ServerMessage) {
+        if (ws.readyState !== WebSocket.OPEN) return;
+        if (ws.bufferedAmount > MAX_BUFFERED_BYTES) return void ws.terminate();
+        ws.send(JSON.stringify(msg));
+      },
+    };
+    alive.set(ws, true);
+    ws.on('pong', () => alive.set(ws, true));
+    const queue = new Serial();
+    let tokens = opts.rateBurst;
+    let last = opts.now();
+
+    client.send({ type: 'welcome', protocolVersion: PROTOCOL_VERSION, user: toSummary(user), games: gameInfos() });
+    const first = opts.hub.add(client);
+    opts.tables.onConnect(client, first);
+
+    ws.on('message', (data, isBinary) => {
+      const t = opts.now();
+      tokens = Math.min(opts.rateBurst, tokens + ((t - last) / 1000) * opts.rateLimitPerSec);
+      last = t;
+      if (isBinary) return client.send({ type: 'error', code: 'bad_request', message: 'Vain tekstiviestit' });
+      if (tokens < 1) return client.send({ type: 'error', code: 'rate_limited', message: 'Liian monta viestiä' });
+      tokens -= 1;
+      const text = data.toString('utf8');
+      void queue.run(() => handle(client, text));
+    });
+    ws.on('error', () => undefined);
+    ws.on('close', () => {
+      opts.lobby.unsubscribe(client.id);
+      const lastConn = opts.hub.remove(client);
+      opts.tables.onDisconnect(client, lastConn);
+    });
+  }
+
+  async function handle(client: Client, text: string): Promise<void> {
+    let reqId: string | undefined;
+    try {
+      // reqId talteen jo ennen validointia, jotta myös validointivirhe voidaan yhdistää pyyntöön
+      try {
+        const peek = JSON.parse(text) as unknown;
+        if (isObj(peek) && typeof peek.reqId === 'string' && peek.reqId.length > 0 && peek.reqId.length <= 64) reqId = peek.reqId;
+      } catch {
+        // virhe raportoidaan parseClientMessagessa
+      }
+      const msg = parseClientMessage(text);
+      const tableId = await dispatch(client, msg);
+      if (reqId !== undefined) client.send({ type: 'ok', reqId, ...(tableId ? { tableId } : {}) });
+    } catch (e) {
+      if (e instanceof ServerError) {
+        client.send({ type: 'error', reqId, code: e.code, message: e.message });
+      } else {
+        opts.logger.error('WS-käsittelyvirhe', e);
+        client.send({ type: 'error', reqId, code: 'internal', message: 'Palvelinvirhe' });
+      }
+    }
+  }
+
+  /** Palauttaa tableId:n, jos se liitetään ok-vastaukseen. */
+  async function dispatch(client: Client, msg: ClientMessage): Promise<string | undefined> {
+    switch (msg.type) {
+      case 'hello':
+        if (msg.protocolVersion !== PROTOCOL_VERSION) bad(`Protokollaversio ${PROTOCOL_VERSION} vaaditaan`);
+        return;
+      case 'ping':
+        client.send({ type: 'pong' });
+        return;
+      case 'lobby.subscribe':
+        opts.lobby.subscribe(client, msg.gameType ?? null, opts.tables.publicTables(msg.gameType ?? null));
+        return;
+      case 'lobby.unsubscribe':
+        opts.lobby.unsubscribe(client.id);
+        return;
+      case 'table.create':
+        return opts.tables.create(client, { ...msg, fillWithBots: msg.fillWithBots === true });
+      case 'table.join':
+        await opts.tables.join(client, msg.tableId, msg.seat);
+        return msg.tableId;
+      case 'table.leave':
+        await opts.tables.leave(client, msg.tableId);
+        return msg.tableId;
+      case 'table.spectate':
+        await opts.tables.spectate(client, msg.tableId);
+        return msg.tableId;
+      case 'table.addBot':
+        await opts.tables.addBot(client, msg.tableId, msg.seat);
+        return msg.tableId;
+      case 'table.start':
+        await opts.tables.start(client, msg.tableId);
+        return msg.tableId;
+      case 'game.move':
+        await opts.tables.move(client, msg.tableId, msg.move, msg.seq);
+        return msg.tableId;
+      case 'game.resync':
+        opts.tables.resync(client, msg.tableId);
+        return msg.tableId;
+      case 'chat.send':
+        opts.tables.chat(client, msg.tableId, msg.text);
+        return msg.tableId;
+    }
+  }
+
+  const heartbeat = setInterval(() => {
+    for (const ws of wss.clients) {
+      if (alive.get(ws) === false) {
+        ws.terminate();
+        continue;
+      }
+      alive.set(ws, false);
+      ws.ping();
+    }
+  }, opts.pingIntervalMs);
+  heartbeat.unref();
+
+  return {
+    close() {
+      clearInterval(heartbeat);
+      for (const ws of wss.clients) ws.terminate();
+      return new Promise((resolve) => wss.close(() => resolve()));
+    },
+  };
+}

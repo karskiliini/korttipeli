@@ -82,6 +82,7 @@ export type ClientMessage =
   | { type: 'table.leave'; reqId?: string; tableId: string }
   | { type: 'table.spectate'; reqId?: string; tableId: string }
   | { type: 'table.addBot'; reqId?: string; tableId: string; seat?: number }
+  /** Isäntä täyttää tyhjät paikat boteilla ja aloittaa heti. Muuten peli alkaa kun kaikki paikat ovat täynnä. */
   | { type: 'table.start'; reqId?: string; tableId: string }
   | { type: 'game.move'; reqId?: string; tableId: string; move: BaseMove; /** Asiakkaan näkemä siirtonumero (vanhentuneen siirron torjunta). */ seq: number }
   | { type: 'game.resync'; reqId?: string; tableId: string }
@@ -97,7 +98,7 @@ export type ServerMessage =
   | { type: 'lobby.snapshot'; tables: TableSummary[] }
   | { type: 'lobby.table'; table: TableSummary }
   | { type: 'lobby.tableRemoved'; tableId: string }
-  | { type: 'table.state'; table: TableSummary; mySeat: number | null }
+  | { type: 'table.state'; table: TableSummary; mySeat: number | null; /** true = käyttäjä seuraa pöytää katsojana. */ spectating: boolean }
   | {
       type: 'game.view';
       tableId: string;
@@ -121,6 +122,8 @@ export type ErrorCode =
   | 'stale_move'
   | 'config_error'
   | 'rate_limited'
+  | 'forbidden'
+  | 'conflict'
   | 'internal';
 
 // ---------- REST ----------

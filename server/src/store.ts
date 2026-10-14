@@ -1,0 +1,287 @@
+// Tallennuskerros. `Store` on asynkroninen rajapinta, jotta Postgres/Supabase-toteutus
+// voidaan lisätä myöhemmin ilman kutsujien muutoksia. SqliteStore on kehitys- ja testitoteutus.
+
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import type { GameResult } from '@korttipeli/engine';
+
+export interface UserRow {
+  id: string;
+  displayName: string;
+  avatarId: string;
+  authProvider: string;
+  externalId: string | null;
+  createdAt: string;
+}
+
+export interface SessionRow {
+  id: string;
+  userId: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface TableRow {
+  id: string;
+  gameType: string;
+  variantConfig: Record<string, unknown>;
+  seats: number;
+  visibility: 'public' | 'private';
+  status: 'waiting' | 'playing' | 'finished';
+  createdBy: string;
+  turnTimeoutSec: number;
+  createdAt: string;
+}
+
+export interface SeatRow {
+  tableId: string;
+  index: number;
+  userId: string | null;
+  isBot: boolean;
+}
+
+export interface GameRow {
+  id: string;
+  tableId: string;
+  seed: string;
+  engineVersion: string;
+  startedAt: string;
+  endedAt: string | null;
+  result: GameResult | null;
+}
+
+export interface MoveRow {
+  gameId: string;
+  seq: number;
+  seatIndex: number;
+  payload: unknown;
+  createdAt: string;
+}
+
+export interface PushTokenRow {
+  userId: string;
+  platform: 'apns' | 'webpush';
+  token: string;
+  environment: string | null;
+  createdAt: string;
+}
+
+export interface NotificationRow {
+  id: string;
+  userId: string;
+  gameId: string | null;
+  kind: string;
+  sentAt: string;
+}
+
+export interface Store {
+  // users & sessions
+  createUser(user: UserRow): Promise<void>;
+  getUser(id: string): Promise<UserRow | null>;
+  getUsers(ids: string[]): Promise<UserRow[]>;
+  createSession(session: SessionRow): Promise<void>;
+  getSession(id: string): Promise<SessionRow | null>;
+  deleteSession(id: string): Promise<void>;
+  // tables & seats
+  insertTable(table: TableRow, seats: SeatRow[]): Promise<void>;
+  updateTableStatus(tableId: string, status: TableRow['status']): Promise<void>;
+  deleteTable(tableId: string): Promise<void>;
+  /** Taulut annetuilla tiloilla. */
+  listTables(statuses: TableRow['status'][]): Promise<TableRow[]>;
+  getTable(tableId: string): Promise<TableRow | null>;
+  getSeats(tableId: string): Promise<SeatRow[]>;
+  setSeat(seat: SeatRow): Promise<void>;
+  // games & moves
+  createGame(game: GameRow): Promise<void>;
+  finishGame(gameId: string, endedAt: string, result: GameResult): Promise<void>;
+  getGamesByTable(tableId: string): Promise<GameRow[]>;
+  /** Heittää, jos (gameId, seq) on jo olemassa. */
+  appendMove(move: MoveRow): Promise<void>;
+  getMoves(gameId: string): Promise<MoveRow[]>;
+  // spectators
+  addSpectator(tableId: string, userId: string, joinedAt: string): Promise<void>;
+  removeSpectator(tableId: string, userId: string): Promise<void>;
+  getSpectators(tableId: string): Promise<string[]>;
+  clearSpectators(): Promise<void>;
+  // push & notifications (2.5)
+  upsertPushToken(token: PushTokenRow): Promise<void>;
+  getPushTokens(userId: string): Promise<PushTokenRow[]>;
+  addNotification(n: NotificationRow): Promise<void>;
+  getNotifications(userId: string): Promise<NotificationRow[]>;
+  close(): Promise<void>;
+}
+
+type Params = (string | number | null)[];
+
+export class SqliteStore implements Store {
+  private db: DatabaseSync;
+
+  constructor(path: string = ':memory:') {
+    this.db = new DatabaseSync(path);
+    this.db.exec('PRAGMA foreign_keys = ON');
+    if (path !== ':memory:') this.db.exec('PRAGMA journal_mode = WAL');
+    this.db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
+  }
+
+  private run(sql: string, ...params: Params): void {
+    this.db.prepare(sql).run(...params);
+  }
+  private all(sql: string, ...params: Params): Record<string, any>[] {
+    return this.db.prepare(sql).all(...params) as Record<string, any>[];
+  }
+  private one(sql: string, ...params: Params): Record<string, any> | null {
+    return (this.db.prepare(sql).get(...params) as Record<string, any> | undefined) ?? null;
+  }
+
+  async createUser(u: UserRow): Promise<void> {
+    this.run(
+      'INSERT INTO users (id, display_name, avatar_id, auth_provider, external_id, created_at) VALUES (?,?,?,?,?,?)',
+      u.id, u.displayName, u.avatarId, u.authProvider, u.externalId, u.createdAt,
+    );
+  }
+  private userRow(r: Record<string, any>): UserRow {
+    return {
+      id: r.id, displayName: r.display_name, avatarId: r.avatar_id,
+      authProvider: r.auth_provider, externalId: r.external_id, createdAt: r.created_at,
+    };
+  }
+  async getUser(id: string): Promise<UserRow | null> {
+    const r = this.one('SELECT * FROM users WHERE id = ?', id);
+    return r ? this.userRow(r) : null;
+  }
+  async getUsers(ids: string[]): Promise<UserRow[]> {
+    if (ids.length === 0) return [];
+    const marks = ids.map(() => '?').join(',');
+    return this.all(`SELECT * FROM users WHERE id IN (${marks})`, ...ids).map((r) => this.userRow(r));
+  }
+
+  async createSession(s: SessionRow): Promise<void> {
+    this.run('INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?,?,?,?)', s.id, s.userId, s.createdAt, s.expiresAt);
+  }
+  async getSession(id: string): Promise<SessionRow | null> {
+    const r = this.one('SELECT * FROM sessions WHERE id = ?', id);
+    return r ? { id: r.id, userId: r.user_id, createdAt: r.created_at, expiresAt: r.expires_at } : null;
+  }
+  async deleteSession(id: string): Promise<void> {
+    this.run('DELETE FROM sessions WHERE id = ?', id);
+  }
+
+  private tableRow(r: Record<string, any>): TableRow {
+    return {
+      id: r.id, gameType: r.game_type, variantConfig: JSON.parse(r.variant_config), seats: r.seats,
+      visibility: r.visibility, status: r.status, createdBy: r.created_by,
+      turnTimeoutSec: r.turn_timeout_sec, createdAt: r.created_at,
+    };
+  }
+  private transaction(fn: () => void): void {
+    this.db.exec('BEGIN');
+    try {
+      fn();
+      this.db.exec('COMMIT');
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+  async insertTable(t: TableRow, seats: SeatRow[]): Promise<void> {
+    this.transaction(() => {
+      this.run(
+        'INSERT INTO tables (id, game_type, variant_config, seats, visibility, status, created_by, turn_timeout_sec, created_at) VALUES (?,?,?,?,?,?,?,?,?)',
+        t.id, t.gameType, JSON.stringify(t.variantConfig), t.seats, t.visibility, t.status, t.createdBy, t.turnTimeoutSec, t.createdAt,
+      );
+      for (const s of seats) {
+        this.run('INSERT INTO seats (table_id, idx, user_id, is_bot) VALUES (?,?,?,?)', s.tableId, s.index, s.userId, s.isBot ? 1 : 0);
+      }
+    });
+  }
+  async updateTableStatus(tableId: string, status: TableRow['status']): Promise<void> {
+    this.run('UPDATE tables SET status = ? WHERE id = ?', status, tableId);
+  }
+  async deleteTable(tableId: string): Promise<void> {
+    this.run('DELETE FROM tables WHERE id = ?', tableId);
+  }
+  async listTables(statuses: TableRow['status'][]): Promise<TableRow[]> {
+    if (statuses.length === 0) return [];
+    const marks = statuses.map(() => '?').join(',');
+    return this.all(`SELECT * FROM tables WHERE status IN (${marks}) ORDER BY created_at, id`, ...statuses).map((r) => this.tableRow(r));
+  }
+  async getTable(tableId: string): Promise<TableRow | null> {
+    const r = this.one('SELECT * FROM tables WHERE id = ?', tableId);
+    return r ? this.tableRow(r) : null;
+  }
+  async getSeats(tableId: string): Promise<SeatRow[]> {
+    return this.all('SELECT * FROM seats WHERE table_id = ? ORDER BY idx', tableId).map((r) => ({
+      tableId: r.table_id, index: r.idx, userId: r.user_id, isBot: !!r.is_bot,
+    }));
+  }
+  async setSeat(s: SeatRow): Promise<void> {
+    this.run(
+      'INSERT INTO seats (table_id, idx, user_id, is_bot) VALUES (?,?,?,?) ON CONFLICT (table_id, idx) DO UPDATE SET user_id = excluded.user_id, is_bot = excluded.is_bot',
+      s.tableId, s.index, s.userId, s.isBot ? 1 : 0,
+    );
+  }
+
+  private gameRow(r: Record<string, any>): GameRow {
+    return {
+      id: r.id, tableId: r.table_id, seed: r.seed, engineVersion: r.engine_version,
+      startedAt: r.started_at, endedAt: r.ended_at, result: r.result ? JSON.parse(r.result) : null,
+    };
+  }
+  async createGame(g: GameRow): Promise<void> {
+    this.run(
+      'INSERT INTO games (id, table_id, seed, engine_version, started_at, ended_at, result) VALUES (?,?,?,?,?,?,?)',
+      g.id, g.tableId, g.seed, g.engineVersion, g.startedAt, g.endedAt, g.result ? JSON.stringify(g.result) : null,
+    );
+  }
+  async finishGame(gameId: string, endedAt: string, result: GameResult): Promise<void> {
+    this.run('UPDATE games SET ended_at = ?, result = ? WHERE id = ?', endedAt, JSON.stringify(result), gameId);
+  }
+  async getGamesByTable(tableId: string): Promise<GameRow[]> {
+    return this.all('SELECT * FROM games WHERE table_id = ? ORDER BY started_at, id', tableId).map((r) => this.gameRow(r));
+  }
+  async appendMove(m: MoveRow): Promise<void> {
+    this.run('INSERT INTO moves (game_id, seq, seat_index, payload, created_at) VALUES (?,?,?,?,?)', m.gameId, m.seq, m.seatIndex, JSON.stringify(m.payload), m.createdAt);
+  }
+  async getMoves(gameId: string): Promise<MoveRow[]> {
+    return this.all('SELECT * FROM moves WHERE game_id = ? ORDER BY seq', gameId).map((r) => ({
+      gameId: r.game_id, seq: r.seq, seatIndex: r.seat_index, payload: JSON.parse(r.payload), createdAt: r.created_at,
+    }));
+  }
+
+  async addSpectator(tableId: string, userId: string, joinedAt: string): Promise<void> {
+    this.run('INSERT OR IGNORE INTO spectators (table_id, user_id, joined_at) VALUES (?,?,?)', tableId, userId, joinedAt);
+  }
+  async removeSpectator(tableId: string, userId: string): Promise<void> {
+    this.run('DELETE FROM spectators WHERE table_id = ? AND user_id = ?', tableId, userId);
+  }
+  async getSpectators(tableId: string): Promise<string[]> {
+    return this.all('SELECT user_id FROM spectators WHERE table_id = ? ORDER BY joined_at', tableId).map((r) => r.user_id);
+  }
+  async clearSpectators(): Promise<void> {
+    this.run('DELETE FROM spectators');
+  }
+
+  async upsertPushToken(t: PushTokenRow): Promise<void> {
+    this.run(
+      'INSERT INTO push_tokens (user_id, platform, token, environment, created_at) VALUES (?,?,?,?,?) ON CONFLICT (user_id, token) DO UPDATE SET platform = excluded.platform, environment = excluded.environment',
+      t.userId, t.platform, t.token, t.environment, t.createdAt,
+    );
+  }
+  async getPushTokens(userId: string): Promise<PushTokenRow[]> {
+    return this.all('SELECT * FROM push_tokens WHERE user_id = ? ORDER BY created_at, token', userId).map((r) => ({
+      userId: r.user_id, platform: r.platform, token: r.token, environment: r.environment, createdAt: r.created_at,
+    }));
+  }
+  async addNotification(n: NotificationRow): Promise<void> {
+    this.run('INSERT INTO notifications (id, user_id, game_id, kind, sent_at) VALUES (?,?,?,?,?)', n.id, n.userId, n.gameId, n.kind, n.sentAt);
+  }
+  async getNotifications(userId: string): Promise<NotificationRow[]> {
+    return this.all('SELECT * FROM notifications WHERE user_id = ? ORDER BY sent_at, id', userId).map((r) => ({
+      id: r.id, userId: r.user_id, gameId: r.game_id, kind: r.kind, sentAt: r.sent_at,
+    }));
+  }
+
+  async close(): Promise<void> {
+    this.db.close();
+  }
+}

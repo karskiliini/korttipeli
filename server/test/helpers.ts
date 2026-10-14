@@ -1,0 +1,136 @@
+import WebSocket from 'ws';
+import type { AuthResponse } from '@korttipeli/protocol';
+import { createServer, type RunningServer, type ServerOptions } from '../src/app.ts';
+import { consoleLogger, silentLogger } from '../src/errors.ts';
+import { SqliteStore, type Store } from '../src/store.ts';
+
+export const SECRET = 'test-secret-test-secret-1234';
+
+export async function startServer(opts: Partial<ServerOptions> & { store?: Store } = {}): Promise<{ server: RunningServer; store: Store }> {
+  const store = opts.store ?? new SqliteStore(':memory:');
+  const server = await createServer({
+    store, port: 0, authSecret: SECRET, logger: process.env.DEBUG_TEST ? consoleLogger : silentLogger,
+    botDelayMs: 0, finishedLingerMs: 200, ...opts,
+  });
+  return { server, store };
+}
+
+export async function guest(server: RunningServer, displayName: string): Promise<AuthResponse> {
+  const res = await fetch(`http://127.0.0.1:${server.address.port}/auth/guest`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ displayName }),
+  });
+  if (!res.ok) throw new Error(`guest ${res.status}`);
+  return (await res.json()) as AuthResponse;
+}
+
+export type Msg = Record<string, any>;
+
+const PASSIVE = new Set(['pass', 'draw', 'pickUp']);
+
+export class TestClient {
+  ws: WebSocket;
+  messages: Msg[] = [];
+  mySeat = new Map<string, number>();
+  /** Pelaa automaattisesti, kun true; pysähtyy kun view.seq >= maxSeq. */
+  autoplay = false;
+  maxSeq = Infinity;
+  private waiters: { pred: (m: Msg) => boolean; resolve: (m: Msg) => void }[] = [];
+  private sentSeq = new Map<string, number>();
+  private reqCounter = 0;
+  closed = false;
+
+  private constructor(ws: WebSocket) {
+    this.ws = ws;
+    ws.on('message', (data) => {
+      const m = JSON.parse(data.toString()) as Msg;
+      this.messages.push(m);
+      if (m.type === 'table.state') {
+        if (m.mySeat !== null) this.mySeat.set(m.table.id, m.mySeat);
+      }
+      if (m.type === 'game.view') this.maybePlay(m);
+      for (const w of [...this.waiters]) {
+        if (w.pred(m)) {
+          this.waiters.splice(this.waiters.indexOf(w), 1);
+          w.resolve(m);
+        }
+      }
+    });
+    ws.on('close', () => (this.closed = true));
+  }
+
+  static connect(server: RunningServer, token: string): Promise<TestClient> {
+    return new Promise((resolve, reject) => {
+      const ws = new WebSocket(`ws://127.0.0.1:${server.address.port}/ws?token=${encodeURIComponent(token)}`);
+      const c = new TestClient(ws);
+      ws.once('open', () => resolve(c));
+      ws.once('error', reject);
+      ws.once('unexpected-response', (_req, res) => reject(new Error(`HTTP ${res.statusCode}`)));
+    });
+  }
+
+  send(msg: Msg): void {
+    this.ws.send(JSON.stringify(msg));
+  }
+
+  /** Lähettää pyynnön ja odottaa ok/error-vastauksen samalla reqId:llä. */
+  async request(msg: Msg): Promise<Msg> {
+    const reqId = `r${++this.reqCounter}`;
+    const p = this.waitFor((m) => (m.type === 'ok' || m.type === 'error') && m.reqId === reqId);
+    this.send({ ...msg, reqId });
+    return p;
+  }
+
+  waitFor(pred: (m: Msg) => boolean, timeoutMs = 8000): Promise<Msg> {
+    const existing = this.messages.find(pred);
+    if (existing) return Promise.resolve(existing);
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error('waitFor timeout')), timeoutMs);
+      this.waiters.push({ pred, resolve: (m) => (clearTimeout(t), resolve(m)) });
+    });
+  }
+
+  /** Odottaa viestiä, joka saapuu vasta nyt (ohittaa jo vastaanotetut). */
+  waitNext(pred: (m: Msg) => boolean, timeoutMs = 8000): Promise<Msg> {
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error('waitNext timeout')), timeoutMs);
+      this.waiters.push({ pred, resolve: (m) => (clearTimeout(t), resolve(m)) });
+    });
+  }
+
+  lastView(tableId: string): Msg | undefined {
+    return this.messages.filter((m) => m.type === 'game.view' && m.tableId === tableId).at(-1);
+  }
+
+  /** Pelaa nykyisestä näkymästä, jos on vuoro (käynnistää autoplayn). */
+  kick(tableId: string): void {
+    const v = this.lastView(tableId);
+    if (v) this.maybePlay(v);
+  }
+
+  private maybePlay(m: Msg): void {
+    if (!this.autoplay || m.seq >= this.maxSeq) return;
+    const seat = this.mySeat.get(m.tableId);
+    if (seat === undefined || !m.turn.activeSeats.includes(seat)) return;
+    if (this.sentSeq.get(m.tableId) === m.seq) return;
+    const moves = m.view.legalMoves as { move: Msg }[];
+    if (moves.length === 0) return;
+    const active = moves.filter((x) => !PASSIVE.has(x.move.type));
+    const pool = active.length > 0 ? active : moves;
+    this.sentSeq.set(m.tableId, m.seq);
+    this.send({ type: 'game.move', tableId: m.tableId, move: pool[Math.floor(Math.random() * pool.length)].move, seq: m.seq });
+  }
+
+  close(): Promise<void> {
+    if (this.closed) return Promise.resolve();
+    return new Promise((resolve) => {
+      this.ws.once('close', () => resolve());
+      this.ws.close();
+    });
+  }
+}
+
+export function sleep(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
+}
