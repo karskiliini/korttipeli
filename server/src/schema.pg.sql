@@ -77,6 +77,13 @@ CREATE TABLE IF NOT EXISTS spectators (
   PRIMARY KEY (table_id, user_id)
 );
 
+CREATE TABLE IF NOT EXISTS apple_tokens (
+  user_id       TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  client_id     TEXT NOT NULL,
+  refresh_token TEXT NOT NULL,
+  created_at    TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS push_tokens (
   user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   platform    TEXT NOT NULL,

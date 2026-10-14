@@ -48,6 +48,14 @@ struct ExternalAuthTests {
         #expect(try JSONDecoder().decode([String: String].self, from: body) == ["provider": "apple", "token": "jwt", "nonce": "raw-nonce"])
     }
 
+    @Test func exchangeSendsAuthorizationCodeWhenGiven() async throws {
+        let json = #"{"token":"own","user":{"id":"u1","displayName":"Maija","avatarId":"curie"}}"#
+        let client = URLSessionRestClient(endpoint: ServerEndpoint("http://localhost:8080")!, session: session(body: json))
+        _ = try await client.exchange(provider: .apple, token: "jwt", nonce: "n", authorizationCode: "code-1")
+        let body = try #require(Stub.body)
+        #expect(try JSONDecoder().decode([String: String].self, from: body) == ["provider": "apple", "token": "jwt", "nonce": "n", "authorizationCode": "code-1"])
+    }
+
     @Test func exchange401ThrowsHttp() async {
         let client = URLSessionRestClient(endpoint: ServerEndpoint("http://localhost:8080")!, session: session(status: 401, body: #"{"error":{"message":"Virheellinen token"}}"#))
         await #expect(throws: NetError.http(status: 401, message: "Virheellinen token")) {

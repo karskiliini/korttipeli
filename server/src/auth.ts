@@ -12,9 +12,15 @@ export class AuthError extends Error {
   override name = 'AuthError';
 }
 
+/** Verifier täyttää tähän lisätietoa onnistuneesta tarkistuksesta (Apple: tokenin `aud` = client id). */
+export interface VerifyInfo {
+  aud?: string;
+  sub?: string;
+}
+
 export interface AuthVerifier {
   /** Palauttaa käyttäjän, jos token on kelvollinen; muuten null. Ei heitä. */
-  verify(token: string, opts?: { nonce?: string }): Promise<UserRow | null>;
+  verify(token: string, opts?: { nonce?: string; info?: VerifyInfo }): Promise<UserRow | null>;
 }
 
 /** Tilin poiston jälkeen rivi jää kantaan merkinnällä `auth_provider='deleted'`; sellaiselle ei myönnetä sessioita eikä tokeneita hyväksytä. */
@@ -378,7 +384,7 @@ export class AppleIdentityVerifier implements AuthVerifier {
     return true;
   }
 
-  async verify(token: string, opts?: { nonce?: string }): Promise<UserRow | null> {
+  async verify(token: string, opts?: { nonce?: string; info?: VerifyInfo }): Promise<UserRow | null> {
     try {
       if (!this.enabled) return null;
       // Nonce on pakollinen: tokenin `nonce`-claim = sha256hex(rawNonce), jonka asiakas lähettää tokenin mukana.
@@ -397,6 +403,11 @@ export class AppleIdentityVerifier implements AuthVerifier {
       const given = Buffer.from(claim.toLowerCase());
       if (given.length !== want.length || !timingSafeEqual(given, want)) return null;
       if (!this.markUsed(token, (jwt.payload.exp as number) * 1000)) return null;
+      if (opts?.info) {
+        const aud = typeof jwt.payload.aud === 'string' ? [jwt.payload.aud] : (jwt.payload.aud as string[]);
+        opts.info.aud = aud.find((a) => this.bundleIds.has(a));
+        opts.info.sub = jwt.payload.sub as string;
+      }
       return await findOrCreateExternal(this.store, 'apple', jwt.payload.sub as string, DEFAULT_EXTERNAL_NAME, this.now());
     } catch {
       return null;

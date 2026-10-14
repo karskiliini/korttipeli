@@ -4,7 +4,8 @@ import { createServer as createHttpServer, type IncomingMessage, type Server, ty
 import type { AddressInfo } from 'node:net';
 import { GAMES } from '@korttipeli/engine';
 import { DELETED_USER_NAME, REPORT_REASONS, type AuthResponse, type BlocksResponse, type DeleteAccountResponse, type ReportReason, type ReportResponse, type RegisterPushRequest, type VapidPublicKeyResponse, type WsTicketResponse } from '@korttipeli/protocol';
-import { AuthError, CompositeVerifier, deleteSupabaseUser, TokenAuth, toSummary, type AuthVerifier, type ExternalProvider, type SupabaseAdminOptions } from './auth.ts';
+import type { AppleSignInClient } from './apple-signin.ts';
+import { AuthError, CompositeVerifier, deleteSupabaseUser, TokenAuth, toSummary, type AuthVerifier, type ExternalProvider, type VerifyInfo, type SupabaseAdminOptions } from './auth.ts';
 import { consoleLogger, ServerError, type Logger } from './errors.ts';
 import { Hub } from './hub.ts';
 import { gameInfos, Lobby } from './lobby.ts';
@@ -45,6 +46,8 @@ export interface ServerOptions {
   exchangeVerifiers?: Partial<Record<ExternalProvider, AuthVerifier>>;
   /** Supabase-käyttäjän poisto tilin poiston yhteydessä (main.ts: env SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY). Puuttuva = ohitetaan. */
   supabaseAdmin?: SupabaseAdminOptions | null;
+  /** Sign in with Apple -tunnuksen mitätöinti tilin poistossa (main.ts: env APPLE_TEAM_ID/APPLE_KEY_ID/APPLE_SIGNIN_PRIVATE_KEY). Puuttuva = pois päältä. */
+  appleSignIn?: AppleSignInClient | null;
   /** Käyttö- ja suojarajat (oletukset: ks. limits.ts / README). */
   limits?: Partial<Limits>;
 }
@@ -96,6 +99,7 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
   const auth = new CompositeVerifier([tokenAuth, ...(options.extraVerifiers ?? [])]);
   const limits = resolveLimits(options.limits);
   const exchangeVerifiers = options.exchangeVerifiers ?? {};
+  const appleSignIn = options.appleSignIn ?? null;
   const tickets = new TicketStore(now, limits);
   const hub = new Hub();
   const lobby = new Lobby();
@@ -216,8 +220,19 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       if (!verifier) throw new ServerError('bad_request', 'Kirjautumistapa ei ole käytössä');
       if (b.nonce !== undefined && (typeof b.nonce !== 'string' || b.nonce.length > 256)) throw new ServerError('bad_request', 'Virheellinen nonce');
       if (b.provider === 'apple' && (typeof b.nonce !== 'string' || b.nonce.length === 0)) throw new ServerError('bad_request', 'Nonce puuttuu');
-      const user = await verifier.verify(b.token, { nonce: b.nonce as string | undefined });
+      if (b.authorizationCode !== undefined && (typeof b.authorizationCode !== 'string' || b.authorizationCode.length > 2048)) throw new ServerError('bad_request', 'Virheellinen authorizationCode');
+      const info: VerifyInfo = {};
+      const user = await verifier.verify(b.token, { nonce: b.nonce as string | undefined, info });
       if (!user) throw new ServerError('unauthorized', 'Virheellinen token');
+      // Apple: koodin vaihto refresh tokeniksi tilin poiston mitätöintiä varten. Epäonnistuminen ei estä kirjautumista.
+      if (b.provider === 'apple' && appleSignIn && typeof b.authorizationCode === 'string' && b.authorizationCode.length > 0 && info.aud && info.sub) {
+        try {
+          const refresh = await appleSignIn.exchangeCode(b.authorizationCode, info.aud, info.sub);
+          if (refresh) await store.saveAppleToken(user.id, info.aud, refresh, new Date(now()).toISOString());
+        } catch (e) {
+          logger.warn('Apple-refresh tokenin tallennus epäonnistui', e);
+        }
+      }
       const out: AuthResponse = { token: await tokenAuth.issue(user.id), user: toSummary(user) };
       return sendJson(res, 200, out);
     }
@@ -243,6 +258,14 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       //    vasta poistotilan jälkeen käyttäjä ei voi liittyä uudelleen pöytiin kesken poiston.
       if (options.supabaseAdmin && user.authProvider === 'supabase' && user.externalId) {
         await deleteSupabaseUser(options.supabaseAdmin, user.externalId, logger);
+      }
+      if (appleSignIn && user.authProvider === 'apple') {
+        try {
+          const t = await store.getAppleToken(user.id);
+          if (t) await appleSignIn.revoke(t.refreshToken, t.clientId);
+        } catch (e) {
+          logger.warn('Apple-tunnuksen mitätöinti epäonnistui', e);
+        }
       }
       await store.deleteAccount(user.id, DELETED_USER_NAME);
       tickets.revokeUser(user.id);

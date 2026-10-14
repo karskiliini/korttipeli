@@ -4,7 +4,8 @@ import KorttipeliCore
 public protocol RestAPI: Sendable {
     func guestLogin(displayName: String, avatarId: String?) async throws -> AuthResponse
     /// POST /auth/exchange: ulkoinen identiteettitoken (Apple identityToken / Supabase access_token) → oma sessiotoken. Applella `nonce` = alkuperäinen (hashaamaton) rawNonce.
-    func exchange(provider: ExternalProvider, token: String, nonce: String?) async throws -> AuthResponse
+    /// `authorizationCode` (vain Apple, valinnainen): kertakäyttökoodi, jolla palvelin voi myöhemmin mitätöidä Apple-tunnuksen tilin poistossa (5.1.1(v)).
+    func exchange(provider: ExternalProvider, token: String, nonce: String?, authorizationCode: String?) async throws -> AuthResponse
     func games() async throws -> [GameInfo]
     func tables(gameType: String?) async throws -> [TableSummary]
     /// POST /push/register (Bearer-token). `token` on APNs-laitetoken heksana.
@@ -85,12 +86,13 @@ public struct URLSessionRestClient: RestAPI {
         do { return try JSONDecoder().decode(AuthResponse.self, from: data) } catch { throw NetError.invalidResponse }
     }
 
-    public func exchange(provider: ExternalProvider, token: String, nonce: String?) async throws -> AuthResponse {
+    public func exchange(provider: ExternalProvider, token: String, nonce: String?, authorizationCode: String?) async throws -> AuthResponse {
         var req = URLRequest(url: endpoint.restURL("auth/exchange"))
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         var body = ["provider": provider.rawValue, "token": token]
         if let nonce { body["nonce"] = nonce }
+        if let authorizationCode, !authorizationCode.isEmpty { body["authorizationCode"] = authorizationCode }
         req.httpBody = try JSONEncoder().encode(body)
         let data = try await perform(req)
         do { return try JSONDecoder().decode(AuthResponse.self, from: data) } catch { throw NetError.invalidResponse }
@@ -150,5 +152,11 @@ public struct URLSessionRestClient: RestAPI {
     public func unblock(userId: String, bearer: String) async throws {
         let id = userId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? userId
         _ = try await perform(try authorized("blocks/" + id, method: "DELETE", bearer: bearer))
+    }
+}
+
+extension RestAPI {
+    public func exchange(provider: ExternalProvider, token: String, nonce: String?) async throws -> AuthResponse {
+        try await exchange(provider: provider, token: token, nonce: nonce, authorizationCode: nil)
     }
 }

@@ -75,7 +75,7 @@ Päivitetty: 2026-10-14
 - Animaatioiden silmämääräinen tarkistus iOS-simulaattorissa (CoreSimulator vanhentunut tässä ympäristössä).
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
-- Sign in with Apple -tokenin peruutus tilin poistossa (`/auth/revoke`, App Store 5.1.1(v)) — vaatii Apple-tiimin client secretin ja refresh-tokenin tallennuksen.
+- Sign in with Apple -tokenin peruutus tilin poistossa (`/auth/revoke`) toteutettu env-konfiguroitavana (APPLE_TEAM_ID/APPLE_KEY_ID/APPLE_SIGNIN_PRIVATE_KEY[_FILE]); ei verifioitu oikeaa Applea vasten, Postgres-testit ajamatta.
 - iOS: ruotsalaisen paskahousun pöytäkeskus (2 pinoa/paikka) voi olla ahdas — tarkista simulaattorissa.
 - 5.2: varsinainen julkaisu vaatii käyttäjän päätökset (hosting-palvelu, verkkotunnus, salaisuudet). Railway-ohjeen
   build target -kohta (`RAILWAY_DOCKERFILE_TARGET`) on tarkistamatta.
