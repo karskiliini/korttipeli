@@ -67,7 +67,9 @@ struct EventTextTests {
         let capture = ev("capture", ["player": 0, "card": "7H", "take": .array([.string("7S")])])
         #expect(text("kasino", capture) == "P1 otti ♥7 (♠7)")
         #expect(text("laistokasino", ev("trail", ["player": 1, "card": "2C"])) == "P2 jätti pöytään ♣2")
-        #expect(text("kasino", ev("mokki", ["player": 0, "mokit": .array([])])) == "P1 teki mökin")
+        #expect(text("kasino", ev("build", ["player": 0, "card": "4H", "value": 9, "multi": false])) == "P1 teki rakennuksen 9 ♥4")
+        #expect(text("kasino", ev("buildIncrease", ["player": 1, "card": "2C", "value": 11])) == "P2 korotti rakennuksen arvoon 11 ♣2")
+        #expect(text("kasino", ev("mokki",["player": 0, "mokit": .array([])])) == "P1 teki mökin")
     }
 
     @Test func unknownTypeUsesGenericFormat() {

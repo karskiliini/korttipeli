@@ -170,6 +170,13 @@ enum EventText {
             let take = EventLog.cardsText(c.event["take"]).map { " (\($0))" } ?? ""
             return c.said("otti", c.card.map { $0 + take })
         case "trail": return c.said("jätti pöytään", c.card)
+        case "build":
+            let what = c.bool("multi") ? "monirakennuksen" : "rakennuksen"
+            let value = c.int("value").map { " \($0)" } ?? ""
+            return c.said("teki \(what)\(value)", c.card)
+        case "buildIncrease":
+            let value = c.int("value").map { " arvoon \($0)" } ?? ""
+            return c.said("korotti rakennuksen\(value)", c.card)
         case "mokki": return c.said("teki mökin")
         case "sweepRest": return c.said("korjasi pöydän")
         case "draw": return c.said("nosti kortteja")
