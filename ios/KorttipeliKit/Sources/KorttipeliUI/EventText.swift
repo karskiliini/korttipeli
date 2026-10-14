@@ -259,6 +259,20 @@ struct EventLoc: @unchecked Sendable {
         String(localized: v, bundle: bundle, locale: locale)
     }
 
+    /// Kortin koko nimi ruudunlukijalle: fi "hertta-rouva", en "queen of hearts".
+    func cardName(_ c: Card) -> String {
+        let suit = suitName(c.suit)
+        let rank: String
+        switch c.rank {
+        case 1: rank = string("ässä")
+        case 11: rank = string("jätkä")
+        case 12: rank = string("rouva")
+        case 13: rank = string("kuningas")
+        default: rank = c.rankLabel
+        }
+        return string("\(suit)-\(rank)")
+    }
+
     func suitName(_ s: Suit) -> String {
         switch s {
         case .clubs: return string("risti")

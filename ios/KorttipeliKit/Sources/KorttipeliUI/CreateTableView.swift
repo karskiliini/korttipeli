@@ -128,7 +128,7 @@ struct CreateTableView: View {
     }
 
     private func summary(_ game: GameInfo) -> [String] {
-        var lines = game.configSchema.summarize(values)
+        var lines = game.configSchema.summarize(values, yes: String(localized: "kyllä", bundle: .module), no: String(localized: "ei", bundle: .module))
         lines.append(String(localized: "Paikkoja: \(seats)", bundle: .module))
         lines.append(visibility == .public ? String(localized: "Julkinen pöytä", bundle: .module)
                                            : String(localized: "Yksityinen pöytä", bundle: .module))

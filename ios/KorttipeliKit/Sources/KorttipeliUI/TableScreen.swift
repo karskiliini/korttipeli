@@ -10,6 +10,10 @@ struct TableScreen: View {
 
     private var session: TableSession? { model.sessions[tableId] }
 
+    static func title(_ t: TableSummary) -> String {
+        t.number.map { String(localized: "\(t.gameName), pöytä \($0)", bundle: .module) } ?? t.gameName
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             ConnectionBanner().padding(.horizontal, 8)
@@ -27,7 +31,7 @@ struct TableScreen: View {
                 ProgressView { Text("Avataan pöytää…", bundle: .module) }.frame(maxHeight: .infinity)
             }
         }
-        .navigationTitle(session?.table?.title ?? String(localized: "Pöytä", bundle: .module))
+        .navigationTitle(session?.table.map(Self.title) ?? String(localized: "Pöytä", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {

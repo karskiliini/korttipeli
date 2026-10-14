@@ -114,7 +114,7 @@ struct TableCardView: View {
 
     private var summaryLines: [String] {
         if !table.configSummary.isEmpty { return table.configSummary }
-        if let game = model.game(table.gameType) { return game.configSchema.summarize(table.variantConfig) }
+        if let game = model.game(table.gameType) { return game.configSchema.summarize(table.variantConfig, yes: String(localized: "kyllä", bundle: .module), no: String(localized: "ei", bundle: .module)) }
         return []
     }
 

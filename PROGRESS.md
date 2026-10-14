@@ -133,7 +133,7 @@ Päivitetty: 2026-10-14
 - 5.2: varsinainen julkaisu vaatii käyttäjän päätökset (hosting-palvelu, verkkotunnus, salaisuudet). Railway-ohjeen
   build target -kohta (`RAILWAY_DOCKERFILE_TARGET`) on tarkistamatta.
 - iOS: livetestaus laitteella, Sign in with Apple,
-  oikeat avatarit, animaatioiden hienosäätö, loput kiinteät tekstit String Catalogiin.
+  oikeat avatarit, animaatioiden hienosäätö.
 - Vaatii käyttäjän: Apple Developer -tiimi (allekirjoitus, APNs .p8 -avain, TestFlight), hosting (Fly.io/Railway), verkkotunnus.
   Näitä ei ole tehty (ohje: ei varauksia eikä julkaisuja).
 

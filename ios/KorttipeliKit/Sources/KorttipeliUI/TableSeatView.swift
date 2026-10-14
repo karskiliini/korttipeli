@@ -125,14 +125,14 @@ struct TableSeatView: View {
 
     private var accessibilityText: String {
         var parts = [seat.name]
-        if seat.isMe { parts.append("sinä") }
-        if seat.isBot { parts.append("botti") }
-        if seat.autopilot { parts.append("autopilotilla") }
-        if !seat.connected { parts.append("ei yhteyttä") }
-        if seat.handCount > 0 { parts.append("\(seat.handCount) korttia") }
-        if let s = seat.scoreText { parts.append("\(s) pistettä") }
+        if seat.isMe { parts.append(String(localized: "sinä", bundle: .module)) }
+        if seat.isBot { parts.append(String(localized: "botti", bundle: .module)) }
+        if seat.autopilot { parts.append(String(localized: "autopilotilla", bundle: .module)) }
+        if !seat.connected { parts.append(String(localized: "ei yhteyttä", bundle: .module)) }
+        if seat.handCount > 0 { parts.append(String(localized: "\(seat.handCount) korttia", bundle: .module)) }
+        if let s = seat.scoreText { parts.append(String(localized: "\(s) pistettä", bundle: .module)) }
         parts.append(contentsOf: seat.infoLines)
-        if seat.isActive { parts.append("vuorossa") }
+        if seat.isActive { parts.append(String(localized: "vuorossa", bundle: .module)) }
         return parts.joined(separator: ", ")
     }
 }

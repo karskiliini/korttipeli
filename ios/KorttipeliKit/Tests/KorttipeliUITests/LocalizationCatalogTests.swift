@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import KorttipeliCore
 @testable import KorttipeliUI
 @testable import KorttipeliNet
 
@@ -14,6 +15,8 @@ struct LocalizationCatalogTests {
         "Seuraaminen epäonnistui.", "Siirto epäonnistui.", "Tilin poisto epäonnistui.", "Viestin lähetys epäonnistui.",
         "Säännöt", "Pöytä", "Palvelin", "Botti", "Napauta valitaksesi", "Pelaa kortti",
         "Vuoroaikaraja: %@", "Paikka %lld",
+        "kyllä", "ei", "sinä", "botti", "autopilotilla", "ei yhteyttä", "%@ pistettä", "vuorossa",
+        "ässä", "jätkä", "rouva", "kuningas", "%@, pöytä %lld",
     ]
     private static let netKeys: [String] = [
         "Palvelimen osoite on virheellinen.", "Ei yhteyttä palvelimeen.", "Yhteys katkesi.", "Palvelin ei vastannut ajoissa.",
@@ -38,5 +41,19 @@ struct LocalizationCatalogTests {
             #expect(fi == key, "suomenkielinen lähdeteksti muuttunut: \(key)")
             #expect(en != key && !en.isEmpty, "puuttuva en-käännös: \(key)")
         }
+    }
+
+    @Test func cardNamesBothLanguages() {
+        #expect(EventLoc.finnish.cardName(Card("QH")!) == "hertta-rouva")
+        #expect(EventLoc.english.cardName(Card("QH")!) == "queen of hearts")
+        #expect(EventLoc.finnish.cardName(Card("7S")!) == "pata-7")
+        #expect(EventLoc.english.cardName(Card("TC")!) == "10 of clubs")
+        #expect(EventLoc.english.cardName(Card("AD")!) == "ace of diamonds")
+    }
+
+    @Test func cardCountPlural() {
+        let one = EventLoc.english.string("\(1) korttia")
+        let many = EventLoc.english.string("\(5) korttia")
+        #expect(one == "1 card" && many == "5 cards")
     }
 }

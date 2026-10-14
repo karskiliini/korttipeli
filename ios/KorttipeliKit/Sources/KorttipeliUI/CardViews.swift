@@ -32,7 +32,7 @@ struct CardFaceView: View {
         }
         .shadow(color: .black.opacity(0.28), radius: 1.5, x: 0, y: 1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(card.finnishName)
+        .accessibilityLabel(EventLoc.current.cardName(card))
     }
 
     private var corner: some View {

@@ -18,19 +18,19 @@ extension ConfigSchema {
     }
 
     /// Rivit muotoa "Kova kakkonen: kyllä" (skeeman järjestyksessä).
-    public func summarize(_ config: VariantConfig) -> [String] {
+    public func summarize(_ config: VariantConfig, yes: String = "kyllä", no: String = "ei") -> [String] {
         orderedProperties.map { field in
-            "\(field.property.title): \(field.property.formatValue(config[field.key] ?? field.property.default))"
+            "\(field.property.title): \(field.property.formatValue(config[field.key] ?? field.property.default, yes: yes, no: no))"
         }
     }
 }
 
 extension ConfigProperty {
     /// Arvon näyttömuoto: kyllä/ei, enumTitle tai arvo sellaisenaan.
-    public func formatValue(_ value: JSONValue) -> String {
+    public func formatValue(_ value: JSONValue, yes: String = "kyllä", no: String = "ei") -> String {
         if type == .boolean {
-            if case .bool(let b) = value { return b ? "kyllä" : "ei" }
-            return value == .null ? "ei" : "kyllä"
+            if case .bool(let b) = value { return b ? yes : no }
+            return value == .null ? no : yes
         }
         if let e = `enum`, let titles = enumTitles, let i = e.firstIndex(of: value), i < titles.count {
             return titles[i]
