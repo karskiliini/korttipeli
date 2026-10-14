@@ -2,16 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LabeledMove, PileView } from '@korttipeli/engine';
 import type { ChatLine, TableSession } from '../state/reducer.ts';
 import { eventLines } from '../game/eventText.ts';
-import { AUTO_ACCEPT_HINT, showAutoAcceptHint, displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, timerProgress, timerText, turnStatusText } from '../game/layout.ts';
+import { autoAcceptHint, showAutoAcceptHint, displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, timerProgress, timerText, turnStatusText } from '../game/layout.ts';
 import type { SeatDisplay } from '../game/layout.ts';
 import { hasCardMoves, isDimmed, moveButtons, playableTableCards, quickMove, uniqueIds } from '../game/moves.ts';
 import { FINNISH_INDEX_KEY, FOUR_COLOR_KEY } from '../state/controller.ts';
 import { useAppState, useController, useLocalFlag } from '../state/useApp.ts';
+import { useI18n } from '../i18n/react.ts';
 import { Avatar } from './Avatar.tsx';
+import { LanguageSwitch } from './LanguageSwitch.tsx';
 import { CardView } from './CardView.tsx';
 import { ChatMessageMenu } from './ChatMessageMenu.tsx';
 import { PushToggle } from './PushToggle.tsx';
-import { characterReaction, eventsAfter, reactionClass, reactionsForEvents, reactionsForResult } from '../game/reactions.ts';
+import { bubbleContent, characterReaction, eventsAfter, reactionClass, reactionsForEvents, reactionsForResult } from '../game/reactions.ts';
 import type { Reaction, ReactionKind } from '../game/reactions.ts';
 import type { GameEvent } from '@korttipeli/engine';
 
@@ -28,13 +30,14 @@ function useNow(active: boolean): number {
 /** Hahmokohtainen rekvisiittakupla (ei pyöri avatarin mukana: sisarelementti). */
 function ReactionProp({ avatarId, kind }: { avatarId: string | null | undefined; kind: ReactionKind }) {
   const cr = characterReaction(avatarId, kind);
-  const content = cr.emoji ?? cr.text;
+  const content = bubbleContent(cr);
   if (!content) return null;
   return <span className={`react-prop${cr.motion === 'rise' ? ' rise' : ''}`} aria-hidden="true">{content}</span>;
 }
 
 function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: number; now: number; left: number; top: number; scale: number; fourColor: boolean; reaction?: { kind: ReactionKind; n: number } }) {
   const { seat, deadline, totalMs, now, left, top, scale, fourColor, reaction } = props;
+  const { t } = useI18n();
   const rem = seat.isActive ? remainingMs(deadline, now) : null;
   const progress = rem !== null ? timerProgress(rem, totalMs) : 1;
   const cls = ['seat', seat.isActive ? 'active' : '', seat.isMe ? 'me' : '', seat.isFree ? 'free' : '', !seat.connected ? 'offline' : ''].filter(Boolean).join(' ');
@@ -49,20 +52,20 @@ function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: numb
       </div>
       <div className="seat-name">{seat.name}</div>
       <div className="seat-badges">
-        {seat.isBot && <span className="badge">botti</span>}
-        {seat.autopilot && <span className="badge warn">autopilotti</span>}
-        {!seat.connected && <span className="badge warn">poissa</span>}
-        {seat.isActive && <span className="badge turn">vuoro</span>}
+        {seat.isBot && <span className="badge">{t('seat.badge.bot')}</span>}
+        {seat.autopilot && <span className="badge warn">{t('seat.badge.autopilot')}</span>}
+        {!seat.connected && <span className="badge warn">{t('seat.badge.away')}</span>}
+        {seat.isActive && <span className="badge turn">{t('seat.badge.turn')}</span>}
       </div>
       {!seat.isMe && seat.handCount > 0 && (
-        <div className="seat-hand" title={`${seat.handCount} korttia`}>
+        <div className="seat-hand" title={t('seat.cards', { count: seat.handCount })}>
           {Array.from({ length: Math.min(seat.handCount, 5) }, (_, i) => (
             <span key={i} style={{ left: i * 7 }}><CardView card={null} fourColor={fourColor} width={20} /></span>
           ))}
           <b>{seat.handCount}</b>
         </div>
       )}
-      {seat.scoreText !== null && <div className="seat-score">{seat.scoreText} p</div>}
+      {seat.scoreText !== null && <div className="seat-score">{t('seat.score', { score: seat.scoreText })}</div>}
       {seat.infoLines.map((l) => (
         <div key={l} className="seat-info">{l}</div>
       ))}
@@ -93,6 +96,7 @@ function Pile({ pile, finnish, fourColor, pick }: { pile: PileView; finnish: boo
 }
 
 function ResultDialog({ session, seats, name, onClose }: { session: TableSession; seats: SeatDisplay[]; name: (i: number) => string; onClose: () => void }) {
+  const { t } = useI18n();
   const r = session.result;
   if (!r) return null;
   const face = (i: number, kind: ReactionKind) => {
@@ -107,16 +111,16 @@ function ResultDialog({ session, seats, name, onClose }: { session: TableSession
     );
   };
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Tulos">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={t('result.aria')}>
       <div className="modal result">
-        <h2>Peli päättyi</h2>
+        <h2>{t('result.title')}</h2>
         <p>{r.summary}</p>
         <div className="result-faces" aria-hidden="true">
           {r.winners.map((i) => face(i, 'win'))}
           {r.losers.map((i) => face(i, 'lose'))}
         </div>
-        {r.winners.length > 0 && <p>Voittajat: {r.winners.map(name).join(', ')}</p>}
-        {r.losers.length > 0 && <p>Häviäjät: {r.losers.map(name).join(', ')}</p>}
+        {r.winners.length > 0 && <p>{t('result.winners', { names: r.winners.map(name).join(', ') })}</p>}
+        {r.losers.length > 0 && <p>{t('result.losers', { names: r.losers.map(name).join(', ') })}</p>}
         {r.scores && (
           <table>
             <tbody>
@@ -130,7 +134,7 @@ function ResultDialog({ session, seats, name, onClose }: { session: TableSession
           </table>
         )}
         <div className="modal-actions">
-          <button type="button" onClick={onClose}>Katso pöytää</button>
+          <button type="button" onClick={onClose}>{t('result.watchTable')}</button>
         </div>
       </div>
     </div>
@@ -148,23 +152,26 @@ function chatKey(m: ChatLine): number {
 
 function SidePanel({ session, game, name, tableId }: { session: TableSession; game: string; name: (i: number) => string; tableId: string }) {
   const app = useController();
+  const { t, locale } = useI18n();
   const { user, blocked } = useAppState();
   const [text, setText] = useState('');
   const logRef = useRef<HTMLUListElement>(null);
-  const lines = useMemo(() => eventLines(game, session.events, name, 60), [game, session.events, name]);
+  // locale riippuvuutena (vaikka sitä ei lueta suoraan): loki muotoillaan uudelleen kielen vaihtuessa.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const lines = useMemo(() => eventLines(game, session.events, name, 60), [game, session.events, name, locale]);
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
   }, [lines.length, session.chat.length]);
   return (
     <aside className="side">
-      <h3>Loki</h3>
-      <ul className="log" ref={logRef} aria-label="Tapahtumaloki">
+      <h3>{t('table.log')}</h3>
+      <ul className="log" ref={logRef} aria-label={t('table.logAria')}>
         {lines.map((l, i) => (
           <li key={i}>{l}</li>
         ))}
       </ul>
-      <h3>Keskustelu</h3>
-      <ul className="chat" aria-label="Keskustelu">
+      <h3>{t('table.chat')}</h3>
+      <ul className="chat" aria-label={t('table.chat')}>
         {session.chat
           .filter((m) => !blocked.some((u) => u.id === m.from.id))
           .map((m) => (
@@ -181,8 +188,8 @@ function SidePanel({ session, game, name, tableId }: { session: TableSession; ga
           setText('');
         }}
       >
-        <input value={text} maxLength={200} onChange={(e) => setText(e.target.value)} placeholder="Kirjoita viesti…" aria-label="Viesti" />
-        <button type="submit" disabled={text.trim() === ''}>Lähetä</button>
+        <input value={text} maxLength={200} onChange={(e) => setText(e.target.value)} placeholder={t('table.messagePlaceholder')} aria-label={t('table.messageAria')} />
+        <button type="submit" disabled={text.trim() === ''}>{t('common.send')}</button>
       </form>
     </aside>
   );
@@ -190,6 +197,7 @@ function SidePanel({ session, game, name, tableId }: { session: TableSession; ga
 
 export function TableScreen({ tableId }: { tableId: string }) {
   const app = useController();
+  const { t } = useI18n();
   const state = useAppState();
   const session = state.sessions[tableId];
   const [finnish, setFinnish] = useLocalFlag(FINNISH_INDEX_KEY);
@@ -226,9 +234,9 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const seats = makeSeatDisplays({ table, base, activeSeats: turnSeats, mySeat, playing: !finished && !waiting });
   const nameOf = useMemo(() => {
     const names = new Map(seats.map((s) => [s.index, s.name]));
-    return (i: number): string => names.get(i) ?? `Paikka ${i + 1}`;
+    return (i: number): string => names.get(i) ?? t('seat.name', { n: i + 1 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(seats.map((s) => [s.index, s.name]))]);
+  }, [JSON.stringify(seats.map((s) => [s.index, s.name])), t]);
 
   const deadline = session?.turn.deadline ?? null;
   const now = useNow(deadline !== null);
@@ -293,31 +301,32 @@ export function TableScreen({ tableId }: { tableId: string }) {
   return (
     <div className="table-screen">
       <header className="topbar">
-        <button type="button" onClick={() => app.closeTable(tableId)}>← Lobbyyn</button>
-        <h2>{table?.gameName ?? 'Pöytä'}{table?.number !== undefined ? ` · pöytä ${table.number}` : ''}</h2>
-        <span className="muted">{spectator ? 'Katsot pöytää' : ''}</span>
-        <button type="button" onClick={() => void app.leave(tableId)}>{spectator ? 'Lopeta seuraaminen' : 'Poistu pöydästä'}</button>
+        <button type="button" onClick={() => app.closeTable(tableId)}>{t('table.back')}</button>
+        <h2>{table?.number !== undefined ? t('table.titleNumbered', { game: table.gameName, n: table.number }) : (table?.gameName ?? t('table.title'))}</h2>
+        <span className="muted">{spectator ? t('table.spectating') : ''}</span>
+        <button type="button" onClick={() => void app.leave(tableId)}>{spectator ? t('table.stopWatching') : t('table.leave')}</button>
         <div className="topbar-opts">
           <label className="toggle">
-            <input type="checkbox" checked={finnish} onChange={(e) => setFinnish(e.target.checked)} /> Suomalaiset indeksit
+            <input type="checkbox" checked={finnish} onChange={(e) => setFinnish(e.target.checked)} /> {t('table.finnishIndex')}
           </label>
           <label className="toggle">
-            <input type="checkbox" checked={fourColor} onChange={(e) => setFourColor(e.target.checked)} /> Neliväripakka
+            <input type="checkbox" checked={fourColor} onChange={(e) => setFourColor(e.target.checked)} /> {t('table.fourColor')}
           </label>
           <PushToggle />
+          <LanguageSwitch />
         </div>
       </header>
       <div className="table-body">
         <section className="stage">
-          <div className="felt" aria-label="Pelipöytä">
+          <div className="felt" aria-label={t('table.felt')}>
             <div className="felt-center">
               {waiting ? (
                 <div className="waiting">
-                  <p>Odotetaan pelaajia… {table ? `${table.seats.filter((s) => s.user || s.isBot).length}/${table.seats.length}` : ''}</p>
+                  <p>{table ? t('table.waitingPlayersCount', { filled: table.seats.filter((s) => s.user || s.isBot).length, total: table.seats.length }) : t('table.waitingPlayers')}</p>
                   {iAmHost && !spectator && (
                     <div className="actions">
-                      <button type="button" onClick={() => void app.addBot(tableId)}>Lisää botti</button>
-                      <button type="button" className="primary" onClick={() => void app.startTable(tableId)}>Aloita (botit täyttävät)</button>
+                      <button type="button" onClick={() => void app.addBot(tableId)}>{t('table.addBot')}</button>
+                      <button type="button" className="primary" onClick={() => void app.startTable(tableId)}>{t('table.startFill')}</button>
                     </div>
                   )}
                 </div>
@@ -335,7 +344,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                     ))}
                   </div>
                   {base?.status && <div className="status-line">{turnStatusText(base.status, mySeat, (i) => playerName(seats, i))}</div>}
-                  {!spectator && showAutoAcceptHint(moves) && <div className="status-line muted" data-testid="auto-accept-hint">{AUTO_ACCEPT_HINT}</div>}
+                  {!spectator && showAutoAcceptHint(moves) && <div className="status-line muted" data-testid="auto-accept-hint">{autoAcceptHint()}</div>}
                 </>
               )}
             </div>
@@ -348,20 +357,20 @@ export function TableScreen({ tableId }: { tableId: string }) {
           {session.message && <p className="error" role="alert">{session.message}</p>}
           <div className="controls">
             {spectator ? (
-              <p className="muted">Katsot pöytää. Käsikortit eivät näy.</p>
+              <p className="muted">{t('table.spectatorNote')}</p>
             ) : (
               <>
-                <div className="move-bar" aria-label="Siirrot">
+                <div className="move-bar" aria-label={t('table.moves')}>
                   {canAct && buttons.map((m, i) => (
                     <button key={i} type="button" className="primary move" onClick={() => play(m)}>{m.label}</button>
                   ))}
                   {myTurn && buttons.length === 0 && (
-                    <span className="muted">{selectedCards.length + selectedTableCards.length > 0 ? 'Valitulle yhdistelmälle ei ole siirtoa.' : hasCardMoves(moves) ? 'Valitse pelattavat kortit.' : ''}</span>
+                    <span className="muted">{selectedCards.length + selectedTableCards.length > 0 ? t('table.noMoveForSelection') : hasCardMoves(moves) ? t('table.selectCards') : ''}</span>
                   )}
-                  {!myTurn && !finished && !waiting && <span className="muted">Odotetaan toista pelaajaa…</span>}
-                  {selected.length + selectedTable.length > 0 && <button type="button" onClick={() => (setSelected([]), setSelectedTable([]))}>Tyhjennä valinta</button>}
+                  {!myTurn && !finished && !waiting && <span className="muted">{t('table.waitingOther')}</span>}
+                  {selected.length + selectedTable.length > 0 && <button type="button" onClick={() => (setSelected([]), setSelectedTable([]))}>{t('table.clearSelection')}</button>}
                 </div>
-                <div className="hand" aria-label="Oma käsi">
+                <div className="hand" aria-label={t('table.hand')}>
                   {hand.map((c, i) => (
                     <div key={ids[i]} className="hand-card" style={{ transform: `rotate(${angles[i] ?? 0}deg)` }}>
                       <CardView

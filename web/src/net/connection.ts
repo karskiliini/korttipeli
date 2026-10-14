@@ -3,6 +3,7 @@
 // WebSocket, ajastimet ja viiveet ovat injektoitavissa testejä varten.
 
 import type { ClientMessage, ServerMessage } from '@korttipeli/protocol';
+import { t } from '../i18n/index.ts';
 
 export type ConnectionState = 'disconnected' | 'connecting' | 'connected';
 /** Lopullinen sulkeutumissyy (ei uudelleenyhdistystä). */
@@ -29,7 +30,7 @@ export interface SocketLike {
 
 /** Kertakäyttölipun haku epäonnistui, koska sessio ei ole voimassa (401): käsitellään kuin 4401. */
 export class UnauthorizedError extends Error {
-  constructor(message = 'Sessio ei ole voimassa') {
+  constructor(message = t('err.sessionInvalid')) {
     super(message);
     this.name = 'UnauthorizedError';
   }
@@ -103,24 +104,24 @@ export class GameConnection {
     this.stopped = true;
     this.openGen++;
     this.clearRetry();
-    this.teardown(new Error('Yhteys suljettu'));
+    this.teardown(new Error(t('err.connectionClosed')));
     this.setState('disconnected');
   }
 
   /** Lähettää viestin ilman vastausodotusta. */
   send(message: ClientMessage): void {
-    if (this.state !== 'connected' || !this.socket) throw new Error('Ei yhteyttä palvelimeen');
+    if (this.state !== 'connected' || !this.socket) throw new Error(t('err.noConnection'));
     this.socket.send(JSON.stringify(message));
   }
 
   /** Lähettää viestin reqId:llä ja odottaa `ok`-vastausta (tai hylkää palvelimen virheellä). */
   request(message: ClientMessage): Promise<{ tableId?: string }> {
-    if (this.state !== 'connected' || !this.socket) return Promise.reject(new Error('Ei yhteyttä palvelimeen'));
+    if (this.state !== 'connected' || !this.socket) return Promise.reject(new Error(t('err.noConnection')));
     const id = `q${++this.nextId}`;
     const socket = this.socket;
     return new Promise((resolve, reject) => {
       const timer = this.opts.setTimer(() => {
-        if (this.pending.delete(id)) reject(new Error('Palvelin ei vastannut ajoissa'));
+        if (this.pending.delete(id)) reject(new Error(t('err.noResponse')));
       }, this.opts.requestTimeoutMs);
       this.pending.set(id, { resolve, reject, timer });
       try {
@@ -217,7 +218,7 @@ export class GameConnection {
   }
 
   private onClose(code: number): void {
-    this.teardown(new Error('Yhteys katkesi'));
+    this.teardown(new Error(t('err.connectionLost')));
     if (this.stopped) return;
     // 4401 = sessio mitätöity/vanhentunut; 4000 = palvelin sulki vanhimman yhteyden.
     // Kättelyvirhe (401) näkyy selaimessa koodina 1006 ilman syytä, joten sitä ei voi erottaa verkkovirheestä.

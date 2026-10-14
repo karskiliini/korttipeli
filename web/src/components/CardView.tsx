@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { cardVariant, faceLetter, isRed, pipPositions, rankOf, rankText, SUIT_NAME, SUIT_SYMBOL, suitOf } from '../game/cards.ts';
+import { cardVariant, faceLetter, isRed, pipPositions, rankOf, rankText, suitName, SUIT_SYMBOL, suitOf } from '../game/cards.ts';
+import { useI18n } from '../i18n/react.ts';
 
 export interface CardViewProps {
   /** Kortti "7H"; null = selkäpuoli. */
@@ -16,6 +17,7 @@ export interface CardViewProps {
 
 /** Kortti piirretty SVG:nä (viewBox 100x140). Valmiit kortti-SVG:t voi myöhemmin korvata tämän. */
 export function CardFace({ card, finnish = false }: { card: string; finnish?: boolean }) {
+  const { t } = useI18n();
   const suit = suitOf(card);
   const rank = rankOf(card);
   const color = isRed(suit) ? '#c62828' : '#1b1b1b';
@@ -23,7 +25,7 @@ export function CardFace({ card, finnish = false }: { card: string; finnish?: bo
   const text = rankText(card, finnish);
   const letter = faceLetter(card);
   return (
-    <svg viewBox="0 0 100 140" role="img" aria-label={`${SUIT_NAME[suit]} ${text}`}>
+    <svg viewBox="0 0 100 140" role="img" aria-label={t('card.label', { suit: suitName(suit), rank: text })}>
       <rect x="1" y="1" width="98" height="138" rx="9" fill="#fff" stroke="#8a8a8a" />
       <g fill={color} fontFamily="Georgia, 'Times New Roman', serif" textAnchor="middle">
         <text x="14" y="26" fontSize={text.length > 1 ? 20 : 24} fontWeight="700">{text}</text>
@@ -56,8 +58,9 @@ export function CardFace({ card, finnish = false }: { card: string; finnish?: bo
 }
 
 export function CardBack() {
+  const { t } = useI18n();
   return (
-    <svg viewBox="0 0 100 140" role="img" aria-label="Kortti selkäpuoli">
+    <svg viewBox="0 0 100 140" role="img" aria-label={t('card.back')}>
       <rect x="1" y="1" width="98" height="138" rx="9" fill="#fff" stroke="#8a8a8a" />
       <rect x="7" y="7" width="86" height="126" rx="6" fill="#1e3f8a" />
       <rect x="13" y="13" width="74" height="114" rx="4" fill="none" stroke="#9db4ec" strokeWidth="1.5" />
@@ -68,10 +71,11 @@ export function CardBack() {
 
 /** Valmis kortti-SVG (/cards/<variantti>/<kortti>.svg, ks. assets/); jos kuvaa ei löydy, piirretään kortti itse. */
 export function CardImage({ card, finnish = false, fourColor = false }: { card: string | null; finnish?: boolean; fourColor?: boolean }) {
+  const { t } = useI18n();
   const [failed, setFailed] = useState(false);
   if (failed) return card ? <CardFace card={card} finnish={finnish} /> : <CardBack />;
   const src = `/cards/${cardVariant(finnish, fourColor)}/${card ?? 'back'}.svg`;
-  return <img src={src} alt={card ? `${card}` : 'Kortti selkäpuoli'} draggable={false} onError={() => setFailed(true)} style={{ width: '100%', height: '100%', display: 'block' }} />;
+  return <img src={src} alt={card ? `${card}` : t('card.back')} draggable={false} onError={() => setFailed(true)} style={{ width: '100%', height: '100%', display: 'block' }} />;
 }
 
 export function CardView({ card, finnish, fourColor, width = 54, selected, dimmed, onClick, onDoubleClick }: CardViewProps) {

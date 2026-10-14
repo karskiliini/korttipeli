@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { AppController } from '../state/controller.ts';
 import { ControllerContext, useAppState, useController } from '../state/useApp.ts';
+import { useI18n } from '../i18n/react.ts';
 import { Lobby } from './Lobby.tsx';
 import { Login } from './Login.tsx';
 import { TableScreen } from './TableScreen.tsx';
@@ -14,10 +15,16 @@ export function parseHash(hash: string): string | null {
 function Shell() {
   const app = useController();
   const state = useAppState();
+  const { t, locale } = useI18n();
 
   useEffect(() => {
     app.restoreSession();
   }, [app]);
+
+  // Sivun otsikko ja lang-attribuutti seuraavat kieltä.
+  useEffect(() => {
+    document.title = t('app.title');
+  }, [t, locale]);
 
   // Pöytä <-> osoite
   useEffect(() => {
@@ -56,7 +63,7 @@ function Shell() {
       {state.errorMessage && (
         <div className="error-banner" role="alert">
           <span>{state.errorMessage}</span>
-          <button type="button" onClick={() => app.clearError()}>Sulje</button>
+          <button type="button" onClick={() => app.clearError()}>{t('common.close')}</button>
         </div>
       )}
     </>

@@ -4,21 +4,23 @@
 import { defaultConfig, summarizeConfig } from '@korttipeli/engine';
 import type { ConfigProperty } from '@korttipeli/engine';
 import type { GameInfo, TableSummary } from '@korttipeli/protocol';
+import { t } from '../i18n/index.ts';
+import type { MessageKey } from '../i18n/index.ts';
 
 export type ConfigValues = Record<string, boolean | number | string>;
 
 export const DEFAULT_PRESET = '__default';
 export const CUSTOM_PRESET = '__custom';
 
-export const TIMEOUTS: readonly { sec: number; label: string }[] = [
-  { sec: 0, label: 'Ei rajaa' },
-  { sec: 30, label: '30 sekuntia' },
-  { sec: 60, label: '1 minuutti' },
-  { sec: 120, label: '2 minuuttia' },
-  { sec: 300, label: '5 minuuttia' },
-  { sec: 900, label: '15 minuuttia' },
-  { sec: 3600, label: '1 tunti' },
-  { sec: 86400, label: '24 tuntia' },
+export const TIMEOUTS: readonly { sec: number; labelKey: MessageKey }[] = [
+  { sec: 0, labelKey: 'timeout.none' },
+  { sec: 30, labelKey: 'timeout.30s' },
+  { sec: 60, labelKey: 'timeout.1m' },
+  { sec: 120, labelKey: 'timeout.2m' },
+  { sec: 300, labelKey: 'timeout.5m' },
+  { sec: 900, labelKey: 'timeout.15m' },
+  { sec: 3600, labelKey: 'timeout.1h' },
+  { sec: 86400, labelKey: 'timeout.24h' },
 ];
 
 /** Pelin oletukset, joiden päälle esiasetus (tai ei mitään) levitetään. */
@@ -71,5 +73,5 @@ export function coerceValue(prop: ConfigProperty, raw: string | boolean): boolea
 }
 
 export function statusText(status: TableSummary['status']): string {
-  return status === 'waiting' ? 'Odottaa' : status === 'playing' ? 'Käynnissä' : 'Päättynyt';
+  return status === 'waiting' ? t('status.waiting') : status === 'playing' ? t('status.playing') : t('status.finished');
 }

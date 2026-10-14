@@ -2,6 +2,7 @@
 
 import type { BaseView } from '@korttipeli/engine';
 import type { SeatInfo, TableSummary } from '@korttipeli/protocol';
+import { t } from '../i18n/index.ts';
 
 /** Paikkaindeksit näyttöjärjestyksessä: slotti 0 = oma paikka (alhaalla), seuraavat myötäpäivään. */
 export function displayOrder(count: number, mySeat: number | null): number[] {
@@ -72,12 +73,12 @@ export function makeSeatDisplays(args: {
   return Array.from({ length: count }, (_, i) => {
     const seat: SeatInfo | undefined = table?.seats.find((s) => s.index === i);
     const pv = base && i < base.players.length ? base.players[i] : undefined;
-    let name = `Paikka ${i + 1}`;
+    let name = t('seat.name', { n: i + 1 });
     let isFree = false;
     if (seat?.user) name = seat.user.displayName;
-    else if (seat?.isBot) name = 'Botti';
+    else if (seat?.isBot) name = t('seat.bot');
     else if (seat) {
-      name = 'Vapaa';
+      name = t('seat.free');
       isFree = true;
     }
     const info = pv?.info ?? {};
@@ -117,12 +118,15 @@ export function turnStatusText(status: string, mySeat: number | null, nameOf: (s
   if (!m) return status;
   const seat = Number(m[1]) - 1;
   const rest = m[2];
-  if (seat === mySeat) return `Sinun vuorosi: ${rest}`;
+  if (seat === mySeat) return t('status.yourTurn', { rest });
   const name = nameOf(seat);
-  return name ? `Vuorossa ${name}: ${rest}` : status;
+  return name ? t('status.turnOf', { name, rest }) : status;
 }
 
-export const AUTO_ACCEPT_HINT = 'Hyväksytään automaattisesti, ellei kukaan epäile';
+/** Valepaskan automaattisen hyväksynnän vihje (nykyisellä kielellä). */
+export function autoAcceptHint(): string {
+  return t('status.autoAccept');
+}
 
 /** Valepaska: ilmoitettu kaato odottaa (vuorossa olevalla on sekä challenge että accept) → palvelin hyväksyy sen itsestään. */
 export function showAutoAcceptHint(moves: ReadonlyArray<{ move: { type?: unknown } }>): boolean {

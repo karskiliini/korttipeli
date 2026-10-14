@@ -2,6 +2,7 @@
 // injektoitavissa, jotta logiikka on testattavissa ilman selainta.
 
 import type { LabeledMove } from '@korttipeli/engine';
+import { t } from '../i18n/index.ts';
 import type { AuthResponse, ClientMessage, ExchangeAuthRequest, GuestAuthRequest, ReportRequest, ServerMessage, UserSummary, Visibility } from '@korttipeli/protocol';
 import { GameConnection, ServerError, UnauthorizedError, wsUrl } from '../net/connection.ts';
 import type { CloseReason, ConnectionOptions, ConnectionState } from '../net/connection.ts';
@@ -103,7 +104,7 @@ export class AppController {
   async signInAsGuest(displayName: string, avatarId: string): Promise<void> {
     const name = displayName.trim();
     if (!name) {
-      this.update((s) => ({ ...s, errorMessage: 'Anna nimi.' }));
+      this.update((s) => ({ ...s, errorMessage: t('err.enterName') }));
       return;
     }
     try {
@@ -114,7 +115,7 @@ export class AppController {
       this.update((s) => ({ ...s, phase: 'signedIn', user: auth.user, errorMessage: null }));
       this.connect(auth.token);
     } catch (e) {
-      this.update((s) => ({ ...s, errorMessage: e instanceof Error ? e.message : 'Kirjautuminen epäonnistui.' }));
+      this.update((s) => ({ ...s, errorMessage: e instanceof Error ? e.message : t('err.loginFailed') }));
     }
   }
 
@@ -129,7 +130,7 @@ export class AppController {
       this.connect(auth.token);
       return true;
     } catch (e) {
-      this.update((s) => ({ ...s, errorMessage: e instanceof Error ? e.message : 'Kirjautuminen epäonnistui.' }));
+      this.update((s) => ({ ...s, errorMessage: e instanceof Error ? e.message : t('err.loginFailed') }));
       return false;
     }
   }
@@ -150,29 +151,29 @@ export class AppController {
     } catch (e) {
       // 401: sessio on jo mitätöity → tili on käytännössä poissa tai vanhentunut; kirjaudutaan ulos.
       if (!(e instanceof UnauthorizedError)) {
-        this.update((s) => ({ ...s, errorMessage: e instanceof Error ? e.message : 'Tilin poisto epäonnistui.' }));
+        this.update((s) => ({ ...s, errorMessage: e instanceof Error ? e.message : t('err.deleteAccountFailed') }));
         return false;
       }
     }
     await this.deps.disablePush?.().catch(() => {});
     for (const k of [NAME_KEY, AVATAR_KEY, PUSH_ASKED_KEY, PUSH_OFF_KEY]) this.deps.storage.removeItem(k);
-    this.signOut('Tili poistettu.');
+    this.signOut(t('err.accountDeleted'));
     return true;
   }
 
   /** Ajaa moderointikutsun tokenilla. Palauttaa virheviestin tai null onnistuessa; 401 kirjaa ulos. */
   private async moderate(fn: (token: string) => Promise<void>): Promise<string | null> {
     const token = this.deps.storage.getItem(TOKEN_KEY);
-    if (!token) return 'Kirjaudu sisään.';
+    if (!token) return t('err.signInFirst');
     try {
       await fn(token);
       return null;
     } catch (e) {
       if (e instanceof UnauthorizedError) {
-        this.signOut('Istunto vanheni, kirjaudu uudelleen');
-        return 'Istunto vanheni, kirjaudu uudelleen';
+        this.signOut(t('err.sessionExpired'));
+        return t('err.sessionExpired');
       }
-      return e instanceof Error ? e.message : 'Toiminto epäonnistui.';
+      return e instanceof Error ? e.message : t('err.actionFailed');
     }
   }
 
@@ -219,11 +220,11 @@ export class AppController {
       },
       onMessage: (m: ServerMessage) => this.update((s) => reduceServerMessage(s, m)),
       onClosed: (r: CloseReason) => {
-        if (r === 'unauthorized') this.signOut('Istunto vanheni, kirjaudu uudelleen');
+        if (r === 'unauthorized') this.signOut(t('err.sessionExpired'));
         else
           this.update((s) => ({
             ...s,
-            errorMessage: 'Yhteys suljettiin, koska tili on käytössä liian monessa paikassa. Lataa sivu uudelleen.',
+            errorMessage: t('err.tooManyConnections'),
           }));
       },
     };
@@ -308,7 +309,7 @@ export class AppController {
 
   private async run(msg: ClientMessage, failure: string): Promise<{ tableId?: string } | null> {
     if (!this.conn) {
-      this.update((s) => ({ ...s, errorMessage: 'Ei yhteyttä palvelimeen' }));
+      this.update((s) => ({ ...s, errorMessage: t('err.noConnection') }));
       return null;
     }
     try {
@@ -331,7 +332,7 @@ export class AppController {
 
   async createTable(opts: CreateTableOptions): Promise<string | null> {
     this.maybeEnablePush(true);
-    const reply = await this.run({ type: 'table.create', ...opts }, 'Pöydän perustaminen epäonnistui.');
+    const reply = await this.run({ type: 'table.create', ...opts }, t('err.createFailed'));
     if (!reply?.tableId) return null;
     this.openTable(reply.tableId);
     return reply.tableId;
@@ -339,31 +340,31 @@ export class AppController {
 
   async join(tableId: string, seat?: number): Promise<void> {
     this.maybeEnablePush(true);
-    const r = await this.run({ type: 'table.join', tableId, ...(seat !== undefined ? { seat } : {}) }, 'Liittyminen epäonnistui.');
+    const r = await this.run({ type: 'table.join', tableId, ...(seat !== undefined ? { seat } : {}) }, t('err.joinFailed'));
     if (r) this.openTable(tableId);
   }
 
   async spectate(tableId: string): Promise<void> {
-    const r = await this.run({ type: 'table.spectate', tableId }, 'Seuraaminen epäonnistui.');
+    const r = await this.run({ type: 'table.spectate', tableId }, t('err.spectateFailed'));
     if (r) this.openTable(tableId);
   }
 
   async leave(tableId: string): Promise<void> {
-    const r = await this.run({ type: 'table.leave', tableId }, 'Poistuminen epäonnistui.');
+    const r = await this.run({ type: 'table.leave', tableId }, t('err.leaveFailed'));
     if (r) this.closeTable(tableId);
   }
 
   async startTable(tableId: string): Promise<void> {
-    await this.run({ type: 'table.start', tableId }, 'Pelin aloitus epäonnistui.');
+    await this.run({ type: 'table.start', tableId }, t('err.startFailed'));
   }
 
   async addBot(tableId: string): Promise<void> {
-    await this.run({ type: 'table.addBot', tableId }, 'Botin lisäys epäonnistui.');
+    await this.run({ type: 'table.addBot', tableId }, t('err.addBotFailed'));
   }
 
   async sendChat(tableId: string, text: string): Promise<void> {
-    const t = text.trim();
-    if (t) await this.run({ type: 'chat.send', tableId, text: t }, 'Viestin lähetys epäonnistui.');
+    const trimmed = text.trim();
+    if (trimmed) await this.run({ type: 'chat.send', tableId, text: trimmed }, t('err.chatFailed'));
   }
 
   /** Lähettää siirron pöydän viimeisimmällä seq:llä. */
@@ -375,7 +376,7 @@ export class AppController {
     try {
       await this.conn.request({ type: 'game.move', tableId, move: move.move, seq: session.seq });
     } catch (e) {
-      setMessage(e instanceof Error && e.message ? e.message : 'Siirto epäonnistui.');
+      setMessage(e instanceof Error && e.message ? e.message : t('err.moveFailed'));
       if (e instanceof ServerError && e.code === 'stale_move') {
         try {
           this.conn.send({ type: 'game.resync', tableId });

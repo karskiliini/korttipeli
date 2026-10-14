@@ -4,7 +4,9 @@ import { AVATAR_KEY, NAME_KEY } from '../state/controller.ts';
 import { useAppState, useController } from '../state/useApp.ts';
 import { sendEmailCode, supabaseConfigFromEnv, verifyEmailCode } from '../net/supabase.ts';
 import type { SupabaseConfig } from '../net/supabase.ts';
+import { useI18n } from '../i18n/react.ts';
 import { Avatar } from './Avatar.tsx';
+import { LanguageSwitch } from './LanguageSwitch.tsx';
 
 interface LoginProps {
   /** Supabase-asetukset; oletus Vite-ympäristöstä. null = sähköpostikirjautuminen piilossa. */
@@ -14,6 +16,7 @@ interface LoginProps {
 
 function EmailLogin({ cfg, fetchFn }: { cfg: SupabaseConfig; fetchFn: typeof fetch }) {
   const app = useController();
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
@@ -26,7 +29,7 @@ function EmailLogin({ cfg, fetchFn }: { cfg: SupabaseConfig; fetchFn: typeof fet
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Kirjautuminen epäonnistui.');
+      setError(e instanceof Error ? e.message : t('err.loginFailed'));
     }
     setBusy(false);
   };
@@ -47,22 +50,22 @@ function EmailLogin({ cfg, fetchFn }: { cfg: SupabaseConfig; fetchFn: typeof fet
         });
       }}
     >
-      <h2>Sähköposti</h2>
-      <label htmlFor="login-email">Sähköposti</label>
+      <h2>{t('login.email.title')}</h2>
+      <label htmlFor="login-email">{t('login.email.label')}</label>
       <input id="login-email" type="email" value={email} disabled={sent} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
       {sent && (
         <>
-          <label htmlFor="login-code">Koodi sähköpostista</label>
+          <label htmlFor="login-code">{t('login.email.code')}</label>
           <input id="login-code" value={code} inputMode="numeric" autoComplete="one-time-code" maxLength={10} autoFocus onChange={(e) => setCode(e.target.value)} />
         </>
       )}
       {error && <p className="error" role="alert">{error}</p>}
       <button type="submit" disabled={busy || email.trim() === '' || (sent && code.trim() === '')}>
-        {sent ? 'Kirjaudu koodilla' : 'Lähetä koodi'}
+        {sent ? t('login.email.signInWithCode') : t('login.email.sendCode')}
       </button>
       {sent && (
         <button type="button" disabled={busy} onClick={() => { setSent(false); setCode(''); setError(null); }}>
-          Vaihda osoite
+          {t('login.email.changeAddress')}
         </button>
       )}
     </form>
@@ -71,6 +74,7 @@ function EmailLogin({ cfg, fetchFn }: { cfg: SupabaseConfig; fetchFn: typeof fet
 
 export function Login({ supabase = supabaseConfigFromEnv(), fetchFn = (...a) => fetch(...a) }: LoginProps = {}) {
   const app = useController();
+  const { t } = useI18n();
   const { errorMessage } = useAppState();
   const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? '');
   const [avatar, setAvatar] = useState(() => localStorage.getItem(AVATAR_KEY) ?? AVATARS[0].id);
@@ -86,12 +90,13 @@ export function Login({ supabase = supabaseConfigFromEnv(), fetchFn = (...a) => 
   return (
     <main className="login">
       <form onSubmit={(e) => void submit(e)}>
-        <h1>Korttipelit</h1>
-        <p className="muted">Suomalaiset korttipelit verkossa. Kirjaudu vieraana.</p>
-        <label htmlFor="login-name">Nimi</label>
-        <input id="login-name" value={name} maxLength={24} autoFocus onChange={(e) => setName(e.target.value)} placeholder="Nimimerkki" />
-        <div className="label">Hahmo</div>
-        <div className="avatar-picker" role="radiogroup" aria-label="Hahmo">
+        <div className="login-lang"><LanguageSwitch /></div>
+        <h1>{t('app.title')}</h1>
+        <p className="muted">{t('app.tagline')}</p>
+        <label htmlFor="login-name">{t('login.name')}</label>
+        <input id="login-name" value={name} maxLength={24} autoFocus onChange={(e) => setName(e.target.value)} placeholder={t('login.namePlaceholder')} />
+        <div className="label">{t('login.character')}</div>
+        <div className="avatar-picker" role="radiogroup" aria-label={t('login.character')}>
           {AVATARS.map((a) => (
             <button
               key={a.id}
@@ -107,7 +112,7 @@ export function Login({ supabase = supabaseConfigFromEnv(), fetchFn = (...a) => 
           ))}
         </div>
         {errorMessage && <p className="error" role="alert">{errorMessage}</p>}
-        <button type="submit" className="primary" disabled={busy || name.trim() === ''}>Kirjaudu vieraana</button>
+        <button type="submit" className="primary" disabled={busy || name.trim() === ''}>{t('login.guest')}</button>
       </form>
       {supabase && <EmailLogin cfg={supabase} fetchFn={fetchFn} />}
     </main>

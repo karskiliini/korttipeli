@@ -4,6 +4,7 @@ import type { ClientView, GameEvent, GameResult } from '@korttipeli/engine';
 import type { GameInfo, ServerMessage, TableSummary, TurnInfo, UserSummary } from '@korttipeli/protocol';
 import type { ConnectionState } from '../net/connection.ts';
 import { noticeText } from '../game/eventText.ts';
+import { t } from '../i18n/index.ts';
 
 export interface ChatLine {
   from: UserSummary;
@@ -146,7 +147,7 @@ export function reduceServerMessage(state: AppState, msg: ServerMessage): AppSta
       return { ...state, toastCounter: id, toast: { id, tableId: msg.tableId, text } };
     }
     case 'error':
-      return { ...state, errorMessage: msg.message || 'Palvelinvirhe.' };
+      return { ...state, errorMessage: msg.message || t('err.server') };
     case 'ok':
     case 'pong':
       return state;

@@ -2,9 +2,10 @@
 
 import { isCard, rankOf, suitOf } from '@korttipeli/engine';
 import type { Suit } from '@korttipeli/engine';
+import { t } from '../i18n/index.ts';
 
 export const SUIT_SYMBOL: Record<Suit, string> = { C: '♣', D: '♦', H: '♥', S: '♠' };
-export const SUIT_NAME: Record<Suit, string> = { C: 'risti', D: 'ruutu', H: 'hertta', S: 'pata' };
+const SUITS: readonly string[] = ['C', 'D', 'H', 'S'];
 const RANK_LABELS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 
 export function isRed(suit: Suit): boolean {
@@ -38,7 +39,7 @@ export function suitSymbol(value: string): string {
 }
 
 export function suitName(value: string): string {
-  return (SUIT_NAME as Record<string, string>)[value] ?? value;
+  return SUITS.includes(value) ? t(`suit.${value as Suit}`) : value;
 }
 
 export { isCard, rankOf, suitOf };

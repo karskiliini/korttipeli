@@ -1,6 +1,8 @@
 // Supabase Auth REST ilman supabase-js:ää: sähköpostikoodi (OTP) -kirjautuminen. Tuloksena Supabasen access_token,
 // jonka asiakas vaihtaa omaksi sessiotokeniksi (`POST /auth/exchange`, provider 'supabase').
 
+import { t } from '../i18n/index.ts';
+
 export interface SupabaseConfig {
   url: string;
   anonKey: string;
@@ -22,22 +24,22 @@ async function call(cfg: SupabaseConfig, path: string, body: unknown, fetchFn: t
       body: JSON.stringify(body),
     });
   } catch {
-    throw new Error('Kirjautumispalveluun ei saatu yhteyttä.');
+    throw new Error(t('err.authUnreachable'));
   }
   if (res.ok) return res;
-  if (res.status === 429) throw new Error('Liian monta yritystä, yritä hetken kuluttua.');
+  if (res.status === 429) throw new Error(t('err.tooManyAttempts'));
   throw new Error(failMsg);
 }
 
 /** Lähettää sähköpostiin kertakäyttökoodin (luo käyttäjän tarvittaessa). */
 export async function sendEmailCode(cfg: SupabaseConfig, email: string, fetchFn: typeof fetch = fetch): Promise<void> {
-  await call(cfg, '/otp', { email, create_user: true }, fetchFn, 'Koodin lähetys epäonnistui, tarkista osoite.');
+  await call(cfg, '/otp', { email, create_user: true }, fetchFn, t('err.sendCodeFailed'));
 }
 
 /** Tarkistaa sähköpostikoodin ja palauttaa Supabasen access_tokenin. */
 export async function verifyEmailCode(cfg: SupabaseConfig, email: string, token: string, fetchFn: typeof fetch = fetch): Promise<string> {
-  const res = await call(cfg, '/verify', { type: 'email', email, token }, fetchFn, 'Koodi on virheellinen tai vanhentunut.');
+  const res = await call(cfg, '/verify', { type: 'email', email, token }, fetchFn, t('err.codeInvalid'));
   const body = (await res.json().catch(() => ({}))) as { access_token?: unknown };
-  if (typeof body.access_token !== 'string' || !body.access_token) throw new Error('Kirjautuminen epäonnistui.');
+  if (typeof body.access_token !== 'string' || !body.access_token) throw new Error(t('err.loginFailed'));
   return body.access_token;
 }
