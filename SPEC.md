@@ -70,6 +70,27 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 **Vaihe 5 – Web-asiakas, julkaisu**
 5.1 [S] Web-asiakas · 5.2 [S] Hosting, domain, TLS · 5.3 [O] TestFlight, App Store -tarkistus (ei oikeaa rahaa → ei uhkapeliluokitusta; raminan potti vain pisteinä).
 
+## 10. Käyttöliittymän säännöt (käyttäjän tarkennukset, päivitetään jatkuvasti)
+**Yleiset (kaikki pelit, web + iOS + macOS):**
+- Kaikki pelitapahtumat animoidaan: jako, lyönnit (omat, vastustajien, bottien), otot ja nostot pakkoihin, tikit, hylätyt siirrot ja vuoronvaihdot. Ilman animaatiota pelaaja ei näe, mitä tapahtuu.
+- Botit odottavat 1–2 s ennen siirtoaan.
+- Kortit riittävän isoja, jotta ne näkee helposti kaikilla näyttökoilla.
+- Pöydässä yksi yhteinen chat kaikille (pelaajat ja katsojat), ei rajoitusta pelin aikana.
+- Pelaaja voi hiljentää katsojan omasta näkymästään tai poistaa häiritsevän katsojan pöydästä (ei pääse takaisin samaan pöytään).
+- Vieraskirjautuminen (pelkkä nimi) riittää pelaamiseen.
+
+**Kasino ja laistokasino:**
+- Oletuksena 2 pelaajaa.
+- Kädestä valitaan yksi kortti kerrallaan; toisen kortin klikkaus poistaa aiemman valinnan.
+- Oman käsikortin hover (iOS: painallus) näyttää heti sen ottovaihtoehdot. Jokainen ottoyhdistelmä on oma valintanappinsa pöydän päällä. Napin hover korostaa otettavat kortit ja himmentää pöytään jäävät, ja klikkaus animoi kortit ottopakkaan.
+- Käsikortin tuplaklikkaus lyö kortin pöytään animoidusti. Ottaminen ei ole koskaan pakollista (paitsi laiston valinnainen `mustCapture`).
+- Ottopakka on piilossa koko pelin ajan (vain korttimäärä ja mökit näkyvät).
+- Tulosnäkymä: kummankin pelaajan koko ottopakka näkyvissä. Jokainen pistekortti nostetaan hieman esiin pöydän keskustaa kohti. Pisteyhteenveto erittelyineen joka jaon jälkeen: eniten kortteja 1 p, eniten patoja 2 p, ruutukymppi 2 p, ässät 1 p/kpl, patakakkonen 1 p, mökit 1 p/kpl, sekä summa.
+- `removeEightCards` (kaksinpeli): syrjään pannut 8 korttia paljastetaan vasta pelin päätyttyä.
+
+**Ristikontra:**
+- Ensimmäinen pelattu punainen kurko jää ottajan ottopakkaan piiloon. Jos joku yrittää pelata toisen punaisen kurkon ennen kahta viimeistä tikkiä, peli näyttää animoidusti, ettei siirto ole sallittu: ottopakan punainen kurko käännetään hetkeksi näkyviin, käännetään takaisin piiloon ja yritetty kortti palaa pelaajan käteen.
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
