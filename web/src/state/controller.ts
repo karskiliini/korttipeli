@@ -1,0 +1,239 @@
+// Sovelluksen ohjain: yhteys, tila ja toiminnot (peilaa iOS:n AppModel). Riippuvuudet ovat
+// injektoitavissa, jotta logiikka on testattavissa ilman selainta.
+
+import type { LabeledMove } from '@korttipeli/engine';
+import type { AuthResponse, ClientMessage, GuestAuthRequest, ServerMessage, Visibility } from '@korttipeli/protocol';
+import { GameConnection, ServerError, wsUrl } from '../net/connection.ts';
+import type { CloseReason, ConnectionOptions, ConnectionState } from '../net/connection.ts';
+import { guestLogin } from '../net/rest.ts';
+import { closeTable, initialState, openTable, reduceConnection, reduceServerMessage } from './reducer.ts';
+import type { AppState } from './reducer.ts';
+
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export interface ControllerDeps {
+  storage: StorageLike;
+  location: { protocol: string; host: string };
+  login?: (req: GuestAuthRequest) => Promise<AuthResponse>;
+  /** Luo yhteyden; testeissä korvataan mockilla. */
+  makeConnection?: (
+    options: ConnectionOptions,
+    handlers: ConstructorParameters<typeof GameConnection>[1],
+  ) => Pick<GameConnection, 'start' | 'stop' | 'send' | 'request'>;
+  connectionOptions?: Partial<ConnectionOptions>;
+}
+
+export const TOKEN_KEY = 'korttipeli.token';
+export const NAME_KEY = 'korttipeli.displayName';
+export const AVATAR_KEY = 'korttipeli.avatarId';
+export const FINNISH_INDEX_KEY = 'korttipeli.finnishIndex';
+
+export interface CreateTableOptions {
+  gameType: string;
+  variantConfig: Record<string, unknown>;
+  seats: number;
+  visibility: Visibility;
+  turnTimeoutSec: number;
+  fillWithBots: boolean;
+}
+
+export class AppController {
+  private state: AppState = initialState();
+  private listeners = new Set<() => void>();
+  private conn: Pick<GameConnection, 'start' | 'stop' | 'send' | 'request'> | null = null;
+
+  private readonly deps: ControllerDeps;
+
+  constructor(deps: ControllerDeps) {
+    this.deps = deps;
+  }
+
+  getState = (): AppState => this.state;
+
+  subscribe = (fn: () => void): (() => void) => {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  };
+
+  private set(next: AppState): void {
+    if (next === this.state) return;
+    this.state = next;
+    for (const l of [...this.listeners]) l();
+  }
+
+  private update(fn: (s: AppState) => AppState): void {
+    this.set(fn(this.state));
+  }
+
+  // ---------- Kirjautuminen ----------
+
+  /** Palauttaa tallennetun session (token localStoragessa) ja yhdistää. */
+  restoreSession(): boolean {
+    const token = this.deps.storage.getItem(TOKEN_KEY);
+    if (!token) return false;
+    this.update((s) => ({ ...s, phase: 'signedIn' }));
+    this.connect(token);
+    return true;
+  }
+
+  async signInAsGuest(displayName: string, avatarId: string): Promise<void> {
+    const name = displayName.trim();
+    if (!name) {
+      this.update((s) => ({ ...s, errorMessage: 'Anna nimi.' }));
+      return;
+    }
+    try {
+      const auth = await (this.deps.login ?? ((r) => guestLogin(r)))({ displayName: name, avatarId });
+      this.deps.storage.setItem(TOKEN_KEY, auth.token);
+      this.deps.storage.setItem(NAME_KEY, name);
+      this.deps.storage.setItem(AVATAR_KEY, avatarId);
+      this.update((s) => ({ ...s, phase: 'signedIn', user: auth.user, errorMessage: null }));
+      this.connect(auth.token);
+    } catch (e) {
+      this.update((s) => ({ ...s, errorMessage: e instanceof Error ? e.message : 'Kirjautuminen epäonnistui.' }));
+    }
+  }
+
+  signOut(message: string | null = null): void {
+    this.conn?.stop();
+    this.conn = null;
+    this.deps.storage.removeItem(TOKEN_KEY);
+    this.set({ ...initialState(), errorMessage: message });
+  }
+
+  private connect(token: string): void {
+    this.conn?.stop();
+    const options: ConnectionOptions = { url: wsUrl(token, this.deps.location), ...this.deps.connectionOptions };
+    const handlers = {
+      onState: (c: ConnectionState) => {
+        this.update((s) => reduceConnection(s, c));
+        if (c === 'connected') this.onConnected();
+      },
+      onMessage: (m: ServerMessage) => this.update((s) => reduceServerMessage(s, m)),
+      onClosed: (r: CloseReason) => {
+        if (r === 'unauthorized') this.signOut('Istunto vanheni, kirjaudu uudelleen');
+        else
+          this.update((s) => ({
+            ...s,
+            errorMessage: 'Yhteys suljettiin, koska tili on käytössä liian monessa paikassa. Lataa sivu uudelleen.',
+          }));
+      },
+    };
+    this.conn = this.deps.makeConnection ? this.deps.makeConnection(options, handlers) : new GameConnection(options, handlers);
+    this.conn.start();
+  }
+
+  private onConnected(): void {
+    const conn = this.conn;
+    if (!conn) return;
+    void conn.request({ type: 'lobby.subscribe' }).catch(() => {});
+    for (const id of Object.keys(this.state.sessions)) this.resync(id);
+  }
+
+  /** Hakee pöydän tilan; jos ei ole paikalla, seurataan katsojana. */
+  private resync(tableId: string): void {
+    const conn = this.conn;
+    if (!conn) return;
+    conn.request({ type: 'game.resync', tableId }).catch(async (e: unknown) => {
+      if (e instanceof ServerError && (e.code === 'not_seated' || e.code === 'not_found')) {
+        try {
+          await conn.request({ type: 'table.spectate', tableId });
+        } catch {
+          /* pöytä poistunut */
+        }
+      }
+    });
+  }
+
+  // ---------- Toiminnot ----------
+
+  private async run(msg: ClientMessage, failure: string): Promise<{ tableId?: string } | null> {
+    if (!this.conn) {
+      this.update((s) => ({ ...s, errorMessage: 'Ei yhteyttä palvelimeen' }));
+      return null;
+    }
+    try {
+      return await this.conn.request(msg);
+    } catch (e) {
+      this.update((s) => ({ ...s, errorMessage: e instanceof Error && e.message ? e.message : failure }));
+      return null;
+    }
+  }
+
+  /** Avaa pöydän näkymän (resync = hae tila palvelimelta, esim. osoitteesta avattaessa). */
+  openTable(id: string, resync = false): void {
+    this.update((s) => openTable(s, id));
+    if (resync) this.resync(id);
+  }
+
+  closeTable(id: string): void {
+    this.update((s) => closeTable(s, id));
+  }
+
+  async createTable(opts: CreateTableOptions): Promise<string | null> {
+    const reply = await this.run({ type: 'table.create', ...opts }, 'Pöydän perustaminen epäonnistui.');
+    if (!reply?.tableId) return null;
+    this.openTable(reply.tableId);
+    return reply.tableId;
+  }
+
+  async join(tableId: string, seat?: number): Promise<void> {
+    const r = await this.run({ type: 'table.join', tableId, ...(seat !== undefined ? { seat } : {}) }, 'Liittyminen epäonnistui.');
+    if (r) this.openTable(tableId);
+  }
+
+  async spectate(tableId: string): Promise<void> {
+    const r = await this.run({ type: 'table.spectate', tableId }, 'Seuraaminen epäonnistui.');
+    if (r) this.openTable(tableId);
+  }
+
+  async leave(tableId: string): Promise<void> {
+    const r = await this.run({ type: 'table.leave', tableId }, 'Poistuminen epäonnistui.');
+    if (r) this.closeTable(tableId);
+  }
+
+  async startTable(tableId: string): Promise<void> {
+    await this.run({ type: 'table.start', tableId }, 'Pelin aloitus epäonnistui.');
+  }
+
+  async addBot(tableId: string): Promise<void> {
+    await this.run({ type: 'table.addBot', tableId }, 'Botin lisäys epäonnistui.');
+  }
+
+  async sendChat(tableId: string, text: string): Promise<void> {
+    const t = text.trim();
+    if (t) await this.run({ type: 'chat.send', tableId, text: t }, 'Viestin lähetys epäonnistui.');
+  }
+
+  /** Lähettää siirron pöydän viimeisimmällä seq:llä. */
+  async sendMove(move: LabeledMove, tableId: string): Promise<void> {
+    const session = this.state.sessions[tableId];
+    if (!session || !this.conn) return;
+    const setMessage = (message: string): void =>
+      this.update((s) => (s.sessions[tableId] ? { ...s, sessions: { ...s.sessions, [tableId]: { ...s.sessions[tableId], message } } } : s));
+    try {
+      await this.conn.request({ type: 'game.move', tableId, move: move.move, seq: session.seq });
+    } catch (e) {
+      setMessage(e instanceof Error && e.message ? e.message : 'Siirto epäonnistui.');
+      if (e instanceof ServerError && e.code === 'stale_move') {
+        try {
+          this.conn.send({ type: 'game.resync', tableId });
+        } catch {
+          /* ei yhteyttä */
+        }
+      }
+    }
+  }
+
+  dismissToast(id?: number): void {
+    this.update((s) => (id === undefined || s.toast?.id === id ? { ...s, toast: null } : s));
+  }
+
+  clearError(): void {
+    this.update((s) => (s.errorMessage ? { ...s, errorMessage: null } : s));
+  }
+}

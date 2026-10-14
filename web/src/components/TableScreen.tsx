@@ -1,0 +1,280 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { LabeledMove, PileView } from '@korttipeli/engine';
+import type { TableSession } from '../state/reducer.ts';
+import { eventLines } from '../game/eventText.ts';
+import { displayOrder, fanAngles, makeSeatDisplays, remainingMs, seatPosition, timerProgress, timerText } from '../game/layout.ts';
+import type { SeatDisplay } from '../game/layout.ts';
+import { hasCardMoves, isDimmed, moveButtons, quickMove, uniqueIds } from '../game/moves.ts';
+import { FINNISH_INDEX_KEY } from '../state/controller.ts';
+import { useAppState, useController, useLocalFlag } from '../state/useApp.ts';
+import { Avatar } from './Avatar.tsx';
+import { CardView } from './CardView.tsx';
+
+function useNow(active: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [active]);
+  return now;
+}
+
+function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: number; now: number; left: number; top: number; scale: number }) {
+  const { seat, deadline, totalMs, now, left, top, scale } = props;
+  const rem = seat.isActive ? remainingMs(deadline, now) : null;
+  const progress = rem !== null ? timerProgress(rem, totalMs) : 1;
+  const cls = ['seat', seat.isActive ? 'active' : '', seat.isMe ? 'me' : '', seat.isFree ? 'free' : '', !seat.connected ? 'offline' : ''].filter(Boolean).join(' ');
+  return (
+    <div className={cls} style={{ left: `${left}%`, top: `${top}%`, transform: `translate(-50%, -50%) scale(${scale})` }} data-seat={seat.index} data-active={seat.isActive}>
+      <div className="seat-avatar" style={{ ['--progress' as string]: progress }}>
+        {seat.isFree ? <div className="avatar avatar-fallback free-slot" style={{ width: 52, height: 52 }}>?</div> : <Avatar name={seat.name} avatarId={seat.isBot ? null : seat.avatarId} size={52} />}
+        {rem !== null && <span className="timer-text">{timerText(rem)}</span>}
+      </div>
+      <div className="seat-name">{seat.name}</div>
+      <div className="seat-badges">
+        {seat.isBot && <span className="badge">botti</span>}
+        {seat.autopilot && <span className="badge warn">autopilotti</span>}
+        {!seat.connected && <span className="badge warn">poissa</span>}
+        {seat.isActive && <span className="badge turn">vuoro</span>}
+      </div>
+      {!seat.isMe && seat.handCount > 0 && (
+        <div className="seat-hand" title={`${seat.handCount} korttia`}>
+          {Array.from({ length: Math.min(seat.handCount, 5) }, (_, i) => (
+            <span key={i} style={{ left: i * 7 }}><CardView card={null} width={20} /></span>
+          ))}
+          <b>{seat.handCount}</b>
+        </div>
+      )}
+      {seat.scoreText !== null && <div className="seat-score">{seat.scoreText} p</div>}
+      {seat.infoLines.map((l) => (
+        <div key={l} className="seat-info">{l}</div>
+      ))}
+    </div>
+  );
+}
+
+function Pile({ pile, finnish }: { pile: PileView; finnish: boolean }) {
+  const shown = pile.cards.slice(-8);
+  return (
+    <div className="pile" data-pile={pile.id}>
+      <div className="pile-cards" style={{ width: 44 + Math.max(0, shown.length - 1) * 16 }}>
+        {shown.length === 0 && pile.count === 0 && <div className="pile-empty" />}
+        {shown.length === 0 && pile.count > 0 && <CardView card={null} width={44} />}
+        {shown.map((c, i) => (
+          <span key={`${c}#${i}`} style={{ left: i * 16 }}>
+            <CardView card={c} finnish={finnish} width={44} />
+          </span>
+        ))}
+      </div>
+      <div className="pile-label">{pile.label} · {pile.count}</div>
+    </div>
+  );
+}
+
+function ResultDialog({ session, name, onClose }: { session: TableSession; name: (i: number) => string; onClose: () => void }) {
+  const r = session.result;
+  if (!r) return null;
+  return (
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Tulos">
+      <div className="modal result">
+        <h2>Peli päättyi</h2>
+        <p>{r.summary}</p>
+        {r.winners.length > 0 && <p>Voittajat: {r.winners.map(name).join(', ')}</p>}
+        {r.losers.length > 0 && <p>Häviäjät: {r.losers.map(name).join(', ')}</p>}
+        {r.scores && (
+          <table>
+            <tbody>
+              {r.scores.map((s, i) => (
+                <tr key={i}>
+                  <td>{name(i)}</td>
+                  <td>{s}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <div className="modal-actions">
+          <button type="button" onClick={onClose}>Katso pöytää</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SidePanel({ session, game, name, tableId }: { session: TableSession; game: string; name: (i: number) => string; tableId: string }) {
+  const app = useController();
+  const [text, setText] = useState('');
+  const logRef = useRef<HTMLUListElement>(null);
+  const lines = useMemo(() => eventLines(game, session.events, name, 60), [game, session.events, name]);
+  useEffect(() => {
+    logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
+  }, [lines.length, session.chat.length]);
+  return (
+    <aside className="side">
+      <h3>Loki</h3>
+      <ul className="log" ref={logRef} aria-label="Tapahtumaloki">
+        {lines.map((l, i) => (
+          <li key={i}>{l}</li>
+        ))}
+      </ul>
+      <h3>Keskustelu</h3>
+      <ul className="chat" aria-label="Keskustelu">
+        {session.chat.map((m, i) => (
+          <li key={i}><b>{m.from.displayName}:</b> {m.text}</li>
+        ))}
+      </ul>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void app.sendChat(tableId, text);
+          setText('');
+        }}
+      >
+        <input value={text} maxLength={200} onChange={(e) => setText(e.target.value)} placeholder="Kirjoita viesti…" aria-label="Viesti" />
+        <button type="submit" disabled={text.trim() === ''}>Lähetä</button>
+      </form>
+    </aside>
+  );
+}
+
+export function TableScreen({ tableId }: { tableId: string }) {
+  const app = useController();
+  const state = useAppState();
+  const session = state.sessions[tableId];
+  const [finnish, setFinnish] = useLocalFlag(FINNISH_INDEX_KEY);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [showResult, setShowResult] = useState(true);
+
+  const table = session?.table ?? state.tables[tableId] ?? null;
+  const view = session?.view ?? null;
+  const base = view;
+  const spectator = !session || session.spectating || base?.viewer === 'spectator' || (session.mySeat === null && base !== null);
+  const mySeat = base && typeof base.viewer === 'number' ? base.viewer : spectator ? null : (session?.mySeat ?? null);
+  const hand: string[] = base && mySeat !== null ? (base.players[mySeat]?.hand ?? []) : [];
+  const moves: LabeledMove[] = view?.legalMoves ?? [];
+  const finished = base?.phase === 'finished';
+  const activeSeats = session && session.turn.activeSeats.length > 0 ? session.turn.activeSeats : (base?.activePlayers ?? []);
+  const myTurn = !spectator && !finished && mySeat !== null && activeSeats.includes(mySeat);
+  const waiting = table?.status === 'waiting' || !base;
+
+  // Valinta nollataan kun käsi muuttuu
+  const handKey = hand.join(',');
+  useEffect(() => setSelected([]), [handKey, session?.seq]);
+  useEffect(() => {
+    if (finished) setShowResult(true);
+  }, [finished]);
+
+  const seats = makeSeatDisplays({ table, base, activeSeats, mySeat, playing: !finished && !waiting });
+  const nameOf = useMemo(() => {
+    const names = new Map(seats.map((s) => [s.index, s.name]));
+    return (i: number): string => names.get(i) ?? `Paikka ${i + 1}`;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(seats.map((s) => [s.index, s.name]))]);
+
+  const deadline = session?.turn.deadline ?? null;
+  const now = useNow(deadline !== null);
+  const totalMs = (table?.turnTimeoutSec ?? 0) * 1000;
+
+  if (!session) return null;
+
+  const selectedCards = selected.flatMap((i) => (i < hand.length ? [hand[i]] : []));
+  const buttons = myTurn ? moveButtons(moves, selectedCards) : [];
+  const ids = uniqueIds(hand);
+  const toggle = (i: number): void => setSelected((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i].sort((a, b) => a - b)));
+  const play = (m: LabeledMove): void => {
+    setSelected([]);
+    void app.sendMove(m, tableId);
+  };
+  const count = seats.length;
+  const order = displayOrder(count, mySeat);
+  const scale = count > 6 ? 0.85 : 1;
+  const angles = fanAngles(hand.length);
+  const iAmHost = !!table && table.createdBy === state.user?.id;
+
+  return (
+    <div className="table-screen">
+      <header className="topbar">
+        <button type="button" onClick={() => app.closeTable(tableId)}>← Lobbyyn</button>
+        <h2>{table?.gameName ?? 'Pöytä'}{table?.number !== undefined ? ` · pöytä ${table.number}` : ''}</h2>
+        <span className="muted">{spectator ? 'Katsot pöytää' : ''}</span>
+        <label className="toggle">
+          <input type="checkbox" checked={finnish} onChange={(e) => setFinnish(e.target.checked)} /> Suomalaiset indeksit
+        </label>
+        <button type="button" onClick={() => void app.leave(tableId)}>{spectator ? 'Lopeta seuraaminen' : 'Poistu pöydästä'}</button>
+      </header>
+      <div className="table-body">
+        <section className="stage">
+          <div className="felt" aria-label="Pelipöytä">
+            <div className="felt-center">
+              {waiting ? (
+                <div className="waiting">
+                  <p>Odotetaan pelaajia… {table ? `${table.seats.filter((s) => s.user || s.isBot).length}/${table.seats.length}` : ''}</p>
+                  {iAmHost && !spectator && (
+                    <div className="actions">
+                      <button type="button" onClick={() => void app.addBot(tableId)}>Lisää botti</button>
+                      <button type="button" className="primary" onClick={() => void app.startTable(tableId)}>Aloita (botit täyttävät)</button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <div className="piles">
+                    {base?.piles.map((p) => (
+                      <Pile key={p.id} pile={p} finnish={finnish} />
+                    ))}
+                  </div>
+                  {base?.status && <div className="status-line">{base.status}</div>}
+                </>
+              )}
+            </div>
+            {seats.map((s) => {
+              const slot = order.indexOf(s.index);
+              const pos = seatPosition(slot < 0 ? 0 : slot, count);
+              return <Seat key={s.index} seat={s} deadline={deadline} totalMs={totalMs} now={now} left={pos.left} top={pos.top} scale={scale} />;
+            })}
+          </div>
+          {session.message && <p className="error" role="alert">{session.message}</p>}
+          <div className="controls">
+            {spectator ? (
+              <p className="muted">Katsot pöytää. Käsikortit eivät näy.</p>
+            ) : (
+              <>
+                <div className="move-bar" aria-label="Siirrot">
+                  {myTurn && buttons.map((m, i) => (
+                    <button key={i} type="button" className="primary move" onClick={() => play(m)}>{m.label}</button>
+                  ))}
+                  {myTurn && buttons.length === 0 && (
+                    <span className="muted">{selectedCards.length > 0 ? 'Valitulle yhdistelmälle ei ole siirtoa.' : hasCardMoves(moves) ? 'Valitse pelattavat kortit.' : ''}</span>
+                  )}
+                  {!myTurn && !finished && !waiting && <span className="muted">Odotetaan toista pelaajaa…</span>}
+                  {selected.length > 0 && <button type="button" onClick={() => setSelected([])}>Tyhjennä valinta</button>}
+                </div>
+                <div className="hand" aria-label="Oma käsi">
+                  {hand.map((c, i) => (
+                    <div key={ids[i]} className="hand-card" style={{ transform: `rotate(${angles[i] ?? 0}deg)` }}>
+                      <CardView
+                        card={c}
+                        finnish={finnish}
+                        width={64}
+                        selected={selected.includes(i)}
+                        dimmed={isDimmed(c, moves, myTurn)}
+                        onClick={() => toggle(i)}
+                        onDoubleClick={() => {
+                          const q = myTurn ? quickMove(c, moves) : null;
+                          if (q) play(q);
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+        <SidePanel session={session} game={base?.game ?? table?.gameType ?? ''} name={nameOf} tableId={tableId} />
+      </div>
+      {finished && showResult && <ResultDialog session={session} name={nameOf} onClose={() => setShowResult(false)} />}
+    </div>
+  );
+}

@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { displayOrder, fanAngles, makeSeatDisplays, remainingMs, seatPosition, timerProgress, timerText } from '../src/game/layout.ts';
+import { eventLine, eventLines } from '../src/game/eventText.ts';
+
+describe('pöytäasettelu', () => {
+  it('oma paikka alhaalla, myötäpäivään', () => {
+    expect(displayOrder(4, 2)).toEqual([2, 3, 0, 1]);
+    expect(displayOrder(3, null)).toEqual([0, 1, 2]);
+    expect(displayOrder(0, 0)).toEqual([]);
+    const bottom = seatPosition(0, 4);
+    expect(bottom.left).toBeCloseTo(50);
+    expect(bottom.top).toBeGreaterThan(80);
+    expect(seatPosition(2, 4).top).toBeLessThan(20);
+    expect(seatPosition(1, 4).left).toBeLessThan(50);
+  });
+  it('viuhka on symmetrinen', () => {
+    expect(fanAngles(1)).toEqual([0]);
+    const a = fanAngles(5);
+    expect(a[0]).toBeCloseTo(-a[4]);
+    expect(a[2]).toBeCloseTo(0);
+  });
+  it('vuoroajastin', () => {
+    expect(remainingMs(null, 0)).toBeNull();
+    expect(remainingMs('2026-01-01T00:00:10Z', Date.parse('2026-01-01T00:00:04Z'))).toBe(6000);
+    expect(timerProgress(15000, 30000)).toBe(0.5);
+    expect(timerText(6000)).toBe('6 s');
+    expect(timerText(125000)).toBe('2:05');
+  });
+  it('paikkojen näyttötiedot', () => {
+    const seats = makeSeatDisplays({
+      table: { seats: [
+        { index: 0, user: { id: 'u', displayName: 'Ann', avatarId: 'curie' }, isBot: false, connected: true },
+        { index: 1, user: null, isBot: true, connected: true },
+        { index: 2, user: null, isBot: false, connected: false },
+      ] } as never,
+      base: { numPlayers: 3, players: [{ handCount: 5, score: 3, info: { mökit: 2, flag: true, off: false } }] } as never,
+      activeSeats: [1], mySeat: 0,
+    });
+    expect(seats[0]).toMatchObject({ name: 'Ann', isMe: true, handCount: 5, scoreText: '3', infoLines: ['flag', 'mökit: 2'] });
+    expect(seats[1]).toMatchObject({ name: 'Botti', isBot: true, isActive: true });
+    expect(seats[2]).toMatchObject({ name: 'Vapaa', isFree: true });
+  });
+});
+
+describe('tapahtumatekstit', () => {
+  const name = (i: number): string => `P${i + 1}`;
+  it('pelikohtaiset tekstit', () => {
+    expect(eventLine('paskahousu', { type: 'burn' }, name)).toBe('Pino kaatui!');
+    expect(eventLine('ramina', { type: 'burn', player: 1, lostScore: 4 }, name)).toBe('P2 paloi ja menetti 4 pistettä');
+    expect(eventLine('paskahousu', { type: 'play', player: 0, cards: ['7H'] }, name)).toBe('P1 pelasi ♥7');
+  });
+  it('yksityisiä kortteja ei näytetä', () => {
+    expect(eventLine('paskahousu', { type: 'play', player: 0, cards: ['7H'], visibleTo: [0] }, name)).toBe('P1 pelasi');
+  });
+  it('tuntematon peli/tyyppi käyttää yleistä muotoa; lines rajaa', () => {
+    expect(eventLine('x', { type: 'draw', player: 0, count: 2 }, name)).toBe('P1 nosti ×2');
+    expect(eventLines('x', Array.from({ length: 9 }, () => ({ type: 'pass', player: 0 })), name, 3)).toHaveLength(3);
+  });
+});

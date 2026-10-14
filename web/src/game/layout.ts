@@ -1,0 +1,118 @@
+// Pöytänäkymän geometria ja paikkojen näyttötiedot (peilaa iOS:n TableLayout / SeatDisplay / TurnTimer).
+
+import type { BaseView } from '@korttipeli/engine';
+import type { SeatInfo, TableSummary } from '@korttipeli/protocol';
+
+/** Paikkaindeksit näyttöjärjestyksessä: slotti 0 = oma paikka (alhaalla), seuraavat myötäpäivään. */
+export function displayOrder(count: number, mySeat: number | null): number[] {
+  if (count <= 0) return [];
+  const start = mySeat !== null && mySeat >= 0 && mySeat < count ? mySeat : 0;
+  return Array.from({ length: count }, (_, i) => (start + i) % count);
+}
+
+export function slotOf(seat: number, count: number, mySeat: number | null): number {
+  const i = displayOrder(count, mySeat).indexOf(seat);
+  return i < 0 ? 0 : i;
+}
+
+/** Kulma radiaaneina: 0 = alhaalla, kasvaa myötäpäivään (alhaalta vasemmalle, ylös, oikealle). */
+export function angle(slot: number, count: number): number {
+  return count > 0 ? (2 * Math.PI * slot) / count : 0;
+}
+
+/** Paikan keskipiste prosentteina pöytäalueesta (0–100) soikiolla; rx/ry = soikion puoliakselit prosentteina. */
+export function seatPosition(slot: number, count: number, rx = 43, ry = 41): { left: number; top: number } {
+  const a = angle(slot, count);
+  return { left: 50 - rx * Math.sin(a), top: 50 + ry * Math.cos(a) };
+}
+
+/** Käsiviuhkan kulmat asteina (symmetrinen). */
+export function fanAngles(count: number, step = 3, maxTotal = 30): number[] {
+  if (count <= 0) return [];
+  if (count === 1) return [0];
+  const s = Math.min(step, maxTotal / (count - 1));
+  const mid = (count - 1) / 2;
+  return Array.from({ length: count }, (_, i) => (i - mid) * s);
+}
+
+export interface SeatDisplay {
+  index: number;
+  name: string;
+  avatarId: string | null;
+  isBot: boolean;
+  connected: boolean;
+  autopilot: boolean;
+  isFree: boolean;
+  handCount: number;
+  scoreText: string | null;
+  infoLines: string[];
+  isActive: boolean;
+  isMe: boolean;
+}
+
+export function scoreText(v: number): string {
+  return Number.isInteger(v) ? String(v) : String(v);
+}
+
+export function infoLine(key: string, value: string | number | boolean): string | null {
+  if (typeof value === 'boolean') return value ? key : null;
+  return `${key}: ${value}`;
+}
+
+export function makeSeatDisplays(args: {
+  table: TableSummary | null;
+  base: BaseView | null;
+  activeSeats: number[];
+  mySeat: number | null;
+  playing?: boolean;
+}): SeatDisplay[] {
+  const { table, base, activeSeats, mySeat } = args;
+  const playing = args.playing ?? true;
+  const count = base?.numPlayers ?? table?.seats.length ?? 0;
+  return Array.from({ length: count }, (_, i) => {
+    const seat: SeatInfo | undefined = table?.seats.find((s) => s.index === i);
+    const pv = base && i < base.players.length ? base.players[i] : undefined;
+    let name = `Paikka ${i + 1}`;
+    let isFree = false;
+    if (seat?.user) name = seat.user.displayName;
+    else if (seat?.isBot) name = 'Botti';
+    else if (seat) {
+      name = 'Vapaa';
+      isFree = true;
+    }
+    const info = pv?.info ?? {};
+    return {
+      index: i,
+      name,
+      avatarId: seat?.user?.avatarId ?? null,
+      isBot: seat?.isBot ?? false,
+      connected: seat ? seat.isBot || seat.user === null || seat.connected : true,
+      autopilot: seat?.autopilot ?? false,
+      isFree,
+      handCount: pv?.handCount ?? 0,
+      scoreText: pv?.score !== undefined ? scoreText(pv.score) : null,
+      infoLines: Object.keys(info)
+        .sort()
+        .flatMap((k) => infoLine(k, info[k]) ?? []),
+      isActive: playing && activeSeats.includes(i),
+      isMe: mySeat === i,
+    };
+  });
+}
+
+/** Jäljellä oleva aika millisekunteina (null = ei rajaa). */
+export function remainingMs(deadline: string | null, nowMs: number): number | null {
+  if (!deadline) return null;
+  const t = Date.parse(deadline);
+  return Number.isNaN(t) ? null : Math.max(0, t - nowMs);
+}
+
+/** 1 = täysi aika jäljellä, 0 = loppu. */
+export function timerProgress(remaining: number, totalMs: number): number {
+  return totalMs > 0 ? Math.min(1, Math.max(0, remaining / totalMs)) : 1;
+}
+
+export function timerText(remainingMsValue: number): string {
+  const s = Math.ceil(remainingMsValue / 1000);
+  return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s} s`;
+}

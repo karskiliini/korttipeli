@@ -1,0 +1,85 @@
+import { useState } from 'react';
+import { faceLetter, isRed, pipPositions, rankOf, rankText, SUIT_NAME, SUIT_SYMBOL, suitOf } from '../game/cards.ts';
+
+export interface CardViewProps {
+  /** Kortti "7H"; null = selkäpuoli. */
+  card: string | null;
+  finnish?: boolean;
+  width?: number;
+  selected?: boolean;
+  dimmed?: boolean;
+  onClick?: () => void;
+  onDoubleClick?: () => void;
+}
+
+/** Kortti piirretty SVG:nä (viewBox 100x140). Valmiit kortti-SVG:t voi myöhemmin korvata tämän. */
+export function CardFace({ card, finnish = false }: { card: string; finnish?: boolean }) {
+  const suit = suitOf(card);
+  const rank = rankOf(card);
+  const color = isRed(suit) ? '#c62828' : '#1b1b1b';
+  const symbol = SUIT_SYMBOL[suit];
+  const text = rankText(card, finnish);
+  const letter = faceLetter(card);
+  return (
+    <svg viewBox="0 0 100 140" role="img" aria-label={`${SUIT_NAME[suit]} ${text}`}>
+      <rect x="1" y="1" width="98" height="138" rx="9" fill="#fff" stroke="#8a8a8a" />
+      <g fill={color} fontFamily="Georgia, 'Times New Roman', serif" textAnchor="middle">
+        <text x="14" y="26" fontSize={text.length > 1 ? 20 : 24} fontWeight="700">{text}</text>
+        <text x="14" y="46" fontSize="20">{symbol}</text>
+        <g transform="rotate(180 50 70)">
+          <text x="14" y="26" fontSize={text.length > 1 ? 20 : 24} fontWeight="700">{text}</text>
+          <text x="14" y="46" fontSize="20">{symbol}</text>
+        </g>
+        {letter ? (
+          <>
+            <rect x="26" y="34" width="48" height="72" rx="5" fill="none" stroke={color} strokeWidth="2" />
+            <text x="50" y="82" fontSize="40" fontWeight="700">{letter}</text>
+            <text x="50" y="104" fontSize="20">{symbol}</text>
+          </>
+        ) : (
+          pipPositions(rank).map(([x, y], i) => {
+            const fs = rank === 1 ? 52 : 24;
+            const cx = 26 + (x / 100) * 48;
+            const cy = 30 + (y / 100) * 80;
+            return (
+              <text key={i} x={cx} y={cy + fs * 0.35} fontSize={fs} transform={y > 50 && rank !== 1 ? `rotate(180 ${cx} ${cy})` : undefined}>
+                {symbol}
+              </text>
+            );
+          })
+        )}
+      </g>
+    </svg>
+  );
+}
+
+export function CardBack() {
+  return (
+    <svg viewBox="0 0 100 140" role="img" aria-label="Kortti selkäpuoli">
+      <rect x="1" y="1" width="98" height="138" rx="9" fill="#fff" stroke="#8a8a8a" />
+      <rect x="7" y="7" width="86" height="126" rx="6" fill="#1e3f8a" />
+      <rect x="13" y="13" width="74" height="114" rx="4" fill="none" stroke="#9db4ec" strokeWidth="1.5" />
+      <path d="M50 30 L78 70 L50 110 L22 70 Z" fill="none" stroke="#9db4ec" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+/** Valmis kortti-SVG (/cards/<variantti>/<kortti>.svg, ks. assets/); jos kuvaa ei löydy, piirretään kortti itse. */
+export function CardImage({ card, finnish = false }: { card: string | null; finnish?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return card ? <CardFace card={card} finnish={finnish} /> : <CardBack />;
+  const src = `/cards/${finnish ? 'finnish' : 'standard'}/${card ?? 'back'}.svg`;
+  return <img src={src} alt={card ? `${card}` : 'Kortti selkäpuoli'} draggable={false} onError={() => setFailed(true)} style={{ width: '100%', height: '100%', display: 'block' }} />;
+}
+
+export function CardView({ card, finnish, width = 54, selected, dimmed, onClick, onDoubleClick }: CardViewProps) {
+  const cls = ['card', selected ? 'selected' : '', dimmed ? 'dimmed' : '', onClick ? 'clickable' : ''].filter(Boolean).join(' ');
+  const inner = <CardImage card={card} finnish={finnish} />;
+  const style = { width, height: width * 1.4 };
+  if (!onClick) return <div className={cls} style={style}>{inner}</div>;
+  return (
+    <button type="button" className={cls} style={style} onClick={onClick} onDoubleClick={onDoubleClick} aria-pressed={selected} data-card={card ?? ''}>
+      {inner}
+    </button>
+  );
+}

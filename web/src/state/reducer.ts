@@ -1,0 +1,191 @@
+// Sovelluksen tila ja sen redusointi palvelinviesteistä (puhdas, testattava). Peilaa iOS:n AppModel.handle.
+
+import type { ClientView, GameEvent, GameResult } from '@korttipeli/engine';
+import type { GameInfo, ServerMessage, TableSummary, TurnInfo, UserSummary } from '@korttipeli/protocol';
+import type { ConnectionState } from '../net/connection.ts';
+import { noticeText } from '../game/eventText.ts';
+
+export interface ChatLine {
+  from: UserSummary;
+  text: string;
+  at: string;
+}
+
+export interface TableSession {
+  tableId: string;
+  table: TableSummary | null;
+  mySeat: number | null;
+  spectating: boolean;
+  view: ClientView | null;
+  /** Viimeisimmän game.view'n seq; seuraava game.move lähetetään tällä. */
+  seq: number;
+  turn: TurnInfo;
+  result: GameResult | null;
+  events: GameEvent[];
+  chat: ChatLine[];
+  /** Siirron lähetysvirhe tms. näytettäväksi pöytänäkymässä. */
+  message: string | null;
+}
+
+export interface Toast {
+  id: number;
+  tableId: string;
+  text: string;
+}
+
+export interface AppState {
+  phase: 'signedOut' | 'signedIn';
+  user: UserSummary | null;
+  games: GameInfo[];
+  tables: Record<string, TableSummary>;
+  sessions: Record<string, TableSession>;
+  /** Avoin pöytä (null = lobby). */
+  currentTable: string | null;
+  connection: ConnectionState;
+  errorMessage: string | null;
+  toast: Toast | null;
+  toastCounter: number;
+}
+
+export const MAX_EVENTS = 200;
+export const MAX_CHAT = 200;
+
+export function initialState(): AppState {
+  return {
+    phase: 'signedOut',
+    user: null,
+    games: [],
+    tables: {},
+    sessions: {},
+    currentTable: null,
+    connection: 'disconnected',
+    errorMessage: null,
+    toast: null,
+    toastCounter: 0,
+  };
+}
+
+export function newSession(tableId: string): TableSession {
+  return {
+    tableId,
+    table: null,
+    mySeat: null,
+    spectating: false,
+    view: null,
+    seq: 0,
+    turn: { activeSeats: [], deadline: null },
+    result: null,
+    events: [],
+    chat: [],
+    message: null,
+  };
+}
+
+function withSession(state: AppState, id: string, patch: (s: TableSession) => TableSession): AppState {
+  const cur = state.sessions[id] ?? newSession(id);
+  return { ...state, sessions: { ...state.sessions, [id]: patch(cur) } };
+}
+
+export function reduceServerMessage(state: AppState, msg: ServerMessage): AppState {
+  switch (msg.type) {
+    case 'welcome':
+      return { ...state, user: msg.user, games: msg.games };
+    case 'lobby.snapshot': {
+      const tables = Object.fromEntries(msg.tables.map((t) => [t.id, t]));
+      const sessions = { ...state.sessions };
+      for (const t of msg.tables) if (sessions[t.id]) sessions[t.id] = { ...sessions[t.id], table: t };
+      return { ...state, tables, sessions };
+    }
+    case 'lobby.table': {
+      const next: AppState = { ...state, tables: { ...state.tables, [msg.table.id]: msg.table } };
+      return state.sessions[msg.table.id] ? withSession(next, msg.table.id, (s) => ({ ...s, table: msg.table })) : next;
+    }
+    case 'lobby.tableRemoved': {
+      const { [msg.tableId]: _gone, ...rest } = state.tables;
+      return { ...state, tables: rest };
+    }
+    case 'table.state': {
+      const next = withSession(state, msg.table.id, (s) => ({
+        ...s,
+        table: msg.table,
+        mySeat: msg.mySeat,
+        spectating: msg.spectating,
+      }));
+      return state.tables[msg.table.id] ? { ...next, tables: { ...next.tables, [msg.table.id]: msg.table } } : next;
+    }
+    case 'game.view':
+      return withSession(state, msg.tableId, (s) => ({
+        ...s,
+        view: msg.view,
+        seq: msg.seq,
+        turn: msg.turn,
+        result: msg.view.phase === 'finished' && msg.view.result ? msg.view.result : s.result,
+        message: null,
+      }));
+    case 'game.event': {
+      if (!state.sessions[msg.tableId]) return state;
+      return withSession(state, msg.tableId, (s) => ({ ...s, events: [...s.events, ...msg.events].slice(-MAX_EVENTS) }));
+    }
+    case 'game.over':
+      return withSession(state, msg.tableId, (s) => ({ ...s, result: msg.result }));
+    case 'chat.message': {
+      if (!state.sessions[msg.tableId]) return state;
+      return withSession(state, msg.tableId, (s) => ({
+        ...s,
+        chat: [...s.chat, { from: msg.from, text: msg.text, at: msg.at }].slice(-MAX_CHAT),
+      }));
+    }
+    case 'table.notice': {
+      const text = noticeText(msg.kind, msg.message);
+      if (!text) return state;
+      const id = state.toastCounter + 1;
+      return { ...state, toastCounter: id, toast: { id, tableId: msg.tableId, text } };
+    }
+    case 'error':
+      return { ...state, errorMessage: msg.message || 'Palvelinvirhe.' };
+    case 'ok':
+    case 'pong':
+      return state;
+    default:
+      return state;
+  }
+}
+
+/** Yhteyden tilan vaihtuminen. */
+export function reduceConnection(state: AppState, connection: ConnectionState): AppState {
+  return { ...state, connection };
+}
+
+export function openTable(state: AppState, id: string): AppState {
+  const s = state.sessions[id] ? state : withSession(state, id, (x) => x);
+  return { ...s, currentTable: id };
+}
+
+export function closeTable(state: AppState, id: string): AppState {
+  const { [id]: _gone, ...sessions } = state.sessions;
+  return { ...state, sessions, currentTable: state.currentTable === id ? null : state.currentTable };
+}
+
+/** Lobbyn ryhmittely pelin mukaan (peilaa iOS:n LobbyLayout.group). */
+export interface TableGroup {
+  gameType: string;
+  gameName: string;
+  tables: TableSummary[];
+}
+
+export function groupTables(tables: readonly TableSummary[], games: readonly GameInfo[], filter: string | null): TableGroup[] {
+  const sorted = tables
+    .filter((t) => filter === null || t.gameType === filter)
+    .sort((a, b) => {
+      const x = a.number ?? Number.MAX_SAFE_INTEGER;
+      const y = b.number ?? Number.MAX_SAFE_INTEGER;
+      return x !== y ? x - y : a.createdAt.localeCompare(b.createdAt);
+    });
+  const order = games.map((g) => g.id);
+  for (const t of sorted) if (!order.includes(t.gameType)) order.push(t.gameType);
+  return order.flatMap((gid) => {
+    const ts = sorted.filter((t) => t.gameType === gid);
+    if (ts.length === 0) return [];
+    return [{ gameType: gid, gameName: games.find((g) => g.id === gid)?.name ?? ts[0].gameName, tables: ts }];
+  });
+}
