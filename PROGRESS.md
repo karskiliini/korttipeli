@@ -71,11 +71,15 @@ Päivitetty: 2026-10-14
 - **Paskahousu `bluffMode` = "valepaska" (14.10.):** kuvapuoli alas + ilmoitettu arvo, seuraava voi epäillä (`challenge`), ilmoitettu kaato odottaa `challenge`/`accept`, ulospääsy vasta epäilymahdollisuuden jälkeen; pinon kortit eivät näy kenellekään ennen paljastusta. Botit bluffaavat/epäilevät. Ei yhdisty `faceDownTableCards`iin.
 - **Web:** DOM-komponenttitestit (jsdom + Testing Library). **iOS:** loput tekstit String Catalogiin; pelitapahtumat (`EventText.swift`) kokonaisina muotoilujonoina fi + en (115 avainta, monikot), testit molemmilla kielillä. Raminan `chip.reason` ja ristikontran `gameOver.summary` näytetään palvelimen tekstinä.
 
+- **Paskahousu `twoDecks` (14.10.):** kaksi pakkaa (104 korttia), preset "Ruotsalainen (2 pakkaa)" 5–8 pelaajalle; kortit multijoukkona (samanlaisista pöytäkorteista vain yksi liikkuu), identtiset siirrot karsitaan, neljän kaato ennallaan (4 päällimmäistä samaa arvoa), valepaska-botti sallii 8 samaa arvoa. Palvelintesti: 6 bottia pelaa loppuun.
+- **Sign in with Apple -tokenin mitätöinti (5.1.1(v), 14.10.):** `server/src/apple-signin.ts`: client secret (ES256), `authorizationCode` → refresh token `/auth/exchange`:ssa (id_tokenin sub/aud tarkistetaan), `apple_tokens`-taulu (sqlite + pg, selväkielinen), `/auth/revoke` `DELETE /account`:ssa (virhe ei estä poistoa). Päällä vain env-muuttujilla `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_SIGNIN_PRIVATE_KEY[_FILE]`. iOS lähettää authorizationCoden. Postgres-testit ajettu (Docker): 210/210. Ei ajettu oikeaa Applea vasten.
+- **Testit 14.10. iltapäivä:** TS 984 + 16 Postgres-testiä (pg-ajona palvelin 210/210).
+
 ## Seuraavaksi
 - Animaatioiden silmämääräinen tarkistus iOS-simulaattorissa (CoreSimulator vanhentunut tässä ympäristössä).
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
-- Sign in with Apple -tokenin peruutus tilin poistossa (`/auth/revoke`) toteutettu env-konfiguroitavana (APPLE_TEAM_ID/APPLE_KEY_ID/APPLE_SIGNIN_PRIVATE_KEY[_FILE]); ei verifioitu oikeaa Applea vasten, Postgres-testit ajamatta.
+- Sign in with Apple -tokenin mitätöinti: verifioi oikeaa Applea vasten kun Apple-tiimi on käytössä; harkitse refresh tokenin salausta levossa.
 - iOS: ruotsalaisen paskahousun pöytäkeskus (2 pinoa/paikka) voi olla ahdas — tarkista simulaattorissa.
 - 5.2: varsinainen julkaisu vaatii käyttäjän päätökset (hosting-palvelu, verkkotunnus, salaisuudet). Railway-ohjeen
   build target -kohta (`RAILWAY_DOCKERFILE_TARGET`) on tarkistamatta.
@@ -85,21 +89,18 @@ Päivitetty: 2026-10-14
   Näitä ei ole tehty (ohje: ei varauksia eikä julkaisuja).
 
 ## Pois jätetyt muunnelmat (myöhemmin)
-- Paskahousu: Paha Risti -bluffimuunnelma; ruotsalainen 5+ pelaajalla (kaksi pakkaa).
-- Marjapussi (yritetty 14.10., WebFetch estetty → lähteitä ei saatu; tarvitaan lupa hakea pagat/Wikipedia tai säännöt käyttäjältä): 2 pelaajaa (avomarjapussi), `strongLeadForTrump`, `strongAceRule`, `askingBreaksPairs`, `winBy=matsAsPoints`, `laistoAt12`, `huutopussi`.
+- Paskahousu: Paha Risti -bluffimuunnelma (käyttäjä 14.10.: ei tarvita tähän versioon).
+- Marjapussi (yritetty 14.10. kahdesti, WebFetch ja WebSearch estetty → lähteitä ei saatu; tarvitaan lupa hakea pagat/Wikipedia tai säännöt käyttäjältä): 2 pelaajaa (avomarjapussi), `strongLeadForTrump`, `strongAceRule`, `askingBreaksPairs`, `winBy=matsAsPoints`, `laistoAt12`, `huutopussi`.
 
 ## Avoimet kysymykset
 - Ristikontra: "akka" toteutettu pata-rouvana (♠Q). Vahvista, tarkoitetaanko vain ♠Q:ta vai mitä tahansa rouvaa.
 - Marjapussi: mitä `strongLeadForTrump`, `strongAceRule` ja `askingBreaksPairs` tarkoittavat täsmälleen?
-- Paskahousu: täysin satunnainen pelaaja ei saa peliä päättymään (vapaaehtoinen pinon nosto) → botit suosivat
-  muita siirtoja. Tarvitaanko sääntöön rajoitus (esim. pinon saa nostaa vapaaehtoisesti vain jos ei voi lyödä)?
-- Hahmot: Mannerheim jätetty pois (poliittisesti latautunut) — otetaanko silti mukaan? Sibelius (k. 1957) ja Einstein
-  (nimen kaupalliset oikeudet) kannattaa tarkistaa ennen julkaisua.
+- Hahmot: Sibelius (k. 1957) ja Einstein (nimen kaupalliset oikeudet) kannattaa tarkistaa ennen julkaisua.
 - Rakennuskasino: säännöt muistinvaraisia (pagat ei haettavissa) — vahvista korotus, monirakennus ja omistajan pakko.
 - Paskahousu ruotsalainen: pöytäkortit yksi kerrallaan, piilokortit vasta kun kaikki pöytäkortit pelattu — ok?
 - Paskahousu ruotsalainen: vaihtovaihe on vuorottainen (engine tukee yhtä vuorossa olevaa) — riittääkö, vai halutaanko samanaikainen?
 - Pitäisikö ulkoisen JWT:n kelvata suoraan Bearerina (nyt vain exchange)?
-- Valepaska: epäillä voi vain seuraava pelaaja (engine: yksi vuorossa oleva) — riittääkö? Ilmoitettu kaato vaatii `accept`-siirron (lisäsiirto per kaato) — ok? Lyönnissä kortit aina samanarvoisia — sallitaanko sekalaiset? Mitä "Paha Risti" tarkoittaa?
+- Valepaska: epäillä voi vain seuraava pelaaja (engine: yksi vuorossa oleva) — riittääkö? Ilmoitettu kaato vaatii `accept`-siirron (lisäsiirto per kaato) — ok? Lyönnissä kortit aina samanarvoisia — sallitaanko sekalaiset?
 - Laistokasino: onko `noMokkiAfter10` tarpeellinen laistossa?
 - Marjapussi: avomarjapussin (2 p.), `winBy=matsAsPoints` ja `laistoAt12` säännöt — salli WebFetch tai kuvaa säännöt.
 - (Ratkaistu 13.10.) Ristikontran tikki- ja tappiosäännöt, ks. rules/ristikontra.md.

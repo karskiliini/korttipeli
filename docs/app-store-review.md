@@ -36,7 +36,7 @@ Sovelluksessa on tilit (vieras, myöhemmin Apple/Supabase), joten tilin poisto p
 - [OK, tallennuskerros] `Store.deleteAccount` (sqlite + pg, `server/src/pgstore.ts`): poistaa sessiot, push-tokenit, ilmoitukset ja katseluoikeudet; anonymisoi käyttäjärivin (nimi korvataan, `auth_provider = 'deleted'`, `external_id = NULL`).
 - [KESKEN] `DELETE /account` HTTP-reitti on työtreessä (`server/src/app.ts`, ei committoitu 14.10.). iOS/web-painike ja vahvistuskysely puuttuvat vielä.
 - [TODO] Pelihistoria (`moves`, `games`) jää anonymisoidulle käyttäjälle: kerro tietosuojaselosteessa. Jos halutaan täysi poisto, päätettävä.
-- Tilin poisto + Apple-tokenin peruutus: jos Sign in with Apple otetaan käyttöön, Apple-tilin yhteys on peruttava (`/auth/revoke` Applen REST-rajapintaan) — 5.1.1(v) vaatii.
+- [OK, ei verifioitu Applea vasten] Tilin poisto + Apple-tokenin mitätöinti: `server/src/apple-signin.ts` vaihtaa kirjautumisen `authorizationCode`n refresh tokeniksi ja kutsuu `/auth/revoke` tilin poistossa. Päällä kun `APPLE_TEAM_ID`, `APPLE_KEY_ID` ja `APPLE_SIGNIN_PRIVATE_KEY[_FILE]` on asetettu — pakollinen ennen kuin Sign in with Apple otetaan tuotannossa käyttöön.
 
 ## 5. Sign in with Apple — Guideline 4.8
 - Sovellus tarjoaa tällä hetkellä vain vieraskirjautumisen. Kirjautumisnäkymässä on Apple-painike, joka on **tulossa** (`LoginView.swift`, TODO). Nykyisessä tilassa 4.8 ei päde (ei kolmannen osapuolen kirjautumista).
