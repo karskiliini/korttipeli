@@ -71,18 +71,18 @@ public struct SupabaseAuthClient: EmailAuthAPI {
         guard let http = response as? HTTPURLResponse else { throw NetError.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
             throw NetError.http(status: http.statusCode,
-                                message: http.statusCode == 429 ? "Liian monta yritystä, yritä hetken kuluttua." : failure)
+                                message: http.statusCode == 429 ? NetText.string("Liian monta yritystä, yritä hetken kuluttua.") : failure)
         }
         return data
     }
 
     public func sendCode(email: String) async throws {
-        _ = try await post("otp", ["email": email, "create_user": true], failure: "Koodin lähetys epäonnistui, tarkista osoite.")
+        _ = try await post("otp", ["email": email, "create_user": true], failure: NetText.string("Koodin lähetys epäonnistui, tarkista osoite."))
     }
 
     public func verifyCode(email: String, code: String) async throws -> String {
         let data = try await post("verify", ["type": "email", "email": email, "token": code],
-                                  failure: "Koodi on virheellinen tai vanhentunut.")
+                                  failure: NetText.string("Koodi on virheellinen tai vanhentunut."))
         struct Body: Decodable { var access_token: String? }
         guard let token = (try? JSONDecoder().decode(Body.self, from: data))?.access_token, !token.isEmpty else {
             throw NetError.invalidResponse

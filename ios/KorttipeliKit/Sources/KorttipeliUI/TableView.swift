@@ -71,7 +71,7 @@ struct TableView: View {
         guard hasSeatPiles else { return all }
         return all.map { var d = $0; d.infoLines = []; return d }
     }
-    private func seatName(_ i: Int) -> String { seats.first { $0.index == i }?.name ?? "Paikka \(i + 1)" }
+    private func seatName(_ i: Int) -> String { seats.first { $0.index == i }?.name ?? String(localized: "Paikka \(i + 1)", bundle: .module) }
 
     var body: some View {
         VStack(spacing: 6) {
@@ -361,8 +361,8 @@ struct TableView: View {
                                 if myTurn, let m = MoveSelection.quickMove(for: card, in: moves) { play(m) }
                             })
                             .accessibilityAddTraits(isSel ? .isSelected : [])
-                            .accessibilityHint(myTurn ? "Napauta valitaksesi" : "")
-                            .accessibilityAction(named: "Pelaa kortti") {
+                            .accessibilityHint(myTurn ? Text("Napauta valitaksesi", bundle: .module) : Text(verbatim: ""))
+                            .accessibilityAction(named: Text("Pelaa kortti", bundle: .module)) {
                                 if let m = MoveSelection.quickMove(for: card, in: moves) { play(m) }
                             }
                             .zIndex(Double(i))

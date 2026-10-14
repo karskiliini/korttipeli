@@ -1,0 +1,166 @@
+{
+  "sourceLanguage": "fi",
+  "strings": {
+    "Ei yhteyttä palvelimeen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection to the server."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ei yhteyttä palvelimeen."
+          }
+        }
+      }
+    },
+    "Koodi on virheellinen tai vanhentunut.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The code is invalid or has expired."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koodi on virheellinen tai vanhentunut."
+          }
+        }
+      }
+    },
+    "Koodin lähetys epäonnistui, tarkista osoite.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending the code failed, check the address."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koodin lähetys epäonnistui, tarkista osoite."
+          }
+        }
+      }
+    },
+    "Liian monta yritystä, yritä hetken kuluttua.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many attempts, please try again in a moment."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liian monta yritystä, yritä hetken kuluttua."
+          }
+        }
+      }
+    },
+    "Palvelimen osoite on virheellinen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server address is invalid."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palvelimen osoite on virheellinen."
+          }
+        }
+      }
+    },
+    "Palvelimen vastaus oli odottamaton.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server's response was unexpected."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palvelimen vastaus oli odottamaton."
+          }
+        }
+      }
+    },
+    "Palvelin ei vastannut ajoissa.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server did not respond in time."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palvelin ei vastannut ajoissa."
+          }
+        }
+      }
+    },
+    "Palvelin hylkäsi pyynnön.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server rejected the request."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palvelin hylkäsi pyynnön."
+          }
+        }
+      }
+    },
+    "Palvelinvirhe.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server error."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palvelinvirhe."
+          }
+        }
+      }
+    },
+    "Yhteys katkesi.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The connection was lost."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yhteys katkesi."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

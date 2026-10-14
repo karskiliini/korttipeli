@@ -12,7 +12,8 @@ let package = Package(
     ],
     targets: [
         .target(name: "KorttipeliCore"),
-        .target(name: "KorttipeliNet", dependencies: ["KorttipeliCore"]),
+        .target(name: "KorttipeliNet", dependencies: ["KorttipeliCore"],
+                resources: [.process("Resources")]),
         .target(name: "KorttipeliUI", dependencies: ["KorttipeliCore", "KorttipeliNet"],
                 resources: [.process("Resources")]),
         .testTarget(

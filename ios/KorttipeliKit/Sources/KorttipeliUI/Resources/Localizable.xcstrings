@@ -3426,6 +3426,236 @@
           }
         }
       }
+    },
+    "1 minuutti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 minute"
+          }
+        }
+      }
+    },
+    "1 tunti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 hour"
+          }
+        }
+      }
+    },
+    "15 minuuttia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 minutes"
+          }
+        }
+      }
+    },
+    "2 minuuttia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 minutes"
+          }
+        }
+      }
+    },
+    "24 tuntia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 hours"
+          }
+        }
+      }
+    },
+    "30 sekuntia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 seconds"
+          }
+        }
+      }
+    },
+    "5 minuuttia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 minutes"
+          }
+        }
+      }
+    },
+    "Botin lisäys epäonnistui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adding the bot failed."
+          }
+        }
+      }
+    },
+    "Ei rajaa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No limit"
+          }
+        }
+      }
+    },
+    "Julkinen pöytä": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Public table"
+          }
+        }
+      }
+    },
+    "Kirjautuminen epäonnistui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signing in failed."
+          }
+        }
+      }
+    },
+    "Koodin lähetys epäonnistui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending the code failed."
+          }
+        }
+      }
+    },
+    "Liittyminen epäonnistui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joining failed."
+          }
+        }
+      }
+    },
+    "Paikka %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seat %lld"
+          }
+        }
+      }
+    },
+    "Palvelinvirhe.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server error."
+          }
+        }
+      }
+    },
+    "Pelin aloitus epäonnistui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting the game failed."
+          }
+        }
+      }
+    },
+    "Poistuminen epäonnistui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leaving failed."
+          }
+        }
+      }
+    },
+    "Pöydän perustaminen epäonnistui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creating the table failed."
+          }
+        }
+      }
+    },
+    "Seuraaminen epäonnistui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spectating failed."
+          }
+        }
+      }
+    },
+    "Siirto epäonnistui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The move failed."
+          }
+        }
+      }
+    },
+    "Viestin lähetys epäonnistui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending the message failed."
+          }
+        }
+      }
+    },
+    "Vuoroaikaraja: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn time limit: %@"
+          }
+        }
+      }
+    },
+    "Yksityinen pöytä": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private table"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

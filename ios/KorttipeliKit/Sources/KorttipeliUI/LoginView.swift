@@ -71,7 +71,7 @@ struct LoginView: View {
                     emailSection
                 }
 
-                DisclosureGroup("Palvelin", isExpanded: $showServer) {
+                DisclosureGroup(String(localized: "Palvelin", bundle: .module), isExpanded: $showServer) {
                     VStack(alignment: .leading, spacing: 6) {
                         TextField("ws://localhost:8080", text: $model.serverURLString)
                             .textFieldStyle(.roundedBorder)

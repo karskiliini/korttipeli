@@ -12,13 +12,13 @@ public enum NetError: Error, Equatable, Sendable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .badURL: return "Palvelimen osoite on virheellinen."
-        case .notConnected: return "Ei yhteyttä palvelimeen."
-        case .disconnected: return "Yhteys katkesi."
-        case .timeout: return "Palvelin ei vastannut ajoissa."
-        case .server(_, let m): return m.isEmpty ? "Palvelin hylkäsi pyynnön." : m
-        case .http(_, let m): return m.isEmpty ? "Palvelinvirhe." : m
-        case .invalidResponse: return "Palvelimen vastaus oli odottamaton."
+        case .badURL: return NetText.string("Palvelimen osoite on virheellinen.")
+        case .notConnected: return NetText.string("Ei yhteyttä palvelimeen.")
+        case .disconnected: return NetText.string("Yhteys katkesi.")
+        case .timeout: return NetText.string("Palvelin ei vastannut ajoissa.")
+        case .server(_, let m): return m.isEmpty ? NetText.string("Palvelin hylkäsi pyynnön.") : m
+        case .http(_, let m): return m.isEmpty ? NetText.string("Palvelinvirhe.") : m
+        case .invalidResponse: return NetText.string("Palvelimen vastaus oli odottamaton.")
         }
     }
 }

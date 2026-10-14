@@ -84,7 +84,7 @@ struct ExternalAuthTests {
     }
 
     @Test func verifyErrors() async {
-        await #expect(throws: NetError.http(status: 403, message: "Koodi on virheellinen tai vanhentunut.")) {
+        await #expect(throws: NetError.http(status: 403, message: NetText.string("Koodi on virheellinen tai vanhentunut."))) {
             try await SupabaseAuthClient(config: cfg, session: session(status: 403)).verifyCode(email: "a", code: "1")
         }
         await #expect(throws: NetError.invalidResponse) {

@@ -123,7 +123,7 @@ public final class AppModel {
             phase = .signedIn
             connect(endpoint: ep, token: auth.token)
         } catch {
-            errorMessage = Self.describe(error, fallback: "Kirjautuminen epäonnistui.")
+            errorMessage = Self.describe(error, fallback: String(localized: "Kirjautuminen epäonnistui.", bundle: .module))
         }
     }
 
@@ -151,7 +151,7 @@ public final class AppModel {
             errorMessage = nil
             return true
         } catch {
-            errorMessage = Self.describe(error, fallback: "Koodin lähetys epäonnistui.")
+            errorMessage = Self.describe(error, fallback: String(localized: "Koodin lähetys epäonnistui.", bundle: .module))
             return false
         }
     }
@@ -168,7 +168,7 @@ public final class AppModel {
             await signInExternal(.supabase, token: token, nonce: nil)
         } catch {
             isBusy = false
-            errorMessage = Self.describe(error, fallback: "Kirjautuminen epäonnistui.")
+            errorMessage = Self.describe(error, fallback: String(localized: "Kirjautuminen epäonnistui.", bundle: .module))
         }
     }
 
@@ -186,7 +186,7 @@ public final class AppModel {
             phase = .signedIn
             connect(endpoint: ep, token: auth.token)
         } catch {
-            errorMessage = Self.describe(error, fallback: "Kirjautuminen epäonnistui.")
+            errorMessage = Self.describe(error, fallback: String(localized: "Kirjautuminen epäonnistui.", bundle: .module))
         }
     }
 
@@ -222,7 +222,7 @@ public final class AppModel {
         } catch NetError.http(let status, _) where status == 401 {
             // Sessio jo mitätöity: tili on poistettu tai vanhentunut.
         } catch {
-            errorMessage = Self.describe(error, fallback: "Tilin poisto epäonnistui.")
+            errorMessage = Self.describe(error, fallback: String(localized: "Tilin poisto epäonnistui.", bundle: .module))
             return false
         }
         defaults.removeObject(forKey: DefaultsKey.displayName)
@@ -343,7 +343,7 @@ public final class AppModel {
             sessions[n.tableId]?.notices.append(n)
             showToast(for: n)
         case .error(_, _, let text):
-            errorMessage = text.isEmpty ? "Palvelinvirhe." : text
+            errorMessage = text.isEmpty ? String(localized: "Palvelinvirhe.", bundle: .module) : text
         case .ok, .pong, .unknown:
             break
         }
@@ -379,7 +379,7 @@ public final class AppModel {
     /// Perustaa pöydän ja avaa sen. Palauttaa pöydän id:n.
     @discardableResult
     public func createTable(_ request: CreateTableRequest) async -> String? {
-        guard let reply = await run(.tableCreate(reqId: nil, request), failure: "Pöydän perustaminen epäonnistui."),
+        guard let reply = await run(.tableCreate(reqId: nil, request), failure: String(localized: "Pöydän perustaminen epäonnistui.", bundle: .module)),
               let id = reply.tableId else { return nil }
         openTable(id)
         await requestPushPermissionIfNeeded()
@@ -387,30 +387,30 @@ public final class AppModel {
     }
 
     public func join(_ tableId: String, seat: Int? = nil) async {
-        if await run(.tableJoin(reqId: nil, tableId: tableId, seat: seat), failure: "Liittyminen epäonnistui.") != nil {
+        if await run(.tableJoin(reqId: nil, tableId: tableId, seat: seat), failure: String(localized: "Liittyminen epäonnistui.", bundle: .module)) != nil {
             openTable(tableId)
             await requestPushPermissionIfNeeded()
         }
     }
 
     public func spectate(_ tableId: String) async {
-        if await run(.tableSpectate(reqId: nil, tableId: tableId), failure: "Seuraaminen epäonnistui.") != nil {
+        if await run(.tableSpectate(reqId: nil, tableId: tableId), failure: String(localized: "Seuraaminen epäonnistui.", bundle: .module)) != nil {
             openTable(tableId)
         }
     }
 
     public func leave(_ tableId: String) async {
-        if await run(.tableLeave(reqId: nil, tableId: tableId), failure: "Poistuminen epäonnistui.") != nil {
+        if await run(.tableLeave(reqId: nil, tableId: tableId), failure: String(localized: "Poistuminen epäonnistui.", bundle: .module)) != nil {
             closeTable(tableId)
         }
     }
 
     public func startTable(_ tableId: String) async {
-        _ = await run(.tableStart(reqId: nil, tableId: tableId), failure: "Pelin aloitus epäonnistui.")
+        _ = await run(.tableStart(reqId: nil, tableId: tableId), failure: String(localized: "Pelin aloitus epäonnistui.", bundle: .module))
     }
 
     public func addBot(_ tableId: String) async {
-        _ = await run(.tableAddBot(reqId: nil, tableId: tableId, seat: nil), failure: "Botin lisäys epäonnistui.")
+        _ = await run(.tableAddBot(reqId: nil, tableId: tableId, seat: nil), failure: String(localized: "Botin lisäys epäonnistui.", bundle: .module))
     }
 
     public func closeTable(_ tableId: String) {
@@ -426,7 +426,7 @@ public final class AppModel {
         do {
             _ = try await conn.request(msg)
         } catch {
-            sessions[tableId]?.message = Self.describe(error, fallback: "Siirto epäonnistui.")
+            sessions[tableId]?.message = Self.describe(error, fallback: String(localized: "Siirto epäonnistui.", bundle: .module))
             if case NetError.server(let code, _) = error, code == .staleMove {
                 try? await conn.send(.gameResync(reqId: nil, tableId: tableId))
             }
@@ -498,7 +498,7 @@ public final class AppModel {
 
     /// Lähettää chat-viestin pöytään.
     public func sendChat(_ text: String, tableId: String) async {
-        _ = await run(.chatSend(reqId: nil, tableId: tableId, text: text), failure: "Viestin lähetys epäonnistui.")
+        _ = await run(.chatSend(reqId: nil, tableId: tableId, text: text), failure: String(localized: "Viestin lähetys epäonnistui.", bundle: .module))
     }
 
     // MARK: Moderointi (App Store 1.2)
@@ -542,7 +542,7 @@ public final class AppModel {
             if case NetError.http(429, _) = err {
                 errorMessage = String(localized: "Olet tehnyt liian monta ilmiantoa. Yritä myöhemmin uudelleen.", bundle: .module)
             } else {
-                errorMessage = Self.describe(err, fallback: "Ilmiannon lähetys epäonnistui.")
+                errorMessage = Self.describe(err, fallback: String(localized: "Ilmiannon lähetys epäonnistui.", bundle: .module))
             }
             return false
         }
@@ -556,7 +556,7 @@ public final class AppModel {
         let err = await authed { rest, token in try await rest.block(userId: user.id, bearer: token) }
         if let err {
             if case NetError.http(401, _) = err { return false }
-            errorMessage = Self.describe(err, fallback: "Estäminen epäonnistui.")
+            errorMessage = Self.describe(err, fallback: String(localized: "Estäminen epäonnistui.", bundle: .module))
             return false
         }
         if !blockedUsers.contains(where: { $0.id == user.id }) { blockedUsers.append(user) }
@@ -571,7 +571,7 @@ public final class AppModel {
         let err = await authed { rest, token in try await rest.unblock(userId: userId, bearer: token) }
         if let err {
             if case NetError.http(401, _) = err { return false }
-            errorMessage = Self.describe(err, fallback: "Eston poisto epäonnistui.")
+            errorMessage = Self.describe(err, fallback: String(localized: "Eston poisto epäonnistui.", bundle: .module))
             return false
         }
         blockedUsers.removeAll { $0.id == userId }

@@ -73,7 +73,7 @@ struct TableLayoutTests {
         let s = SeatDisplay.make(table: table, base: base, activeSeats: [2], mySeat: 0)
         #expect(s.count == 3)
         #expect(s[0].isMe && s[0].name == "Aino" && s[0].handCount == 3)
-        #expect(s[1].isBot && s[1].name == "Botti" && s[1].scoreText == "12" && s[1].infoLines == ["kaatui", "mökit: 2"])
+        #expect(s[1].isBot && s[1].name == EventLoc.current.string("Botti") && s[1].scoreText == "12" && s[1].infoLines == ["kaatui", "mökit: 2"])
         #expect(s[2].isActive && s[2].autopilot && !s[2].connected)
     }
 
@@ -85,7 +85,7 @@ struct TableLayoutTests {
                                  status: .playing, createdAt: "2026-10-14T00:00:00Z")
         let s = SeatDisplay.make(table: table, base: nil, activeSeats: [], mySeat: 0)
         #expect(s[0].avatarId == "mozart")
-        #expect(s[1].avatarId == "tesla" && s[1].name == "Botti")
+        #expect(s[1].avatarId == "tesla" && s[1].name == EventLoc.current.string("Botti"))
         #expect(s[2].avatarId == nil)               // vanha palvelin: varakuvake
         #expect(Avatar.find("tesla") != nil)
     }

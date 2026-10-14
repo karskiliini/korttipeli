@@ -14,10 +14,14 @@ struct CreateTableView: View {
     @State private var fillWithBots = true
     @State private var busy = false
 
-    private static let timeouts: [(Int, String)] = [
-        (0, "Ei rajaa"), (30, "30 sekuntia"), (60, "1 minuutti"), (120, "2 minuuttia"),
-        (300, "5 minuuttia"), (900, "15 minuuttia"), (3600, "1 tunti"), (86400, "24 tuntia"),
-    ]
+    private static var timeouts: [(Int, String)] {
+        [
+            (0, String(localized: "Ei rajaa", bundle: .module)), (30, String(localized: "30 sekuntia", bundle: .module)),
+            (60, String(localized: "1 minuutti", bundle: .module)), (120, String(localized: "2 minuuttia", bundle: .module)),
+            (300, String(localized: "5 minuuttia", bundle: .module)), (900, String(localized: "15 minuuttia", bundle: .module)),
+            (3600, String(localized: "1 tunti", bundle: .module)), (86400, String(localized: "24 tuntia", bundle: .module)),
+        ]
+    }
 
     private var game: GameInfo? { model.game(gameId) }
 
@@ -41,11 +45,11 @@ struct CreateTableView: View {
                     }
                     if let game {
                         if !game.configSchema.properties.isEmpty {
-                            Section("Säännöt") {
+                            Section(String(localized: "Säännöt", bundle: .module)) {
                                 ConfigEditorView(schema: game.configSchema, values: $values)
                             }
                         }
-                        Section("Pöytä") {
+                        Section(String(localized: "Pöytä", bundle: .module)) {
                             if game.seatRange.lowerBound < game.seatRange.upperBound {
                                 Stepper(value: $seats, in: game.seatRange) { Text("Paikkoja: \(seats)", bundle: .module) }
                             } else {
@@ -125,9 +129,11 @@ struct CreateTableView: View {
 
     private func summary(_ game: GameInfo) -> [String] {
         var lines = game.configSchema.summarize(values)
-        lines.append("Paikkoja: \(seats)")
-        lines.append(visibility == .public ? "Julkinen pöytä" : "Yksityinen pöytä")
-        lines.append("Vuoroaikaraja: \(Self.timeouts.first { $0.0 == turnTimeout }?.1.lowercased() ?? "\(turnTimeout) s")")
+        lines.append(String(localized: "Paikkoja: \(seats)", bundle: .module))
+        lines.append(visibility == .public ? String(localized: "Julkinen pöytä", bundle: .module)
+                                           : String(localized: "Yksityinen pöytä", bundle: .module))
+        let limit = Self.timeouts.first { $0.0 == turnTimeout }?.1.lowercased() ?? "\(turnTimeout) s"
+        lines.append(String(localized: "Vuoroaikaraja: \(limit)", bundle: .module))
         return lines
     }
 
