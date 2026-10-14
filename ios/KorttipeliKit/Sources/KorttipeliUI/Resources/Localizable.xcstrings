@@ -4088,6 +4088,216 @@
           }
         }
       }
+    },
+    "Pelaaja %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Player %lld"
+          }
+        }
+      }
+    },
+    "%@: %lld korttia, patoja %lld, pistekortit: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %lld cards, %lld spades, point cards: %@"
+          }
+        }
+      }
+    },
+    "Kierros %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Round %lld"
+          }
+        }
+      }
+    },
+    "Jako %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deal %lld"
+          }
+        }
+      }
+    },
+    "Valitse jako": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose deal"
+          }
+        }
+      }
+    },
+    "Sulje": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
+    "Pistekortti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Point card"
+          }
+        }
+      }
+    },
+    "Pata": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spade"
+          }
+        }
+      }
+    },
+    "Eniten kortteja": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most cards"
+          }
+        }
+      }
+    },
+    "Eniten patoja": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most spades"
+          }
+        }
+      }
+    },
+    "Ruutukymppi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten of diamonds"
+          }
+        }
+      }
+    },
+    "Patakakkonen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two of spades"
+          }
+        }
+      }
+    },
+    "Ässät": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aces"
+          }
+        }
+      }
+    },
+    "Mökit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mökki bonuses"
+          }
+        }
+      }
+    },
+    "Bonus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bonus"
+          }
+        }
+      }
+    },
+    "Kierroksen pisteet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Round points"
+          }
+        }
+      }
+    },
+    "Jaon pisteet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deal points"
+          }
+        }
+      }
+    },
+    "Yhteensä": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total"
+          }
+        }
+      }
+    },
+    "Pisteet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Points"
+          }
+        }
+      }
+    },
+    "Pienin pistemäärä voittaa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lowest score wins"
+          }
+        }
+      }
+    },
+    "Peli päättyi kesken jaon: kortti- ja patapisteitä ei laskettu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The game ended mid-deal: card and spade points were not counted"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

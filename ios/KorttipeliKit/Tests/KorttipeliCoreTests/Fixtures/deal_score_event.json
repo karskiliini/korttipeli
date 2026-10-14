@@ -1,0 +1,302 @@
+{
+ "type": "dealScore",
+ "points": [
+  8,
+  2
+ ],
+ "summary": {
+  "dealNo": 1,
+  "units": [
+   {
+    "unit": 0,
+    "seats": [
+     0
+    ],
+    "pile": [
+     "AC",
+     "AS",
+     "2S",
+     "3S",
+     "4C",
+     "4S",
+     "5C",
+     "5S",
+     "6C",
+     "6S",
+     "7D",
+     "7S",
+     "8D",
+     "8S",
+     "9D",
+     "9S",
+     "TD",
+     "JH",
+     "QH",
+     "KH"
+    ],
+    "pointCards": [
+     "AC",
+     "AS",
+     "2S",
+     "TD"
+    ],
+    "breakdown": [
+     {
+      "key": "cards",
+      "count": 20,
+      "points": 0
+     },
+     {
+      "key": "spades",
+      "count": 9,
+      "points": 2
+     },
+     {
+      "key": "tenOfDiamonds",
+      "count": 1,
+      "points": 2
+     },
+     {
+      "key": "twoOfSpades",
+      "count": 1,
+      "points": 1
+     },
+     {
+      "key": "aces",
+      "count": 2,
+      "points": 2
+     },
+     {
+      "key": "mokit",
+      "count": 1,
+      "points": 1
+     }
+    ],
+    "total": 8,
+    "cumulative": 8
+   },
+   {
+    "unit": 1,
+    "seats": [
+     1
+    ],
+    "pile": [
+     "AD",
+     "AH",
+     "2C",
+     "2D",
+     "2H",
+     "3C",
+     "3D",
+     "3H",
+     "4D",
+     "4H",
+     "5H",
+     "6H",
+     "7H",
+     "8H",
+     "9H",
+     "TH",
+     "TS",
+     "JS",
+     "QS",
+     "KS"
+    ],
+    "pointCards": [
+     "AD",
+     "AH"
+    ],
+    "breakdown": [
+     {
+      "key": "cards",
+      "count": 20,
+      "points": 0
+     },
+     {
+      "key": "spades",
+      "count": 4,
+      "points": 0
+     },
+     {
+      "key": "tenOfDiamonds",
+      "count": 0,
+      "points": 0
+     },
+     {
+      "key": "twoOfSpades",
+      "count": 0,
+      "points": 0
+     },
+     {
+      "key": "aces",
+      "count": 2,
+      "points": 2
+     },
+     {
+      "key": "mokit",
+      "count": 0,
+      "points": 0
+     }
+    ],
+    "total": 2,
+    "cumulative": 2
+   }
+  ],
+  "removed": [
+   "KC",
+   "KD"
+  ],
+  "dead": [],
+  "complete": true
+ },
+ "details": {
+  "lowerIsBetter": false,
+  "deals": [
+   {
+    "dealNo": 1,
+    "units": [
+     {
+      "unit": 0,
+      "seats": [
+       0
+      ],
+      "pile": [
+       "AC",
+       "AS",
+       "2S",
+       "3S",
+       "4C",
+       "4S",
+       "5C",
+       "5S",
+       "6C",
+       "6S",
+       "7D",
+       "7S",
+       "8D",
+       "8S",
+       "9D",
+       "9S",
+       "TD",
+       "JH",
+       "QH",
+       "KH"
+      ],
+      "pointCards": [
+       "AC",
+       "AS",
+       "2S",
+       "TD"
+      ],
+      "breakdown": [
+       {
+        "key": "cards",
+        "count": 20,
+        "points": 0
+       },
+       {
+        "key": "spades",
+        "count": 9,
+        "points": 2
+       },
+       {
+        "key": "tenOfDiamonds",
+        "count": 1,
+        "points": 2
+       },
+       {
+        "key": "twoOfSpades",
+        "count": 1,
+        "points": 1
+       },
+       {
+        "key": "aces",
+        "count": 2,
+        "points": 2
+       },
+       {
+        "key": "mokit",
+        "count": 1,
+        "points": 1
+       }
+      ],
+      "total": 8,
+      "cumulative": 8
+     },
+     {
+      "unit": 1,
+      "seats": [
+       1
+      ],
+      "pile": [
+       "AD",
+       "AH",
+       "2C",
+       "2D",
+       "2H",
+       "3C",
+       "3D",
+       "3H",
+       "4D",
+       "4H",
+       "5H",
+       "6H",
+       "7H",
+       "8H",
+       "9H",
+       "TH",
+       "TS",
+       "JS",
+       "QS",
+       "KS"
+      ],
+      "pointCards": [
+       "AD",
+       "AH"
+      ],
+      "breakdown": [
+       {
+        "key": "cards",
+        "count": 20,
+        "points": 0
+       },
+       {
+        "key": "spades",
+        "count": 4,
+        "points": 0
+       },
+       {
+        "key": "tenOfDiamonds",
+        "count": 0,
+        "points": 0
+       },
+       {
+        "key": "twoOfSpades",
+        "count": 0,
+        "points": 0
+       },
+       {
+        "key": "aces",
+        "count": 2,
+        "points": 2
+       },
+       {
+        "key": "mokit",
+        "count": 0,
+        "points": 0
+       }
+      ],
+      "total": 2,
+      "cumulative": 2
+     }
+    ],
+    "removed": [
+     "KC",
+     "KD"
+    ],
+    "dead": [],
+    "complete": true
+   }
+  ]
+ }
+}
