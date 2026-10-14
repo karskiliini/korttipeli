@@ -13,3 +13,4 @@
 
 ## Aloittaja (käyttäjän tarkennus 14.10.)
 - Aloittaja: peli alkaa pelaajalta, jolla on punainen kakkonen (♥2 tai ♦2); jos useammalla, ensimmäinen jakajasta myötäpäivään laskien. Jos kenelläkään ei ole punaista kakkosta, sama punaisella kolmosella, sitten nelosella jne. (käyttäjä 14.10.)
+- Poistopakka (kaadetut kortit) on piilossa: kaadetut kortit siirretään animaatiolla kuvapuoli alaspäin poistoon, eikä niitä voi katsoa pelin aikana (käyttäjä 14.10.)
