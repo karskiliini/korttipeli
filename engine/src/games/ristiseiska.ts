@@ -1,0 +1,486 @@
+// Ristiseiska (seiska, kiusa, pihistys, fan-tan). 2–8 pelaajaa, 52 korttia, kaikki jaetaan
+// (jako voi olla epätasainen). ♣7:n haltija aloittaa, ja ensimmäinen siirto on pakko olla ♣7.
+// Jokaiselle maalle on oma rivi: seiska avaa maan, minkä jälkeen riviä jatketaan alas 6→2(A)
+// ja ylös 8→K(A). Ensimmäisenä kortit pois saanut voittaa.
+//
+// Tulkinnat:
+// - Pelaaja on aina pakotettu pelaamaan, jos hänellä on pelattava kortti (kaikilla muunnelmilla).
+//   Muut seiskat voi pelata milloin tahansa (ne avaavat oman maansa rivin).
+// - sixBeforeEight: seiskan jälkeen saman maan 8 voi pelata vasta, kun saman maan 6 on pelattu.
+// - Ässän pää: "low" = ässä menee kakkosen alle, "high" = kuninkaan päälle. "chooseFirst":
+//   kun ensimmäinen kuningas (ylärivin pää) tai kakkonen (alarivin pää) pelataan, pelaaja
+//   valitsee siirron mukana (kenttä ace), kummalle puolelle ässä tulee; valinta lukitaan koko
+//   pöydälle kaikkien maiden osalta. Ässä on pelattavissa vasta, kun sen puoli on edennyt
+//   kakkoseen (low) tai kuninkaaseen (high).
+// - cannotPlay "pledge25": pantti kirjataan pelaajalle (25 p kerrallaan); pantit lasketaan
+//   mukaan myös voittajan pisteisiin. Pantit näkyvät aina tuloksen details-kentässä, mutta
+//   result.scores täytetään vain kun scoring = true.
+// - cannotPlay "takeFromPrev": pelaaja ottaa satunnaisen kortin edeltäjältään (state.rng) ja
+//   vuoro siirtyy; "prevGives": edeltäjä valitsee ja antaa kortin (edeltäjä on silloin
+//   aktiivinen pelaaja), vuoro siirtyy sen jälkeen. Edeltäjä = istumajärjestyksessä edellinen
+//   paikka. Jos edeltäjällä on vain yksi kortti, korttia ei oteta (se päättäisi hänen pelinsä
+//   ilman pelaamista) ja pelaaja ohittaa vuoronsa.
+// - kingOrAceFlipsAndContinue: rivin toisen pään täyttävän kortin (kuningas tai ässä/kakkonen
+//   siitä päästä, joka päättää rivin puolen) pelannut jatkaa vuoroa. Jatko on vapaaehtoista
+//   bonusta: jos hänellä ei ole pelattavaa, vuoro siirtyy ilman seurauksia (ei panttia, ei ottoa).
+// - Pisteet (scoring): käsikorttien arvot A=1, 2–10 nimellisarvo, J=11, Q=12, K=13, plus pantit.
+//   Pienempi on parempi. Voittaja on ensimmäisenä kortit pelannut riippumatta pisteistä.
+
+import type { Card, Suit } from '../core/cards.ts';
+import { cardName, rankOf, removeCards, sortCards, standardDeck, suitOf, SUITS } from '../core/cards.ts';
+import { checkPlayerCount, resolveConfig } from '../core/config.ts';
+import { requireLegal } from '../core/moves.ts';
+import { randomInt, seedRng, shuffle } from '../core/rng.ts';
+import type { Seed } from '../core/rng.ts';
+import type {
+  ApplyResult,
+  BaseMove,
+  BaseState,
+  BaseView,
+  ConfigPreset,
+  ConfigSchema,
+  GameEvent,
+  GameModule,
+  PileView,
+  PlayerIndex,
+  PlayerView,
+  Viewer,
+} from '../core/types.ts';
+
+export type AceEnd = 'low' | 'high';
+
+export interface RistiseiskaConfig {
+  sixBeforeEight: boolean;
+  aceEnd: 'chooseFirst' | 'low' | 'high';
+  cannotPlay: 'pass' | 'pledge25' | 'takeFromPrev' | 'prevGives';
+  scoring: boolean;
+  kingOrAceFlipsAndContinue: boolean;
+}
+
+export interface Row {
+  /** Pelatut kortit pelijärjestyksessä. */
+  cards: Card[];
+  /** Alimman pelatun kortin arvo (7 = vain seiska, 1 = ässä alapäässä, 0 = rivi ei ole auki). */
+  lo: number;
+  /** Ylimmän pelatun kortin arvo (7 = vain seiska, 14 = ässä yläpäässä, 0 = ei auki). */
+  hi: number;
+}
+
+export interface RistiseiskaState extends BaseState<RistiseiskaConfig> {
+  hands: Card[][];
+  rows: Record<Suit, Row>;
+  /** Lukittu ässän pää; null = ei vielä valittu (vain chooseFirst). */
+  aceEnd: AceEnd | null;
+  turn: PlayerIndex;
+  /** Onko ♣7 jo pelattu. */
+  started: boolean;
+  /** prevGives: pelaaja, joka odottaa kortin saamista (edeltäjä on aktiivinen). */
+  pendingFor: PlayerIndex | null;
+  /** Pantit (kerrallaan 25 p) paikoittain. */
+  pledges: number[];
+}
+
+export interface RistiseiskaMove extends BaseMove {
+  type: 'play' | 'pass' | 'pledge' | 'take' | 'ask' | 'give';
+  cards?: Card[];
+  /** Vain chooseFirst: ässän pää, jonka tämä siirto lukitsee. */
+  ace?: AceEnd;
+}
+
+export interface RistiseiskaView extends BaseView {
+  aceEnd: AceEnd | null;
+  pledges: number[];
+}
+
+export const configSchema: ConfigSchema = {
+  type: 'object',
+  properties: {
+    sixBeforeEight: {
+      type: 'boolean',
+      title: 'Kutonen ennen kasia',
+      description: 'Seiskan jälkeen saman maan 6 pelataan ennen 8:aa.',
+      default: true,
+    },
+    aceEnd: {
+      type: 'string',
+      title: 'Ässän paikka',
+      default: 'chooseFirst',
+      enum: ['chooseFirst', 'low', 'high'],
+      enumTitles: ['Ensimmäinen päättäjä valitsee', 'Alin (kakkosen alle)', 'Ylin (kuninkaan päälle)'],
+    },
+    cannotPlay: {
+      type: 'string',
+      title: 'Kun ei voi pelata',
+      default: 'pass',
+      enum: ['pass', 'pledge25', 'takeFromPrev', 'prevGives'],
+      enumTitles: ['Ohitus', 'Pantti (25 p)', 'Ota kortti edeltäjältä', 'Edeltäjä antaa kortin'],
+    },
+    scoring: {
+      type: 'boolean',
+      title: 'Pisteet',
+      description: 'Muilta lasketaan käsikorttien arvot ja pantit.',
+      default: false,
+    },
+    kingOrAceFlipsAndContinue: {
+      type: 'boolean',
+      title: 'Rivin päättäjä jatkaa',
+      description: 'Rivin puolen päättävän kortin pelannut jatkaa vuoroa.',
+      default: false,
+    },
+  },
+};
+
+export const presets: ConfigPreset<RistiseiskaConfig>[] = [
+  { id: 'perinteinen', name: 'Perinteinen', config: {} },
+  { id: 'kiusa', name: 'Kiusa', config: { cannotPlay: 'takeFromPrev' } },
+  { id: 'pihistys', name: 'Pantti ja pisteet', config: { cannotPlay: 'pledge25', scoring: true } },
+];
+
+const SUIT_LABELS: Record<Suit, string> = { C: 'Risti', D: 'Ruutu', H: 'Hertta', S: 'Pata' };
+const PLEDGE = 25;
+
+function emptyRows(): Record<Suit, Row> {
+  return {
+    C: { cards: [], lo: 0, hi: 0 },
+    D: { cards: [], lo: 0, hi: 0 },
+    H: { cards: [], lo: 0, hi: 0 },
+    S: { cards: [], lo: 0, hi: 0 },
+  };
+}
+
+function prevOf(state: RistiseiskaState, p: PlayerIndex): PlayerIndex {
+  return (p + state.numPlayers - 1) % state.numPlayers;
+}
+
+/** Seuraava alaspäin pelattava arvo (1 = ässä) tai null. */
+function nextLo(row: Row, aceEnd: AceEnd | null): number | null {
+  if (row.lo === 0 || row.lo === 1) return null;
+  if (row.lo > 2) return row.lo - 1;
+  return aceEnd === 'low' ? 1 : null;
+}
+
+/** Seuraava ylöspäin pelattava arvo (14 = ässä) tai null. */
+function nextHi(row: Row, aceEnd: AceEnd | null): number | null {
+  if (row.hi === 0 || row.hi === 14) return null;
+  if (row.hi < 13) return row.hi + 1;
+  return aceEnd === 'high' ? 14 : null;
+}
+
+function isPlayable(state: RistiseiskaState, c: Card): boolean {
+  const r = rankOf(c);
+  const row = state.rows[suitOf(c)];
+  if (r === 7) return row.lo === 0;
+  if (row.lo === 0) return false;
+  const lo = nextLo(row, state.aceEnd);
+  const hi = nextHi(row, state.aceEnd);
+  if (r === 1) return lo === 1 || hi === 14;
+  if (r < 7) return lo === r;
+  if (hi !== r) return false;
+  if (state.config.sixBeforeEight && r === 8 && row.lo === 7) return false;
+  return true;
+}
+
+function playableCards(state: RistiseiskaState, p: PlayerIndex): Card[] {
+  let cards = state.hands[p].filter((c) => isPlayable(state, c));
+  if (!state.started) cards = cards.filter((c) => c === '7C');
+  return cards;
+}
+
+/** Valitseeko tämä kortti ässän pään (chooseFirst, ensimmäinen K tai 2 rivin päässä)? */
+function offersAceChoice(state: RistiseiskaState, c: Card): boolean {
+  if (state.config.aceEnd !== 'chooseFirst' || state.aceEnd !== null) return false;
+  const row = state.rows[suitOf(c)];
+  const r = rankOf(c);
+  return (r === 13 && row.hi === 12) || (r === 2 && row.lo === 3);
+}
+
+function handValue(c: Card): number {
+  return rankOf(c);
+}
+
+function describeCannotPlayMoves(state: RistiseiskaState, p: PlayerIndex): RistiseiskaMove[] {
+  switch (state.config.cannotPlay) {
+    case 'pass':
+      return [{ type: 'pass' }];
+    case 'pledge25':
+      return [{ type: 'pledge' }];
+    case 'takeFromPrev':
+      return state.hands[prevOf(state, p)].length >= 2 ? [{ type: 'take' }] : [{ type: 'pass' }];
+    case 'prevGives':
+      return state.hands[prevOf(state, p)].length >= 2 ? [{ type: 'ask' }] : [{ type: 'pass' }];
+  }
+}
+
+function nextTurn(state: RistiseiskaState): PlayerIndex {
+  return (state.turn + 1) % state.numPlayers;
+}
+
+function finishGame(state: RistiseiskaState, winner: PlayerIndex): RistiseiskaState {
+  const totals = state.hands.map(
+    (h, i) => h.reduce((s, c) => s + handValue(c), 0) + state.pledges[i] * PLEDGE,
+  );
+  const details: Record<string, unknown> = {
+    pledges: [...state.pledges],
+    handValues: state.hands.map((h) => h.reduce((s, c) => s + handValue(c), 0)),
+  };
+  let summary = `Paikka ${winner + 1} pääsi korteistaan eroon ensimmäisenä`;
+  const result: RistiseiskaState['result'] = {
+    winners: [winner],
+    losers: [],
+    summary,
+    details,
+  };
+  if (state.config.scoring) {
+    result.scores = totals;
+    summary += `. Pisteet: ${totals.join(', ')}`;
+    result.summary = summary;
+  }
+  return { ...state, phase: 'finished', result };
+}
+
+function dealHands(numPlayers: number, deck: Card[]): Card[][] {
+  const hands: Card[][] = Array.from({ length: numPlayers }, () => []);
+  deck.forEach((c, i) => hands[i % numPlayers].push(c));
+  return hands.map((h) => sortCards(h));
+}
+
+function legalMovesFor(state: RistiseiskaState, player: PlayerIndex): RistiseiskaMove[] {
+  if (state.phase !== 'playing') return [];
+  if (state.pendingFor !== null) {
+    if (player !== prevOf(state, state.pendingFor)) return [];
+    return sortCards(state.hands[player]).map((c) => ({ type: 'give', cards: [c] }));
+  }
+  if (player !== state.turn) return [];
+  const playable = playableCards(state, player);
+  if (playable.length === 0) return describeCannotPlayMoves(state, player);
+  const moves: RistiseiskaMove[] = [];
+  for (const c of sortCards(playable)) {
+    if (offersAceChoice(state, c)) {
+      moves.push({ type: 'play', cards: [c], ace: 'low' }, { type: 'play', cards: [c], ace: 'high' });
+    } else {
+      moves.push({ type: 'play', cards: [c] });
+    }
+  }
+  return moves;
+}
+
+function applyPlay(state: RistiseiskaState, player: PlayerIndex, move: RistiseiskaMove): ApplyResult<RistiseiskaState> {
+  const c = (move.cards as Card[])[0];
+  const r = rankOf(c);
+  const suit = suitOf(c);
+  const events: GameEvent[] = [];
+  let aceEnd = state.aceEnd;
+  if (move.ace) {
+    aceEnd = move.ace;
+    events.push({ type: 'aceEnd', player, end: move.ace });
+  }
+  const old = state.rows[suit];
+  const row: Row = { cards: [...old.cards, c], lo: old.lo, hi: old.hi };
+  if (r === 7) {
+    row.lo = 7;
+    row.hi = 7;
+  } else if (r === 1) {
+    if (nextLo(old, aceEnd) === 1) row.lo = 1;
+    else row.hi = 14;
+  } else if (r < 7) {
+    row.lo = r;
+  } else {
+    row.hi = r;
+  }
+  const hands = state.hands.map((h, i) => (i === player ? removeCards(h, [c]) : h));
+  let next: RistiseiskaState = {
+    ...state,
+    hands,
+    rows: { ...state.rows, [suit]: row },
+    aceEnd,
+    started: true,
+  };
+  events.push({ type: 'play', player, card: c });
+  if (hands[player].length === 0) {
+    events.push({ type: 'win', player });
+    return { state: finishGame(next, player), events };
+  }
+  const completesSide = r === 1 || (r === 13 && aceEnd !== 'high') || (r === 2 && aceEnd !== 'low');
+  if (state.config.kingOrAceFlipsAndContinue && completesSide) {
+    if (playableCards(next, player).length > 0) {
+      events.push({ type: 'continue', player });
+      return { state: next, events };
+    }
+  }
+  next = { ...next, turn: nextTurn(next) };
+  return { state: next, events };
+}
+
+function applyMove(state: RistiseiskaState, player: PlayerIndex, move: RistiseiskaMove): ApplyResult<RistiseiskaState> {
+  switch (move.type) {
+    case 'play':
+      return applyPlay(state, player, move);
+    case 'pass':
+      return { state: { ...state, turn: nextTurn(state) }, events: [{ type: 'pass', player }] };
+    case 'pledge': {
+      const pledges = state.pledges.map((n, i) => (i === player ? n + 1 : n));
+      return {
+        state: { ...state, pledges, turn: nextTurn(state) },
+        events: [{ type: 'pledge', player, points: PLEDGE }],
+      };
+    }
+    case 'take': {
+      const prev = prevOf(state, player);
+      const r = randomInt(state.rng, state.hands[prev].length);
+      const taken = state.hands[prev][r.value];
+      const hands = state.hands.map((h, i) => {
+        if (i === prev) return removeCards(h, [taken]);
+        if (i === player) return sortCards([...h, taken]);
+        return h;
+      });
+      return {
+        state: { ...state, hands, rng: r.state, turn: nextTurn(state) },
+        events: [
+          { type: 'take', player, from: prev },
+          { type: 'takeCard', player, from: prev, card: taken, visibleTo: [player, prev] },
+        ],
+      };
+    }
+    case 'ask':
+      return {
+        state: { ...state, pendingFor: player },
+        events: [{ type: 'ask', player, from: prevOf(state, player) }],
+      };
+    case 'give': {
+      const receiver = state.pendingFor as PlayerIndex;
+      const given = (move.cards as Card[])[0];
+      const hands = state.hands.map((h, i) => {
+        if (i === player) return removeCards(h, [given]);
+        if (i === receiver) return sortCards([...h, given]);
+        return h;
+      });
+      return {
+        state: { ...state, hands, pendingFor: null, turn: nextTurn({ ...state, turn: receiver }) },
+        events: [
+          { type: 'give', player, to: receiver },
+          { type: 'giveCard', player, to: receiver, card: given, visibleTo: [player, receiver] },
+        ],
+      };
+    }
+  }
+}
+
+export const ristiseiska: GameModule<RistiseiskaConfig, RistiseiskaState, RistiseiskaMove, RistiseiskaView> = {
+  id: 'ristiseiska',
+  name: 'Ristiseiska',
+  minPlayers: 2,
+  maxPlayers: 8,
+  configSchema,
+  presets,
+
+  fullDeck(): Card[] {
+    return standardDeck();
+  },
+
+  init(config, numPlayers, seed: Seed): RistiseiskaState {
+    checkPlayerCount(ristiseiska, numPlayers);
+    const cfg = resolveConfig<RistiseiskaConfig>(configSchema, config);
+    const shuffled = shuffle(standardDeck(), seedRng(seed));
+    const hands = dealHands(numPlayers, shuffled.items);
+    const starter = hands.findIndex((h) => h.includes('7C'));
+    return {
+      game: 'ristiseiska',
+      config: cfg,
+      numPlayers,
+      rng: shuffled.state,
+      phase: 'playing',
+      result: null,
+      hands,
+      rows: emptyRows(),
+      aceEnd: cfg.aceEnd === 'chooseFirst' ? null : cfg.aceEnd,
+      turn: starter,
+      started: false,
+      pendingFor: null,
+      pledges: Array.from({ length: numPlayers }, () => 0),
+    };
+  },
+
+  activePlayers(state): PlayerIndex[] {
+    if (state.phase === 'finished') return [];
+    if (state.pendingFor !== null) return [prevOf(state, state.pendingFor)];
+    return [state.turn];
+  },
+
+  legalMoves: legalMovesFor,
+
+  apply(state, player, move): ApplyResult<RistiseiskaState> {
+    const legal = requireLegal(ristiseiska, state, player, move);
+    return applyMove(state, player, legal);
+  },
+
+  view(state, viewer: Viewer): RistiseiskaView {
+    const players: PlayerView[] = state.hands.map((h, i) => {
+      const info: Record<string, string | number | boolean> = {};
+      if (state.pledges[i] > 0) info['pantit'] = state.pledges[i] * PLEDGE;
+      const pv: PlayerView = { handCount: h.length, info };
+      if (viewer === i) pv.hand = [...h];
+      if (state.result?.scores) pv.score = state.result.scores[i];
+      return pv;
+    });
+    const pos = (c: Card): number => {
+      const r = rankOf(c);
+      if (r === 1) return state.aceEnd === 'low' ? 1 : 14;
+      return r;
+    };
+    const piles: PileView[] = SUITS.map((s) => {
+      const cards = [...state.rows[s].cards].sort((a, b) => pos(a) - pos(b));
+      return { id: `row-${s}`, label: SUIT_LABELS[s], cards, count: cards.length };
+    });
+    let status: string;
+    if (state.phase === 'finished') {
+      status = state.result?.summary ?? 'Peli päättyi';
+    } else if (state.pendingFor !== null) {
+      status = `Paikka ${prevOf(state, state.pendingFor) + 1} antaa kortin paikalle ${state.pendingFor + 1}`;
+    } else if (!state.started) {
+      status = `Paikka ${state.turn + 1} aloittaa risti-seiskalla`;
+    } else {
+      status = `Vuorossa paikka ${state.turn + 1}`;
+    }
+    if (state.aceEnd) status += `. Ässä: ${state.aceEnd === 'low' ? 'alimmaisena' : 'ylimmäisenä'}`;
+    return {
+      game: state.game,
+      viewer,
+      numPlayers: state.numPlayers,
+      phase: state.phase,
+      result: state.result,
+      activePlayers: ristiseiska.activePlayers(state),
+      players,
+      piles,
+      status,
+      aceEnd: state.aceEnd,
+      pledges: state.pledges.map((n) => n * PLEDGE),
+    };
+  },
+
+  allCards(state): Card[] {
+    const out: Card[] = [];
+    for (const h of state.hands) out.push(...h);
+    for (const s of SUITS) out.push(...state.rows[s].cards);
+    return out;
+  },
+
+  moveLabel(move): string {
+    switch (move.type) {
+      case 'play': {
+        const name = cardName((move.cards as Card[])[0]);
+        if (move.ace) return `Pelaa ${name} (ässä ${move.ace === 'low' ? 'alimmaiseksi' : 'ylimmäiseksi'})`;
+        return `Pelaa ${name}`;
+      }
+      case 'pass':
+        return 'Ohita';
+      case 'pledge':
+        return `Maksa pantti (${PLEDGE} p)`;
+      case 'take':
+        return 'Ota kortti edeltäjältä';
+      case 'ask':
+        return 'Pyydä kortti edeltäjältä';
+      case 'give':
+        return `Anna ${cardName((move.cards as Card[])[0])}`;
+    }
+  },
+};
