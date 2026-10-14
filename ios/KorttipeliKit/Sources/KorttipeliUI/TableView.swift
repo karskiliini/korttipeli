@@ -28,6 +28,9 @@ struct TableView: View {
     /// Valepaska: valittu ilmoitettava arvo (1–13), jota "Lyö"-painike käyttää.
     @State private var chosenClaim: Int?
     @State private var showResult = true
+    /// Kasino/laistokasino: jakojen pisteyhteenvedot ja näytetäänkö jaon lopun yhteenveto.
+    @State private var dealHistory: [DealSummary] = []
+    @State private var showDealSummary = false
     /// Pidättää tulosikkunan hetken, kun peli päättyy katsottaessa, jotta voitto/häviö-reaktiot ehtivät näkyä himmentämättöminä.
     @State private var resultHeld = false
     @Environment(\.kpReduceMotion) private var reduceMotion
@@ -141,9 +144,15 @@ struct TableView: View {
             react(ReactionMapper.reactions(game: session.table?.gameType ?? "", events: fresh))
             if let r = RedKingRejection.latest(in: fresh) { showRejection(r) }
             startFlights(fresh)
+            if CaptureChoice.supports(game: gameType) {
+                let r = DealSummaryLogic.apply(events: fresh, to: dealHistory, showing: showDealSummary, mySeat: mySeat)
+                dealHistory = r.history
+                withAnimation(.easeInOut(duration: 0.2).unless(reduceMotion)) { showDealSummary = r.show }
+            }
         }
         .onChange(of: session.result) { _, r in
             if let r {
+                showDealSummary = false
                 react(ReactionMapper.reactions(result: r))
                 resultHeld = true
                 Task {
@@ -153,6 +162,9 @@ struct TableView: View {
             }
         }
         .overlay { if let r = session.result, showResult, !resultHeld { resultOverlay(r) } }
+        .overlay {
+            if showDealSummary, session.result == nil, !dealHistory.isEmpty { dealSummaryOverlay }
+        }
         #if DEBUG
         .task {
             // Simulaattoritarkistus: `-kpDemoReactions` laukaisee voitto/häviö-reaktion kaikille paikoille 3 s välein.
@@ -630,7 +642,49 @@ struct TableView: View {
 
     // MARK: Tulos
 
+    private var isRoundGame: Bool { gameType == "laistokasino" }
+
+    /// Jaon lopun pisteyhteenveto (sulkeutuu napista tai kun seuraavan jaon ensimmäinen siirto tehdään).
+    private var dealSummaryOverlay: some View {
+        ZStack {
+            Color.black.opacity(0.55).ignoresSafeArea()
+                .onTapGesture { showDealSummary = false }
+                .accessibilityHidden(true)
+            DealSummaryCard(deals: dealHistory, lowerIsBetter: isRoundGame, isRound: isRoundGame, name: seatName,
+                            onClose: { showDealSummary = false })
+        }
+        .transition(.opacity)
+    }
+
     private func resultOverlay(_ r: GameResult) -> some View {
+        if let details = CasinoResultDetails.from(details: r.details) {
+            return AnyView(casinoResultOverlay(r, details))
+        }
+        return AnyView(plainResultOverlay(r))
+    }
+
+    private func casinoResultOverlay(_ r: GameResult, _ d: CasinoResultDetails) -> some View {
+        ZStack {
+            Color.black.opacity(0.55).ignoresSafeArea()
+            DealSummaryCard(
+                deals: d.deals, lowerIsBetter: d.lowerIsBetter, isRound: isRoundGame, name: seatName,
+                header: AnyView(VStack(alignment: .leading, spacing: 4) {
+                    Text("Peli päättyi", bundle: .module).font(.title2.bold())
+                    Text(r.summary)
+                    if !r.winners.isEmpty {
+                        Text("Voittajat: \(r.winners.map(seatName).joined(separator: ", "))", bundle: .module).font(.callout.bold()).foregroundStyle(.green)
+                    }
+                }),
+                footer: AnyView(HStack {
+                    Button { showResult = false } label: { Text("Näytä pöytä", bundle: .module) }.buttonStyle(.bordered)
+                    Button(action: actions.back) { Text("Takaisin lobbyyn", bundle: .module) }.buttonStyle(.borderedProminent)
+                })
+            )
+        }
+        .transition(.opacity)
+    }
+
+    private func plainResultOverlay(_ r: GameResult) -> some View {
         ZStack {
             Color.black.opacity(0.55).ignoresSafeArea()
             VStack(spacing: 10) {
