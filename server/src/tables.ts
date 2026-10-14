@@ -395,7 +395,7 @@ export class TableManager {
         });
         this.o.hub.sendToUser(uid, { type: 'table.state', table: this.summary(rec), mySeat: null, spectating: false });
         this.changed(rec);
-        if (rec.session && !rec.session.finished) this.scheduleBots(rec, rec.session.turnInfo().activeSeats);
+        if (rec.session && !rec.session.finished) this.scheduleBots(rec);
         return;
       }
       this.requireWaiting(rec);
@@ -516,7 +516,7 @@ export class TableManager {
           if (uid) this.o.hub.sendToUser(uid, msg);
         }
       },
-      onTurnChanged: (active, lastMover) => this.onTurn(rec, active, lastMover, true),
+      onTurnChanged: (_turn, lastMover) => this.onTurn(rec, lastMover, true),
       currentDeadline: () => this.currentDeadline(rec),
       onOver: () => {
         void this.finishTable(rec).catch((e) => this.o.logger.error('finishTable epäonnistui', e));
@@ -551,7 +551,7 @@ export class TableManager {
     this.clearIdle(rec);
     rec.session = session;
     this.changed(rec);
-    this.onTurn(rec, session.turnInfo().activeSeats, null, true);
+    this.onTurn(rec, null, true);
     this.sendAllViews(rec);
   }
 
@@ -607,16 +607,25 @@ export class TableManager {
     rec.removeTimer.unref?.();
   }
 
-  private scheduleBots(rec: TableRec, active: number[]): void {
-    if (this.closed) return;
-    for (const seat of active) {
+  /**
+   * Ajoittaa bottien siirrot. Vuoropaikat pelaavat normaalisti; vuoron ulkopuolinen (epäilyoikeutettu)
+   * botti ei koskaan pelaa pakotetusti vaan epäilee vain varmasti mahdottoman ilmoituksen (botChallenge).
+   */
+  private scheduleBots(rec: TableRec): void {
+    if (this.closed || !rec.session) return;
+    const turn = rec.session.turnSeats();
+    for (const seat of rec.session.activeSeats()) {
       if (!this.botPlays(rec, seat) || rec.botPending.has(seat)) continue;
+      const onTurn = turn.includes(seat);
+      if (!onTurn && !rec.session.botWouldChallenge(seat)) continue;
       rec.botPending.add(seat);
       const timer = setTimeout(() => {
         rec.botTimers.delete(timer);
         rec.botPending.delete(seat);
         if (this.closed || !rec.session || !this.botPlays(rec, seat)) return;
-        rec.session.botMove(seat).catch((e) => {
+        // Päätös lähetyshetkellä: vuoro on voinut siirtyä ajastuksen jälkeen.
+        const run = rec.session.turnSeats().includes(seat) ? rec.session.botMove(seat) : rec.session.botChallenge(seat);
+        run.catch((e) => {
           if (!this.closed) this.o.logger.error('Botin siirto epäonnistui', e);
         });
       }, this.o.botDelayMs);
@@ -650,18 +659,27 @@ export class TableManager {
    * Vuoro vaihtui (siirron jälkeen, pelin alussa tai restoren jälkeen): päivittää vuoroajat,
    * lähettää vuoroilmoituksen ja ajoittaa botit. `notify` = false restoressa (ei pushia uudelleenkäynnistyksessä).
    */
-  private onTurn(rec: TableRec, active: number[], lastMover: number | null, notify: boolean): void {
+  private onTurn(rec: TableRec, lastMover: number | null, notify: boolean): void {
     if (this.closed || !rec.session) return;
+    // Vuoroajat, muistutukset, push ja aikakatkaisu koskevat vain vuoropaikkoja (turnSeats); vuoron
+    // ulkopuolinen epäilijä (valepaska) ei saa ajastinta eikä häntä pakoteta siirtoon.
+    const active = rec.session.turnSeats();
+    const seq = rec.session.seq;
     for (const seat of [...rec.turns.keys()]) {
       if (!active.includes(seat) || seat === lastMover) this.clearTurn(rec, seat);
     }
-    const seq = rec.session.seq;
     for (const seat of active) {
       const slot = rec.slots[seat];
-      if (!slot?.user || this.botPlays(rec, seat) || rec.turns.has(seat)) continue;
+      if (!slot?.user || this.botPlays(rec, seat)) continue;
+      const existing = rec.turns.get(seat);
+      if (existing) {
+        // Vuoro säilyi (esim. vuoron ulkopuolinen väärä epäily): määräaika jatkuu, mutta pakotettu siirto kohdistuu tuoreeseen tilaan.
+        existing.seq = seq;
+        continue;
+      }
       this.startTurn(rec, seat, seq, notify);
     }
-    this.scheduleBots(rec, active);
+    this.scheduleBots(rec);
   }
 
   private startTurn(rec: TableRec, seat: number, seq: number, notify: boolean): void {
@@ -832,7 +850,7 @@ export class TableManager {
         // Uudelleenyhdistys palauttaa paikan pelaajalle.
         rec.timeouts.delete(seat);
         this.autopilotOff(rec, seat, client.user.id);
-        if (rec.session && !rec.session.finished) this.onTurn(rec, rec.session.turnInfo().activeSeats, null, false);
+        if (rec.session && !rec.session.finished) this.onTurn(rec, null, false);
       }
       this.updateIdle(rec);
       client.send(this.stateMsg(rec, client.user.id));
@@ -921,7 +939,7 @@ export class TableManager {
     }
     for (const rec of this.tables.values()) {
       this.updateIdle(rec);
-      if (rec.session && !rec.session.finished) this.onTurn(rec, rec.session.turnInfo().activeSeats, null, false);
+      if (rec.session && !rec.session.finished) this.onTurn(rec, null, false);
     }
   }
 
