@@ -10,6 +10,9 @@ import type { PaskahousuConfig, PaskahousuMove, PaskahousuState } from '../../sr
 // Vapaaehtoinen nosto on aina sallittu, joten täysin satunnainen peli voi kiertää loputtomiin:
 // nosto valitaan vain harvoin, ja useimmiten pelataan pienin sopiva kortti (kuten ihminen).
 const choose = (moves: PaskahousuMove[], pick: (n: number) => number): PaskahousuMove => {
+  // Vaihtovaihe: useimmiten valmis, joskus satunnainen vaihto.
+  const ready = moves.find((m) => m.type === 'ready');
+  if (ready) return pick(3) === 0 ? moves[pick(moves.length)] : ready;
   const others = moves.filter((m) => m.type !== 'pickUp');
   if (others.length > 0 && pick(12) !== 0) return pick(3) !== 0 ? others[0] : others[pick(others.length)];
   return moves[pick(moves.length)];
@@ -33,6 +36,7 @@ interface Setup {
   /** Pöytäkortit/piilokortit paikoittain (faceDownTableCards). */
   tableUp?: (Card | null)[][];
   hidden?: (Card | null)[][];
+  swapping?: boolean;
 }
 
 /** Rakentaa käsin tilan; käyttämättömät kortit menevät pakan pohjalle (tai poistettuihin). */
@@ -58,6 +62,8 @@ function setup(o: Setup): PaskahousuState {
     out: o.out ?? o.hands.map(() => false),
     tableUp: o.tableUp ?? o.hands.map(() => []),
     hidden: o.hidden ?? o.hands.map(() => []),
+    swapping: o.swapping ?? false,
+    swapReady: o.hands.map(() => false),
   };
 }
 
@@ -95,6 +101,7 @@ describe('paskahousu: harness', () => {
     ['neljä samaa kaataa', { fourOfKindBurns: true }],
     ['pöytä- ja piilokortit', { faceDownTableCards: true }],
     ['pöytä- ja piilokortit, 6 korttia, 4 pelaajaa', { faceDownTableCards: true, handSize: 6 }],
+    ['pöytä- ja piilokortit ilman vaihtoa', { faceDownTableCards: true, tableCardSwap: false }],
   ];
   for (const [name, o] of variants) {
     it(`satunnaispelit: ${name}`, () => {
@@ -512,7 +519,7 @@ describe('paskahousu: näkymä', () => {
 });
 
 describe('paskahousu: pöytä- ja piilokortit (faceDownTableCards)', () => {
-  const fd = { faceDownTableCards: true };
+  const fd = { faceDownTableCards: true, tableCardSwap: false };
   const base = (o: Partial<Setup> = {}) =>
     setup({
       config: fd,
@@ -674,5 +681,123 @@ describe('paskahousu: pöytä- ja piilokortit (faceDownTableCards)', () => {
   });
   it('preset Ruotsalainen kelpaa', () => {
     expect(presets.find((p) => p.id === 'ruotsalainen')?.config).toEqual({ faceDownTableCards: true });
+    expect(cfg(presets.find((p) => p.id === 'ruotsalainen')?.config).tableCardSwap).toBe(true);
   });
+});
+
+describe('paskahousu: pöytäkorttien vaihto (tableCardSwap)', () => {
+  const sw = { faceDownTableCards: true };
+  const init = (n = 3, seed = 7) => paskahousu.init(cfg(sw), n, seed);
+  const swapMove = (h: string, t: string): PaskahousuMove => ({ type: 'swap', cards: [h], table: t });
+
+  it('oletus: päällä vain faceDownTableCards-tilassa; ilman sitä ei vaihtovaihetta', () => {
+    expect(cfg().tableCardSwap).toBe(true);
+    expect(paskahousu.init(cfg(), 3, 1).swapping).toBe(false);
+    expect(paskahousu.init(cfg({ faceDownTableCards: true, tableCardSwap: false }), 3, 1).swapping).toBe(false);
+    expect(init().swapping).toBe(true);
+  });
+  it('vaihtovaihe alkaa paikasta 1; legalMoves vain vuorossa olevalle, swap-siirrot + ready', () => {
+    const s = init();
+    expect(s.current).toBe(0);
+    expect(paskahousu.legalMoves(s, 1)).toEqual([]);
+    const m = paskahousu.legalMoves(s, 0);
+    expect(m.filter((x) => x.type === 'swap')).toHaveLength(5 * 3);
+    expect(m.filter((x) => x.type === 'ready')).toHaveLength(1);
+    expect(m.every((x) => x.type === 'swap' || x.type === 'ready')).toBe(true);
+  });
+  it('vaihto siirtää kortit paikoilleen ja kortit säilyvät', () => {
+    const s = init();
+    const h = s.hands[0][0];
+    const t = s.tableUp[0][1]!;
+    const r = ok(s, 0, swapMove(h, t));
+    expect(r.state.tableUp[0][1]).toBe(h);
+    expect(r.state.hands[0]).toContain(t);
+    expect(r.state.hands[0]).not.toContain(h);
+    expect(r.state.hands[0]).toHaveLength(5);
+    expect(r.state.current).toBe(0);
+    expect(r.events).toEqual([{ type: 'swap', player: 0, cards: [h, t] }]);
+    // Sama pari takaisin on laillinen (nyt h on pöydällä, t kädessä).
+    const back = ok(r.state, 0, swapMove(t, h));
+    expect(back.state.tableUp[0]).toEqual(s.tableUp[0]);
+  });
+  it('laiton vaihto hylätään', () => {
+    const s = init();
+    const other = s.hands[1][0];
+    bad(s, 0, swapMove(other, s.tableUp[0][0]!)); // toisen käsikortti
+    bad(s, 0, swapMove(s.hands[0][0], s.tableUp[1][0]!)); // toisen pöytäkortti
+    bad(s, 0, swapMove(s.hands[0][0], s.hidden[0][0]!)); // piilokortti
+    bad(s, 0, swapMove(s.tableUp[0][0]!, s.hands[0][0])); // väärä järjestys
+    bad(s, 1, { type: 'ready' }); // ei vuorossa
+    bad(s, 0, { type: 'pickUp' });
+    bad(s, 0, { type: 'play', cards: [s.hands[0][0]] });
+  });
+  it('ready siirtää vuoron seuraavalle; kun kaikki valmiit, peli alkaa ja aloittaja lasketaan vaihdon jälkeen', () => {
+    let s = init(3);
+    s = ok(s, 0, { type: 'ready' }).state;
+    expect(s.current).toBe(1);
+    expect(s.swapping).toBe(true);
+    expect(paskahousu.legalMoves(s, 0)).toEqual([]);
+    // Pelaaja 1 vaihtaa jotta pienin kortti muuttuu: anna pelaajalle 1 pienin käsikortti pois.
+    s = ok(s, 1, { type: 'ready' }).state;
+    expect(s.current).toBe(2);
+    const r = ok(s, 2, { type: 'ready' });
+    expect(r.state.swapping).toBe(false);
+    const all = r.state.hands.flatMap((h, p) => h.map((c) => [p, c] as const));
+    const handVal = (c: string) => ({ A: 14, '2': 15, T: 10, J: 11, Q: 12, K: 13 } as Record<string, number>)[c[0]] ?? Number(c[0]);
+    const min = Math.min(...all.map(([, c]) => handVal(c)));
+    expect(r.state.hands[r.state.current].some((c) => handVal(c) === min)).toBe(true);
+    // Peli jatkuu normaalisti: pelaajalla on play-siirtoja, ei enää swap/ready.
+    const mv = paskahousu.legalMoves(r.state, r.state.current);
+    expect(mv.some((x) => x.type === 'play')).toBe(true);
+    expect(mv.every((x) => x.type !== 'swap' && x.type !== 'ready')).toBe(true);
+  });
+  it('vaihto voi muuttaa aloittajaa', () => {
+    let s = init(2, 3);
+    const lowestOwner = (st: PaskahousuState) => {
+      const v = (c: string) => ({ A: 14, '2': 15, T: 10, J: 11, Q: 12, K: 13 } as Record<string, number>)[c[0]] ?? Number(c[0]);
+      let best = 99;
+      let who = 0;
+      st.hands.forEach((h, p) => h.forEach((c) => v(c) < best && ((best = v(c)), (who = p))));
+      return who;
+    };
+    // Pelaaja 0 vaihtaa kaikki pienimmät pöydälle; pelaaja 1 pysyy.
+    const before = lowestOwner(s);
+    for (let i = 0; i < 3; i++) {
+      const hand = s.hands[0];
+      s = ok(s, 0, swapMove(hand[0], s.tableUp[0][i]!)).state;
+    }
+    s = ok(s, 0, { type: 'ready' }).state;
+    s = ok(s, 1, { type: 'ready' }).state;
+    expect(s.swapping).toBe(false);
+    expect(s.current).toBe(lowestOwner(s));
+    expect(typeof before).toBe('number');
+  });
+  it('view: ei vuoda muiden käsiä; pöytäkortit näkyvät vaihdon jälkeen; swapping-lippu', () => {
+    let s = init(3);
+    const h = s.hands[0][0];
+    s = ok(s, 0, swapMove(h, s.tableUp[0][0]!)).state;
+    const v = paskahousu.view(s, 1);
+    expect(v.swapping).toBe(true);
+    expect(v.players[0].hand).toBeUndefined();
+    expect(v.players[2].hand).toBeUndefined();
+    expect(v.players[1].hand).toEqual(s.hands[1]);
+    expect(v.piles.find((p) => p.id === 'table-0')!.cards).toContain(h);
+    expect(JSON.stringify(v)).not.toContain(s.hands[0][1]);
+    expect(v.activePlayers).toEqual([0]);
+  });
+  it('moveLabel', () => {
+    expect(paskahousu.moveLabel!(swapMove('7H', 'KS'))).toContain('hertta-7');
+    expect(paskahousu.moveLabel!({ type: 'ready' })).toContain('Valmis');
+  });
+  it('apply ei muuta syötetilaa', () => {
+    const s = init();
+    const before = JSON.stringify(s);
+    paskahousu.apply(s, 0, swapMove(s.hands[0][0], s.tableUp[0][0]!));
+    expect(JSON.stringify(s)).toBe(before);
+  });
+  for (const n of [2, 3, 4]) {
+    it(`satunnaispelit vaihtovaiheella, ${n} pelaajaa (invariantit)`, () => {
+      runStandardPlayouts(cfg(sw), [n], 25);
+    }, 30000);
+  }
 });

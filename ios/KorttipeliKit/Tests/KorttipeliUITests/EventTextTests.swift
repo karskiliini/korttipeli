@@ -26,6 +26,16 @@ struct EventTextTests {
         #expect(text("paskahousu", ev("out", ["player": 2])) == "P3 pääsi pois")
     }
 
+    @Test func paskahousuTableCardSwap() {
+        let swap = ev("swap", ["player": 0, "cards": .array([.string("7H"), .string("KS")])])
+        #expect(text("paskahousu", swap) == "P1 vaihtoi ♥7 ↔ ♠K")
+        #expect(en("paskahousu", swap) == "P1 swapped ♥7 ↔ ♠K")
+        #expect(text("paskahousu", ev("swap", ["player": 0])) == "P1 vaihtoi pöytäkortin")
+        #expect(en("paskahousu", ev("swap", ["player": 0])) == "P1 swapped a table card")
+        #expect(text("paskahousu", ev("ready", ["player": 1])) == "P2 on valmis")
+        #expect(en("paskahousu", ev("ready", ["player": 1])) == "P2 is ready")
+    }
+
     @Test func paskahousuPrivateDrawHidesCards() {
         let e = ev("drawn", ["player": 0, "cards": .array([.string("7H")]), "visibleTo": .array([.int(0)])])
         #expect(text("paskahousu", e) == "P1 nosti kortteja")

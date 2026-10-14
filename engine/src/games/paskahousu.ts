@@ -38,8 +38,16 @@
 //   Pelaaja on "ulkona" vasta kun käsi, pakka, pöytä- ja piilokortit ovat kaikki loppu.
 //   Rajaukset: pöytäkortit lyödään yksi kerrallaan (ei useita samanarvoisia); piilokortit ovat
 //   pelattavissa vasta kun kaikki pöytäkortit on pelattu (ei paikkakohtaista peittoa); pöytäkorttien
-//   vaihtoa käsikorttien kanssa ennen alkua ei ole; aloittaja valitaan vain jaetuista käsikorteista.
+//   aloittaja valitaan vain jaetuista käsikorteista (ilman vaihtovaihetta) tai vaihdon jälkeisistä käsistä.
 //   Jako vie 6+handSize korttia/pelaaja, joten pelaajia saa olla enintään 4 (52 kortin pakka).
+// - tableCardSwap (oletus päällä, vaikuttaa vain faceDownTableCards-tilassa): jaon jälkeen on vaihtovaihe
+//   ennen pelin alkua. Engine tukee vain yhtä vuorossa olevaa pelaajaa, joten vaihtovaihe on vuorotellen:
+//   paikasta 1 alkaen kukin pelaaja vaihtaa vuorollaan 0..n kertaa (siirto swap { cards: [käsikortti],
+//   table: pöytäkortti } – cards-kenttä on käsikortti, jotta asiakkaat valitsevat sen kuten pelattavan kortin – käsikortti ja avoin pöytäkortti vaihtavat paikkaa, pöytäkortin paikka säilyy) ja
+//   päättää vuoronsa siirrolla ready, jonka jälkeen hän ei enää vaihda. Kun kaikki ovat ready, peli
+//   alkaa normaalisti; aloittaja lasketaan vaihdon jälkeisistä käsistä (pienin kortti kuten ennenkin).
+//   Vaihdot ovat julkisia tapahtumia (swap): vaihtoon laitettu käsikortti päätyy avoimeksi pöytäkortiksi
+//   ja pöytäkortti oli jo avoin, joten muuta piilotietoa ei paljastu; view ei näytä muiden käsiä.
 // - Pois jätetty muunnelma: bluffMode (valepaska).
 
 import type { Card } from '../core/cards.ts';
@@ -72,6 +80,7 @@ export interface PaskahousuConfig {
   minRankForFaceCards: number;
   fourOfKindBurns: boolean;
   faceDownTableCards: boolean;
+  tableCardSwap: boolean;
 }
 
 export interface PaskahousuState extends BaseState<PaskahousuConfig> {
@@ -93,12 +102,18 @@ export interface PaskahousuState extends BaseState<PaskahousuConfig> {
   tableUp: (Card | null)[][];
   /** Piilokortit (kuvapuoli alas) paikoittain; null = pelattu/nostettu. Tyhjä lista ilman muunnelmaa. */
   hidden: (Card | null)[][];
+  /** Vaihtovaihe käynnissä (ennen pelin alkua); current = vaihtovuorossa oleva. */
+  swapping: boolean;
+  /** Pelaaja on ilmoittanut valmiiksi vaihtovaiheessa. */
+  swapReady: boolean[];
 }
 
 export type PaskahousuMove =
   | { type: 'play'; cards: Card[] }
   | { type: 'playTable'; card: Card }
   | { type: 'playHidden'; slot: number }
+  | { type: 'swap'; cards: [Card]; table: Card }
+  | { type: 'ready' }
   | { type: 'tryDeck' }
   | { type: 'pickUp' };
 
@@ -106,6 +121,8 @@ export interface PaskahousuView extends BaseView {
   current: PlayerIndex;
   /** Pinon päällä on kaatamaton 10/ässä, joka pitää nostaa. */
   dead: boolean;
+  /** Pöytäkorttien vaihtovaihe käynnissä. */
+  swapping: boolean;
 }
 
 export const configSchema: ConfigSchema = {
@@ -164,6 +181,12 @@ export const configSchema: ConfigSchema = {
       title: 'Pöytä- ja piilokortit',
       description: 'Ruotsalainen tapa: jaossa kolme piilokorttia ja kolme avointa pöytäkorttia; ne pelataan käden ja pakan jälkeen (piilokortit sokkona). Enintään 4 pelaajaa.',
       default: false,
+    },
+    tableCardSwap: {
+      type: 'boolean',
+      title: 'Pöytäkorttien vaihto ennen alkua',
+      description: 'Ruotsalaisen tavan vakiosääntö: jaon jälkeen kukin pelaaja saa vaihtaa käsikortteja avoimiin pöytäkortteihinsa ennen kuin peli alkaa. Vaikuttaa vain, kun pöytä- ja piilokortit ovat päällä.',
+      default: true,
     },
   },
 };
@@ -234,6 +257,22 @@ function combinations(items: readonly Card[], k: number): Card[][] {
   };
   walk(0, []);
   return out;
+}
+
+/** Aloittaja: pienimmän kortin (3, 4 …; maajärjestys risti < ruutu < hertta < pata) haltija. */
+function findStarter(hands: readonly (readonly Card[])[]): PlayerIndex {
+  let starter = 0;
+  let best: Card | null = null;
+  const key = (c: Card): number => handValue(c) * 4 + SUITS.indexOf(suitOf(c));
+  hands.forEach((h, p) => {
+    for (const c of h) {
+      if (best === null || key(c) < key(best)) {
+        best = c;
+        starter = p;
+      }
+    }
+  });
+  return starter;
 }
 
 function nextActive(s: PaskahousuState, from: PlayerIndex): PlayerIndex {
@@ -389,17 +428,8 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       tableUp.push(cfg.faceDownTableCards ? deck.splice(0, TABLE_SLOTS) : []);
       hands.push(sortHand(deck.splice(0, cfg.handSize)));
     }
-    let starter = 0;
-    let best: Card | null = null;
-    const key = (c: Card): number => handValue(c) * 4 + SUITS.indexOf(suitOf(c));
-    hands.forEach((h, p) => {
-      for (const c of h) {
-        if (best === null || key(c) < key(best)) {
-          best = c;
-          starter = p;
-        }
-      }
-    });
+    const swapping = cfg.faceDownTableCards && cfg.tableCardSwap;
+    const starter = swapping ? 0 : findStarter(hands);
     return {
       game: 'paskahousu',
       config: cfg,
@@ -417,6 +447,8 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       dead: false,
       tableUp,
       hidden,
+      swapping,
+      swapReady: hands.map(() => false),
     };
   },
 
@@ -426,6 +458,14 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
 
   legalMoves(state: PaskahousuState, player: PlayerIndex): PaskahousuMove[] {
     if (state.phase === 'finished' || player !== state.current) return [];
+    if (state.swapping) {
+      const swaps: PaskahousuMove[] = [];
+      for (const h of sortHand(state.hands[player])) {
+        for (const t of sortHand(liveCards(state.tableUp[player]))) swaps.push({ type: 'swap', cards: [h], table: t });
+      }
+      swaps.push({ type: 'ready' });
+      return swaps;
+    }
     const moves = playableFromHand(state, player);
     if (state.config.faceDownTableCards && tablePhase(state, player) && !state.dead) {
       const up = sortHand(liveCards(state.tableUp[player]));
@@ -450,7 +490,30 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     const m = requireLegal(paskahousu, state, player, move);
     const s = clone(state);
     const events: GameEvent[] = [];
-    if (m.type === 'play') {
+    if (m.type === 'swap') {
+      const h = m.cards[0];
+      const t = m.table;
+      s.hands[player] = sortHand([...removeCards(s.hands[player], [h]), t]);
+      s.tableUp[player] = s.tableUp[player].map((c) => (c === t ? h : c));
+      events.push({ type: 'swap', player, cards: [h, t] });
+    } else if (m.type === 'ready') {
+      s.swapReady[player] = true;
+      events.push({ type: 'ready', player });
+      const next = s.swapReady.findIndex((r) => !r);
+      if (next < 0) {
+        s.swapping = false;
+        s.current = findStarter(s.hands);
+      } else {
+        // Seuraava vielä valmistumaton pelaaja kiertojärjestyksessä.
+        for (let i = 1; i <= s.numPlayers; i++) {
+          const p = (player + i) % s.numPlayers;
+          if (!s.swapReady[p]) {
+            s.current = p;
+            break;
+          }
+        }
+      }
+    } else if (m.type === 'play') {
       s.hands[player] = removeCards(s.hands[player], m.cards);
       resolvePlay(s, player, [...m.cards], events);
     } else if (m.type === 'playTable') {
@@ -500,6 +563,7 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     }
     let status: string;
     if (state.phase === 'finished') status = state.result?.summary ?? 'Peli päättyi';
+    else if (state.swapping) status = `Paikan ${state.current + 1} vuoro: vaihda käsikortteja pöytäkortteihin tai ilmoittaudu valmiiksi`;
     else if (state.dead) status = `Paikan ${state.current + 1} vuoro: pinon päällä kaatamaton kaataja, pino on nostettava`;
     else if (state.pile.length === 0) status = `Paikan ${state.current + 1} vuoro: pöytä tyhjä`;
     else status = `Paikan ${state.current + 1} vuoro: päällä ${cardName(state.pile[state.pile.length - 1])}`;
@@ -515,6 +579,7 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       status,
       current: state.current,
       dead: state.dead,
+      swapping: state.swapping,
     };
   },
 
@@ -532,6 +597,8 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
   moveLabel(move: PaskahousuMove): string {
     if (move.type === 'pickUp') return 'Nosta pino';
     if (move.type === 'tryDeck') return 'Kokeile pakasta';
+    if (move.type === 'swap') return `Vaihda ${cardName(move.cards[0])} pöytäkorttiin ${cardName(move.table)}`;
+    if (move.type === 'ready') return 'Valmis (ei enempää vaihtoja)';
     if (move.type === 'playTable') return `Lyö pöytäkortti ${cardName(move.card)}`;
     if (move.type === 'playHidden') return `Käännä piilokortti ${move.slot + 1}`;
     return `Lyö ${move.cards.map(cardName).join(', ')}`;

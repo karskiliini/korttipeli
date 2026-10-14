@@ -79,6 +79,8 @@ describe('tapahtumatekstit', () => {
     expect(eventLine('paskahousu', { type: 'burn' }, name)).toBe('Pino kaatui!');
     expect(eventLine('ramina', { type: 'burn', player: 1, lostScore: 4 }, name)).toBe('P2 paloi ja menetti 4 pistettä');
     expect(eventLine('paskahousu', { type: 'play', player: 0, cards: ['7H'] }, name)).toBe('P1 pelasi ♥7');
+    expect(eventLine('paskahousu', { type: 'swap', player: 0, cards: ['7H', 'KS'] }, name)).toBe('P1 vaihtoi ♥7 ↔ ♠K');
+    expect(eventLine('paskahousu', { type: 'ready', player: 1 }, name)).toBe('P2 on valmis');
     expect(eventLine('kasino', { type: 'build', player: 0, card: '4H', value: 9, multi: false }, name)).toBe('P1 teki rakennuksen 9 ♥4');
     expect(eventLine('kasino', { type: 'buildIncrease', player: 1, card: '2C', value: 11 }, name)).toBe('P2 korotti rakennuksen arvoon 11 ♣2');
   });

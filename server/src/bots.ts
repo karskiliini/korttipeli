@@ -29,6 +29,37 @@ function lowestRankMostCards(pool: BaseMove[]): BaseMove {
   return best;
 }
 
+/** Pöytäkortin arvokkuus vaihtovaiheessa: kaataja/nollaaja (10, 2, A) parhaita, sitten korkeat kortit. */
+function keepScore(card: string): number {
+  const r = card[0];
+  if (r === 'T') return 100;
+  if (r === '2') return 90;
+  if (r === 'A') return 80;
+  const v = 'A23456789TJQK'.indexOf(r) + 1;
+  return v;
+}
+
+/**
+ * Vaihtovaihe: tehdään vain vaihto, joka nostaa pöytäkortin arvokkuutta (korkea/2/10 pöydälle,
+ * matala käteen). Kokonaisarvo kasvaa joka vaihdolla, joten vaihdot loppuvat ja ready tulee aina.
+ */
+function chooseSwapMove(moves: BaseMove[]): BaseMove | null {
+  const ready = moves.find((m) => m.type === 'ready');
+  if (!ready) return null;
+  let best: BaseMove | null = null;
+  let bestGain = 0;
+  for (const m of moves) {
+    const table = (m as BaseMove & { table?: string }).table;
+    if (m.type !== 'swap' || !m.cards || m.cards.length !== 1 || !table) continue;
+    const gain = keepScore(m.cards[0]) - keepScore(table);
+    if (gain > bestGain) {
+      best = m;
+      bestGain = gain;
+    }
+  }
+  return best ?? ready;
+}
+
 /**
  * Paskahousun siirtovalinta. Täysin satunnainen pelaaja ei pääse eroon korteistaan (peli voi kestää
  * kymmeniätuhansia siirtoja), joten useimmiten pelataan pienin sopiva arvo ja siitä mahdollisimman
@@ -39,6 +70,8 @@ function lowestRankMostCards(pool: BaseMove[]): BaseMove {
  * Jaettu testiasiakkaan (server/test/helpers.ts) kanssa.
  */
 export function choosePaskahousuMove(moves: BaseMove[], pileSize: number, random: () => number): BaseMove {
+  const swap = chooseSwapMove(moves);
+  if (swap) return swap;
   const active = moves.filter((m) => !PASSIVE_TYPES.has(m.type));
   const pool = active.length > 0 ? active : moves;
   const cardsOfMove = (m: BaseMove): string[] => {

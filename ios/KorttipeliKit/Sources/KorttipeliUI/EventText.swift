@@ -45,6 +45,10 @@ enum EventText {
         case "deadPile": return c.L("\(a) pelasi kuolleen pinon")
         case "out": return c.L("\(a) pääsi pois")
         case "reveal": return c.withCard({ "\(a) paljasti \($0)" }, else: "\(a) paljasti")
+        case "swap":
+            if let pair = c.cardPair { return c.L("\(a) vaihtoi \(pair.0) ↔ \(pair.1)") }
+            return c.L("\(a) vaihtoi pöytäkortin")
+        case "ready": return c.L("\(a) on valmis")
         default: return nil
         }
     }
@@ -279,6 +283,13 @@ private struct Ctx {
     /// Kortit näytetään vain, jos tapahtuma on julkinen (ei visibleTo-rajoitusta).
     var card: String? { isPrivate ? nil : cards }
     var cards: String? { EventLog.cardsText(event["card"]) ?? EventLog.cardsText(event["cards"]) }
+
+    /// Kaksi korttia (esim. vaihto: käsikortti ja pöytäkortti) erillisinä; vain julkisissa tapahtumissa.
+    var cardPair: (String, String)? {
+        guard !isPrivate, let arr = event["cards"]?.arrayValue, arr.count == 2,
+              let a = EventLog.cardsText(arr[0]), let b = EventLog.cardsText(arr[1]) else { return nil }
+        return (a, b)
+    }
 
     var count: Int? { int("count") }
     var suit: String? { str("suit").map { Suit(rawValue: $0).map(loc.suitName) ?? $0 } }

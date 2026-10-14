@@ -105,6 +105,11 @@ function paskahousu(type: string, c: Ctx): string | null {
     case 'deadPile': return c.said('pelasi kuolleen pinon');
     case 'out': return c.said('pääsi pois');
     case 'reveal': return c.said('paljasti', c.card);
+    case 'swap': {
+      const cs = Array.isArray(c.ev.cards) ? c.ev.cards.map((x) => cardsText(x)) : [];
+      return cs.length === 2 && cs[0] && cs[1] ? c.said(`vaihtoi ${cs[0]} ↔ ${cs[1]}`) : c.said('vaihtoi pöytäkortin');
+    }
+    case 'ready': return c.said('on valmis');
     default: return null;
   }
 }

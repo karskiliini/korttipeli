@@ -3166,6 +3166,54 @@
           }
         }
       }
+    },
+    "%@ vaihtoi %@ ↔ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ swapped %@ ↔ %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vaihtoi %@ ↔ %@"
+          }
+        }
+      }
+    },
+    "%@ vaihtoi pöytäkortin": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ swapped a table card"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vaihtoi pöytäkortin"
+          }
+        }
+      }
+    },
+    "%@ on valmis": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is ready"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ on valmis"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
