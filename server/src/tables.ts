@@ -21,6 +21,7 @@ import { Serial, ServerError, type Logger } from './errors.ts';
 import { ENGINE_VERSION, GameSession, newSeed, type SessionHooks } from './session.ts';
 import { createBotPicker, type BotPicker } from './bots.ts';
 import { toSummary } from './auth.ts';
+import { DEFAULT_LIMITS, type Limits } from './limits.ts';
 
 export interface TableManagerOptions {
   store: Store;
@@ -36,6 +37,7 @@ export interface TableManagerOptions {
   /** Kuinka kauan valmis pöytä pysyy lobbyssa/muistissa. */
   finishedLingerMs: number;
   botPicker?: BotPicker;
+  limits?: Limits;
 }
 
 interface Slot {
@@ -61,6 +63,8 @@ interface TableRec {
   /** Paikat, joita botti pelaa väliaikaisesti (3 peräkkäistä aikakatkaisua). */
   autopilot: Set<number>;
   removeTimer: ReturnType<typeof setTimeout> | null;
+  /** Odottavan pöydän TTL-ajastin (käynnissä kun yksikään istuva ihminen ei ole yhteydessä). */
+  idleTimer: TimerHandle | null;
   removed: boolean;
 }
 
@@ -88,7 +92,6 @@ export interface CreateTableRequest {
   spectatorDelayMoves?: number;
 }
 
-const MAX_OPEN_TABLES_PER_USER = 5;
 const MAX_TURN_TIMEOUT_SEC = 7 * 24 * 3600;
 const MAX_CHAT_LENGTH = 300;
 
@@ -98,9 +101,14 @@ export class TableManager {
   private pickBot: BotPicker;
   private closed = false;
   private nextNumber = 1;
+  private limits: Limits;
+  /** Synkronisesti varatut pöytäpaikat (luonti kesken): käyttäjä -> määrä, sekä yhteensä. */
+  private reservedByUser = new Map<string, number>();
+  private reservedTotal = 0;
 
   constructor(options: TableManagerOptions) {
     this.o = options;
+    this.limits = options.limits ?? DEFAULT_LIMITS;
     this.pickBot = options.botPicker ?? createBotPicker();
   }
 
@@ -202,10 +210,23 @@ export class TableManager {
       if (e instanceof ConfigError) throw new ServerError('config_error', e.message);
       throw e;
     }
-    const open = [...this.tables.values()].filter(
-      (r) => r.row.createdBy === client.user.id && r.row.status === 'waiting',
-    ).length;
-    if (open >= MAX_OPEN_TABLES_PER_USER) throw new ServerError('conflict', 'Liian monta avointa pöytää');
+    // Rajapaikka varataan synkronisesti ennen ensimmäistä awaitia (usea yhteys ei ohita rajaa).
+    const uid = client.user.id;
+    const mine = [...this.tables.values()].filter(
+      (r) => r.row.createdBy === uid && (r.row.status === 'waiting' || r.row.status === 'playing'),
+    ).length + (this.reservedByUser.get(uid) ?? 0);
+    if (mine >= this.limits.maxTablesPerUser) throw new ServerError('conflict', 'Liian monta avointa pöytää');
+    if (this.tables.size + this.reservedTotal >= this.limits.maxTables) {
+      throw new ServerError('conflict', 'Palvelimella on liikaa pöytiä, yritä myöhemmin');
+    }
+    this.reservedByUser.set(uid, (this.reservedByUser.get(uid) ?? 0) + 1);
+    this.reservedTotal++;
+    const release = (): void => {
+      const n = (this.reservedByUser.get(uid) ?? 1) - 1;
+      if (n <= 0) this.reservedByUser.delete(uid);
+      else this.reservedByUser.set(uid, n);
+      this.reservedTotal--;
+    };
 
     const row: TableRow = {
       id: randomUUID(),
@@ -224,13 +245,21 @@ export class TableManager {
     const seatRows: SeatRow[] = slots.map((s, index) => ({
       tableId: row.id, index, userId: s.user?.id ?? null, isBot: false,
     }));
-    await this.o.store.insertTable(row, seatRows);
-    const rec = this.makeRec(row, module, slots);
-    this.tables.set(row.id, rec);
+    let rec: TableRec;
+    try {
+      await this.o.store.insertTable(row, seatRows);
+      rec = this.makeRec(row, module, slots);
+      this.tables.set(row.id, rec);
+    } finally {
+      release();
+    }
     await rec.lock.run(async () => {
       if (req.fillWithBots) await this.fillBots(rec);
       if (this.isFull(rec)) await this.startGame(rec);
-      else this.changed(rec);
+      else {
+        this.changed(rec);
+        this.updateIdle(rec);
+      }
     });
     return row.id;
   }
@@ -239,7 +268,7 @@ export class TableManager {
     return {
       row, module, slots, spectators: new Set(), session: null, lock: new Serial(),
       botTimers: new Set(), botPending: new Set(), number: this.nextNumber++,
-      turns: new Map(), timeouts: new Map(), autopilot: new Set(), removeTimer: null, removed: false,
+      turns: new Map(), timeouts: new Map(), autopilot: new Set(), removeTimer: null, idleTimer: null, removed: false,
     };
   }
 
@@ -285,7 +314,10 @@ export class TableManager {
       await this.o.store.setSeat({ tableId: rec.row.id, index, userId: client.user.id, isBot: false });
       rec.slots[index] = { user: toSummary(client.user), isBot: false };
       if (this.isFull(rec)) await this.startGame(rec);
-      else this.changed(rec);
+      else {
+        this.changed(rec);
+        this.updateIdle(rec);
+      }
     });
   }
 
@@ -323,7 +355,10 @@ export class TableManager {
       rec.slots[index] = { user: null, isBot: false };
       client.send({ type: 'table.state', table: this.summary(rec), mySeat: null, spectating: false });
       if (rec.slots.every((s) => s.user === null)) await this.deleteWaiting(rec);
-      else this.changed(rec);
+      else {
+        this.changed(rec);
+        this.updateIdle(rec);
+      }
     });
   }
 
@@ -334,8 +369,18 @@ export class TableManager {
       const uid = client.user.id;
       if (this.seatOf(rec, uid) >= 0) throw new ServerError('conflict', 'Istut jo pöydässä');
       if (!rec.spectators.has(uid)) {
-        await this.o.store.addSpectator(rec.row.id, uid, new Date(this.o.now()).toISOString());
+        if (rec.spectators.size >= this.limits.maxSpectatorsPerTable) throw new ServerError('table_full', 'Pöydällä on liikaa katsojia');
+        let watching = 0;
+        for (const r of this.tables.values()) if (r.spectators.has(uid)) watching++;
+        if (watching >= this.limits.maxSpectatedTablesPerUser) throw new ServerError('conflict', 'Katsot jo liian montaa pöytää');
+        // Lisäys synkronisesti ennen awaitia, jotta rinnakkaiset pyynnöt eivät ohita rajoja.
         rec.spectators.add(uid);
+        try {
+          await this.o.store.addSpectator(rec.row.id, uid, new Date(this.o.now()).toISOString());
+        } catch (e) {
+          rec.spectators.delete(uid);
+          throw e;
+        }
       }
       this.changed(rec);
       if (rec.session) client.send(rec.session.viewMessage(rec.row.id, 'spectator'));
@@ -373,6 +418,7 @@ export class TableManager {
 
   private async deleteWaiting(rec: TableRec): Promise<void> {
     rec.removed = true;
+    this.clearIdle(rec);
     this.tables.delete(rec.row.id);
     await this.o.store.deleteTable(rec.row.id);
     this.o.lobby.publishRemoved(rec.row.id);
@@ -425,6 +471,7 @@ export class TableManager {
     await this.o.store.updateTableStatus(rec.row.id, 'playing');
     await this.o.store.createGame(game);
     rec.row.status = 'playing';
+    this.clearIdle(rec);
     rec.session = session;
     this.changed(rec);
     this.onTurn(rec, session.turnInfo().activeSeats, null, true);
@@ -443,6 +490,32 @@ export class TableManager {
     await this.o.store.updateTableStatus(rec.row.id, 'finished');
     this.changed(rec);
     this.scheduleRemoval(rec);
+  }
+
+  private clearIdle(rec: TableRec): void {
+    if (rec.idleTimer !== null) this.o.clock.clearTimeout(rec.idleTimer);
+    rec.idleTimer = null;
+  }
+
+  private hasConnectedHuman(rec: TableRec): boolean {
+    return rec.slots.some((s) => s.user !== null && this.o.hub.isConnected(s.user.id));
+  }
+
+  /** Odottavan pöydän TTL: käynnistyy kun kukaan istuva ihminen ei ole yhteydessä, peruuntuu kun joku on. */
+  private updateIdle(rec: TableRec): void {
+    if (this.closed || rec.removed || rec.row.status !== 'waiting') return this.clearIdle(rec);
+    if (this.hasConnectedHuman(rec)) return this.clearIdle(rec);
+    if (rec.idleTimer !== null) return;
+    rec.idleTimer = this.o.clock.setTimeout(() => {
+      rec.idleTimer = null;
+      if (this.closed || rec.removed || rec.row.status !== 'waiting' || this.hasConnectedHuman(rec)) return;
+      void rec.lock
+        .run(async () => {
+          if (rec.removed || rec.row.status !== 'waiting' || this.hasConnectedHuman(rec)) return;
+          await this.deleteWaiting(rec);
+        })
+        .catch((e) => this.o.logger.error('Odottavan pöydän poisto epäonnistui', e));
+    }, this.limits.waitingTableTtlMs);
   }
 
   private scheduleRemoval(rec: TableRec): void {
@@ -655,6 +728,7 @@ export class TableManager {
         this.autopilotOff(rec, seat, client.user.id);
         if (rec.session && !rec.session.finished) this.onTurn(rec, rec.session.turnInfo().activeSeats, null, false);
       }
+      this.updateIdle(rec);
       client.send(this.stateMsg(rec, client.user.id));
       if (rec.session) client.send(rec.session.viewMessage(rec.row.id, seat));
       if (first) this.broadcastExcept(rec, client.user.id);
@@ -675,6 +749,7 @@ export class TableManager {
           })
           .catch((e) => this.o.logger.error('Katsojan poisto epäonnistui', e));
       } else if (this.seatOf(rec, uid) >= 0) {
+        this.updateIdle(rec);
         this.broadcastExcept(rec, uid);
       }
     }
@@ -731,6 +806,7 @@ export class TableManager {
       this.tables.set(row.id, rec);
     }
     for (const rec of this.tables.values()) {
+      this.updateIdle(rec);
       if (rec.session && !rec.session.finished) this.onTurn(rec, rec.session.turnInfo().activeSeats, null, false);
     }
   }
@@ -741,6 +817,7 @@ export class TableManager {
       for (const t of rec.botTimers) clearTimeout(t);
       for (const seat of [...rec.turns.keys()]) this.clearTurn(rec, seat);
       if (rec.removeTimer) clearTimeout(rec.removeTimer);
+      this.clearIdle(rec);
       rec.botTimers.clear();
     }
     for (const rec of this.tables.values()) {

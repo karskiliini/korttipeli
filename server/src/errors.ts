@@ -13,9 +13,17 @@ export class ServerError extends Error {
 /** Ajaa tehtävät yksi kerrallaan jonossa (pöytä- ja sessiokohtainen sarjallistus). */
 export class Serial {
   private tail: Promise<unknown> = Promise.resolve();
+  private count = 0;
+  /** Jonossa olevien (myös käsiteltävänä olevan) tehtävien määrä. */
+  get pending(): number {
+    return this.count;
+  }
   run<T>(fn: () => Promise<T> | T): Promise<T> {
+    this.count++;
     const result = this.tail.then(fn, fn);
-    this.tail = result.catch(() => undefined);
+    this.tail = result.catch(() => undefined).then(() => {
+      this.count--;
+    });
     return result;
   }
 }

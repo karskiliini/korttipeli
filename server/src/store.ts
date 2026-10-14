@@ -109,6 +109,8 @@ export interface Store {
   upsertPushToken(token: PushTokenRow): Promise<void>;
   getPushTokens(userId: string): Promise<PushTokenRow[]>;
   deletePushToken(userId: string, token: string): Promise<void>;
+  /** Poistaa saman tokenin kaikilta muilta käyttäjiltä (yksi laite = viimeisin käyttäjä). */
+  deletePushTokenFromOthers(token: string, exceptUserId: string): Promise<void>;
   addNotification(n: NotificationRow): Promise<void>;
   getNotifications(userId: string): Promise<NotificationRow[]>;
   close(): Promise<void>;
@@ -277,6 +279,9 @@ export class SqliteStore implements Store {
   }
   async deletePushToken(userId: string, token: string): Promise<void> {
     this.run('DELETE FROM push_tokens WHERE user_id = ? AND token = ?', userId, token);
+  }
+  async deletePushTokenFromOthers(token: string, exceptUserId: string): Promise<void> {
+    this.run('DELETE FROM push_tokens WHERE token = ? AND user_id <> ?', token, exceptUserId);
   }
   async getPushTokens(userId: string): Promise<PushTokenRow[]> {
     return this.all('SELECT * FROM push_tokens WHERE user_id = ? ORDER BY created_at, token', userId).map((r) => ({

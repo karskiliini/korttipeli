@@ -13,6 +13,7 @@ import { Serial, ServerError, type Logger } from './errors.ts';
 import type { Client, Hub } from './hub.ts';
 import { gameInfos, type Lobby } from './lobby.ts';
 import type { TableManager } from './tables.ts';
+import type { Limits } from './limits.ts';
 
 export const MAX_MESSAGE_BYTES = 16 * 1024;
 const MAX_BUFFERED_BYTES = 2 * 1024 * 1024;
@@ -29,6 +30,7 @@ export interface WsOptions {
   /** Viestejä sekunnissa (täyttönopeus) ja purskekoko. */
   rateLimitPerSec: number;
   rateBurst: number;
+  limits: Limits;
 }
 
 // ---------- Viestien validointi ----------
@@ -124,6 +126,7 @@ export interface WsHandle {
 export function attachWebSocket(opts: WsOptions): WsHandle {
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES });
   const alive = new WeakMap<WebSocket, boolean>();
+  const wsTokens = new WeakMap<WebSocket, string>();
 
   opts.http.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     const reject = (status: string) => {
@@ -145,12 +148,12 @@ export function attachWebSocket(opts: WsOptions): WsHandle {
       .then((user) => {
         if (!user) return reject('401 Unauthorized');
         if (socket.destroyed) return;
-        wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, user));
+        wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, user, token));
       })
       .catch(() => reject('500 Internal Server Error'));
   });
 
-  function onConnection(ws: WebSocket, user: import('./store.ts').UserRow): void {
+  function onConnection(ws: WebSocket, user: import('./store.ts').UserRow, token: string): void {
     const client: Client = {
       id: randomUUID(),
       user,
@@ -159,14 +162,24 @@ export function attachWebSocket(opts: WsOptions): WsHandle {
         if (ws.bufferedAmount > MAX_BUFFERED_BYTES) return void ws.terminate();
         ws.send(JSON.stringify(msg));
       },
+      close(code, reason) {
+        ws.close(code, reason);
+      },
     };
+    wsTokens.set(ws, token);
     alive.set(ws, true);
     ws.on('pong', () => alive.set(ws, true));
     const queue = new Serial();
     let tokens = opts.rateBurst;
     let last = opts.now();
+    let lastCheck = last;
 
     client.send({ type: 'welcome', protocolVersion: PROTOCOL_VERSION, user: toSummary(user), games: gameInfos() });
+    // Yhteysraja: vanhin yhteys suljetaan (uudelleenyhdistyvä asiakas pääsee aina läpi).
+    const existing = opts.hub.connectionsOf(user.id);
+    for (const old of existing.slice(0, Math.max(0, existing.length - opts.limits.maxConnectionsPerUser + 1))) {
+      old.close?.(4000, 'Liian monta yhteyttä');
+    }
     const first = opts.hub.add(client);
     opts.tables.onConnect(client, first);
 
@@ -177,8 +190,19 @@ export function attachWebSocket(opts: WsOptions): WsHandle {
       if (isBinary) return client.send({ type: 'error', code: 'bad_request', message: 'Vain tekstiviestit' });
       if (tokens < 1) return client.send({ type: 'error', code: 'rate_limited', message: 'Liian monta viestiä' });
       tokens -= 1;
+      if (queue.pending >= opts.limits.maxQueuedMessages) {
+        client.send({ type: 'error', code: 'rate_limited', message: 'Liian monta käsittelemätöntä viestiä' });
+        return ws.close(1008, 'Jono täynnä');
+      }
       const text = data.toString('utf8');
-      void queue.run(() => handle(client, text));
+      void queue.run(async () => {
+        // Sessio tarkistetaan harvakseltaan: vanhentunut/mitätöity sessio sulkee yhteyden.
+        if (t - lastCheck >= opts.limits.sessionCheckIntervalMs) {
+          lastCheck = t;
+          if (!(await opts.auth.verify(token))) return ws.close(4401, 'Sessio ei ole voimassa');
+        }
+        await handle(client, text);
+      });
     });
     ws.on('error', () => undefined);
     ws.on('close', () => {
@@ -263,6 +287,12 @@ export function attachWebSocket(opts: WsOptions): WsHandle {
       }
       alive.set(ws, false);
       ws.ping();
+      const tk = wsTokens.get(ws);
+      if (tk !== undefined) {
+        void opts.auth.verify(tk).then((u) => {
+          if (!u && ws.readyState === WebSocket.OPEN) ws.close(4401, 'Sessio ei ole voimassa');
+        }).catch(() => undefined);
+      }
     }
   }, opts.pingIntervalMs);
   heartbeat.unref();

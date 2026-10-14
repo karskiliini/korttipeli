@@ -7,6 +7,8 @@ export interface Client {
   id: string;
   user: UserRow;
   send(msg: ServerMessage): void;
+  /** Sulkee yhteyden (WS-close-koodi + syy). */
+  close?(code: number, reason: string): void;
 }
 
 export class Hub {
@@ -30,6 +32,11 @@ export class Hub {
       return true;
     }
     return false;
+  }
+
+  /** Käyttäjän yhteydet vanhimmasta uusimpaan (lisäysjärjestys). */
+  connectionsOf(userId: string): Client[] {
+    return [...(this.byUser.get(userId) ?? [])];
   }
 
   isConnected(userId: string): boolean {

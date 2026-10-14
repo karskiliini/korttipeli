@@ -14,6 +14,7 @@ PORT=8080 DB_PATH=./korttipeli.sqlite AUTH_SECRET=<väh. 16 merkkiä> npm start 
 | `HOST` | 0.0.0.0 | Kuunteluosoite |
 | `DB_PATH` | ./korttipeli.sqlite | SQLite-tiedosto (`:memory:` sallittu) |
 | `APNS_KEY_P8`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID` | – | APNs token-pohjainen push (.p8 PEM-sisältö; `\n` sallittu). Jos jokin puuttuu, käytetään NoopSenderiä ja lokiin tulee rivi |
+| `TRUST_PROXY` | false | `1`/`true`: vieraskirjautumisen IP-raja käyttää `X-Forwarded-For`-otsakkeen ensimmäistä osoitetta (vain luotetun käänteisproxyn takana; muuten otsake on huijattavissa) |
 | `AUTH_SECRET` | satunnainen (varoitus lokiin) | Tokenien HMAC-avain; pakollinen tuotannossa, muuten tokenit mitätöityvät uudelleenkäynnistyksessä |
 
 Testit ja tyypit: `npx vitest run server --maxWorkers=2`, `npx tsc -p server`.
@@ -43,3 +44,19 @@ Paikkamäärä on kiinteä; peli alkaa heti kun kaikki paikat on täytetty (ihmi
 
 ## Botit (2.6)
 `createBotPicker`: satunnainen laillinen siirto, mutta `pickUp`/`draw`/`pass` vältetään jos muuta on. `table.create {fillWithBots:true}` täyttää kaikki muut paikat boteilla ja aloittaa heti. `test/allgames.test.ts` pelaa kaikki 8 peliä palvelimen kautta (1 ihminen + botit) loppuun.
+
+## Rajat (`createServer({ limits })`, oletukset `src/limits.ts`)
+| Asetus | Oletus | Selitys |
+|---|---|---|
+| `maxTablesPerUser` | 5 | Käyttäjän luomat pöydät (waiting + playing, myös `fillWithBots`); ylitys → `conflict`. Paikka varataan synkronisesti ennen ensimmäistä awaitia |
+| `maxTables` | 2000 | Pöytiä yhteensä (waiting + playing) |
+| `maxConnectionsPerUser` | 5 | WS-yhteyksiä / käyttäjä; uuden tullessa **vanhin suljetaan** (koodi 4000) |
+| `maxSpectatorsPerTable` | 50 | Katsojia / pöytä (`table_full`) |
+| `maxSpectatedTablesPerUser` | 10 | Yhtä aikaa katsottavia pöytiä / käyttäjä (`conflict`) |
+| `maxQueuedMessages` | 100 | Yhden yhteyden käsittelemättömien viestien jono; ylitys → `rate_limited` + yhteys suljetaan (1008) |
+| `waitingTableTtlMs` | 30 min | Odottava pöytä poistetaan (`lobby.tableRemoved`), kun yksikään istuva ihminen ei ole ollut yhteydessä näin kauan (injektoitava `clock`) |
+| `guestLoginsPerIpPerMin` / `guestLoginsGlobalPerMin` | 20 / 600 | `POST /auth/guest` -rajat; IP-map siivotaan minuutin välein |
+| `sessionCheckIntervalMs` | 60 s | Avoimen WS-yhteyden session tarkistus viestin yhteydessä (+ pingin yhteydessä); vanhentunut/mitätöity sessio → yhteys suljetaan (4401) |
+| `trustProxy` | false | Ks. `TRUST_PROXY` |
+
+`POST /push/register` poistaa saman tokenin muilta käyttäjiltä (yksi laite = viimeisin käyttäjä).

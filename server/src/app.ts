@@ -14,6 +14,7 @@ import { attachWebSocket } from './ws.ts';
 import { resolveClock, type Clock } from './clock.ts';
 import { NoopSender, type PushSender } from './push.ts';
 import { createBotPicker, type BotPicker } from './bots.ts';
+import { resolveLimits, type Limits } from './limits.ts';
 
 export interface ServerOptions {
   store: Store;
@@ -36,6 +37,8 @@ export interface ServerOptions {
   rateBurst?: number;
   /** Lisäverifierit (Supabase/Apple) tokenin tarkistukseen. */
   extraVerifiers?: AuthVerifier[];
+  /** Käyttö- ja suojarajat (oletukset: ks. limits.ts / README). */
+  limits?: Partial<Limits>;
 }
 
 export interface RunningServer {
@@ -80,6 +83,7 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
   const { store } = options;
   const tokenAuth = new TokenAuth(store, options.authSecret, now);
   const auth = new CompositeVerifier([tokenAuth, new SupabaseJwtVerifier(), new AppleIdentityVerifier(), ...(options.extraVerifiers ?? [])]);
+  const limits = resolveLimits(options.limits);
   const hub = new Hub();
   const lobby = new Lobby();
   const tables = new TableManager({
@@ -88,21 +92,43 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
     botDelayMs: options.botDelayMs ?? 800,
     finishedLingerMs: options.finishedLingerMs ?? 30_000,
     botPicker: options.botPicker ?? createBotPicker(),
+    limits,
   });
   await tables.restore();
 
-  // Kevyt IP-kohtainen rajoitus vieraskirjautumiselle: 20 / min.
+  // Vieraskirjautumisen rajoitus: per IP ja globaalisti / min. Siivous kerran minuutissa.
   const guestHits = new Map<string, number[]>();
+  let guestGlobal: number[] = [];
+  let lastGuestSweep = now();
   const guestAllowed = (ip: string): boolean => {
     const t = now();
+    if (t - lastGuestSweep >= 60_000) {
+      lastGuestSweep = t;
+      for (const [k, v] of guestHits) {
+        const fresh = v.filter((x) => t - x < 60_000);
+        if (fresh.length === 0) guestHits.delete(k);
+        else guestHits.set(k, fresh);
+      }
+    }
+    guestGlobal = guestGlobal.filter((x) => t - x < 60_000);
+    if (guestGlobal.length >= limits.guestLoginsGlobalPerMin) return false;
     const hits = (guestHits.get(ip) ?? []).filter((x) => t - x < 60_000);
-    if (hits.length >= 20) {
+    if (hits.length >= limits.guestLoginsPerIpPerMin) {
       guestHits.set(ip, hits);
       return false;
     }
     hits.push(t);
     guestHits.set(ip, hits);
+    guestGlobal.push(t);
     return true;
+  };
+  const clientIp = (req: IncomingMessage): string => {
+    if (limits.trustProxy) {
+      const xff = req.headers['x-forwarded-for'];
+      const first = (Array.isArray(xff) ? xff[0] : xff)?.split(',')[0]?.trim();
+      if (first && first.length <= 64) return first;
+    }
+    return req.socket.remoteAddress ?? 'unknown';
   };
 
   const http = createHttpServer((req, res) => {
@@ -129,7 +155,7 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       return sendJson(res, 200, tables.publicTables(gameType));
     }
     if (method === 'POST' && url.pathname === '/auth/guest') {
-      if (!guestAllowed(req.socket.remoteAddress ?? 'unknown')) throw new ServerError('rate_limited', 'Liian monta kirjautumista');
+      if (!guestAllowed(clientIp(req))) throw new ServerError('rate_limited', 'Liian monta kirjautumista');
       const body = await readJson(req);
       if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new ServerError('bad_request', 'Pyyntörunko puuttuu');
       const b = body as Record<string, unknown>;
@@ -152,6 +178,8 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       if (b.environment !== undefined && b.environment !== 'sandbox' && b.environment !== 'production') {
         throw new ServerError('bad_request', 'Virheellinen push-ympäristö');
       }
+      // Yksi laite = viimeisin käyttäjä: poista sama token muilta.
+      await store.deletePushTokenFromOthers(b.token, user.id);
       await store.upsertPushToken({
         userId: user.id, platform: b.platform, token: b.token,
         environment: b.environment ?? null,
@@ -167,6 +195,7 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
     pingIntervalMs: options.pingIntervalMs ?? 30_000,
     rateLimitPerSec: options.rateLimitPerSec ?? 20,
     rateBurst: options.rateBurst ?? 40,
+    limits,
   });
 
   await new Promise<void>((resolve, reject) => {

@@ -1,4 +1,4 @@
-// Käynnistys: PORT, HOST, DB_PATH, AUTH_SECRET.
+// Käynnistys: PORT, HOST, DB_PATH, AUTH_SECRET, TRUST_PROXY.
 import { createServer } from './app.ts';
 import { generateDevSecret } from './auth.ts';
 import { consoleLogger } from './errors.ts';
@@ -16,7 +16,7 @@ if (!authSecret) {
 
 const store = new SqliteStore(dbPath);
 const pushSender = pushSenderFromEnv(process.env, consoleLogger);
-const server = await createServer({ store, port, host, authSecret, pushSender });
+const server = await createServer({ store, port, host, authSecret, pushSender, limits: { trustProxy: /^(1|true)$/i.test(process.env.TRUST_PROXY ?? '') } });
 console.log(`Korttipelipalvelin kuuntelee ${server.address.host}:${server.address.port} (DB: ${dbPath})`);
 
 let stopping = false;
