@@ -73,7 +73,9 @@ Päivitetty: 2026-10-14
 
 - **Paskahousu `twoDecks` (14.10.):** kaksi pakkaa (104 korttia), preset "Ruotsalainen (2 pakkaa)" 5–8 pelaajalle; kortit multijoukkona (samanlaisista pöytäkorteista vain yksi liikkuu), identtiset siirrot karsitaan, neljän kaato ennallaan (4 päällimmäistä samaa arvoa), valepaska-botti sallii 8 samaa arvoa. Palvelintesti: 6 bottia pelaa loppuun.
 - **Sign in with Apple -tokenin mitätöinti (5.1.1(v), 14.10.):** `server/src/apple-signin.ts`: client secret (ES256), `authorizationCode` → refresh token `/auth/exchange`:ssa (id_tokenin sub/aud tarkistetaan), `apple_tokens`-taulu (sqlite + pg, selväkielinen), `/auth/revoke` `DELETE /account`:ssa (virhe ei estä poistoa). Päällä vain env-muuttujilla `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_SIGNIN_PRIVATE_KEY[_FILE]`. iOS lähettää authorizationCoden. Postgres-testit ajettu (Docker): 210/210. Ei ajettu oikeaa Applea vasten.
-- **Testit 14.10. iltapäivä:** TS 984 + 16 Postgres-testiä (pg-ajona palvelin 210/210).
+- **Ristikontra: akka = mikä tahansa rouva (käyttäjän päätös 14.10.):** likaisuus jokaisesta rouvan sisältävästä tikistä, molemmat puolueet voivat olla likaisia, punainen kurko puhdistaa puolueen kaikki akat; kusi edelleen 1 (13.10. vahvistus), akkamäärä näkyy vain tiedoksi (`details.queens`). Result-kentät `dirtyTeams`/`cleansedTeams`.
+- **Hahmot: Mannerheim mukaan (käyttäjän päätös 14.10.):** 13. hahmo — docs/characters.md, SVG generaattorilla, iOS asset catalog, `AVATAR_IDS` (protokolla → bottipooli), web. Sävy tarkistettava ennen julkaisua.
+- **Testit 14.10. iltapäivä:** TS 994 + 16 Postgres-testiä (pg-ajona palvelin 210/210), Swift 135.
 
 ## Seuraavaksi
 - Animaatioiden silmämääräinen tarkistus iOS-simulaattorissa (CoreSimulator vanhentunut tässä ympäristössä).
@@ -93,7 +95,7 @@ Päivitetty: 2026-10-14
 - Marjapussi (yritetty 14.10. kahdesti, WebFetch ja WebSearch estetty → lähteitä ei saatu; tarvitaan lupa hakea pagat/Wikipedia tai säännöt käyttäjältä): 2 pelaajaa (avomarjapussi), `strongLeadForTrump`, `strongAceRule`, `askingBreaksPairs`, `winBy=matsAsPoints`, `laistoAt12`, `huutopussi`.
 
 ## Avoimet kysymykset
-- Ristikontra: "akka" toteutettu pata-rouvana (♠Q). Vahvista, tarkoitetaanko vain ♠Q:ta vai mitä tahansa rouvaa.
+- Ristikontra: jos samalla puolueella on useita puhdistumattomia akkoja, onko kusi silti 1 (nyt) vai yksi per akka?
 - Marjapussi: mitä `strongLeadForTrump`, `strongAceRule` ja `askingBreaksPairs` tarkoittavat täsmälleen?
 - Hahmot: Sibelius (k. 1957) ja Einstein (nimen kaupalliset oikeudet) kannattaa tarkistaa ennen julkaisua.
 - Rakennuskasino: säännöt muistinvaraisia (pagat ei haettavissa) — vahvista korotus, monirakennus ja omistajan pakko.
@@ -111,8 +113,8 @@ Päivitetty: 2026-10-14
 - Lint = `tsc --noEmit` toistaiseksi (ei ESLintiä).
 - Ei verkkotunnusvarauksia, ei julkaisuja.
 
-## Käyttäjän vastaukset 14.10.2026 (toteuta nämä)
-- Ristikontra: akka = MIKÄ TAHANSA rouva (Q), ei vain ♠Q. Korjaa engine ja testit.
-- Paskahousu: pinon saa nostaa vapaaehtoisesti (nykyinen toteutus ok).
-- Hahmot: Mannerheim otetaan mukaan.
-- Valepaska: "Paha Risti" ei tarvita tähän versioon.
+## Käyttäjän vastaukset 14.10.2026 (kaikki toteutettu/kirjattu)
+- Ristikontra: akka = MIKÄ TAHANSA rouva (Q), ei vain ♠Q. → tehty.
+- Paskahousu: pinon saa nostaa vapaaehtoisesti (nykyinen toteutus ok). → ei muutoksia.
+- Hahmot: Mannerheim otetaan mukaan. → tehty.
+- Valepaska: "Paha Risti" ei tarvita tähän versioon. → kysymys suljettu.
