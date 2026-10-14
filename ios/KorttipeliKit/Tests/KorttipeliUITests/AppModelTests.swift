@@ -45,6 +45,39 @@ struct AppModelTests {
         try await eventually { h.conn.stopped ? true : nil }
     }
 
+    @Test func deleteAccountCallsServerAndSignsOut() async throws {
+        let h = Harness()
+        await h.model.signInAsGuest(displayName: "Testi", avatarId: "mozart")
+        #expect(h.model.phase == .signedIn)
+        let ok = await h.model.deleteAccount()
+        #expect(ok)
+        #expect(h.rest.deleteCalls == ["tok-123"])
+        #expect(h.model.phase == .signedOut)
+        #expect(h.tokens.load() == nil)
+        #expect(h.model.lastDisplayName == "")
+        #expect(h.model.errorMessage == String(localized: "Tili poistettu.", bundle: .module))
+    }
+
+    @Test func deleteAccountFailureKeepsSession() async throws {
+        let h = Harness(token: "saved")
+        h.model.restoreSession()
+        h.rest.deleteResult = .failure(.http(status: 500, message: "Palvelinvirhe"))
+        let ok = await h.model.deleteAccount()
+        #expect(!ok)
+        #expect(h.model.phase == .signedIn)
+        #expect(h.tokens.load() == "saved")
+        #expect(h.model.errorMessage != nil)
+    }
+
+    @Test func deleteAccountWith401SignsOut() async throws {
+        let h = Harness(token: "saved")
+        h.model.restoreSession()
+        h.rest.deleteResult = .failure(.http(status: 401, message: ""))
+        #expect(await h.model.deleteAccount())
+        #expect(h.model.phase == .signedOut)
+        #expect(h.tokens.load() == nil)
+    }
+
     @Test func connectedSubscribesToLobby() async throws {
         let h = Harness(token: "saved")
         h.model.restoreSession()

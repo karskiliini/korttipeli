@@ -3,7 +3,7 @@
 import { createServer as createHttpServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { GAMES } from '@korttipeli/engine';
-import type { AuthResponse, RegisterPushRequest, VapidPublicKeyResponse, WsTicketResponse } from '@korttipeli/protocol';
+import { DELETED_USER_NAME, type AuthResponse, type DeleteAccountResponse, type RegisterPushRequest, type VapidPublicKeyResponse, type WsTicketResponse } from '@korttipeli/protocol';
 import { AuthError, CompositeVerifier, TokenAuth, toSummary, type AuthVerifier, type ExternalProvider } from './auth.ts';
 import { consoleLogger, ServerError, type Logger } from './errors.ts';
 import { Hub } from './hub.ts';
@@ -49,6 +49,8 @@ export interface RunningServer {
   http: Server;
   address: { host: string; port: number };
   close(): Promise<void>;
+  /** Siivoaa vanhentuneet sessiot ja WS-liput (main.ts kutsuu ajastetusti). */
+  purgeExpired(): Promise<{ sessions: number; tickets: number }>;
 }
 
 const MAX_BODY = 4096;
@@ -60,7 +62,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
     'content-length': Buffer.byteLength(data),
     'access-control-allow-origin': '*',
     'access-control-allow-headers': 'content-type, authorization',
-    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
   });
   res.end(data);
 }
@@ -202,6 +204,20 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       res.setHeader('cache-control', 'no-store');
       return sendJson(res, 200, out);
     }
+    if (method === 'DELETE' && url.pathname === '/account') {
+      // App Store 5.1.1(v): tilin poisto sovelluksesta. Sama Bearer-token kuin muissa kutsuissa.
+      const header = req.headers.authorization ?? '';
+      const user = header.startsWith('Bearer ') ? await auth.verify(header.slice(7)) : null;
+      if (!user) throw new ServerError('unauthorized', 'Kirjautuminen vaaditaan');
+      // 1) sessiot pois ensin (token ei enää kelpaa, uudelleenyhdistys ei onnistu), 2) yhteydet kiinni, 3) pöydistä pois.
+      await store.deleteAccount(user.id, DELETED_USER_NAME);
+      tickets.revokeUser(user.id);
+      for (const c of hub.connectionsOf(user.id)) c.close?.(4401, 'Tili poistettu');
+      await tables.removeUser(user);
+      logger.info('Tili poistettu');
+      const out: DeleteAccountResponse = { ok: true };
+      return sendJson(res, 200, out);
+    }
     if (method === 'GET' && url.pathname === '/push/vapid-public-key') {
       const out: VapidPublicKeyResponse = { publicKey: vapidPublicKey };
       return sendJson(res, 200, out);
@@ -262,6 +278,9 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
   return {
     http,
     address: { host: addr.address, port: addr.port },
+    async purgeExpired() {
+      return { sessions: await store.purgeExpiredSessions(now()), tickets: tickets.purgeExpired() };
+    },
     async close() {
       await tables.close();
       await ws.close();

@@ -62,13 +62,13 @@ Päivitetty: 2026-10-14
   kasino `buildingCasino` (preset "Rakennuskasino", 21 p). Tapahtumatekstit webiin ja iOS:iin.
 - **Botit:** paskahousun kakkossykli (livelock, pelit eivät päättyneet) katkaistu bottien valinnassa + regressiotesti.
 - **Bottiavatarit:** palvelin valitsee (`SeatInfo.botAvatarId`, `pickBotAvatar` protokollassa), web ja iOS näyttävät saman.
+- **Tilin poisto (5.1.1(v)):** `DELETE /account` (sqlite + pg `deleteAccount`), web "Poista tili" + iOS-asetukset (vahvistus, String Catalog fi/en); `purgeExpiredSessions` + tuntisiivous; bottiavatar pysyvä (`seats.bot_avatar`, migraatio vanhoille kannoille). Postgres-testit ajamatta tässä ympäristössä.
 - **Web:** DOM-komponenttitestit (jsdom + Testing Library). **iOS:** loput tekstit String Catalogiin.
 
 ## Seuraavaksi
 - Animaatioiden silmämääräinen tarkistus iOS-simulaattorissa (CoreSimulator vanhentunut tässä ympäristössä).
 - Asiakkaat: kirjautumisnäkymiin Sign in with Apple / sähköposti (Supabase) → `POST /auth/exchange` (vaatii Supabase-projektin ja Apple-tiimin).
 - Postgres-ajo oikeaa Supabasea vasten (SSL); `findOrCreateExternalUser` Postgres-testi ajamatta (ei Dockeria tässä ympäristössä).
-- Bottiavatar voi vaihtua palvelimen uudelleenkäynnistyksessä, jos ihminen poistui kesken (pysyvyys vaatisi sarakkeen `seats`-tauluun).
 - iOS: ruotsalaisen paskahousun pöytäkeskus (2 pinoa/paikka) voi olla ahdas — tarkista simulaattorissa.
 - iOS: `EventText.swift` (~100 tekstiä) on vain suomeksi — englanti vaatii muotoilurakenteen muutoksen.
 - 5.2: varsinainen julkaisu vaatii käyttäjän päätökset (hosting-palvelu, verkkotunnus, salaisuudet). Railway-ohjeen
@@ -92,7 +92,7 @@ Päivitetty: 2026-10-14
   (nimen kaupalliset oikeudet) kannattaa tarkistaa ennen julkaisua.
 - Rakennuskasino: säännöt muistinvaraisia (pagat ei haettavissa) — vahvista korotus, monirakennus ja omistajan pakko.
 - Paskahousu ruotsalainen: pöytäkortit yksi kerrallaan, piilokortit vasta kun kaikki pöytäkortit pelattu — ok?
-- Pitäisikö ulkoisen JWT:n kelvata suoraan Bearerina (nyt vain exchange)? Vanhojen sessioiden siivous puuttuu.
+- Pitäisikö ulkoisen JWT:n kelvata suoraan Bearerina (nyt vain exchange)?
 - (Ratkaistu 13.10.) Ristikontran tikki- ja tappiosäännöt, ks. rules/ristikontra.md.
 
 ## Huomiot

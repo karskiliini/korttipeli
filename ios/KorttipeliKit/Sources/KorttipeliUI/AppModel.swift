@@ -136,6 +136,28 @@ public final class AppModel {
         toast = nil
     }
 
+    /// Poistaa tilin palvelimelta ja kirjaa ulos. Palauttaa true, kun tili poistui (tai sessio oli jo mitätöity, 401).
+    /// Muu virhe: jäädään kirjautuneeksi ja näytetään virhe.
+    @discardableResult
+    public func deleteAccount() async -> Bool {
+        guard let token = tokenStore.load(), let ep = endpoint() else { return false }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            try await restFactory(ep).deleteAccount(bearer: token)
+        } catch NetError.http(let status, _) where status == 401 {
+            // Sessio jo mitätöity: tili on poistettu tai vanhentunut.
+        } catch {
+            errorMessage = Self.describe(error, fallback: "Tilin poisto epäonnistui.")
+            return false
+        }
+        defaults.removeObject(forKey: DefaultsKey.displayName)
+        defaults.removeObject(forKey: DefaultsKey.avatarId)
+        signOut()
+        errorMessage = String(localized: "Tili poistettu.", bundle: .module)
+        return true
+    }
+
     /// Tallennettu token on mitätöity/vanhentunut: poista se ja palaa kirjautumiseen.
     func expireSession() {
         signOut()

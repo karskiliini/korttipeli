@@ -64,7 +64,8 @@ export class PgStore implements Store {
       await client.query('SELECT pg_advisory_xact_lock($1)', [MIGRATION_LOCK]);
       if (this.schema) await client.query(`CREATE SCHEMA IF NOT EXISTS ${this.schema}`);
       await client.query(sql);
-      // Tulevat migraatiot: ALTER TABLE ... ADD COLUMN IF NOT EXISTS tähän.
+      // Migraatiot (vanhoille kannoille): ALTER TABLE ... ADD COLUMN IF NOT EXISTS.
+      await client.query('ALTER TABLE seats ADD COLUMN IF NOT EXISTS bot_avatar TEXT');
       await client.query('COMMIT');
     } catch (e) {
       await client.query('ROLLBACK').catch(() => {});
@@ -124,6 +125,28 @@ export class PgStore implements Store {
     await this.exec('DELETE FROM sessions WHERE id = $1', [id]);
   }
 
+  async purgeExpiredSessions(nowMs: number): Promise<number> {
+    const r = await this.pool.query('DELETE FROM sessions WHERE expires_at <= $1', [new Date(nowMs).toISOString()]);
+    return r.rowCount ?? 0;
+  }
+  async deleteAccount(userId: string, anonymizedName: string): Promise<void> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('DELETE FROM sessions WHERE user_id = $1', [userId]);
+      await client.query('DELETE FROM push_tokens WHERE user_id = $1', [userId]);
+      await client.query('DELETE FROM notifications WHERE user_id = $1', [userId]);
+      await client.query('DELETE FROM spectators WHERE user_id = $1', [userId]);
+      await client.query("UPDATE users SET display_name = $1, auth_provider = 'deleted', external_id = NULL WHERE id = $2", [anonymizedName, userId]);
+      await client.query('COMMIT');
+    } catch (e) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw e;
+    } finally {
+      client.release();
+    }
+  }
+
   // tables & seats
   private tableRow(r: Record<string, any>): TableRow {
     return {
@@ -141,7 +164,7 @@ export class PgStore implements Store {
         [t.id, t.gameType, JSON.stringify(t.variantConfig), t.seats, t.visibility, t.status, t.createdBy, t.turnTimeoutSec, t.spectatorDelayMoves ?? 0, t.createdAt],
       );
       for (const s of seats) {
-        await client.query('INSERT INTO seats (table_id, idx, user_id, is_bot) VALUES ($1,$2,$3,$4)', [s.tableId, s.index, s.userId, s.isBot]);
+        await client.query('INSERT INTO seats (table_id, idx, user_id, is_bot, bot_avatar) VALUES ($1,$2,$3,$4,$5)', [s.tableId, s.index, s.userId, s.isBot, s.botAvatarId ?? null]);
       }
       await client.query('COMMIT');
     } catch (e) {
@@ -167,13 +190,13 @@ export class PgStore implements Store {
   }
   async getSeats(tableId: string): Promise<SeatRow[]> {
     return (await this.rows('SELECT * FROM seats WHERE table_id = $1 ORDER BY idx', [tableId])).map((r) => ({
-      tableId: r.table_id, index: r.idx, userId: r.user_id, isBot: !!r.is_bot,
+      tableId: r.table_id, index: r.idx, userId: r.user_id, isBot: !!r.is_bot, botAvatarId: r.bot_avatar ?? null,
     }));
   }
   async setSeat(s: SeatRow): Promise<void> {
     await this.exec(
-      'INSERT INTO seats (table_id, idx, user_id, is_bot) VALUES ($1,$2,$3,$4) ON CONFLICT (table_id, idx) DO UPDATE SET user_id = EXCLUDED.user_id, is_bot = EXCLUDED.is_bot',
-      [s.tableId, s.index, s.userId, s.isBot],
+      'INSERT INTO seats (table_id, idx, user_id, is_bot, bot_avatar) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (table_id, idx) DO UPDATE SET user_id = EXCLUDED.user_id, is_bot = EXCLUDED.is_bot, bot_avatar = EXCLUDED.bot_avatar',
+      [s.tableId, s.index, s.userId, s.isBot, s.isBot ? (s.botAvatarId ?? null) : null],
     );
   }
 

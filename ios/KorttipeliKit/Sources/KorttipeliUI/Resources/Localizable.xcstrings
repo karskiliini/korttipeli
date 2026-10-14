@@ -611,6 +611,36 @@
         }
       }
     },
+    "Poista tili": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete account"
+          }
+        }
+      }
+    },
+    "Poista tili pysyvästi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete account permanently"
+          }
+        }
+      }
+    },
+    "Poistetaanko tili?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete account?"
+          }
+        }
+      }
+    },
     "Poistu pöydästä": {
       "localizations": {
         "en": {
@@ -727,6 +757,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Account"
+          }
+        }
+      }
+    },
+    "Tili poistettu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account deleted."
+          }
+        }
+      }
+    },
+    "Tilin poisto epäonnistui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not delete the account."
+          }
+        }
+      }
+    },
+    "Tilisi, kirjautumisesi ja ilmoitustilauksesi poistetaan pysyvästi, eikä sitä voi perua. Kesken olevissa peleissä paikkasi siirtyy botille.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account, sign-in and notification subscriptions will be permanently deleted. This cannot be undone. In games in progress, your seat is taken over by a bot."
           }
         }
       }

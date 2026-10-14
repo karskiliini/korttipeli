@@ -44,3 +44,15 @@ export async function fetchWsTicket(token: string, base = '/api', fetchFn: typeo
   if (typeof body.ticket !== 'string' || !body.ticket) throw new Error('Virheellinen WS-lippu');
   return body.ticket;
 }
+
+/** Poistaa tilin (DELETE /account, App Store 5.1.1(v)). 401 = tili/sessio on jo poissa → UnauthorizedError. */
+export async function deleteAccount(token: string, base = '/api', fetchFn: typeof fetch = fetch): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetchFn(`${base}/account`, { method: 'DELETE', headers: { authorization: `Bearer ${token}` } });
+  } catch {
+    throw new Error('Palvelimeen ei saatu yhteyttä.');
+  }
+  if (res.status === 401) throw new UnauthorizedError();
+  if (!res.ok) throw new Error('Tilin poisto epäonnistui, yritä uudelleen.');
+}

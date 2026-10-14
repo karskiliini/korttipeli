@@ -26,6 +26,19 @@ console.log(`Ulkoinen kirjautuminen: ${Object.keys(exchangeVerifiers).join(', ')
 const server = await createServer({ store, port, host, authSecret, pushSender, exchangeVerifiers, limits: { trustProxy: /^(1|true)$/i.test(process.env.TRUST_PROXY ?? '') } });
 console.log(`Korttipelipalvelin kuuntelee ${server.address.host}:${server.address.port} (DB: ${dbLabel})`);
 
+// Vanhentuneiden sessioiden ja WS-lippujen siivous (kerran tunnissa; ajastin ei pidä prosessia hengissä).
+const PURGE_INTERVAL_MS = 60 * 60 * 1000;
+const purge = async () => {
+  try {
+    const r = await server.purgeExpired();
+    if (r.sessions > 0) console.log(`Siivottu ${r.sessions} vanhentunutta sessiota`);
+  } catch (e) {
+    console.error('Sessioiden siivous epäonnistui', e);
+  }
+};
+void purge();
+setInterval(() => void purge(), PURGE_INTERVAL_MS).unref();
+
 let stopping = false;
 async function shutdown(): Promise<void> {
   if (stopping) return;

@@ -40,6 +40,8 @@ export interface SeatRow {
   index: number;
   userId: string | null;
   isBot: boolean;
+  /** Bottipaikan hahmo (pysyvä; puuttuu/null = ei valittu vielä tai ihmispaikka). */
+  botAvatarId?: string | null;
 }
 
 export interface GameRow {
@@ -86,6 +88,14 @@ export interface Store {
   createSession(session: SessionRow): Promise<void>;
   getSession(id: string): Promise<SessionRow | null>;
   deleteSession(id: string): Promise<void>;
+  /** Poistaa vanhentuneet sessiot (`expires_at` <= nyt); palauttaa poistettujen määrän. */
+  purgeExpiredSessions(nowMs: number): Promise<number>;
+  /**
+   * Tilin poisto: poistaa sessiot, push-tokenit, ilmoitukset ja katsojarivit sekä anonymisoi käyttäjärivin
+   * (näyttönimi `anonymizedName`, ulkoinen tunniste pois, `auth_provider` = 'deleted'). Rivi jää, jotta
+   * päättyneiden pelien paikat/event logit ja uusinnat säilyvät. Ei kosketa pöytäpaikkoihin (TableManager hoitaa).
+   */
+  deleteAccount(userId: string, anonymizedName: string): Promise<void>;
   // tables & seats
   insertTable(table: TableRow, seats: SeatRow[]): Promise<void>;
   updateTableStatus(tableId: string, status: TableRow['status']): Promise<void>;
@@ -132,6 +142,11 @@ export class SqliteStore implements Store {
     const cols = this.db.prepare('PRAGMA table_info(tables)').all() as { name: string }[];
     if (!cols.some((c) => c.name === 'spectator_delay_moves')) {
       this.db.exec('ALTER TABLE tables ADD COLUMN spectator_delay_moves INTEGER NOT NULL DEFAULT 0');
+    }
+    // Bottipaikan pysyvä hahmo (lisätty tiliposton yhteydessä).
+    const seatCols = this.db.prepare('PRAGMA table_info(seats)').all() as { name: string }[];
+    if (!seatCols.some((c) => c.name === 'bot_avatar')) {
+      this.db.exec('ALTER TABLE seats ADD COLUMN bot_avatar TEXT');
     }
   }
 
@@ -186,6 +201,20 @@ export class SqliteStore implements Store {
     this.run('DELETE FROM sessions WHERE id = ?', id);
   }
 
+  async purgeExpiredSessions(nowMs: number): Promise<number> {
+    const r = this.db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(new Date(nowMs).toISOString());
+    return Number(r.changes);
+  }
+  async deleteAccount(userId: string, anonymizedName: string): Promise<void> {
+    this.transaction(() => {
+      this.run('DELETE FROM sessions WHERE user_id = ?', userId);
+      this.run('DELETE FROM push_tokens WHERE user_id = ?', userId);
+      this.run('DELETE FROM notifications WHERE user_id = ?', userId);
+      this.run('DELETE FROM spectators WHERE user_id = ?', userId);
+      this.run("UPDATE users SET display_name = ?, auth_provider = 'deleted', external_id = NULL WHERE id = ?", anonymizedName, userId);
+    });
+  }
+
   private tableRow(r: Record<string, any>): TableRow {
     return {
       id: r.id, gameType: r.game_type, variantConfig: JSON.parse(r.variant_config), seats: r.seats,
@@ -210,7 +239,7 @@ export class SqliteStore implements Store {
         t.id, t.gameType, JSON.stringify(t.variantConfig), t.seats, t.visibility, t.status, t.createdBy, t.turnTimeoutSec, t.spectatorDelayMoves ?? 0, t.createdAt,
       );
       for (const s of seats) {
-        this.run('INSERT INTO seats (table_id, idx, user_id, is_bot) VALUES (?,?,?,?)', s.tableId, s.index, s.userId, s.isBot ? 1 : 0);
+        this.run('INSERT INTO seats (table_id, idx, user_id, is_bot, bot_avatar) VALUES (?,?,?,?,?)', s.tableId, s.index, s.userId, s.isBot ? 1 : 0, s.botAvatarId ?? null);
       }
     });
   }
@@ -231,13 +260,13 @@ export class SqliteStore implements Store {
   }
   async getSeats(tableId: string): Promise<SeatRow[]> {
     return this.all('SELECT * FROM seats WHERE table_id = ? ORDER BY idx', tableId).map((r) => ({
-      tableId: r.table_id, index: r.idx, userId: r.user_id, isBot: !!r.is_bot,
+      tableId: r.table_id, index: r.idx, userId: r.user_id, isBot: !!r.is_bot, botAvatarId: r.bot_avatar ?? null,
     }));
   }
   async setSeat(s: SeatRow): Promise<void> {
     this.run(
-      'INSERT INTO seats (table_id, idx, user_id, is_bot) VALUES (?,?,?,?) ON CONFLICT (table_id, idx) DO UPDATE SET user_id = excluded.user_id, is_bot = excluded.is_bot',
-      s.tableId, s.index, s.userId, s.isBot ? 1 : 0,
+      'INSERT INTO seats (table_id, idx, user_id, is_bot, bot_avatar) VALUES (?,?,?,?,?) ON CONFLICT (table_id, idx) DO UPDATE SET user_id = excluded.user_id, is_bot = excluded.is_bot, bot_avatar = excluded.bot_avatar',
+      s.tableId, s.index, s.userId, s.isBot ? 1 : 0, s.isBot ? (s.botAvatarId ?? null) : null,
     );
   }
 

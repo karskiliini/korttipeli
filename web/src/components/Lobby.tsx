@@ -5,6 +5,7 @@ import { groupTables } from '../state/reducer.ts';
 import { useAppState, useController } from '../state/useApp.ts';
 import { Avatar } from './Avatar.tsx';
 import { CreateTable } from './CreateTable.tsx';
+import { DeleteAccount } from './DeleteAccount.tsx';
 import { PushToggle } from './PushToggle.tsx';
 
 function TableCard({ table, game }: { table: TableSummary; game: GameInfo | undefined }) {
@@ -80,6 +81,7 @@ export function Lobby() {
           <span className={`conn ${connection}`}>{connection === 'connected' ? 'Yhdistetty' : connection === 'connecting' ? 'Yhdistetään…' : 'Ei yhteyttä'}</span>
           <PushToggle />
           <button type="button" onClick={() => app.signOut()}>Kirjaudu ulos</button>
+          <DeleteAccount />
         </div>
       </header>
       <nav className="filters" aria-label="Pelisuodatin">

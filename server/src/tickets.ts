@@ -58,6 +58,19 @@ export class TicketStore {
     }
   }
 
+  /** Poistaa käyttäjän kaikki liput (tilin poisto). */
+  revokeUser(userId: string): void {
+    for (const t of [...(this.byUser.get(userId) ?? [])]) this.remove(t);
+    this.issued.delete(userId);
+  }
+
+  /** Siivoaa vanhentuneet liput ja myöntölaskurit (ajastettu; muuten siivous tapahtuu vasta myönnön yhteydessä). Palauttaa poistettujen lippujen määrän. */
+  purgeExpired(): number {
+    const before = this.tickets.size;
+    this.sweep(this.now());
+    return before - this.tickets.size;
+  }
+
   /** Palauttaa uuden lipun tai null, jos käyttäjän myöntötahti ylittyy. Rajojen ylittyessä vanhin lippu poistetaan. */
   issue(userId: string, token: string): string | null {
     const t = this.now();

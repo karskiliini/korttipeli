@@ -30,6 +30,10 @@ export function memStorage(): StorageLike {
   return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) };
 }
 
+export interface HarnessOptions {
+  deleteAccount?: (token: string) => Promise<void>;
+}
+
 export interface Harness {
   app: AppController;
   /** game.move / table.* -pyynnöt, joita asiakas lähetti mockatulle yhteydelle. */
@@ -39,13 +43,14 @@ export interface Harness {
   renderWith(ui: ReactElement): ReturnType<typeof render>;
 }
 
-export function makeHarness(): Harness {
+export function makeHarness(opts: HarnessOptions = {}): Harness {
   const requests: ClientMessage[] = [];
   let onMessage: (m: ServerMessage) => void = () => {};
   const app = new AppController({
     storage: memStorage(),
     location: { protocol: 'http:', host: 'localhost' },
     fetchTicket: async () => 't',
+    ...(opts.deleteAccount ? { deleteAccount: opts.deleteAccount } : {}),
     login: async (r) => ({ token: 'tok', user: { id: 'me', displayName: r.displayName, avatarId: r.avatarId ?? 'curie' } }),
     makeConnection: (_o, h) => {
       onMessage = h.onMessage;

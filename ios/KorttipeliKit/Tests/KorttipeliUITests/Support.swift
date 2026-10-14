@@ -51,6 +51,14 @@ final class MockRest: RestAPI, @unchecked Sendable {
         lock.withLock { _pushCalls.append(PushCall(token: token, environment: environment, bearer: bearer)) }
         if case .failure(let e) = pushResult { throw e }
     }
+
+    private var _deleteCalls: [String] = []
+    nonisolated(unsafe) var deleteResult: Result<Void, NetError> = .success(())
+    var deleteCalls: [String] { lock.withLock { _deleteCalls } }
+    func deleteAccount(bearer: String) async throws {
+        lock.withLock { _deleteCalls.append(bearer) }
+        if case .failure(let e) = deleteResult { throw e }
+    }
 }
 
 @MainActor

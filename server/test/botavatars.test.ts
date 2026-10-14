@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { DatabaseSync } from 'node:sqlite';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { AVATAR_IDS } from '@korttipeli/protocol';
+import { SqliteStore } from '../src/store.ts';
 import { guest, startServer, TestClient, type Msg } from './helpers.ts';
 
 async function guestWith(server: Awaited<ReturnType<typeof startServer>>['server'], displayName: string, avatarId: string) {
@@ -50,6 +55,65 @@ describe('bottipaikkojen avatarId', () => {
       await Promise.all([ca.close(), cb.close()]);
     } finally {
       await server.close();
+    }
+  });
+
+  it('hahmot pysyvät samoina palvelimen uudelleenkäynnistyksessä (myös kun ihminen poistui kesken pelin)', async () => {
+    const store = new SqliteStore(':memory:');
+    let { server } = await startServer({ store, botDelayMs: 20 });
+    try {
+      const human = await guestWith(server, 'Aino', 'napoleon');
+      const other = await guestWith(server, 'Beda', 'kleopatra');
+      const ca = await TestClient.connect(server, human.token);
+      const cb = await TestClient.connect(server, other.token);
+      const tableId = (await ca.request({ type: 'table.create', gameType: 'ristiseiska', variantConfig: {}, seats: 4, visibility: 'public', turnTimeoutSec: 0 })).tableId as string;
+      await cb.request({ type: 'table.join', tableId });
+      await ca.request({ type: 'table.addBot', tableId });
+      await ca.request({ type: 'table.addBot', tableId });
+      await cb.request({ type: 'table.leave', tableId });
+      const before = (await tableOf(server, tableId)).seats.map((s: Msg) => s.botAvatarId);
+      expect(before.filter(Boolean)).toHaveLength(3);
+      await Promise.all([ca.close(), cb.close()]);
+      await server.close();
+
+      ({ server } = await startServer({ store, botDelayMs: 20 }));
+      const after = (await tableOf(server, tableId)).seats.map((s: Msg) => s.botAvatarId);
+      expect(after).toEqual(before);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('vanha tietokanta ilman bot_avatar-saraketta migroituu ja bottien hahmot valitaan ja tallennetaan', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kp-'));
+    const path = join(dir, 'old.sqlite');
+    try {
+      // Vanha skeema: seats ilman bot_avatar-saraketta.
+      const db = new DatabaseSync(path);
+      db.exec(readFileSync(new URL('../src/schema.sql', import.meta.url), 'utf8').replace(/  bot_avatar TEXT,.*\n/, ''));
+      db.exec('ALTER TABLE tables DROP COLUMN spectator_delay_moves');
+      db.close();
+      const store = new SqliteStore(path);
+      await store.createUser({ id: 'u1', displayName: 'A', avatarId: 'napoleon', authProvider: 'guest', externalId: null, createdAt: 'x' });
+      expect((await store.getSeats('nope'))).toEqual([]);
+      await store.close();
+      const again = new SqliteStore(path); // toinen avaus: migraatio idempotentti
+      await again.insertTable(
+        { id: 't1', gameType: 'ristiseiska', variantConfig: {}, seats: 2, visibility: 'public', status: 'waiting', createdBy: 'u1', turnTimeoutSec: 0, createdAt: 'x' },
+        [{ tableId: 't1', index: 0, userId: 'u1', isBot: false }, { tableId: 't1', index: 1, userId: null, isBot: true }],
+      );
+      await again.close();
+      const { server, store: s } = await startServer({ store: new SqliteStore(path) });
+      try {
+        const t = await tableOf(server, 't1');
+        const id = t.seats[1].botAvatarId as string;
+        expect(AVATAR_IDS).toContain(id);
+        expect((await s.getSeats('t1'))[1].botAvatarId).toBe(id);
+      } finally {
+        await server.close();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });

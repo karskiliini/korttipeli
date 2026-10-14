@@ -201,6 +201,15 @@ export interface WsTicketResponse {
   expiresInSec: number;
 }
 
+/** DELETE /account (Authorization: Bearer) → tili poistettu: sessiot, push-tokenit ja ulkoiset linkit pois, näyttönimi anonymisoitu
+ *  (`DELETED_USER_NAME`), WS-yhteydet suljettu, paikat pöydissä vapautettu/botille. Token ei ole sen jälkeen voimassa. */
+export interface DeleteAccountResponse {
+  ok: true;
+}
+
+/** Poistetun käyttäjän näyttönimi (uusinnoissa ja päättyneissä pöydissä). */
+export const DELETED_USER_NAME = 'Poistettu pelaaja';
+
 export interface GuestAuthRequest {
   displayName: string;
   avatarId?: string;

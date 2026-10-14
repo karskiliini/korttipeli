@@ -17,6 +17,8 @@ button { background: var(--panel2); border: 1px solid #3c5d4a; border-radius: 6p
 button:hover:not(:disabled) { background: #2f5340; }
 button:disabled { opacity: 0.5; cursor: default; }
 button.primary { background: var(--accent); color: #231b00; border-color: #b8923a; font-weight: 600; }
+button.danger { background: #6b2323; border-color: #a04545; }
+button.danger:hover:not(:disabled) { background: #843030; }
 button.chosen { outline: 2px solid var(--accent); }
 input, select { background: #0e1a14; border: 1px solid #3c5d4a; border-radius: 6px; padding: 6px 8px; }
 h1, h2, h3 { margin: 0.2em 0; }

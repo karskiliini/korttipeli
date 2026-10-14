@@ -3,9 +3,9 @@
 
 import type { LabeledMove } from '@korttipeli/engine';
 import type { AuthResponse, ClientMessage, GuestAuthRequest, ServerMessage, Visibility } from '@korttipeli/protocol';
-import { GameConnection, ServerError, wsUrl } from '../net/connection.ts';
+import { GameConnection, ServerError, UnauthorizedError, wsUrl } from '../net/connection.ts';
 import type { CloseReason, ConnectionOptions, ConnectionState } from '../net/connection.ts';
-import { fetchWsTicket, guestLogin } from '../net/rest.ts';
+import { deleteAccount, fetchWsTicket, guestLogin } from '../net/rest.ts';
 import type { PushOutcome } from '../net/push.ts';
 import { closeTable, initialState, openTable, reduceConnection, reduceServerMessage } from './reducer.ts';
 import type { AppState } from './reducer.ts';
@@ -22,6 +22,8 @@ export interface ControllerDeps {
   /** Hakee kertakäyttöisen WS-lipun tokenilla (oletus: POST /api/ws-ticket). 401 → UnauthorizedError. */
   fetchTicket?: (token: string) => Promise<string>;
   login?: (req: GuestAuthRequest) => Promise<AuthResponse>;
+  /** Poistaa tilin palvelimelta tokenilla (oletus: DELETE /api/account). */
+  deleteAccount?: (token: string) => Promise<void>;
   /** Luo yhteyden; testeissä korvataan mockilla. */
   makeConnection?: (
     options: ConnectionOptions,
@@ -114,6 +116,25 @@ export class AppController {
     this.conn = null;
     this.deps.storage.removeItem(TOKEN_KEY);
     this.set({ ...initialState(), errorMessage: message });
+  }
+
+  /** Poistaa tilin palvelimelta ja kirjaa ulos. Epäonnistuessa jäädään kirjautuneeksi ja näytetään virhe. Palauttaa true, kun tili poistui. */
+  async deleteAccount(): Promise<boolean> {
+    const token = this.deps.storage.getItem(TOKEN_KEY);
+    if (!token) return false;
+    try {
+      await (this.deps.deleteAccount ?? ((t) => deleteAccount(t)))(token);
+    } catch (e) {
+      // 401: sessio on jo mitätöity → tili on käytännössä poissa tai vanhentunut; kirjaudutaan ulos.
+      if (!(e instanceof UnauthorizedError)) {
+        this.update((s) => ({ ...s, errorMessage: e instanceof Error ? e.message : 'Tilin poisto epäonnistui.' }));
+        return false;
+      }
+    }
+    await this.deps.disablePush?.().catch(() => {});
+    for (const k of [NAME_KEY, AVATAR_KEY, PUSH_ASKED_KEY, PUSH_OFF_KEY]) this.deps.storage.removeItem(k);
+    this.signOut('Tili poistettu.');
+    return true;
   }
 
   private connect(token: string): void {

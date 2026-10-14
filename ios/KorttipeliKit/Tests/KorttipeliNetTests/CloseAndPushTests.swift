@@ -117,4 +117,27 @@ struct CloseAndPushTests {
             try await client.registerPush(token: "ab", environment: .production, bearer: "x")
         }
     }
+
+    @Test func deleteAccountSendsDeleteWithBearer() async throws {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.protocolClasses = [StubProtocol.self]
+        StubProtocol.status = 200
+        let client = URLSessionRestClient(endpoint: ServerEndpoint("http://localhost:8080")!, session: URLSession(configuration: cfg))
+        try await client.deleteAccount(bearer: "sess-1")
+        let req = try #require(StubProtocol.captured)
+        #expect(req.httpMethod == "DELETE")
+        #expect(req.url?.path == "/account")
+        #expect(req.value(forHTTPHeaderField: "Authorization") == "Bearer sess-1")
+    }
+
+    @Test func deleteAccount401ThrowsHttpError() async throws {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.protocolClasses = [StubProtocol.self]
+        StubProtocol.status = 401
+        defer { StubProtocol.status = 200 }
+        let client = URLSessionRestClient(endpoint: ServerEndpoint("http://localhost:8080")!, session: URLSession(configuration: cfg))
+        await #expect(throws: NetError.http(status: 401, message: "")) {
+            try await client.deleteAccount(bearer: "x")
+        }
+    }
 }

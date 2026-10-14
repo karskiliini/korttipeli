@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS seats (
   idx      INTEGER NOT NULL,
   user_id  TEXT REFERENCES users(id),
   is_bot   INTEGER NOT NULL DEFAULT 0,           -- BOOLEAN
+  bot_avatar TEXT,                                -- bottipaikan hahmo (pysyvä)
   PRIMARY KEY (table_id, idx)
 );
 

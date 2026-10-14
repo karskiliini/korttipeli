@@ -17,7 +17,7 @@ import type { Client, Hub } from './hub.ts';
 import type { Clock, TimerHandle } from './clock.ts';
 import { deepLinkFor, turnText, type PushSender } from './push.ts';
 import type { Lobby } from './lobby.ts';
-import type { GameRow, SeatRow, Store, TableRow } from './store.ts';
+import type { GameRow, SeatRow, Store, TableRow, UserRow } from './store.ts';
 import { Serial, ServerError, type Logger } from './errors.ts';
 import { ENGINE_VERSION, GameSession, newSeed, type SessionHooks } from './session.ts';
 import { createBotPicker, type BotPicker } from './bots.ts';
@@ -121,11 +121,18 @@ export class TableManager {
   private botAvatarOf(rec: TableRec, index: number): string {
     const have = rec.botAvatars.get(index);
     if (have) return have;
-    const taken = new Set<string>(rec.botAvatars.values());
-    for (const s of rec.slots) if (s.user) taken.add(s.user.avatarId);
-    const id = pickBotAvatar(rec.row.id, index, taken);
+    const id = this.pickAvatar(rec, index);
     rec.botAvatars.set(index, id);
     return id;
+  }
+
+  /** Valitsee hahmon paikalle `index` (ei törmää pöydän muihin ihmisiin eikä botteihin). Tulos tallennetaan seats-tauluun,
+   *  jotta hahmo pysyy samana uudelleenkäynnistyksen yli (valinta riippuu muuten siitä, ketkä ihmiset ovat vielä paikalla). */
+  private pickAvatar(rec: TableRec, index: number): string {
+    const taken = new Set<string>();
+    for (const [k, v] of rec.botAvatars) if (k !== index) taken.add(v);
+    rec.slots.forEach((s, i) => { if (s.user && i !== index) taken.add(s.user.avatarId); });
+    return pickBotAvatar(rec.row.id, index, taken);
   }
 
   summary(rec: TableRec): TableSummary {
@@ -299,8 +306,10 @@ export class TableManager {
   }
 
   private async putBot(rec: TableRec, index: number): Promise<void> {
-    await this.o.store.setSeat({ tableId: rec.row.id, index, userId: null, isBot: true });
+    const botAvatarId = this.pickAvatar(rec, index);
+    await this.o.store.setSeat({ tableId: rec.row.id, index, userId: null, isBot: true, botAvatarId });
     rec.slots[index] = { user: null, isBot: true };
+    rec.botAvatars.set(index, botAvatarId);
   }
 
   private emptySeat(rec: TableRec, wanted?: number): number {
@@ -352,8 +361,10 @@ export class TableManager {
       if (index < 0) throw new ServerError('not_seated', 'Et ole tässä pöydässä');
       if (rec.row.status === 'playing') {
         // Kesken pelin: paikka siirtyy botille, peli jatkuu.
-        await this.o.store.setSeat({ tableId: rec.row.id, index, userId: null, isBot: true });
+        const botAvatarId = this.pickAvatar(rec, index);
+        await this.o.store.setSeat({ tableId: rec.row.id, index, userId: null, isBot: true, botAvatarId });
         rec.slots[index] = { user: null, isBot: true };
+        rec.botAvatars.set(index, botAvatarId);
         this.clearTurn(rec, index);
         rec.timeouts.delete(index);
         rec.autopilot.delete(index);
@@ -376,6 +387,23 @@ export class TableManager {
         this.updateIdle(rec);
       }
     });
+  }
+
+  /**
+   * Tilin poisto: käyttäjä poistuu kaikista pöydistä kuin `table.leave`-viestillä (kesken pelin paikka → botti,
+   * odottavassa pöydässä paikka vapautuu, katsojat pois). Kutsutaan sen jälkeen kun käyttäjän yhteydet on suljettu.
+   */
+  async removeUser(user: UserRow): Promise<void> {
+    const ghost: Client = { id: `deleted:${user.id}`, user, send: () => undefined };
+    for (const rec of [...this.tables.values()]) {
+      if (rec.removed) continue;
+      if (!rec.spectators.has(user.id) && this.seatOf(rec, user.id) < 0) continue;
+      try {
+        await this.leave(ghost, rec.row.id);
+      } catch (e) {
+        if (!(e instanceof ServerError)) this.o.logger.error('Tilin poisto: pöydästä poistuminen epäonnistui', e);
+      }
+    }
   }
 
   spectate(client: Client, tableId: string): Promise<void> {
@@ -803,6 +831,14 @@ export class TableManager {
         return { user: s?.userId ? (users.get(s.userId) ?? null) : null, isBot: s?.isBot ?? false };
       });
       const rec = this.makeRec(row, module, slots);
+      // Bottien hahmot tallennetusta; vanhoille riveille (ei hahmoa) valitaan ja tallennetaan nyt.
+      for (const sr of seatRows) if (sr.isBot && sr.botAvatarId && sr.index < slots.length) rec.botAvatars.set(sr.index, sr.botAvatarId);
+      for (const sr of seatRows) {
+        if (!sr.isBot || sr.botAvatarId || sr.index >= slots.length) continue;
+        const botAvatarId = this.pickAvatar(rec, sr.index);
+        rec.botAvatars.set(sr.index, botAvatarId);
+        await store.setSeat({ ...sr, botAvatarId });
+      }
       if (row.status === 'playing') {
         try {
           const games = await store.getGamesByTable(row.id);

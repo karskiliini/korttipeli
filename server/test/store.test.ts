@@ -131,6 +131,74 @@ for (const backend of backends) describe.skipIf(!backend.enabled)(backend.name, 
     expect(await s.getMoves('g1')).toHaveLength(1);
   });
 
+  it('purgeExpiredSessions poistaa vain vanhentuneet', async () => {
+    const s = await open();
+    await s.createUser(user('u1'));
+    const iso = (ms: number) => new Date(ms).toISOString();
+    await s.createSession({ id: 'old', userId: 'u1', createdAt: iso(0), expiresAt: iso(1000) });
+    await s.createSession({ id: 'edge', userId: 'u1', createdAt: iso(0), expiresAt: iso(2000) });
+    await s.createSession({ id: 'new', userId: 'u1', createdAt: iso(0), expiresAt: iso(3000) });
+    expect(await s.purgeExpiredSessions(2000)).toBe(2);
+    expect(await s.getSession('old')).toBeNull();
+    expect(await s.getSession('edge')).toBeNull();
+    expect(await s.getSession('new')).not.toBeNull();
+    expect(await s.purgeExpiredSessions(2000)).toBe(0);
+  });
+
+  it('deleteAccount poistaa henkilökohtaiset tiedot, anonymisoi rivin ja säilyttää pelit', async () => {
+    const s = await open();
+    const ext: UserRow = { ...user('u1'), authProvider: 'apple', externalId: 'sub-1' };
+    await s.createUser(ext);
+    await s.createUser(user('u2'));
+    await s.createSession({ id: 's1', userId: 'u1', createdAt: 'a', expiresAt: 'b' });
+    await s.createSession({ id: 's2', userId: 'u1', createdAt: 'a', expiresAt: 'b' });
+    await s.createSession({ id: 's3', userId: 'u2', createdAt: 'a', expiresAt: 'b' });
+    await s.upsertPushToken({ userId: 'u1', platform: 'apns', token: 't1', environment: null, createdAt: 'a' });
+    await s.upsertPushToken({ userId: 'u1', platform: 'webpush', token: 't2', environment: null, createdAt: 'a' });
+    await s.upsertPushToken({ userId: 'u2', platform: 'apns', token: 't3', environment: null, createdAt: 'a' });
+    await s.addNotification({ id: 'n1', userId: 'u1', gameId: null, kind: 'turn', sentAt: 'a' });
+    await s.insertTable({ ...table('t1', 'u1'), status: 'finished' }, [
+      { tableId: 't1', index: 0, userId: 'u1', isBot: false }, { tableId: 't1', index: 1, userId: 'u2', isBot: false },
+    ]);
+    await s.createGame({ id: 'g1', tableId: 't1', seed: 'abc', engineVersion: '1', startedAt: 'x', endedAt: null, result: null });
+    await s.appendMove({ gameId: 'g1', seq: 0, seatIndex: 0, payload: { type: 'pass' }, createdAt: 'x' });
+    await s.addSpectator('t1', 'u1', 'z');
+
+    await s.deleteAccount('u1', 'Poistettu pelaaja');
+
+    expect(await s.getSession('s1')).toBeNull();
+    expect(await s.getSession('s2')).toBeNull();
+    expect(await s.getSession('s3')).not.toBeNull();
+    expect(await s.getPushTokens('u1')).toEqual([]);
+    expect(await s.getPushTokens('u2')).toHaveLength(1);
+    expect(await s.getNotifications('u1')).toEqual([]);
+    expect(await s.getSpectators('t1')).toEqual([]);
+    expect(await s.getUser('u1')).toMatchObject({ displayName: 'Poistettu pelaaja', authProvider: 'deleted', externalId: null });
+    expect((await s.getUser('u2'))?.displayName).toBe('Pelaaja u2');
+    // pelit, siirrot ja paikat säilyvät (uusinta toimii)
+    expect((await s.getSeats('t1')).map((x) => x.userId)).toEqual(['u1', 'u2']);
+    expect(await s.getMoves('g1')).toHaveLength(1);
+    // sama ulkoinen tunniste luo nyt uuden käyttäjän
+    const again = await s.findOrCreateExternalUser({ ...ext, id: 'u9' });
+    expect(again.id).toBe('u9');
+    // poisto on idempotentti
+    await s.deleteAccount('u1', 'Poistettu pelaaja');
+  });
+
+  it('paikan bottihahmo tallentuu ja nollautuu kun paikka ei ole botti', async () => {
+    const s = await open();
+    await s.createUser(user('u1'));
+    await s.insertTable(table('t1', 'u1'), [
+      { tableId: 't1', index: 0, userId: 'u1', isBot: false },
+      { tableId: 't1', index: 1, userId: null, isBot: true, botAvatarId: 'curie' },
+      { tableId: 't1', index: 2, userId: null, isBot: false },
+    ]);
+    expect((await s.getSeats('t1')).map((x) => x.botAvatarId)).toEqual([null, 'curie', null]);
+    await s.setSeat({ tableId: 't1', index: 0, userId: null, isBot: true, botAvatarId: 'tesla' });
+    await s.setSeat({ tableId: 't1', index: 1, userId: 'u1', isBot: false, botAvatarId: 'curie' });
+    expect((await s.getSeats('t1')).map((x) => x.botAvatarId)).toEqual(['tesla', null, null]);
+  });
+
   it('push-tokenin siirto toiselle käyttäjälle ja poisto', async () => {
     const s = await open();
     await s.createUser(user('u1')); await s.createUser(user('u2'));

@@ -31,6 +31,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(CardIndex.storageKey) private var finnishIndex = false
     @AppStorage(CardIndex.fourColorKey) private var fourColor = false
+    @State private var confirmDelete = false
 
     var body: some View {
         @Bindable var model = model
@@ -68,9 +69,23 @@ struct SettingsView: View {
                         dismiss()
                         model.signOut()
                     } label: { Text("Kirjaudu ulos", bundle: .module) }
+                    Button(role: .destructive) {
+                        confirmDelete = true
+                    } label: { Text("Poista tili", bundle: .module) }
+                    .disabled(model.isBusy)
                 }
             }
             .formStyle(.grouped)
+            .alert(String(localized: "Poistetaanko tili?", bundle: .module), isPresented: $confirmDelete) {
+                Button(String(localized: "Poista tili pysyvästi", bundle: .module), role: .destructive) {
+                    Task {
+                        if await model.deleteAccount() { dismiss() }
+                    }
+                }
+                Button(String(localized: "Peruuta", bundle: .module), role: .cancel) {}
+            } message: {
+                Text("Tilisi, kirjautumisesi ja ilmoitustilauksesi poistetaan pysyvästi, eikä sitä voi perua. Kesken olevissa peleissä paikkasi siirtyy botille.", bundle: .module)
+            }
             .navigationTitle(String(localized: "Asetukset", bundle: .module))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button(String(localized: "Valmis", bundle: .module)) { dismiss() } }

@@ -7,6 +7,8 @@ public protocol RestAPI: Sendable {
     func tables(gameType: String?) async throws -> [TableSummary]
     /// POST /push/register (Bearer-token). `token` on APNs-laitetoken heksana.
     func registerPush(token: String, environment: PushEnvironment, bearer: String) async throws
+    /// DELETE /account (Bearer-token): poistaa tilin palvelimelta (App Store 5.1.1(v)).
+    func deleteAccount(bearer: String) async throws
 }
 
 /// APNs-ympäristö (palvelimen `environment`).
@@ -85,6 +87,13 @@ public struct URLSessionRestClient: RestAPI {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
         req.httpBody = try JSONEncoder().encode(PushRegistrationBody(token: token, environment: environment))
+        _ = try await perform(req)
+    }
+
+    public func deleteAccount(bearer: String) async throws {
+        var req = URLRequest(url: endpoint.restURL("account"))
+        req.httpMethod = "DELETE"
+        req.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
         _ = try await perform(req)
     }
 }
