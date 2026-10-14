@@ -191,3 +191,4 @@ Päivitetty: 2026-10-14
 - (17.16) Englanninkieliset ev.verb.*-tekstit: jätetään myöhemmäksi, korjataan web ja iOS kerralla ennen julkaisua.
 - (17.24) Katsojien chat: yhteinen chat kaikille, ei rajoitusta pelin aikana (käyttäjän päätös).
 - (17.25) UUSI VAATIMUS: pelaajat voivat hiljentää katsojan (oma näkymä) tai bannata häiritsevän katsojan pöydästä (poisto + esto liittyä uudelleen tähän pöytään). Toteuta palvelin + web + iOS + testit.
+- (17.26) VAATIMUS: kasinon ja laistokasinon oletuspaikkamäärä on 2 (min 2). Muuta engine-config, esiasetukset, web ja iOS + testit.
