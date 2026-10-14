@@ -81,14 +81,23 @@ const chars = {
     '</g>',
   ] },
   einstein: { bg: '#7A4FB5', svg: (s = SKIN[0]) => [
-    body('#5C5F66'), path('M52 92 L64 110 L76 92Z', '#FFFFFF'), neck(s),
-    // pörrötukka (taustalla)
-    ...[[30, 40, 13], [40, 24, 14], [56, 17, 14], [72, 17, 14], [88, 24, 14], [98, 40, 13], [26, 58, 11], [102, 58, 11], [30, 74, 9], [98, 74, 9]].map(([x, y, r]) => circ(x, y, r, '#F4F4F4')),
+    // villapaita: neulepinta + resorikaulus
+    body('#8A6A4A'),
+    line('M20 120 L24 108 M34 124 L38 106 M92 124 L88 106 M106 120 L102 108 M50 128 L52 112 M78 128 L76 112', 'stroke-width="2" stroke-opacity="0.45"'),
+    path('M44 92 Q64 112 84 92 L86 102 Q64 124 42 102Z', '#6B4E34', 'stroke-width="3"'),
+    line('M50 98 L48 106 M58 102 L57 111 M66 103 L66 112 M74 102 L75 111 M80 98 L82 106', 'stroke-width="1.8" stroke-opacity="0.6"'),
+    neck(s),
+    // villi epäsymmetrinen sojottava tukka (taustalla): piikit eri suuntiin
+    path('M34 66 L12 62 L28 52 L6 40 L30 38 L18 18 L40 28 L38 4 L54 22 L68 0 L74 22 L92 6 L90 28 L114 18 L100 38 L122 42 L102 54 L118 70 L96 66 L92 78 L36 78Z', '#BFC1C4', 'stroke-width="3"'),
     head(s), ears(s),
-    path('M42 42 Q50 30 64 32 Q78 30 86 42 Q76 36 64 38 Q52 36 42 42Z', '#F4F4F4', 'stroke-width="2.5"'),
-    path('M46 50 q6 -4 12 -1 M70 49 q6 -3 12 1', 'none', 'stroke-width="3.5"'),
-    eyes(57, 10, 3), nose(63),
-    path('M44 70 Q54 64 64 69 Q74 64 84 70 Q80 82 64 78 Q48 82 44 70Z', '#F4F4F4'),
+    // otsalla sojottavat tupsut
+    path('M42 44 L28 32 L48 36 L44 16 L58 32 L68 12 L74 32 L96 22 L86 42 L98 48 Q76 36 64 40 Q50 36 42 44Z', '#CDCFD2', 'stroke-width="2.5"'),
+    line('M52 30 L56 20 M80 28 L90 24', 'stroke="#8E9094" stroke-width="2"'),
+    path('M44 50 q6 -6 13 -2 M71 47 q7 -4 13 3', 'none', 'stroke-width="3.5"'),
+    eyes(57, 10, 3), nose(62),
+    // tuuheat tummemmat harmaat viikset
+    path('M36 71 Q48 60 64 67 Q80 60 92 71 Q96 80 84 80 Q74 76 64 74 Q54 76 44 80 Q32 80 36 71Z', '#6E7075', 'stroke-width="3"'),
+    line('M42 72 Q50 68 58 71 M70 71 Q78 68 86 72', 'stroke="#4A4C50" stroke-width="1.8"'),
   ] },
   'da-vinci': { bg: '#C0562B', svg: (s = SKIN[1]) => [
     body('#7B3F2B'), path('M44 94 L64 112 L84 94', 'none'),
@@ -108,17 +117,23 @@ const chars = {
     path('M92 96 l-4 -10 l8 2Z', '#C62828', 'stroke-width="2.5"'),
   ] },
   mozart: { bg: '#B03A6B', svg: (s = SKIN[0]) => [
-    // takana: letti + rusetti
-    path('M82 70 Q108 80 100 108 Q92 100 84 90Z', '#F7F7F7'), path('M92 98 l-12 -8 l2 14Z M92 98 l12 -4 l-2 14Z', '#1E1B18', 'stroke-width="2.5"'),
+    // takana: palmikoitu letti + musta rusetti
+    path('M80 70 Q108 82 100 112 Q92 104 84 92Z', '#F7F7F7'),
+    line('M88 82 q8 4 6 12 M92 94 q-6 -2 -6 6', 'stroke-width="2" stroke-opacity="0.6"'),
+    path('M92 102 l-12 -9 l1 17Z M92 102 l12 -9 l-1 17Z', K, 'stroke-width="2.5"'), circ(92, 102, 3.4, K, 'stroke-width="1.5"'),
     body('#B71C2C'),
     path('M46 94 L64 126 L82 94 L64 100Z', '#FFFFFF'), // kravatti
     circ(50, 114, 2.8, GOLD, 'stroke-width="1.5"'), circ(78, 114, 2.8, GOLD, 'stroke-width="1.5"'),
     line('M20 116 q8 -10 24 -12 M108 116 q-8 -10 -24 -12', `stroke="${GOLD}" stroke-width="3"`),
     neck(s), head(s), ears(s),
-    // peruukki
-    path('M38 58 Q30 18 64 16 Q98 18 90 58 Q90 44 80 38 Q64 28 48 38 Q38 44 38 58Z', '#F7F7F7'),
-    ...[[30, 56], [28, 72], [34, 86]].map(([x, y]) => circ(x, y, 9, '#F7F7F7')),
-    ...[[98, 56], [100, 72], [94, 86]].map(([x, y]) => circ(x, y, 9, '#F7F7F7')),
+    // siisti peruukki: sileä päälaki + rullakiharat (kaksi riviä) molemmilla puolilla
+    path('M36 56 Q28 14 64 12 Q100 14 92 56 Q92 40 82 34 Q64 24 46 34 Q36 40 36 56Z', '#F7F7F7'),
+    line('M46 30 Q64 20 82 30', 'stroke-width="2" stroke-opacity="0.35"'),
+    ...[[30, 50], [30, 68], [32, 86]].map(([x, y]) => ell(x, y, 10, 7, '#F7F7F7', 'stroke-width="3"')),
+    ...[[98, 50], [98, 68], [96, 86]].map(([x, y]) => ell(x, y, 10, 7, '#F7F7F7', 'stroke-width="3"')),
+    line('M24 50 H36 M24 68 H36 M26 86 H38 M92 50 H104 M92 68 H104 M90 86 H102', 'stroke-width="1.8" stroke-opacity="0.45"'),
+    // rusetti otsatukan takana
+    path('M64 20 l-9 -7 l1 13Z M64 20 l9 -7 l-1 13Z', K, 'stroke-width="2.5"'), circ(64, 20, 2.6, K, 'stroke-width="1.5"'),
     eyes(58), nose(64), smile(71, 7),
   ] },
   curie: { bg: '#3A8F9E', svg: (s = SKIN[0]) => [

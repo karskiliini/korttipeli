@@ -232,6 +232,7 @@ public final class AppModel {
         case .gameEvent(let id, _, let events):
             guard var session = sessions[id] else { return }
             session.events.append(contentsOf: events)
+            session.eventCount += events.count
             if session.events.count > 200 { session.events.removeFirst(session.events.count - 200) }
             sessions[id] = session
         case .gameOver(let id, let result):

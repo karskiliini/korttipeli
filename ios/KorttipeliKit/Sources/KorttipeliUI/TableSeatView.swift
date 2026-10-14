@@ -34,6 +34,8 @@ struct TableSeatView: View {
     let turnTotal: TimeInterval
     /// Oma paikka: kädessä olevia kortteja ei piirretä viuhkana (käsi on alhaalla).
     let showFan: Bool
+    /// Kertaluonteinen reaktio (voitto/häviö); nil = ei mitään. Idle johdetaan vuorosta.
+    var reaction: AvatarReaction?
 
     static let size = CGSize(width: 92, height: 104)
 
@@ -93,7 +95,8 @@ struct TableSeatView: View {
         if seat.isFree {
             Circle().strokeBorder(Color.white.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [3]))
         } else if let id = seat.avatarId {
-            AvatarBadge(avatarId: id, name: seat.name, size: 38)
+            AvatarBadge(avatarId: id, name: seat.name, size: 38,
+                        reaction: ReactionMapper.displayed(transient: reaction, isActive: seat.isActive))
         } else {
             Circle().fill(Color.gray.gradient)
                 .overlay(Image(systemName: "cpu").font(.system(size: 17)).foregroundStyle(.white))

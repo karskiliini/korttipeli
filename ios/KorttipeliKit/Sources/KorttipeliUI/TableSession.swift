@@ -13,6 +13,8 @@ public struct TableSession: Equatable, Sendable {
     public var turn = TurnInfo()
     public var result: GameResult?
     public var events: [JSONValue] = []
+    /// Kaikkien vastaanotettujen tapahtumien määrä (events-lista on rajattu, joten sen pituus ei kelpaa laukaisimeksi).
+    public var eventCount = 0
     public var notices: [TableNotice] = []
     public var chat: [ChatMessage] = []
     /// Viimeisin siirron lähetysvirhe tms. näytettäväksi pöytänäkymässä.

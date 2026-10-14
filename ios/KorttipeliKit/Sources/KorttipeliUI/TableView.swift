@@ -20,6 +20,8 @@ struct TableView: View {
     @State private var showResult = true
     @State private var panelOpen = false
     @State private var chatText = ""
+    @State private var reactions: [Int: AvatarReaction] = [:]
+    @State private var reactionTask: Task<Void, Never>?
     @Namespace private var cardNS
 
     private var base: BaseView? { session.view?.base }
@@ -54,7 +56,25 @@ struct TableView: View {
         .animation(.snappy(duration: 0.35), value: session.seq)
         .animation(.snappy(duration: 0.25), value: selected)
         .onChange(of: session.seq) { _, _ in selected = [] }
+        .onChange(of: session.eventCount) { old, new in
+            let n = min(max(new - old, 0), session.events.count)
+            react(ReactionMapper.reactions(game: session.table?.gameType ?? "", events: Array(session.events.suffix(n))))
+        }
+        .onChange(of: session.result) { _, r in
+            if let r { react(ReactionMapper.reactions(result: r)) }
+        }
         .overlay { if let r = session.result, showResult { resultOverlay(r) } }
+    }
+
+    /// Näyttää kertaluonteiset reaktiot hetken ja tyhjentää ne.
+    private func react(_ new: [Int: AvatarReaction]) {
+        guard !new.isEmpty else { return }
+        reactions.merge(new) { _, b in b }
+        reactionTask?.cancel()
+        reactionTask = Task {
+            try? await Task.sleep(for: .seconds(ReactionMapper.duration))
+            if !Task.isCancelled { reactions = [:] }
+        }
     }
 
     // MARK: Tilarivi
@@ -113,7 +133,7 @@ struct TableView: View {
                     if let seat = seats.first(where: { $0.index == seatIndex }) {
                         TableSeatView(seat: seat, deadline: session.turn.deadline,
                                       turnTotal: TimeInterval(session.table?.turnTimeoutSec ?? 0),
-                                      showFan: !seat.isMe)
+                                      showFan: !seat.isMe, reaction: reactions[seat.index])
                             .scaleEffect(scale)
                             .frame(width: seatBox.width, height: seatBox.height)
                             .position(TableLayout.position(slot: slot, count: n, in: size, seatSize: seatBox))
