@@ -151,7 +151,7 @@ Päivitetty: 2026-10-14
 - **Tilannetarkistukset 14.10. klo 18:00–18:10 (3 istuntoa, sama tulos):** TS 1181 ok (+22 pg ohitettu), typecheck ok,
   lint 0 virhettä (22 varoitusta), Swift 165 ok (106 + 30 + 29). Työpuu puhdas. Ilman käyttäjää tehtävää SPEC-työtä ei ole jäljellä;
   odotetaan käyttäjän päätöksiä (ks. Seuraavaksi / Avoimet kysymykset). Uusia istuntoja ei kannata käynnistää ennen niitä.
-- **Tilannetarkistukset 14.10. klo 18:17–18:50, 7 kertaa (ilmoitusten säilytyksen jälkeen):** TS 1186 ok (+25 pg ohitettu), typecheck ok,
+- **Tilannetarkistukset 14.10. klo 18:17–19:45, 8 kertaa (ilmoitusten säilytyksen jälkeen):** TS 1186 ok (+25 pg ohitettu), typecheck ok,
   lint 0 virhettä (22 varoitusta). Ei uutta ilman käyttäjää tehtävää työtä. Toistuvat istunnot tuottavat vain tarkistuscommiteja —
   seuraava istunto vasta, kun käyttäjä on vastannut kohtiin "Seuraavaksi" / "Avoimet kysymykset".
 - **Chat-ilmoitusten säilytys (päätös 18.10, toteutettu 14.10. klo 18:20):** `purgeOldReports` poistaa yli 183 vrk vanhat
@@ -165,7 +165,7 @@ Päivitetty: 2026-10-14
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
 - Sign in with Apple -tokenin mitätöinti: verifioi oikeaa Applea vasten kun Apple-tiimi on käytössä (refresh tokenit salattu levossa AES-256-GCM:llä 14.10.).
 - 5.2: varsinainen julkaisu vaatii käyttäjän päätökset (hosting-palvelu, verkkotunnus, salaisuudet). Railway-ohjeen
-  build target -kohta ja `VOLUME`-käskyn tuki ovat tarkistamatta (yritetty 14.10. neljästi klo 17–17:10: WebFetch
+  build target -kohta ja `VOLUME`-käskyn tuki ovat tarkistamatta (yritetty 14.10. viidesti klo 17–19:45: WebFetch
   ei sallittu istunnossa; lähteet docs.railway.com/reference/dockerfiles ja /reference/volumes). deploy/README.md kertoo jo
   kiertotien (poista `VOLUME`, liitä volyymi `/data`:han). Ei yritetä uudelleen ennen kuin käyttäjä sallii WebFetchin.
 - iOS: livetestaus laitteella, Sign in with Apple,
