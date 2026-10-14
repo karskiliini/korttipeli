@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 00:40
+Päivitetty: 2026-10-15 00:50
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -195,6 +195,8 @@ Päivitetty: 2026-10-15 00:40
   nostettu pistekortti ei enää peitä seuraavan rivin korttia (`.cs-pile` riviväli 14 px ≥ nosto), padan sininen ääriviiva
   ei peitä pistekortin kultareunaa; `web/test/casino-summary-css.test.ts`. Punaisen kurkon hylätyt demokokeilut (2 worktreetä) jätetty pois
   (korvattu `KP_DEV_SEEDS`-tarkistuksella). TS 1325 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä.
+- **Tilannetarkistus 15.10. klo 00:50:** rules/ ja SPEC ennallaan klo 23:52 jälkeen (kaikki toteutettu). Agenttien worktreissä ei
+  commitoimattomia löydöksiä talteen otettavaksi. TS 1325 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä. Ei uutta ilman käyttäjää tehtävää työtä.
 
 ## Seuraavaksi
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
