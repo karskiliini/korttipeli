@@ -22,7 +22,14 @@ public struct TableSession: Equatable, Sendable {
 
     public init(tableId: String) { self.tableId = tableId }
 
+    /// Oma vuoro (vuoropaikka): korostus, "Sinun vuorosi", korttien himmennys.
     public var isMyTurn: Bool {
+        guard let mySeat else { return false }
+        return turn.effectiveTurnSeats.contains(mySeat)
+    }
+
+    /// Voiko tehdä siirron nyt: oma vuoro tai vuoron ulkopuolinen epäily (valepaska, Valetta!).
+    public var canAct: Bool {
         guard let mySeat else { return false }
         return turn.activeSeats.contains(mySeat)
     }

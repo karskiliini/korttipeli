@@ -42,9 +42,11 @@ struct TableView: View {
         return base.players[s].handCards
     }
     private var myTurn: Bool { !isSpectator && session.isMyTurn && base?.phase != "finished" }
+    /// Oma vuoro tai vuoron ulkopuolinen epäily (Valetta!): siirtopainikkeet näkyvät.
+    private var canAct: Bool { !isSpectator && session.canAct && base?.phase != "finished" }
     private var selectedCards: [Card] { selected.sorted().compactMap { $0 < hand.count ? hand[$0] : nil } }
     private var seats: [SeatDisplay] {
-        SeatDisplay.make(table: session.table, base: base, activeSeats: session.turn.activeSeats.isEmpty ? (base?.activePlayers ?? []) : session.turn.activeSeats,
+        SeatDisplay.make(table: session.table, base: base, activeSeats: session.turn.activeSeats.isEmpty ? (base?.activePlayers ?? []) : session.turn.effectiveTurnSeats,
                          mySeat: mySeat, playing: base?.phase != "finished" && session.table?.status != .waiting)
     }
     private func seatName(_ i: Int) -> String { seats.first { $0.index == i }?.name ?? "Paikka \(i + 1)" }
@@ -219,10 +221,10 @@ struct TableView: View {
         let sel = selectedCards
         let shown = MoveSelection.matching(moves, selected: sel)
         return VStack(spacing: 4) {
-            if myTurn {
-                if !sel.isEmpty && shown.isEmpty {
+            if canAct {
+                if myTurn, !sel.isEmpty && shown.isEmpty {
                     Text("Ei laillista siirtoa valituilla korteilla.", bundle: .module).font(.caption).foregroundStyle(.secondary)
-                } else if sel.isEmpty && shown.isEmpty && MoveSelection.hasCardMoves(moves) {
+                } else if myTurn, sel.isEmpty && shown.isEmpty && MoveSelection.hasCardMoves(moves) {
                     Text("Valitse kortti tai kortteja.", bundle: .module).font(.caption).foregroundStyle(.secondary)
                 }
                 FlowLayout(spacing: 8) {
