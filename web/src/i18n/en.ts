@@ -360,6 +360,8 @@ export const en: Record<FiKey, string> = {
   'ev.verb.mokki': 'sweep',
   'cs.cardCount': '{count} cards',
   'cs.pileAria': 'Won pile: {name}',
+  'cs.removed': 'Set aside',
+  'cs.dead': 'Taken by nobody',
   'cs.lowerWins': 'Laistokasino: the lowest score wins.',
   'cs.incomplete': 'The game ended mid-deal: card and spade points were not counted.',
   'cs.legendPoint': 'point card (raised)',

@@ -99,6 +99,19 @@ describe('Kasino: pistekortit ja koko kääntöpakka tuloksessa', () => {
     expect((bot.querySelector('[data-point="true"]') as HTMLElement).style.transform).toBe('translateY(-10px)');
   });
 
+  it('laistokasino 44 + 8: syrjään pantu pino näytetään, jotta kortit täsmäävät 52:een', async () => {
+    const a = ALL.filter((_, i) => i < 30);
+    const b = ALL.filter((_, i) => i >= 30 && i < 44);
+    const removed = ALL.filter((_, i) => i >= 44);
+    const d = { ...deal(1), units: [unit(0, a, 7, 7), unit(1, b, 3, 3)], removed };
+    await open({ details: { lowerIsBetter: true, deals: [d] } });
+    const dlg = screen.getByRole('dialog', { name: 'Tulos' });
+    const extra = within(dlg).getByRole('list', { name: 'Syrjään pantu' });
+    expect(extra.querySelectorAll('[data-card]')).toHaveLength(8);
+    expect(dlg.querySelectorAll('[data-card]')).toHaveLength(52);
+    expect(dlg.querySelector('[data-extra="dead"]')).toBeNull();
+  });
+
   it('erittely, summa ja kumulatiivinen oikein; ei laiston tekstiä kasinossa', async () => {
     await open({ details: { lowerIsBetter: false, deals: [deal(1)] } });
     const dlg = screen.getByRole('dialog', { name: 'Tulos' });

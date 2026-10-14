@@ -360,6 +360,8 @@ export const fi = {
   'ev.verb.mokki': 'mökki',
   'cs.cardCount': '{count} korttia',
   'cs.pileAria': 'Kääntöpakka: {name}',
+  'cs.removed': 'Syrjään pantu',
+  'cs.dead': 'Kukaan ei saanut',
   'cs.lowerWins': 'Laistokasino: pienin pistemäärä voittaa.',
   'cs.incomplete': 'Peli päättyi kesken jaon: kortti- ja patapisteitä ei laskettu.',
   'cs.legendPoint': 'pistekortti (nostettu)',

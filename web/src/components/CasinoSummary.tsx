@@ -42,6 +42,24 @@ function UnitPile({ unit, label, toward, finnish, fourColor }: { unit: UnitSumma
   );
 }
 
+/** Pakan ulkopuoliset kortit (syrjään pantu pino, kortit joita kukaan ei saanut): jotta jaon kortit täsmäävät 52:een (44 + 8). */
+function ExtraCards({ kind, cards, finnish, fourColor }: { kind: 'removed' | 'dead'; cards: string[]; finnish: boolean; fourColor: boolean }) {
+  const { t } = useI18n();
+  const label = kind === 'removed' ? t('cs.removed') : t('cs.dead');
+  return (
+    <section className="cs-extra" data-extra={kind}>
+      <h4>{label} <span className="muted">({t('cs.cardCount', { count: cards.length })})</span></h4>
+      <div className="cs-pile" role="list" aria-label={label}>
+        {cards.map((c, i) => (
+          <span key={`${c}#${i}`} role="listitem" className="cs-card" data-card={c}>
+            <CardView card={c} finnish={finnish} fourColor={fourColor} size="mini" />
+          </span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /** Yhden jaon yhteenveto: koko kääntöpakka per yksikkö + pisteerittely. */
 export function DealSummaryView({ summary, unitName, lowerIsBetter, finnish, fourColor }: { summary: DealSummary; unitName: (u: UnitSummary) => string; lowerIsBetter: boolean; finnish: boolean; fourColor: boolean }) {
   const { t } = useI18n();
@@ -56,6 +74,8 @@ export function DealSummaryView({ summary, unitName, lowerIsBetter, finnish, fou
           <UnitPile key={u.unit} unit={u} label={unitName(u)} toward={i < units.length / 2 ? 1 : -1} finnish={finnish} fourColor={fourColor} />
         ))}
       </div>
+      {summary.removed?.length > 0 && <ExtraCards kind="removed" cards={summary.removed} finnish={finnish} fourColor={fourColor} />}
+      {summary.dead?.length > 0 && <ExtraCards kind="dead" cards={summary.dead} finnish={finnish} fourColor={fourColor} />}
       <p className="cs-legend"><span className="cs-key point" /> {t('cs.legendPoint')} <span className="cs-key spade" /> {t('cs.legendSpade')}</p>
       <table className="cs-table">
         <thead>
