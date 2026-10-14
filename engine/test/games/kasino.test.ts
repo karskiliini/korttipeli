@@ -732,15 +732,16 @@ describe('kasino: rakennuskasino (buildingCasino)', () => {
     expect(r.parts[0]).toMatchObject({ cards: 1, spades: 2 });
   });
 
-  it('satunnaispelit: invariantit (korttien säilyvyys, view) muunnelma päällä', () => {
-    for (const cfg of [
-      B,
-      { ...B, refillImmediately: true },
-      { ...B, faceCardsNumeric: true },
-      { ...B, stopImmediately: true, splitTies: true },
-    ] as Partial<KasinoConfig>[]) {
-      runStandardPlayouts(kasino, def(cfg), [2, 3, 4], 8);
-    }
+  // Yksi testi per asetus: jokaisella oma aikabudjetti, joten kuorma ei kasaa niitä yhden 5 s rajan alle.
+  it.each([
+    ['perus', B],
+    ['refillImmediately', { ...B, refillImmediately: true }],
+    ['faceCardsNumeric', { ...B, faceCardsNumeric: true }],
+    ['stopImmediately + splitTies', { ...B, stopImmediately: true, splitTies: true }],
+  ] as [string, Partial<KasinoConfig>][])('satunnaispelit: invariantit (korttien säilyvyys, view) muunnelma päällä: %s', (_n, cfg) => {
+    runStandardPlayouts(kasino, def(cfg), [2, 3, 4], 8);
+  });
+  it('satunnaispelit: invariantit muunnelma päällä: pareittain', () => {
     runStandardPlayouts(kasino, def({ ...B, partnership: true }), [4], 8);
   });
   it('satunnaispeleissä rakennuksia syntyy ja omistajalla on aina kaappauskortti, enintään yksi rakennus/paikka', () => {
