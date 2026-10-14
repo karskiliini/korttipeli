@@ -41,11 +41,11 @@ function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: numb
   return (
     <div className={cls} style={{ left: `${left}%`, top: `${top}%`, transform: `translate(-50%, -50%) scale(${scale})` }} data-seat={seat.index} data-active={seat.isActive}>
       <div className="seat-react">
-      <div key={reaction?.n ?? 0} className={`seat-avatar ${reactionClass(reaction?.kind, seat.avatarId)}`} style={{ ['--progress' as string]: progress }}>
+      <div key={`av-${reaction?.n ?? 0}`} className={`seat-avatar ${reactionClass(reaction?.kind, seat.avatarId)}`} style={{ ['--progress' as string]: progress }}>
         {seat.isFree ? <div className="avatar avatar-fallback free-slot" style={{ width: 52, height: 52 }}>?</div> : <Avatar name={seat.name} avatarId={seat.avatarId} size={52} className={seat.isActive ? 'idle-sway' : ''} />}
         {rem !== null && <span className="timer-text">{timerText(rem)}</span>}
       </div>
-      {reaction && !seat.isFree && <ReactionProp key={reaction.n} avatarId={seat.avatarId} kind={reaction.kind} />}
+      {reaction && !seat.isFree && <ReactionProp key={`prop-${reaction.n}`} avatarId={seat.avatarId} kind={reaction.kind} />}
       </div>
       <div className="seat-name">{seat.name}</div>
       <div className="seat-badges">

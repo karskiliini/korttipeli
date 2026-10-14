@@ -108,11 +108,13 @@ Päivitetty: 2026-10-14
   tuntematon avatar → yleinen reaktio, Reduce Motion: kupla staattisena. iOS-tekstit fi/en; pariteettitesti (web-vitest
   lukee Swift-taulukon). Testit: TS 1086, Swift 152, iOS Simulator -build ok.
   Simulaattorissa (ristiseiska 3 p.) kupla peitti kasvot → siirretty avatarin yläpuolelle, reagoiva paikka zIndex 1.
+  Web headless-Chromella (1280 + 390 px, reduced motion): yläpaikan kupla leikkautui mobiilissa (`.stage` padding-top), React-avaimen
+  duplikaatti monisti avatarit jokaisella reaktiolla (korjattu `av-`/`prop-`-avaimilla).
 - **Testit 14.10. klo 14:** TS 1080 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift-paketti 143 ok, iOS- ja macOS-build ok.
 
 ## Seuraavaksi
-- Animaatiot, jatko: kuplat katsottava selaimessa (erit. mobiilileveys, `.table-body` overflow voi leikata yläpaikan
-  kuplan) ja iOS:n yläpaikalla uudella sijoittelulla, seiskanvaihto, Reduce Motion. Webissä ei i18n:ää (kuplatekstit vain suomeksi).
+- Web mobiili: tulosikkuna "Peli päättyi" näyttää leikkautuvan oikeasta reunasta 390 px:llä (ennestään); alapaikan kupla peittää hetken tilarivin.
+- Animaatiot, jatko: iOS:n yläpaikan kupla uudella sijoittelulla, seiskanvaihto, Reduce Motion. Webissä ei i18n:ää (kuplatekstit vain suomeksi).
   Emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
