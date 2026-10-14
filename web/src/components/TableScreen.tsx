@@ -4,10 +4,13 @@ import type { ChatLine, TableSession } from '../state/reducer.ts';
 import { eventLines } from '../game/eventText.ts';
 import { autoAcceptHint, showAutoAcceptHint, displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, timerProgress, timerText, turnStatusText } from '../game/layout.ts';
 import type { SeatDisplay } from '../game/layout.ts';
-import { hasCardMoves, isDimmed, moveButtons, playableTableCards, quickMove, uniqueIds } from '../game/moves.ts';
+import { hasCardMoves, isDimmed, moveButtons, playableTableCards, quickMove, tryRedKingMove, uniqueIds } from '../game/moves.ts';
+import { parseRedKingRejected, useRedKingAnim } from '../game/redking.ts';
+import type { RedKingAnim } from '../game/redking.ts';
 import { FINNISH_INDEX_KEY, FOUR_COLOR_KEY } from '../state/controller.ts';
 import { useAppState, useController, useLocalFlag } from '../state/useApp.ts';
 import { useI18n } from '../i18n/react.ts';
+import { symbolLabel } from '../game/cards.ts';
 import { Avatar } from './Avatar.tsx';
 import { LanguageSwitch } from './LanguageSwitch.tsx';
 import { CardView } from './CardView.tsx';
@@ -45,8 +48,8 @@ function ReactionProp({ avatarId, kind }: { avatarId: string | null | undefined;
   return <span className={`react-prop${cr.motion === 'rise' ? ' rise' : ''}`} aria-hidden="true">{content}</span>;
 }
 
-function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: number; now: number; left: number; top: number; scale: number; fourColor: boolean; reaction?: { kind: ReactionKind; n: number } }) {
-  const { seat, deadline, totalMs, now, left, top, scale, fourColor, reaction } = props;
+function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: number; now: number; left: number; top: number; scale: number; fourColor: boolean; reaction?: { kind: ReactionKind; n: number }; rejection?: RedKingAnim }) {
+  const { seat, deadline, totalMs, now, left, top, scale, fourColor, reaction, rejection } = props;
   const { t } = useI18n();
   const rem = seat.isActive ? remainingMs(deadline, now) : null;
   const progress = rem !== null ? timerProgress(rem, totalMs) : 1;
@@ -60,6 +63,12 @@ function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: numb
       </div>
       {reaction && !seat.isFree && <ReactionProp key={`prop-${reaction.n}`} avatarId={seat.avatarId} kind={reaction.kind} />}
       </div>
+      {rejection && rejection.phase === 'reject' && (
+        <div className="rk-reject" key={`rk-${rejection.n}`} role="status">
+          {!seat.isMe && <span className="rk-ghost"><CardView card={rejection.card} fourColor={fourColor} size="mini" /></span>}
+          <span className="rk-banner"><span aria-hidden="true">✖ </span>{t('rk.rejected')}</span>
+        </div>
+      )}
       <div className="seat-name">{seat.name}</div>
       <div className="seat-badges">
         {seat.isBot && <span className="badge">{t('seat.badge.bot')}</span>}
@@ -87,10 +96,11 @@ function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: numb
   );
 }
 
-function Pile({ pile, finnish, fourColor, pick }: { pile: PileView; finnish: boolean; fourColor: boolean; pick?: { playable: Set<string>; selected: number[]; toggle: (i: number) => void } }) {
+function Pile({ pile, finnish, fourColor, pick, rk }: { pile: PileView; finnish: boolean; fourColor: boolean; rk?: { anim: RedKingAnim; flip: boolean }; pick?: { playable: Set<string>; selected: number[]; toggle: (i: number) => void } }) {
+  const { t } = useI18n();
   const shown = pile.cards.slice(-8);
   return (
-    <div className="pile" data-pile={pile.id}>
+    <div className={`pile${rk && !rk.flip ? ' rk-glow' : ''}`} data-pile={pile.id}>
       <div className={`pile-cards${shown.length === 0 && pile.count === 0 ? ' empty' : ''}`} style={{ width: `calc(var(--card-pile) + ${Math.max(0, shown.length - 1)} * var(--pile-step))` }}>
         {shown.length === 0 && pile.count === 0 && <div className="pile-empty" />}
         {shown.length === 0 && pile.count > 0 && <CardView card={null} fourColor={fourColor} size="pile" />}
@@ -103,6 +113,11 @@ function Pile({ pile, finnish, fourColor, pick }: { pile: PileView; finnish: boo
             )}
           </span>
         ))}
+        {rk?.flip && rk.anim.revealedCard && rk.anim.phase !== 'reject' && (
+          <div className={`rk-flip rk-${rk.anim.phase}`} key={`flip-${rk.anim.n}`} data-testid="rk-revealed" aria-label={t('rk.revealedAria', { card: symbolLabel(rk.anim.revealedCard) })}>
+            <CardView card={rk.anim.revealedCard} finnish={finnish} fourColor={fourColor} size="pile" />
+          </div>
+        )}
       </div>
       <div className="pile-label">{pile.label} · {pile.count}</div>
     </div>
@@ -262,6 +277,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const [reactions, setReactions] = useState<Record<number, { kind: ReactionKind; n: number }>>({});
   const reactionN = useRef(0);
   const lastEvent = useRef<GameEvent | null | undefined>(undefined);
+  const { anim: rk, start: startRk } = useRedKingAnim();
   const events = session?.events;
   const result = session?.result ?? null;
   const fire = (list: Reaction[]): void => {
@@ -282,6 +298,9 @@ export function TableScreen({ tableId }: { tableId: string }) {
     lastEvent.current = events[events.length - 1] ?? null;
     const fresh = eventsAfter(events, prev ?? null);
     fire(reactionsForEvents(fresh));
+    const rejected = fresh.flatMap((e) => parseRedKingRejected(e) ?? []);
+    if (rejected.length > 0) startRk(rejected[rejected.length - 1]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events]);
   useEffect(() => {
     if (result) fire(reactionsForResult(result));
@@ -301,6 +320,12 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const selectedTableCards = selectedTable.flatMap((i) => (i < tableCardsShown.length ? [tableCardsShown[i]] : []));
   const buttons = canAct ? moveButtons(moves, selectedCards, selectedTableCards) : [];
   const ids = uniqueIds(hand);
+  const toggleOrTry = (i: number): void => {
+    // Kielletty punainen kurko: kortin napsautus lähettää tryRedKing-yrityksen (ei erillistä painiketta).
+    const tryMove = myTurn ? tryRedKingMove(hand[i], moves) : null;
+    if (tryMove) play(tryMove);
+    else toggle(i);
+  };
   const toggle = (i: number): void => setSelected((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i].sort((a, b) => a - b)));
   const toggleTable = (i: number): void => setSelectedTable((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i].sort((a, b) => a - b)));
   const play = (m: LabeledMove): void => {
@@ -355,6 +380,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                         pile={p}
                         finnish={finnish}
                         fourColor={fourColor}
+                        rk={rk && ((rk.revealedTeam !== null && p.id === `won${rk.revealedTeam}`) || (rk.revealedTeam === null && p.id === 'trick')) ? { anim: rk, flip: rk.revealedTeam !== null } : undefined}
                         pick={myTurn && p.id === myTablePile?.id ? { playable: playableTableCards(moves), selected: selectedTable, toggle: toggleTable } : undefined}
                       />
                     ))}
@@ -367,7 +393,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
             {seats.map((s) => {
               const slot = order.indexOf(s.index);
               const pos = seatPosition(slot < 0 ? 0 : slot, count);
-              return <Seat key={s.index} seat={s} deadline={deadline} totalMs={totalMs} now={now} left={pos.left} top={pos.top} scale={scale} fourColor={fourColor} reaction={reactions[s.index]} />;
+              return <Seat key={s.index} seat={s} deadline={deadline} totalMs={totalMs} now={now} left={pos.left} top={pos.top} scale={scale} fourColor={fourColor} reaction={reactions[s.index]} rejection={rk?.player === s.index ? rk : undefined} />;
             })}
           </div>
           {session.message && <p className="error" role="alert">{session.message}</p>}
@@ -388,7 +414,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                 </div>
                 <div className="hand" aria-label={t('table.hand')}>
                   {hand.map((c, i) => (
-                    <div key={ids[i]} className="hand-card" style={{ transform: `rotate(${angles[i] ?? 0}deg)` }}>
+                    <div key={`${ids[i]}${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? `-rk${rk.n}` : ''}`} className={`hand-card${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? ' rk-try' : ''}`} style={{ transform: `rotate(${angles[i] ?? 0}deg)` }}>
                       <CardView
                         card={c}
                         finnish={finnish}
@@ -396,7 +422,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                         size="hand"
                         selected={selected.includes(i)}
                         dimmed={isDimmed(c, moves, myTurn)}
-                        onClick={() => toggle(i)}
+                        onClick={() => toggleOrTry(i)}
                         onDoubleClick={() => {
                           const q = myTurn ? quickMove(c, moves) : null;
                           if (q) play(q);

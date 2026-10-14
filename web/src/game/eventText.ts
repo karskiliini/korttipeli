@@ -139,6 +139,11 @@ function ristikontra(type: string, c: Ctx): string | null {
       const points = c.int('points') ?? 0;
       return c.cards ? c.said('ev.trickWonCardsPts', { cards: c.cards, points }) : c.said('ev.trickWonPts', { points });
     }
+    case 'redKingRejected': {
+      const rev = c.ev.revealed as { card?: unknown } | undefined;
+      const revealed = cardsText(rev?.card);
+      return c.said('ev.redKingRejected', { card: c.cards ?? '?', revealed: revealed ?? '?' });
+    }
     case 'drawCount': return c.count === undefined ? c.said('ev.drewSome') : c.said('ev.drewCards', { count: c.count });
     case 'draw': return c.said('ev.drewSome');
     case 'gameOver': return c.str('summary') ? t('ev.gameOverSummary', { summary: c.str('summary') ?? '' }) : t('ev.gameOver');
