@@ -19,6 +19,7 @@ export const AVATARS: readonly Avatar[] = [
   { id: 'kivi', name: 'Aleksis Kivi', color: '#5B7A3B' },
   { id: 'shakespeare', name: 'Shakespeare', color: '#8A6B3B' },
   { id: 'tesla', name: 'Tesla', color: '#3B5B8A' },
+  { id: 'mannerheim', name: 'Mannerheim', color: '#4A5D6B' },
 ];
 
 export function findAvatar(id: string | null | undefined): Avatar | undefined {

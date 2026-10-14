@@ -22,6 +22,7 @@ public struct Avatar: Hashable, Sendable, Identifiable {
         Avatar(id: "shakespeare", name: "Shakespeare", symbol: "theatermasks.fill", colorHex: 0x8C2F39),
         Avatar(id: "tesla", name: "Nikola Tesla", symbol: "bolt.fill", colorHex: 0x2F5D8C),
         Avatar(id: "elisabet", name: "Elisabet I", symbol: "star.fill", colorHex: 0xA3342B),
+        Avatar(id: "mannerheim", name: "Mannerheim", symbol: "medal.fill", colorHex: 0x4A5D6B),
     ]
 
     public static let defaultAvatar = all[0]

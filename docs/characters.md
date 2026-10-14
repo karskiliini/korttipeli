@@ -4,8 +4,10 @@
 - Kuollut yli 70 vuotta sitten (ei henkilö- tai kuvaoikeusongelmia; teokset vapaita).
 - Laajalti tunnettu Suomessa, tunnistettava 1–2 attribuutista (hattu, tukka, soitin…).
 - Ei sotien, diktatuurien, uskonnon tai kansanmurhien kautta määrittyviä henkilöitä; ei
-  poliittisesti jakavia kansallisia symboleja. **Mannerheim jätetään pois** oletuslistasta
-  (kuollut 1951 → oikeudellisesti sallittu, mutta poliittisesti latautunut; ks. PROGRESS avoimet kysymykset).
+  poliittisesti jakavia kansallisia symboleja. **Mannerheim on mukana käyttäjän päätöksellä
+  (14.10.2026)** (kuollut 1951 → oikeudellisesti sallittu, mutta poliittisesti latautunut). Hahmo on
+  kevyt karikatyyri (valkoinen virkalakki, viikset, kultaiset olkalaatat) ilman sotaisaa tai
+  poliittista sisältöä; **sävy kannattaa tarkistaa ennen julkaisua** (App Store -arviointi, yleisö).
 - Huumori kohdistuu hahmon tunnettuun piirteeseen, ei etnisyyteen, sukupuoleen tai kehoon.
 - Tasapaino: vähintään kolmannes naisia, mukana suomalaisia.
 
@@ -24,6 +26,7 @@
 | shakespeare | Shakespeare | 1616 | kalju päälaki, röyhelökaulus, sulkakynä | #8C2F39 | pyörittää kalloa | kumarrus | "Olla vai ei…" -huokaus |
 | tesla | Nikola Tesla | 1943 | jakaus, viikset, kipinät | #2F5D8C | kipinä sormissa | salama | hiukset pystyyn |
 | elisabet | Elisabet I | 1603 | röyhelökaulus, punainen kihara tukka, kruunu | #A3342B | viuhka | valtikka ylös | kruunu vinoon |
+| mannerheim | Mannerheim | 1951 | valkoinen virkalakki, valkoiset viikset, kultaiset olkalaatat | #4A5D6B | oikaisee lakin lippaa | kunnioittava tervehdys (sormet lippaan) | lakki valahtaa silmille, viikset värähtävät |
 
 \* Sibelius ja Einstein ovat kuolleet alle 70 v sitten (2026: 69 ja 71 v). Hahmo on karikatyyri
 eikä käytä valokuvia tai teoksia, mutta **Sibeliuksen nimen/kuvan kaupallinen käyttö kannattaa

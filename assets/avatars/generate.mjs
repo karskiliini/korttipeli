@@ -1,4 +1,4 @@
-// Generoi assets/avatars/<id>.svg (12 hahmoa, docs/characters.md). Aja: node assets/avatars/generate.mjs
+// Generoi assets/avatars/<id>.svg (13 hahmoa, docs/characters.md). Aja: node assets/avatars/generate.mjs
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -218,6 +218,28 @@ const chars = {
     // kruunu
     path('M42 30 L46 12 L55 22 L64 8 L73 22 L82 12 L86 30Z', GOLD),
     circ(64, 10, 2.6, '#C62828', 'stroke-width="1.5"'), circ(46, 14, 2.2, '#2E9E5B', 'stroke-width="1.5"'), circ(82, 14, 2.2, '#2E9E5B', 'stroke-width="1.5"'),
+  ] },
+  mannerheim: { bg: '#4A5D6B', svg: (s = SKIN[0]) => [
+    // valkoinen asetakki, korkea kaulus, kultaiset olkalaatat ja rintanauha
+    body('#F2F0EA'),
+    path('M42 80 L42 98 L64 106 L86 98 L86 80 L76 86 L52 86Z', '#F2F0EA'),
+    rect(14, 104, 22, 7, GOLD, 2, 'transform="rotate(-18 25 107)"'), rect(92, 104, 22, 7, GOLD, 2, 'transform="rotate(18 103 107)"'),
+    circ(64, 108, 2.6, GOLD, 'stroke-width="1.5"'), circ(64, 119, 2.6, GOLD, 'stroke-width="1.5"'),
+    path('M84 106 l8 0 l-2 8 l-4 -3 l-4 3Z', '#C62828', 'stroke-width="2"'), circ(88, 117, 3.5, GOLD, 'stroke-width="2"'),
+    neck(s), head(s), ears(s),
+    // harmaat sivuhiukset ja kulmat
+    path('M40 54 q-3 -8 1 -14 q4 8 3 14Z M88 54 q3 -8 -1 -14 q-4 8 -3 14Z', '#CFCFCF', 'stroke-width="2.5"'),
+    path('M46 50 l10 -3 M82 50 l-10 -3', 'none', 'stroke-width="4"'),
+    eyes(57, 10, 3), nose(63),
+    // upea valkoinen viikset
+    path('M44 70 Q54 62 64 68 Q74 62 84 70 Q80 78 64 73 Q48 78 44 70Z', '#EDEDED', 'stroke-width="3"'),
+    line('M57 80 Q64 82 71 80', 'stroke-width="3"'),
+    // valkoinen virkalakki (kepi), kultainen nauha ja lippa
+    path('M32 42 Q32 16 64 14 Q96 16 96 42 Q64 32 32 42Z', '#FFFFFF'),
+    path('M30 42 Q64 30 98 42 L98 50 Q64 38 30 50Z', '#2B3A4A'),
+    path('M30 46 Q64 34 98 46', 'none', `stroke="${GOLD}" stroke-width="2.5"`),
+    path('M34 50 Q64 40 94 50 Q94 58 80 56 Q64 52 48 56 Q34 58 34 50Z', '#23201D'),
+    circ(64, 38, 4, GOLD, 'stroke-width="2"'),
   ] },
 };
 
