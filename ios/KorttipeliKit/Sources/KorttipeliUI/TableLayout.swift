@@ -172,15 +172,39 @@ enum TurnTimer {
 
 /// Tapahtumalokin rivit (game.event).
 enum EventLog {
-    private static let verbs: [String: String] = [
-        "play": "pelasi", "draw": "nosti", "drawn": "nosti", "pass": "ohitti", "pickUp": "otti pinon",
-        "burn": "poltti pinon", "deadPile": "kuolleen pino", "trail": "jätti pöytään", "capture": "otti",
-        "seven": "pelasi seiskan", "tryDeck": "kokeili pakkaa", "trickWon": "voitti tikin", "trick": "tikki",
-        "out": "pääsi pois", "win": "voitti", "rest": "lepäsi", "exchange": "vaihtoi", "declare": "ilmoitti",
-        "ask": "kysyi", "answer": "vastasi", "playFromDeck": "pelasi pakasta", "lappu": "otti lapun",
-        "deal": "jako", "dealHand": "jako", "newDeal": "uusi jako", "newRound": "uusi kierros",
-        "gameEnd": "peli päättyi", "gameOver": "peli päättyi", "reveal": "paljasti", "mokki": "mökki",
-    ]
+    /// Yleinen (peliä tuntemattomalle tapahtumalle) verbi; tuntematon tyyppi palautetaan sellaisenaan.
+    private static func verb(_ type: String, _ loc: EventLoc) -> String {
+        switch type {
+        case "play": return loc.string("pelasi")
+        case "draw", "drawn": return loc.string("nosti")
+        case "pass": return loc.string("ohitti")
+        case "pickUp": return loc.string("otti pinon")
+        case "burn": return loc.string("poltti pinon")
+        case "deadPile": return loc.string("kuolleen pino")
+        case "trail": return loc.string("jätti pöytään")
+        case "capture": return loc.string("otti")
+        case "seven": return loc.string("pelasi seiskan")
+        case "tryDeck": return loc.string("kokeili pakkaa")
+        case "trickWon": return loc.string("voitti tikin")
+        case "trick": return loc.string("tikki")
+        case "out": return loc.string("pääsi pois")
+        case "win": return loc.string("voitti")
+        case "rest": return loc.string("lepäsi")
+        case "exchange": return loc.string("vaihtoi")
+        case "declare": return loc.string("ilmoitti")
+        case "ask": return loc.string("kysyi")
+        case "answer": return loc.string("vastasi")
+        case "playFromDeck": return loc.string("pelasi pakasta")
+        case "lappu": return loc.string("otti lapun")
+        case "deal", "dealHand": return loc.string("jako")
+        case "newDeal": return loc.string("uusi jako")
+        case "newRound": return loc.string("uusi kierros")
+        case "gameEnd", "gameOver": return loc.string("peli päättyi")
+        case "reveal": return loc.string("paljasti")
+        case "mokki": return loc.string("mökki")
+        default: return type
+        }
+    }
 
     static func cardsText(_ v: JSONValue?) -> String? {
         guard let v else { return nil }
@@ -193,18 +217,18 @@ enum EventLog {
         }
     }
 
-    static func line(_ event: JSONValue, name: (Int) -> String) -> String? {
+    static func line(_ event: JSONValue, loc: EventLoc = .current, name: (Int) -> String) -> String? {
         guard let type = event["type"]?.stringValue else { return nil }
         var parts: [String] = []
         if let p = event["player"]?.intValue { parts.append(name(p)) }
-        parts.append(verbs[type] ?? type)
+        parts.append(verb(type, loc))
         if let c = cardsText(event["cards"]) ?? cardsText(event["card"]) { parts.append(c) }
         if let take = cardsText(event["take"]) { parts.append("(" + take + ")") }
         if event["cards"] == nil, event["card"] == nil, let n = event["count"]?.intValue { parts.append("×\(n)") }
         return parts.joined(separator: " ")
     }
 
-    static func lines(_ events: [JSONValue], limit: Int = 5, name: (Int) -> String) -> [String] {
-        Array(events.compactMap { line($0, name: name) }.suffix(limit))
+    static func lines(_ events: [JSONValue], limit: Int = 5, loc: EventLoc = .current, name: (Int) -> String) -> [String] {
+        Array(events.compactMap { line($0, loc: loc, name: name) }.suffix(limit))
     }
 }

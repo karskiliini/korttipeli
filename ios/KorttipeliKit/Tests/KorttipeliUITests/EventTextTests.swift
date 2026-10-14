@@ -11,9 +11,11 @@ private func ev(_ type: String, _ extra: [String: JSONValue] = [:]) -> JSONValue
     return .object(o)
 }
 
-private func text(_ game: String, _ e: JSONValue) -> String? {
-    EventText.line(game: game, event: e, name: names)
+private func text(_ game: String, _ e: JSONValue, loc: EventLoc = .finnish) -> String? {
+    EventText.line(game: game, event: e, loc: loc, name: names)
 }
+
+private func en(_ game: String, _ e: JSONValue) -> String? { text(game, e, loc: .english) }
 
 @Suite("Pelikohtaiset tapahtumatekstit")
 struct EventTextTests {
@@ -88,7 +90,52 @@ struct EventTextTests {
 
     @Test func linesKeepLastEvents() {
         let events = [ev("burn", ["player": 0]), ev("out", ["player": 1]), ev("pickUp", ["player": 2])]
-        #expect(EventText.lines(game: "paskahousu", events: events, limit: 2, name: names)
+        #expect(EventText.lines(game: "paskahousu", events: events, limit: 2, loc: .finnish, name: names)
                 == ["P2 pääsi pois", "P3 nosti pinon"])
+    }
+
+    @Test func englishLocale() {
+        #expect(en("paskahousu", ev("burn", ["player": 0])) == "The pile was burned!")
+        #expect(en("paskahousu", ev("pickUp", ["player": 1])) == "P2 picked up the pile")
+        #expect(en("paskahousu", ev("play", ["player": 0, "card": "7H"])) == "P1 played ♥7")
+        #expect(en("paskahousu", ev("draw", ["player": 0, "count": 1])) == "P1 drew 1 card")
+        #expect(en("paskahousu", ev("draw", ["player": 0, "count": 3])) == "P1 drew 3 cards")
+        #expect(en("paskahousu", ev("draw", ["player": 0])) == "P1 drew a card")
+        #expect(en("paskahousu", ev("drawn", ["visibleTo": .array([.int(0)])])) == "Someone drew cards")
+        #expect(en("ristikontra", ev("trickWon", ["player": 1, "cards": .array([.string("7H"), .string("KS")]), "points": 10]))
+                == "P2 won the trick: ♥7 ♠K (10 pts)")
+        #expect(en("ristiseiska", ev("aceEnd", ["player": 0, "end": "low"])) == "P1 set the ace low")
+        #expect(en("seiskanvaihto", ev("seven", ["player": 0, "suit": "H"])) == "P1 changed the suit to hearts")
+        #expect(en("seiskanvaihto", ev("lappuPenalty", ["player": 0, "count": 2])) == "P1 got 2 cards as a slip penalty")
+        #expect(en("seiskanvaihto", ev("reshuffle", ["count": 1])) == "The deck was reshuffled (1 card)")
+        #expect(en("seiskanvaihto", ev("finish", ["winners": .array([.int(0), .int(2)])])) == "Out: P1, P3")
+        #expect(en("marjapussi", ev("declare", ["player": 2, "suit": "S", "kind": "trump"])) == "P3 declared trump: spades")
+        #expect(en("marjapussi", ev("answer", ["player": 1, "suit": .null])) == "P2 answered: no")
+        #expect(en("marjapussi", ev("trick", ["cards": .array([.string("AH")])])) == "Someone won the trick: ♥A")
+        #expect(en("ramina", ev("burn", ["player": 1, "lostScore": 1])) == "P2 burned and lost 1 point")
+        #expect(en("ramina", ev("burn", ["player": 1, "lostScore": 5])) == "P2 burned and lost 5 points")
+        #expect(en("ramina", ev("chip", ["player": 0, "reason": "x", "pot": 4])) == "P1 paid into the pot (x), pot: 4")
+        #expect(en("ramina", ev("trump", ["suit": "D"])) == "Trump: diamonds")
+        #expect(en("ramina", ev("voidDeal")) == "Deal voided, nobody took part")
+        #expect(en("kasino", ev("capture", ["player": 0, "card": "7H", "take": .array([.string("7S")])])) == "P1 took ♥7 (♠7)")
+        #expect(en("kasino", ev("build", ["player": 0, "card": "4H", "value": 9, "multi": true])) == "P1 made a multiple build of 9 ♥4")
+        #expect(en("kasino", ev("mokki", ["player": 0])) == "P1 made a sweep")
+        #expect(en("kasino", ev("newDeal", ["deckCount": 44])) == "New deal (44 cards in the deck)")
+        #expect(en("kasino", ev("dealScore", ["points": 7])) == "Deal points: 7")
+        #expect(en("kasino", ev("gameEnd")) == "Game over")
+        // Yleinen varamuoto
+        #expect(en("tuntematon", ev("burn", ["player": 0, "count": 4])) == "P1 burned the pile ×4")
+    }
+
+    @Test func englishDiffersFromFinnishForEveryEvent() {
+        let cases: [(String, JSONValue)] = [
+            ("paskahousu", ev("out", ["player": 0])), ("ristikontra", ev("gameOver")),
+            ("ristiseiska", ev("continue", ["player": 0])), ("seiskanvaihto", ev("pass", ["player": 0])),
+            ("marjapussi", ev("deal_end")), ("ramina", ev("lonePlayer", ["player": 0, "score": 3])),
+            ("kasino", ev("sweepRest", ["player": 0])), ("kasino", ev("roundScore")),
+        ]
+        for (g, e) in cases {
+            #expect(text(g, e) != en(g, e))
+        }
     }
 }

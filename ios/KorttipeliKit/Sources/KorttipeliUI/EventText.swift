@@ -1,16 +1,18 @@
 import Foundation
 import KorttipeliCore
 
-/// Pelikohtaiset tapahtumatekstit (game.event) suomeksi.
+/// Pelikohtaiset tapahtumatekstit (game.event). Jokainen lause on kokonainen lokalisoitu
+/// muotomerkkijono (String Catalog, avaimena suomenkielinen teksti), jotta sanajärjestys
+/// voi olla eri kielissä erilainen.
 ///
 /// Tyyppi tulkitaan aina pelin id:n mukaan, koska sama tyyppinimi voi tarkoittaa eri asiaa
 /// eri peleissä (esim. "burn" paskahousussa = pino kaatuu, ramina-pelissä = palaminen).
 /// Tuntemattomat pelit tai tyypit muotoillaan yleisessä muodossa (`EventLog.line`).
 enum EventText {
     /// Yksi rivi tapahtumasta. `name` antaa paikkaindeksin pelaajan nimen.
-    static func line(game: String, event: JSONValue, name: @escaping (Int) -> String) -> String? {
+    static func line(game: String, event: JSONValue, loc: EventLoc = .current, name: @escaping (Int) -> String) -> String? {
         guard let type = event["type"]?.stringValue else { return nil }
-        let c = Ctx(event: event, resolve: name)
+        let c = Ctx(event: event, resolve: name, loc: loc)
         let specific: String?
         switch game {
         case "paskahousu": specific = paskahousu(type, c)
@@ -22,176 +24,227 @@ enum EventText {
         case "kasino", "laistokasino": specific = cardTable(type, c)
         default: specific = nil
         }
-        return specific ?? EventLog.line(event, name: name)
+        return specific ?? EventLog.line(event, loc: loc, name: name)
     }
 
-    static func lines(game: String, events: [JSONValue], limit: Int = 5, name: @escaping (Int) -> String) -> [String] {
-        Array(events.compactMap { line(game: game, event: $0, name: name) }.suffix(limit))
+    static func lines(game: String, events: [JSONValue], limit: Int = 5, loc: EventLoc = .current, name: @escaping (Int) -> String) -> [String] {
+        Array(events.compactMap { line(game: game, event: $0, loc: loc, name: name) }.suffix(limit))
     }
+
 
     // MARK: - Pelit
 
     private static func paskahousu(_ type: String, _ c: Ctx) -> String? {
+        let a = c.actor
         switch type {
-        case "play": return c.said("pelasi", c.card)
-        case "draw":
-            guard let n = c.count else { return c.said("nosti kortin") }
-            return c.said("nosti \(n) korttia")
-        case "drawn": return c.said("nosti kortteja")          // yksityinen: kortit eivät näy muille
-        case "burn": return "Pino kaatui!"
-        case "pickUp": return c.said("nosti pinon")
-        case "deadPile": return c.said("pelasi kuolleen pinon")
-        case "out": return c.said("pääsi pois")
-        case "reveal": return c.said("paljasti", c.card)
+        case "play": return c.withCard({ "\(a) pelasi \($0)" }, else: "\(a) pelasi")
+        case "draw": return c.drew()
+        case "drawn": return c.L("\(a) nosti kortteja")          // yksityinen: kortit eivät näy muille
+        case "burn": return c.L("Pino kaatui!")
+        case "pickUp": return c.L("\(a) nosti pinon")
+        case "deadPile": return c.L("\(a) pelasi kuolleen pinon")
+        case "out": return c.L("\(a) pääsi pois")
+        case "reveal": return c.withCard({ "\(a) paljasti \($0)" }, else: "\(a) paljasti")
         default: return nil
         }
     }
 
     private static func ristikontra(_ type: String, _ c: Ctx) -> String? {
+        let a = c.actor
         switch type {
         case "play":
-            if c.bool("fromDeck") { return c.said("pelasi pakasta", c.card) }
-            return c.said("pelasi", c.card)
+            if c.bool("fromDeck") { return c.withCard({ "\(a) pelasi pakasta \($0)" }, else: "\(a) pelasi pakasta") }
+            return c.withCard({ "\(a) pelasi \($0)" }, else: "\(a) pelasi")
         case "trickWon":
-            let cardText = c.cards.map { ": \($0)" } ?? ""
-            return c.said("voitti tikin\(cardText) (\(c.int("points") ?? 0) p)")
+            let points = c.int("points") ?? 0
+            if let cards = c.cards { return c.L("\(a) voitti tikin: \(cards) (\(points) p)") }
+            return c.L("\(a) voitti tikin (\(points) p)")
         case "drawCount":
-            guard let n = c.count else { return c.said("nosti kortteja") }
-            return c.said("nosti \(n) korttia")
-        case "draw": return c.said("nosti kortteja")
+            guard c.count != nil else { return c.L("\(a) nosti kortteja") }
+            return c.drew()
+        case "draw": return c.L("\(a) nosti kortteja")
         case "gameOver":
-            return c.str("summary").map { "Peli päättyi: \($0)" } ?? "Peli päättyi"
+            if let summary = c.str("summary") { return c.L("Peli päättyi: \(summary)") }
+            return c.L("Peli päättyi")
         default: return nil
         }
     }
 
     private static func ristiseiska(_ type: String, _ c: Ctx) -> String? {
+        let a = c.actor
         switch type {
-        case "play": return c.said("pelasi", c.card)
+        case "play": return c.withCard({ "\(a) pelasi \($0)" }, else: "\(a) pelasi")
         case "aceEnd":
-            let end = c.str("end") == "low" ? "pieneksi" : "suureksi"
-            return c.said("asetti ässän \(end)")
-        case "win": return c.said("voitti kierroksen")
-        case "continue": return c.said("jatkaa")
+            return c.str("end") == "low" ? c.L("\(a) asetti ässän pieneksi") : c.L("\(a) asetti ässän suureksi")
+        case "win": return c.L("\(a) voitti kierroksen")
+        case "continue": return c.L("\(a) jatkaa")
         default: return nil
         }
     }
 
     private static func seiskanvaihto(_ type: String, _ c: Ctx) -> String? {
+        let a = c.actor
         switch type {
-        case "play": return c.said("pelasi", c.card)
+        case "play": return c.withCard({ "\(a) pelasi \($0)" }, else: "\(a) pelasi")
         case "seven":
-            guard let suit = c.suit else { return c.said("pelasi seiskan") }
-            return c.said("vaihtoi maaksi \(suit)")
-        case "draw":
-            guard let n = c.count else { return c.said("nosti kortin") }
-            return c.said("nosti \(n) korttia")
-        case "drawn": return c.said("nosti kortteja")
-        case "pass": return c.said("ohitti")
-        case "lappu": return c.said("otti lapun")
+            guard let suit = c.suit else { return c.L("\(a) pelasi seiskan") }
+            return c.L("\(a) vaihtoi maaksi \(suit)")
+        case "draw": return c.drew()
+        case "drawn": return c.L("\(a) nosti kortteja")
+        case "pass": return c.L("\(a) ohitti")
+        case "lappu": return c.L("\(a) otti lapun")
         case "lappuPenalty":
-            guard let n = c.count else { return c.said("sai lapun rangaistuksen") }
-            return c.said("sai \(n) korttia lapun rangaistuksena")
-        case "reverse": return c.said("vaihtoi kierroksen suunnan")
+            guard let n = c.count else { return c.L("\(a) sai lapun rangaistuksen") }
+            return c.L("\(a) sai \(n) korttia lapun rangaistuksena")
+        case "reverse": return c.L("\(a) vaihtoi kierroksen suunnan")
         case "reshuffle":
-            guard let n = c.count else { return "Pakka sekoitettiin uudelleen" }
-            return "Pakka sekoitettiin uudelleen (\(n) korttia)"
+            guard let n = c.count else { return c.L("Pakka sekoitettiin uudelleen") }
+            return c.L("Pakka sekoitettiin uudelleen (\(n) korttia)")
         case "finish":
             let who = c.names("winners").joined(separator: ", ")
-            return who.isEmpty ? "Kierros päättyi" : "Pääsi pois: \(who)"
+            return who.isEmpty ? c.L("Kierros päättyi") : c.L("Pääsi pois: \(who)")
         default: return nil
         }
     }
 
     private static func marjapussi(_ type: String, _ c: Ctx) -> String? {
+        let a = c.actor
         switch type {
         case "deal":
-            guard let leader = c.int("leader") else { return "Uusi jako" }
-            return "Uusi jako, aloittaja: \(c.resolve(leader))"
-        case "hand": return c.said("sai kätensä")
-        case "play": return c.said("pelasi", c.card)
+            guard let leader = c.int("leader") else { return c.L("Uusi jako") }
+            return c.L("Uusi jako, aloittaja: \(c.resolve(leader))")
+        case "hand": return c.L("\(a) sai kätensä")
+        case "play": return c.withCard({ "\(a) pelasi \($0)" }, else: "\(a) pelasi")
         case "declare":
-            let label = c.str("kind") == "small" ? "pikkuvaltin" : "valtin"
-            return c.said("ilmoitti \(label): \(c.suit ?? "?")")
+            let suit = c.suit ?? "?"
+            return c.str("kind") == "small" ? c.L("\(a) ilmoitti pikkuvaltin: \(suit)") : c.L("\(a) ilmoitti valtin: \(suit)")
         case "ask":
-            if c.str("kind") == "half" { return c.said("kysyi maan \(c.suit ?? "?") toista puolta") }
-            return c.said("kysyi, onko parilla K ja Q samasta maasta")
+            if c.str("kind") == "half" { return c.L("\(a) kysyi maan \(c.suit ?? "?") toista puolta") }
+            return c.L("\(a) kysyi, onko parilla K ja Q samasta maasta")
         case "answer":
-            guard let suit = c.suit else { return c.said("vastasi: ei") }
-            return c.said("vastasi: kyllä (\(suit))")
+            guard let suit = c.suit else { return c.L("\(a) vastasi: ei") }
+            return c.L("\(a) vastasi: kyllä (\(suit))")
         case "trick":
-            let winner = c.int("winner").map(c.resolve) ?? "Joku"
-            return c.cards.map { "\(winner) voitti tikin: \($0)" } ?? "\(winner) voitti tikin"
-        case "deal_end": return "Jako päättyi"
+            let winner = c.int("winner").map(c.resolve) ?? c.someone
+            if let cards = c.cards { return c.L("\(winner) voitti tikin: \(cards)") }
+            return c.L("\(winner) voitti tikin")
+        case "deal_end": return c.L("Jako päättyi")
         default: return nil
         }
     }
 
     private static func ramina(_ type: String, _ c: Ctx) -> String? {
+        let a = c.actor
         switch type {
         case "deal":
-            guard let dealer = c.int("dealer") else { return "Uusi jako" }
-            return "Uusi jako, jakaja: \(c.resolve(dealer))"
-        case "trump": return "Valtti: \(c.suit ?? "?")"
+            guard let dealer = c.int("dealer") else { return c.L("Uusi jako") }
+            return c.L("Uusi jako, jakaja: \(c.resolve(dealer))")
+        case "trump": return c.L("Valtti: \(c.suit ?? "?")")
         case "decision":
-            return c.str("decision") == "rest" ? c.said("huilaa") : c.said("osallistuu kierrokseen")
-        case "takeTrump": return c.said("otti valtin", c.card)
+            return c.str("decision") == "rest" ? c.L("\(a) huilaa") : c.L("\(a) osallistuu kierrokseen")
+        case "takeTrump": return c.withCard({ "\(a) otti valtin \($0)" }, else: "\(a) otti valtin")
         case "exchange":
-            guard let n = c.count else { return c.said("vaihtoi kortteja") }
-            return c.said("vaihtoi \(n) korttia")
-        case "draw": return c.said("nosti kortteja")
-        case "play": return c.said("pelasi", c.card)
+            guard let n = c.count else { return c.L("\(a) vaihtoi kortteja") }
+            return c.L("\(a) vaihtoi \(n) korttia")
+        case "draw": return c.L("\(a) nosti kortteja")
+        case "play": return c.withCard({ "\(a) pelasi \($0)" }, else: "\(a) pelasi")
         case "trickWon":
-            let score = c.int("score").map { ", pisteet: \($0)" } ?? ""
-            return c.said("voitti tikin\(score)")
+            guard let score = c.int("score") else { return c.L("\(a) voitti tikin") }
+            return c.L("\(a) voitti tikin, pisteet: \(score)")
         case "burn":
-            guard let lost = c.int("lostScore") else { return c.said("paloi") }
-            return c.said("paloi ja menetti \(lost) pistettä")
+            guard let lost = c.int("lostScore") else { return c.L("\(a) paloi") }
+            return c.L("\(a) paloi ja menetti \(lost) pistettä")
         case "chip":
-            let reason = c.str("reason").map { " (\($0))" } ?? ""
-            let pot = c.int("pot").map { ", potti \($0)" } ?? ""
-            return c.said("maksoi potiin\(reason)\(pot)")
+            switch (c.str("reason"), c.int("pot")) {
+            case (let reason?, let pot?): return c.L("\(a) maksoi potiin (\(reason)), potti \(pot)")
+            case (let reason?, nil): return c.L("\(a) maksoi potiin (\(reason))")
+            case (nil, let pot?): return c.L("\(a) maksoi potiin, potti \(pot)")
+            case (nil, nil): return c.L("\(a) maksoi potiin")
+            }
         case "win":
-            if c.bool("capped") { return "Peli päättyi, voittaja: \(c.player ?? "?")" }
-            let pot = (c.int("pot") ?? 0) > 0 ? ", potti \(c.int("pot") ?? 0)" : ""
-            return c.said("voitti pelin\(pot)")
-        case "voidDeal": return "Jako mitätöitiin, kukaan ei osallistunut"
+            if c.bool("capped") { return c.L("Peli päättyi, voittaja: \(c.player ?? "?")") }
+            let pot = c.int("pot") ?? 0
+            return pot > 0 ? c.L("\(a) voitti pelin, potti \(pot)") : c.L("\(a) voitti pelin")
+        case "voidDeal": return c.L("Jako mitätöitiin, kukaan ei osallistunut")
         case "lonePlayer":
-            let total = c.int("score").map { " (yhteensä \($0))" } ?? ""
-            return c.said("oli ainoa osallistuja ja sai pisteen\(total)")
+            guard let total = c.int("score") else { return c.L("\(a) oli ainoa osallistuja ja sai pisteen") }
+            return c.L("\(a) oli ainoa osallistuja ja sai pisteen (yhteensä \(total))")
         default: return nil
         }
     }
 
     /// Kasino ja laistokasino: sama pöytäpelin tapahtumasto.
     private static func cardTable(_ type: String, _ c: Ctx) -> String? {
+        let a = c.actor
         switch type {
         case "capture":
-            let take = EventLog.cardsText(c.event["take"]).map { " (\($0))" } ?? ""
-            return c.said("otti", c.card.map { $0 + take })
-        case "trail": return c.said("jätti pöytään", c.card)
+            let take = EventLog.cardsText(c.event["take"])
+            let shown = c.card.map { card in take.map { "\(card) (\($0))" } ?? card }
+            guard let shown else { return c.L("\(a) otti") }
+            return c.L("\(a) otti \(shown)")
+        case "trail": return c.withCard({ "\(a) jätti pöytään \($0)" }, else: "\(a) jätti pöytään")
         case "build":
-            let what = c.bool("multi") ? "monirakennuksen" : "rakennuksen"
-            let value = c.int("value").map { " \($0)" } ?? ""
-            return c.said("teki \(what)\(value)", c.card)
+            // Kortti liitetään lopuksi; se on lauseen viimeinen osa kaikilla kielillä.
+            let multi = c.bool("multi")
+            let base: String
+            if let v = c.int("value") {
+                base = multi ? c.L("\(a) teki monirakennuksen \(v)") : c.L("\(a) teki rakennuksen \(v)")
+            } else {
+                base = multi ? c.L("\(a) teki monirakennuksen") : c.L("\(a) teki rakennuksen")
+            }
+            return c.card.map { "\(base) \($0)" } ?? base
         case "buildIncrease":
-            let value = c.int("value").map { " arvoon \($0)" } ?? ""
-            return c.said("korotti rakennuksen\(value)", c.card)
-        case "mokki": return c.said("teki mökin")
-        case "sweepRest": return c.said("korjasi pöydän")
-        case "draw": return c.said("nosti kortteja")
-        case "dealHand": return c.said("sai kortit")
-        case "newDeal", "newRound":
-            let deck = c.int("deckCount").map { " (pakassa \($0) korttia)" } ?? ""
-            return (type == "newDeal" ? "Uusi jako" : "Uusi kierros") + deck
+            let base = c.int("value").map { c.L("\(a) korotti rakennuksen arvoon \($0)") } ?? c.L("\(a) korotti rakennuksen")
+            return c.card.map { "\(base) \($0)" } ?? base
+        case "mokki": return c.L("\(a) teki mökin")
+        case "sweepRest": return c.L("\(a) korjasi pöydän")
+        case "draw": return c.L("\(a) nosti kortteja")
+        case "dealHand": return c.L("\(a) sai kortit")
+        case "newDeal":
+            guard let n = c.int("deckCount") else { return c.L("Uusi jako") }
+            return c.L("Uusi jako (pakassa \(n) korttia)")
+        case "newRound":
+            guard let n = c.int("deckCount") else { return c.L("Uusi kierros") }
+            return c.L("Uusi kierros (pakassa \(n) korttia)")
         case "dealMore":
-            let deck = c.int("deckCount").map { " (pakassa \($0) korttia)" } ?? ""
-            return "Jaettiin lisää kortteja" + deck
+            guard let n = c.int("deckCount") else { return c.L("Jaettiin lisää kortteja") }
+            return c.L("Jaettiin lisää kortteja (pakassa \(n) korttia)")
         case "dealScore":
-            return c.int("points").map { "Jakopisteet: \($0)" } ?? "Jako päättyi"
-        case "roundScore": return "Kierros päättyi"
-        case "gameEnd": return "Peli päättyi"
+            guard let p = c.int("points") else { return c.L("Jako päättyi") }
+            return c.L("Jakopisteet: \(p)")
+        case "roundScore": return c.L("Kierros päättyi")
+        case "gameEnd": return c.L("Peli päättyi")
         default: return nil
+        }
+    }
+}
+
+/// Lokalisoinnin lähde: bundle (josta käännökset haetaan) ja muotoilulokaali.
+/// Oletus seuraa laitteen kieltä; testit voivat pakottaa kielen `forLanguage`-tehtaalla.
+struct EventLoc: @unchecked Sendable {
+    let bundle: Bundle
+    let locale: Locale
+
+    static let current = EventLoc(bundle: .module, locale: .current)
+    static let finnish = forLanguage("fi")
+    static let english = forLanguage("en")
+
+    /// Pakottaa tietyn kielen käännökset (esim. "en"); puuttuvalla kielellä palataan oletukseen.
+    static func forLanguage(_ code: String) -> EventLoc {
+        let b = Bundle.module.path(forResource: code, ofType: "lproj").flatMap(Bundle.init(path:)) ?? .module
+        return EventLoc(bundle: b, locale: Locale(identifier: code))
+    }
+
+    func string(_ v: String.LocalizationValue) -> String {
+        String(localized: v, bundle: bundle, locale: locale)
+    }
+
+    func suitName(_ s: Suit) -> String {
+        switch s {
+        case .clubs: return string("risti")
+        case .diamonds: return string("ruutu")
+        case .hearts: return string("hertta")
+        case .spades: return string("pata")
         }
     }
 }
@@ -200,16 +253,27 @@ enum EventText {
 private struct Ctx {
     let event: JSONValue
     let resolve: (Int) -> String
+    let loc: EventLoc
+
+    func L(_ v: String.LocalizationValue) -> String { loc.string(v) }
 
     var player: String? { int("player").map(resolve) }
 
-    /// Tekijä, tai yleinen "Joku" jos tapahtumasta puuttuu paikka.
-    private var actor: String { player ?? "Joku" }
+    var someone: String { L("Joku") }
 
-    /// "<tekijä> <teksti> [kortti]"
-    func said(_ text: String, _ card: String? = nil) -> String {
-        guard let card else { return "\(actor) \(text)" }
-        return "\(actor) \(text) \(card)"
+    /// Tekijä, tai yleinen "Joku" jos tapahtumasta puuttuu paikka.
+    var actor: String { player ?? someone }
+
+    /// Lause korttiversiona, jos julkinen kortti on tiedossa, muuten ilman korttia.
+    func withCard(_ f: (String) -> String.LocalizationValue, else g: String.LocalizationValue) -> String {
+        L(card.map(f) ?? g)
+    }
+
+    /// "<tekijä> nosti N korttia" (monikko katalogissa) tai ilman määrää.
+    func drew() -> String {
+        let a = actor
+        guard let n = count else { return L("\(a) nosti kortin") }
+        return L("\(a) nosti \(n) korttia")
     }
 
     /// Kortit näytetään vain, jos tapahtuma on julkinen (ei visibleTo-rajoitusta).
@@ -217,7 +281,7 @@ private struct Ctx {
     var cards: String? { EventLog.cardsText(event["card"]) ?? EventLog.cardsText(event["cards"]) }
 
     var count: Int? { int("count") }
-    var suit: String? { str("suit").map { Suit(rawValue: $0)?.name ?? $0 } }
+    var suit: String? { str("suit").map { Suit(rawValue: $0).map(loc.suitName) ?? $0 } }
 
     private var isPrivate: Bool { event["visibleTo"] != nil }
 

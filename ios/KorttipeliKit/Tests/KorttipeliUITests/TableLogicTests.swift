@@ -129,14 +129,14 @@ struct TableLayoutTests {
 
     @Test func eventLines() {
         let play: JSONValue = .object(["type": "play", "player": 1, "cards": .array(["7H", "7S"])])
-        #expect(EventLog.line(play, name: { "P\($0)" }) == "P1 pelasi ♥7 ♠7")
+        #expect(EventLog.line(play, loc: .finnish, name: { "P\($0)" }) == "P1 pelasi ♥7 ♠7")
         let cap: JSONValue = .object(["type": "capture", "player": 0, "card": "TD", "take": .array(["5C", "5H"])])
-        #expect(EventLog.line(cap, name: { "P\($0)" }) == "P0 otti ♦10 (♣5 ♥5)")
+        #expect(EventLog.line(cap, loc: .finnish, name: { "P\($0)" }) == "P0 otti ♦10 (♣5 ♥5)")
         let draw: JSONValue = .object(["type": "draw", "player": 2, "count": 3])
-        #expect(EventLog.line(draw, name: { "P\($0)" }) == "P2 nosti ×3")
+        #expect(EventLog.line(draw, loc: .finnish, name: { "P\($0)" }) == "P2 nosti ×3")
         let events = (0..<8).map { JSONValue.object(["type": "pass", "player": .int($0)]) }
-        #expect(EventLog.lines(events, limit: 5, name: { "P\($0)" }).count == 5)
-        #expect(EventLog.line(.object([:]), name: { _ in "" }) == nil)
+        #expect(EventLog.lines(events, limit: 5, loc: .finnish, name: { "P\($0)" }).count == 5)
+        #expect(EventLog.line(.object([:]), loc: .finnish, name: { _ in "" }) == nil)
     }
 }
 
