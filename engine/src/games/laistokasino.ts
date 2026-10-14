@@ -20,11 +20,12 @@
 //   kentässä `removed`, eivät näy näkymissä, mutta allCards sisältää ne. Koska 8 poisto voi jättää
 //   jaon epätasaiseksi (esim. 3 pelaajaa), viimeinen vajaa jako annetaan kortti kerrallaan kiertäen
 //   jakajan jälkeisestä paikasta (erot enintään 1 kortti); ilman kortteja jäävä paikka ohitetaan.
-// - Mökit: kasinon muunnelmat mokkiMode (normal | none | onlyOne), mokkiInLastDeal ja noMokkiAfter10
-//   toimivat kuten kasinossa (mokkiAfterSweep). Mökki on laistossa +1 p eli haitta, joten `none` ja
-//   `onlyOne` ovat nimenomaan pelaajaa suojaavia; noMokkiAfter10 (yksikkö jolla on kierrosta aloittaessa
-//   jo >= 10 p ei saa mökkejä) suojaa pistesuossa olevaa, ja sillä on merkitystä vain toScore-tilassa.
-//   Oletukset ovat kasinon: normal, viimeisessä jaossa ei mökkejä. Jäännöksen ottaja ei saa lisäpistettä
+// - Mökit: kasinon muunnelmat mokkiMode (normal | none | onlyOne) ja mokkiInLastDeal toimivat kuten
+//   kasinossa (mokkiAfterSweep). Mökki on laistossa +1 p eli haitta, joten `none` ja `onlyOne` ovat
+//   nimenomaan pelaajaa suojaavia. Oletukset ovat kasinon: normal, viimeisessä jaossa ei mökkejä eli
+//   pakan loputtua ei tule mökkiä. noMokkiAfter10 on tarkoituksella jätetty laistosta pois (käyttäjän
+//   päätös: sääntö "mökkiä ei tule kun pakka loppunut" riittää). Vanha tallennettu noMokkiAfter10-avain
+//   pudotetaan init-vaiheessa ennen validointia, joten vanhat pöydät latautuvat. Jäännöksen ottaja ei saa lisäpistettä
 //   (lastCaptureScores ei ole käytössä: bonuspiste olisi laistossa rangaistus ja rikkoisi säännön).
 // - partnership (vain 4 pelaajaa): parit 0+2 ja 1+3 kuten kasinossa (numUnits/unitOf). Otetut kortit,
 //   mökit ja pisteet lasketaan pareittain (state.captured/mokit/scores indeksoidaan yksiköllä, ei paikalla).
@@ -87,7 +88,6 @@ export interface LaistokasinoConfig {
   mustCapture: boolean;
   mokkiMode: MokkiMode;
   mokkiInLastDeal: boolean;
-  noMokkiAfter10: boolean;
   partnership: boolean;
   spadesTie: 'split1each';
   cardsTie: 'noPoint';
@@ -113,8 +113,6 @@ export interface LaistokasinoState extends BaseState<LaistokasinoConfig> {
   mokit: number[];
   /** Kertyneet pisteet yksiköittäin. */
   scores: number[];
-  /** Pisteet kierroksen alussa yksiköittäin (noMokkiAfter10). */
-  scoresAtRoundStart: number[];
   dealer: PlayerIndex;
   current: PlayerIndex;
   lastCapturer: PlayerIndex | null;
@@ -220,12 +218,6 @@ const configSchema: ConfigSchema = {
       description: 'Pöydän tyhjennys lasketaan mökiksi (pisteeksi) myös viimeisessä kortinjaossa.',
       default: false,
     },
-    noMokkiAfter10: {
-      type: 'boolean',
-      title: 'Ei mökkejä 10 pisteen jälkeen',
-      description: 'Pelaaja tai pari, jolla on kierrosta aloittaessa jo 10 pistettä, ei saa mökkejä. Vaikuttaa vain pisteisiin asti -pelissä.',
-      default: false,
-    },
     partnership: {
       type: 'boolean',
       title: 'Pareittain',
@@ -277,7 +269,6 @@ function startRound(state: LaistokasinoState, events: GameEvent[]): void {
   const u = numUnits(state.config, n);
   state.captured = seats(u).map(() => []);
   state.mokit = seats(u).map(() => 0);
-  state.scoresAtRoundStart = [...state.scores];
   state.lastCapturer = null;
   state.dead = [];
   state.current = nextSeat(state, state.dealer);
@@ -376,7 +367,10 @@ function endRound(state: LaistokasinoState, events: GameEvent[]): void {
 
 function init(partialConfig: LaistokasinoConfig, numPlayers: number, seed: Seed): LaistokasinoState {
   checkPlayerCount(laistokasino, numPlayers);
-  const config = resolveConfig<LaistokasinoConfig>(configSchema, partialConfig);
+  // Poistettu asetus (noMokkiAfter10) pudotetaan, jotta vanhat tallennetut configit hyväksytään.
+  const current: Record<string, unknown> = { ...partialConfig };
+  delete current.noMokkiAfter10;
+  const config = resolveConfig<LaistokasinoConfig>(configSchema, current);
   if (config.partnership && numPlayers !== 4) {
     throw new ConfigError('Laistokasino: pareittain voi pelata vain neljällä pelaajalla');
   }
@@ -394,7 +388,6 @@ function init(partialConfig: LaistokasinoConfig, numPlayers: number, seed: Seed)
     captured: [],
     mokit: [],
     scores: seats(numUnits(config, numPlayers)).map(() => 0),
-    scoresAtRoundStart: [],
     dealer: numPlayers - 1,
     current: 0,
     lastCapturer: null,
@@ -446,9 +439,7 @@ function apply(
     if (s.table.length === 0) {
       const before = s.mokit;
       const cfg = s.config;
-      const blocked =
-        (s.deck.length === 0 && !cfg.mokkiInLastDeal) ||
-        (cfg.noMokkiAfter10 && (s.scoresAtRoundStart[unit] ?? 0) >= 10);
+      const blocked = s.deck.length === 0 && !cfg.mokkiInLastDeal;
       s.mokit = mokkiAfterSweep(before, unit, { mode: cfg.mokkiMode, blocked });
       if (s.mokit.some((v, i) => v !== before[i])) events.push({ type: 'mokki', player, mokit: [...s.mokit] });
     }

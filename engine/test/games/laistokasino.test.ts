@@ -403,9 +403,10 @@ describe('laistokasino: mökkimuunnelmat (kasinosta)', () => {
   const sweep = (over: Partial<LaistokasinoConfig>, extra: Partial<LaistokasinoState> = {}) =>
     laistokasino.apply(setup(over, 2, [['7C', '9C'], ['3C', '4C']], ['7H'], { deck: ['2C'], ...extra }), 0, cap('7C', ['7H']));
 
-  it('oletukset: normal, ei viimeisessä jaossa, ei 10 p rajaa, ei paria', () => {
+  it('oletukset: normal, ei viimeisessä jaossa, ei paria', () => {
     const c = defaultConfig<LaistokasinoConfig>(laistokasino.configSchema);
-    expect([c.mokkiMode, c.mokkiInLastDeal, c.noMokkiAfter10, c.partnership]).toEqual(['normal', false, false, false]);
+    expect([c.mokkiMode, c.mokkiInLastDeal, c.partnership]).toEqual(['normal', false, false]);
+    expect(Object.keys(laistokasino.configSchema.properties)).not.toContain('noMokkiAfter10');
   });
   it('mokkiMode none: tyhjennys ei anna mökkiä eikä mökki-tapahtumaa', () => {
     const r = sweep({ mokkiMode: 'none' });
@@ -427,19 +428,12 @@ describe('laistokasino: mökkimuunnelmat (kasinosta)', () => {
     const { ev } = scoreFixed([[], []], { mokkiInLastDeal: true });
     expect(ev.parts[0].mokit).toBe(1);
   });
-  it('noMokkiAfter10: kierrosta aloittaessa >= 10 p estää mökin, 9 p ei', () => {
-    expect(sweep({ noMokkiAfter10: true }, { scoresAtRoundStart: [10, 0] }).state.mokit).toEqual([0, 0]);
-    expect(sweep({ noMokkiAfter10: true }, { scoresAtRoundStart: [9, 0] }).state.mokit).toEqual([1, 0]);
-    expect(sweep({ noMokkiAfter10: false }, { scoresAtRoundStart: [10, 0] }).state.mokit).toEqual([1, 0]);
-  });
-  it('noMokkiAfter10: kierroksen alun pisteet tallentuvat uuteen kierrokseen', () => {
-    const s = setup({ endCondition: 'toScore', noMokkiAfter10: true }, 2, [['9C'], []], ['9D'], {
-      deck: [],
-      scores: [8, 0],
-    });
-    const r = laistokasino.apply(s, 0, cap('9C', ['9D']));
-    expect(r.state.phase).toBe('playing');
-    expect(r.state.scoresAtRoundStart).toEqual(r.state.scores);
+  it('vanha noMokkiAfter10-avain (tallennettu config) pudotetaan eikä estä latausta', () => {
+    const legacy = { ...def({ mokkiInLastDeal: true }), noMokkiAfter10: true } as unknown as LaistokasinoConfig;
+    const s = laistokasino.init(legacy, 2, 1);
+    expect(s.config).not.toHaveProperty('noMokkiAfter10');
+    expect(s.config.mokkiInLastDeal).toBe(true);
+    expect(laistokasino.allCards(s).length).toBe(52);
   });
 });
 
@@ -466,12 +460,10 @@ describe('laistokasino: pareittain', () => {
     const s = four({}, [['3C'], ['4C'], ['7C', '9C'], ['5C']], ['7H'], { deck: ['2C'], current: 2, mokit: [0, 1] });
     expect(laistokasino.apply(s, 2, cap('7C', ['7H'])).state.mokit).toEqual([1, 0]);
   });
-  it('mokkiMode onlyOne ja noMokkiAfter10 toimivat pareittain', () => {
+  it('mokkiMode onlyOne toimii pareittain', () => {
     const base = [['3C'], ['4C'], ['7C', '9C'], ['5C']];
     const a = four({ mokkiMode: 'onlyOne' }, base, ['7H'], { deck: ['2C'], current: 2, mokit: [1, 0] });
     expect(laistokasino.apply(a, 2, cap('7C', ['7H'])).state.mokit).toEqual([1, 0]);
-    const b = four({ noMokkiAfter10: true }, base, ['7H'], { deck: ['2C'], current: 2, scoresAtRoundStart: [10, 0] });
-    expect(laistokasino.apply(b, 2, cap('7C', ['7H'])).state.mokit).toEqual([0, 0]);
   });
   it('singleRound: eniten pisteitä saanut pari häviää, tulos paikoittain', () => {
     const s = four({}, [[], [], [], ['9C']], ['KH'], { deck: [], current: 3, captured: [[], ['AH', 'TD']] });
@@ -551,10 +543,10 @@ describe('laistokasino: muunnelmien satunnaispelit ja invariantit', () => {
     runStandardPlayouts(laistokasino, def({ mokkiMode: 'none' }), [2, 3, 4], 3);
     runStandardPlayouts(laistokasino, def({ mokkiMode: 'onlyOne', mokkiInLastDeal: true }), [2, 3, 4], 3);
   });
-  it('toScore + noMokkiAfter10 + mokkiInLastDeal', () =>
+  it('toScore + mokkiInLastDeal', () =>
     runStandardPlayouts(
       laistokasino,
-      def({ endCondition: 'toScore', loseAtScore: 10, noMokkiAfter10: true, mokkiInLastDeal: true }),
+      def({ endCondition: 'toScore', loseAtScore: 10, mokkiInLastDeal: true }),
       [2, 3, 4],
       3,
     ));
@@ -572,7 +564,6 @@ describe('laistokasino: muunnelmien satunnaispelit ja invariantit', () => {
         removeEightCards: true,
         mokkiMode: 'onlyOne',
         mokkiInLastDeal: true,
-        noMokkiAfter10: true,
       }),
       [4],
       4,
