@@ -33,7 +33,7 @@ Päivitetty: 2026-10-14
 - **3.5:** pelikohtaiset tapahtumatekstit (`EventText.swift`), String Catalog fi (lähde) + en.
 - **3.6:** push-lupa ensimmäisen pöydän yhteydessä, APNs-rekisteröinti → `POST /push/register`, deep link
   `korttipeli://table/<id>`, `table.notice`-toastit, istunnon vanheneminen (4401) → kirjautumisnäkymä, 4000 → ei uudelleenyhdistystä.
-- **Testit yhteensä:** TS 662 + 8 Postgres-testiä (engine + palvelin + protokolla + web), Swift 94. Swift-integraatiotesti
+- **Testit yhteensä:** TS 701 + 8 Postgres-testiä (engine + palvelin + protokolla + web), Swift 94. Swift-integraatiotesti
   ajettu oikeaa palvelinta vasten (`KORTTIPELI_SERVER`). macOS- ja iOS Simulator -buildit onnistuvat (`CODE_SIGNING_ALLOWED=NO`).
   CI: Node-testit + Swift-pakettitestit (macOS-ajuri).
 - **4.1 Hahmot ja tyyliopas:** `docs/characters.md` — 12 hahmoa (6 uutta: Curie, Canth, Kivi, Shakespeare, Tesla, Elisabet I),
@@ -45,13 +45,21 @@ Päivitetty: 2026-10-14
   suomalaiset indeksit + neliväripakka. Testattu päästä päähän headless-Chromella (CDP): kirjautuminen, pöytä boteilla, siirrot.
 - **Palvelin: PostgreSQL** (`server/src/pgstore.ts`, `DATABASE_URL`, `DATABASE_SSL`), Store-sopimustestit sqlite + pg
   (Postgres-testit ajettu Docker-kontissa; CI:ssä postgres-service).
+- **Web Push:** VAPID + RFC 8291 -salaus ilman riippuvuuksia (`server/src/webpush.ts`), push-palveluiden isäntä-allowlist
+  (SSRF-esto), `GET /push/vapid-public-key`, service worker `web/public/sw.js`, avaimet `node server/scripts/gen-vapid.ts`.
+- **5.2 valmistelu (ei julkaistu):** `Dockerfile` (server + caddy), `deploy/` (docker-compose, Caddyfile, env.example,
+  fly.toml.example, README). Kokeiltu paikallisesti Colimalla: sqlite + postgres, WS-lippu proxyn läpi, lippu ei näy lokissa.
+- **Tietoturva:** selaimen WS-yhteys kertakäyttöisellä 30 s lipulla (`POST /ws-ticket`; ei sessiotokenia URL:ssa),
+  lippujen kokonaisraja häätää vanhimman (ei globaalia DoS:ää), XFF luetaan viimeisestä arvosta, Caddy ei luota saapuvaan XFF:ään.
 - **Protokolla:** `shared/protocol/src/index.ts` (WS-viestit, lobby/pöytä/vuoro-tyypit, REST-tyypit).
 
 ## Seuraavaksi
 - Avatarien animaatiot (idle/voitto/häviö, docs/characters.md); Einsteinin tukka muistuttaa Mozartin peruukkia → erottelu.
-- Web: Web Push (VAPID), animaatiot, DOM-/selaintestit (Playwright), bottipaikoille avatarit.
+- Web: web-manifest (iOS Safari -push vaatii Koti-valikkoon lisäyksen), push-kytkin asetuksiin, animaatiot,
+  DOM-/selaintestit (Playwright-MCP:n käyttölupa puuttui → testattu CDP-skriptillä), bottipaikoille avatarit.
 - Palvelin: Supabase Auth / Sign in with Apple -verifier (stubit valmiina); Postgres-ajo oikeaa Supabasea vasten (SSL).
-- 5.2 hosting (Dockerfile + käänteisproxy-ohje voidaan valmistella, ei julkaisua).
+- 5.2: varsinainen julkaisu vaatii käyttäjän päätökset (hosting-palvelu, verkkotunnus, salaisuudet). Railway-ohjeen
+  build target -kohta (`RAILWAY_DOCKERFILE_TARGET`) on tarkistamatta.
 - iOS: livetestaus simulaattorissa/laitteella (tässä ympäristössä CoreSimulator on vanhentunut → vain buildit), Sign in with Apple,
   oikeat avatarit, animaatioiden hienosäätö, loput kiinteät tekstit String Catalogiin.
 - Vaatii käyttäjän: Apple Developer -tiimi (allekirjoitus, APNs .p8 -avain, TestFlight), hosting (Fly.io/Railway), verkkotunnus.
