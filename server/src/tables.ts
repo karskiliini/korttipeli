@@ -103,6 +103,18 @@ export interface CreateTableRequest {
 
 const MAX_TURN_TIMEOUT_SEC = 7 * 24 * 3600;
 const MAX_CHAT_LENGTH = 300;
+/** Ilmiantojen varmistusta varten muistissa pidettävät viimeisimmät chat-viestit per pöytä. */
+const CHAT_KEEP_COUNT = 100;
+const CHAT_KEEP_MS = 3_600_000;
+
+interface RecentChat {
+  fromId: string;
+  original: string;
+  shown: string;
+  at: number;
+  /** Käyttäjät, joille viesti jaettiin (lähettäjä mukaan lukien). */
+  recipients: Set<string>;
+}
 
 export class TableManager {
   private tables = new Map<string, TableRec>();
@@ -114,6 +126,8 @@ export class TableManager {
   /** Synkronisesti varatut pöytäpaikat (luonti kesken): käyttäjä -> määrä, sekä yhteensä. */
   private reservedByUser = new Map<string, number>();
   private reservedTotal = 0;
+  /** Pöytä -> viimeisimmät välitetyt chat-viestit (vain muistissa, ei kantaan). */
+  private recentChats = new Map<string, RecentChat[]>();
 
   constructor(options: TableManagerOptions) {
     this.o = options;
@@ -480,6 +494,7 @@ export class TableManager {
     rec.removed = true;
     this.clearIdle(rec);
     this.tables.delete(rec.row.id);
+    this.recentChats.delete(rec.row.id);
     await this.o.store.deleteTable(rec.row.id);
     this.o.lobby.publishRemoved(rec.row.id);
     for (const uid of rec.spectators) {
@@ -583,6 +598,7 @@ export class TableManager {
     rec.removeTimer = setTimeout(() => {
       rec.removed = true;
       this.tables.delete(rec.row.id);
+      this.recentChats.delete(rec.row.id);
       this.o.lobby.publishRemoved(rec.row.id);
       void this.o.store.clearSpectators().catch(() => undefined);
     }, this.o.finishedLingerMs);
@@ -770,13 +786,37 @@ export class TableManager {
     if (clean.length < 1 || clean.length > MAX_CHAT_LENGTH || /[\p{Cc}]/u.test(clean)) {
       throw new ServerError('bad_request', 'Virheellinen viesti');
     }
+    const shown = filterChat(clean);
     const msg: ServerMessage = {
-      type: 'chat.message', tableId, from: toSummary(client.user), text: filterChat(clean), at: new Date(this.o.now()).toISOString(),
+      type: 'chat.message', tableId, from: toSummary(client.user), text: shown, at: new Date(this.o.now()).toISOString(),
     };
+    const recipients = new Set<string>();
     for (const p of this.participants(rec)) {
       if (p !== uid && this.o.blocks && (await this.o.blocks.isBlocked(p, uid))) continue;
+      recipients.add(p);
       this.o.hub.sendToUser(p, msg);
     }
+    recipients.add(uid);
+    const t = this.o.now();
+    const list = (this.recentChats.get(tableId) ?? []).filter((e) => t - e.at < CHAT_KEEP_MS);
+    list.push({ fromId: uid, original: clean, shown, at: t, recipients });
+    if (list.length > CHAT_KEEP_COUNT) list.splice(0, list.length - CHAT_KEEP_COUNT);
+    if (!rec.removed) this.recentChats.set(tableId, list);
+  }
+
+  /** Ilmiantojen varmistus: löytää tunnin sisällä välitetyn viestin lähettäjän ja näytetyn (suodatetun) tekstin perusteella,
+   *  uusin ensin. Vain jos `reporterId` oli viestin vastaanottaja (tai lähettäjä). Palauttaa alkuperäisen, suodattamattoman tekstin. */
+  findRecentChat(tableId: string, fromUserId: string, shownText: string, reporterId: string): { original: string; at: number } | undefined {
+    const list = this.recentChats.get(tableId);
+    if (!list) return undefined;
+    const want = shownText.trim();
+    const t = this.o.now();
+    for (let i = list.length - 1; i >= 0; i--) {
+      const e = list[i]!;
+      if (t - e.at >= CHAT_KEEP_MS) break;
+      if (e.fromId === fromUserId && e.shown === want && e.recipients.has(reporterId)) return { original: e.original, at: e.at };
+    }
+    return undefined;
   }
 
   // ---------- Yhteydet ----------

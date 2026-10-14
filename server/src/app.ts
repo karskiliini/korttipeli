@@ -257,9 +257,12 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       const reported = await store.getUser(r.reportedUserId);
       if (!reported) throw new ServerError('not_found', 'Käyttäjää ei löydy');
       if (!reportAllowed(user.id)) throw new ServerError('rate_limited', 'Liian monta ilmoitusta');
+      // Ilmoitus hyväksytään vain, jos palvelin on oikeasti välittänyt tämän viestin ilmoittajalle (ei keksittyjä ilmiantoja).
+      const found = tables.findRecentChat(r.tableId, reported.id, r.text, user.id);
+      if (!found) throw new ServerError('not_found', 'Viestiä ei löydy');
       const row = {
         id: randomUUID(), reporterId: user.id, reportedUserId: reported.id, tableId: r.tableId,
-        messageText: [...r.text.trim()].slice(0, MAX_REPORT_TEXT).join(''), reason: r.reason as ReportReason,
+        messageText: [...found.original].slice(0, MAX_REPORT_TEXT).join(''), reason: r.reason as ReportReason,
         createdAt: new Date(now()).toISOString(),
       };
       await store.addReport(row);

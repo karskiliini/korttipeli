@@ -211,7 +211,7 @@ export interface DeleteAccountResponse {
 export const REPORT_REASONS = ['offensive', 'harassment', 'spam', 'other'] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
 
-/** POST /reports (Authorization: Bearer): ilmoita pöytächatin viesti/käyttäjä. `text` on asiakkaan näkemä viesti (tallennetaan sellaisenaan, max 300 merkkiä). */
+/** POST /reports (Authorization: Bearer): ilmoita pöytächatin viesti/käyttäjä. `text` on asiakkaan näkemä (suodatettu) viesti sellaisenaan. Palvelin varmistaa, että se välitettiin ilmoittajalle kyseisessä pöydässä viimeisen tunnin aikana (muuten 404); tallennettava teksti on palvelimen muistama alkuperäinen, max 300 merkkiä. */
 export interface ReportRequest {
   reportedUserId: string;
   tableId: string;

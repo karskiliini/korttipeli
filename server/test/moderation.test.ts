@@ -112,17 +112,25 @@ describe('chat-moderointi (App Store 1.2)', () => {
 
   describe('ilmoitus', () => {
     const report = (b: Msg, extra: Msg = {}) => ({ reportedUserId: b.user.id, tableId: 't1', text: 'loukkaava viesti', reason: 'offensive', ...extra });
+    /** b lähettää viestin pöytään; palauttaa ilmoituspyynnön siitä (a ilmoittaa). */
+    async function sent(s: Awaited<ReturnType<typeof setup>>, text = 'loukkaava viesti', extra: Msg = {}) {
+      const got = s.ca.waitNext((m) => m.type === 'chat.message');
+      await s.cb.request({ type: 'chat.send', tableId: s.tableId, text });
+      const shown = (await got).text as string;
+      return report(s.b, { tableId: s.tableId, text: shown, ...extra });
+    }
 
     it('tallentaa ilmoituksen ja kirjaa sen lokiin', async () => {
       const lines: string[] = [];
       const logger = { info: (...a: unknown[]) => lines.push(a.join(' ')), warn() {}, error() {} };
-      const { server, store, a, b } = await setup({ logger });
-      const res = await call(server, 'POST', '/reports', a.token, report(b, { text: '  hei  ' }));
+      const st = await setup({ logger });
+      const { server, store, a, b } = st;
+      const res = await call(server, 'POST', '/reports', a.token, { ...(await sent(st, 'hei')), text: '  hei  ' });
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({ ok: true });
       const rows = await store.getReports();
       expect(rows).toHaveLength(1);
-      expect(rows[0]).toMatchObject({ reporterId: a.user.id, reportedUserId: b.user.id, tableId: 't1', messageText: 'hei', reason: 'offensive' });
+      expect(rows[0]).toMatchObject({ reporterId: a.user.id, reportedUserId: b.user.id, tableId: st.tableId, messageText: 'hei', reason: 'offensive' });
       expect(Date.parse(rows[0].createdAt)).not.toBeNaN();
       expect(lines.some((l) => l.startsWith('CHAT-ILMOITUS') && l.includes(b.user.id) && l.includes('"hei"'))).toBe(true);
     });
@@ -139,17 +147,58 @@ describe('chat-moderointi (App Store 1.2)', () => {
     });
 
     it('katkaisee liian pitkän tekstin 300 merkkiin', async () => {
-      const { server, store, a, b } = await setup();
-      expect((await call(server, 'POST', '/reports', a.token, report(b, { text: 'ä'.repeat(900) }))).status).toBe(200);
+      const st = await setup();
+      const { server, store, a } = st;
+      expect((await call(server, 'POST', '/reports', a.token, await sent(st, 'ä'.repeat(300)))).status).toBe(200);
       expect((await store.getReports())[0].messageText).toHaveLength(300);
     });
 
+    it('hylkää keksityn tekstin, tuntemattoman pöydän ja väärän lähettäjän (404, mitään ei tallennu)', async () => {
+      const st = await setup();
+      const { server, store, a, c } = st;
+      const ok = await sent(st, 'oikea viesti');
+      expect((await call(server, 'POST', '/reports', a.token, { ...ok, text: 'keksitty viesti' })).status).toBe(404);
+      expect((await call(server, 'POST', '/reports', a.token, { ...ok, tableId: 'ei-ole' })).status).toBe(404);
+      expect((await call(server, 'POST', '/reports', a.token, { ...ok, reportedUserId: c.user.id })).status).toBe(404);
+      expect(await store.getReports()).toEqual([]);
+    });
+
+    it('hylkää ilmoituksen, jos ilmoittaja ei ollut vastaanottaja (estäjä tai ulkopuolinen)', async () => {
+      const st = await setup();
+      const { server, store, a, b } = st;
+      const d = await guest(server, 'Dora');
+      await call(server, 'POST', '/blocks', a.token, { userId: b.user.id });
+      const got = st.cc.waitNext((m) => m.type === 'chat.message');
+      await st.cb.request({ type: 'chat.send', tableId: st.tableId, text: 'estetty viesti' });
+      await got;
+      const req = report(b, { tableId: st.tableId, text: 'estetty viesti' });
+      expect((await call(server, 'POST', '/reports', a.token, req)).status).toBe(404); // a esti b:n, ei saanut viestiä
+      expect((await call(server, 'POST', '/reports', d.token, req)).status).toBe(404); // ei pöydässä
+      expect(await store.getReports()).toEqual([]);
+      expect((await call(server, 'POST', '/reports', st.c.token, req)).status).toBe(200); // vastaanottaja saa ilmoittaa
+    });
+
+    it('tallentaa palvelimen alkuperäisen, suodattamattoman tekstin', async () => {
+      const st = await setup();
+      const { server, store, a } = st;
+      const req = await sent(st, 'Voi vittu tätä');
+      expect(req.text).toBe('Voi ***** tätä');
+      expect((await call(server, 'POST', '/reports', a.token, req)).status).toBe(200);
+      expect((await store.getReports())[0].messageText).toBe('Voi vittu tätä');
+    });
+
     it('rajaa ilmoitukset käyttäjää kohti (tunnin ikkuna)', async () => {
-      const { server, store, a, b } = await setup({ limits: { reportsPerUserPerHour: 2 } });
-      expect((await call(server, 'POST', '/reports', a.token, report(b))).status).toBe(200);
-      expect((await call(server, 'POST', '/reports', a.token, report(b))).status).toBe(200);
-      expect((await call(server, 'POST', '/reports', a.token, report(b))).status).toBe(429);
-      expect((await call(server, 'POST', '/reports', b.token, report(a))).status).toBe(200); // toinen käyttäjä ei kärsi
+      const st = await setup({ limits: { reportsPerUserPerHour: 2 } });
+      const { server, store, a, b } = st;
+      const req = await sent(st);
+      expect((await call(server, 'POST', '/reports', a.token, req)).status).toBe(200);
+      expect((await call(server, 'POST', '/reports', a.token, req)).status).toBe(200);
+      expect((await call(server, 'POST', '/reports', a.token, req)).status).toBe(429);
+      const got = st.cb.waitNext((m) => m.type === 'chat.message');
+      await st.ca.request({ type: 'chat.send', tableId: st.tableId, text: 'vastaus' });
+      await got;
+      const back = report(a, { tableId: st.tableId, text: 'vastaus' });
+      expect((await call(server, 'POST', '/reports', b.token, back)).status).toBe(200); // toinen käyttäjä ei kärsi
       expect(await store.getReports()).toHaveLength(3);
     });
   });
