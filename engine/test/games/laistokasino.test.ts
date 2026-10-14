@@ -398,3 +398,194 @@ describe('laistokasino: satunnaispelit', () => {
       3,
     ));
 });
+
+describe('laistokasino: mökkimuunnelmat (kasinosta)', () => {
+  const sweep = (over: Partial<LaistokasinoConfig>, extra: Partial<LaistokasinoState> = {}) =>
+    laistokasino.apply(setup(over, 2, [['7C', '9C'], ['3C', '4C']], ['7H'], { deck: ['2C'], ...extra }), 0, cap('7C', ['7H']));
+
+  it('oletukset: normal, ei viimeisessä jaossa, ei 10 p rajaa, ei paria', () => {
+    const c = defaultConfig<LaistokasinoConfig>(laistokasino.configSchema);
+    expect([c.mokkiMode, c.mokkiInLastDeal, c.noMokkiAfter10, c.partnership]).toEqual(['normal', false, false, false]);
+  });
+  it('mokkiMode none: tyhjennys ei anna mökkiä eikä mökki-tapahtumaa', () => {
+    const r = sweep({ mokkiMode: 'none' });
+    expect(r.state.mokit).toEqual([0, 0]);
+    expect(r.events.some((e) => e.type === 'mokki')).toBe(false);
+  });
+  it('mokkiMode onlyOne: toinen tyhjennys samalla kierroksella ei lisää mökkiä', () => {
+    expect(sweep({ mokkiMode: 'onlyOne' }).state.mokit).toEqual([1, 0]);
+    expect(sweep({ mokkiMode: 'onlyOne' }, { mokit: [1, 0] }).state.mokit).toEqual([1, 0]);
+    expect(sweep({}, { mokit: [1, 0] }).state.mokit).toEqual([2, 0]);
+  });
+  it('mokkiInLastDeal: viimeisessä jaossa tyhjennys antaa mökin vain asetuksella', () => {
+    expect(sweep({}, { deck: [] }).state.mokit).toEqual([0, 0]);
+    const r = sweep({ mokkiInLastDeal: true }, { deck: [] });
+    expect(r.state.mokit).toEqual([1, 0]);
+    expect(r.events.some((e) => e.type === 'mokki')).toBe(true);
+  });
+  it('mokkiInLastDeal: mökki lasketaan kierrospisteisiin (+1 p)', () => {
+    const { ev } = scoreFixed([[], []], { mokkiInLastDeal: true });
+    expect(ev.parts[0].mokit).toBe(1);
+  });
+  it('noMokkiAfter10: kierrosta aloittaessa >= 10 p estää mökin, 9 p ei', () => {
+    expect(sweep({ noMokkiAfter10: true }, { scoresAtRoundStart: [10, 0] }).state.mokit).toEqual([0, 0]);
+    expect(sweep({ noMokkiAfter10: true }, { scoresAtRoundStart: [9, 0] }).state.mokit).toEqual([1, 0]);
+    expect(sweep({ noMokkiAfter10: false }, { scoresAtRoundStart: [10, 0] }).state.mokit).toEqual([1, 0]);
+  });
+  it('noMokkiAfter10: kierroksen alun pisteet tallentuvat uuteen kierrokseen', () => {
+    const s = setup({ endCondition: 'toScore', noMokkiAfter10: true }, 2, [['9C'], []], ['9D'], {
+      deck: [],
+      scores: [8, 0],
+    });
+    const r = laistokasino.apply(s, 0, cap('9C', ['9D']));
+    expect(r.state.phase).toBe('playing');
+    expect(r.state.scoresAtRoundStart).toEqual(r.state.scores);
+  });
+});
+
+describe('laistokasino: pareittain', () => {
+  const four = (over: Partial<LaistokasinoConfig>, hands: string[][], table: string[], extra: Partial<LaistokasinoState> = {}) =>
+    setup({ partnership: true, ...over }, 4, hands, table, extra);
+
+  it('vain 4 pelaajaa', () => {
+    expect(() => laistokasino.init(def({ partnership: true }), 2, 1)).toThrow(ConfigError);
+    expect(() => laistokasino.init(def({ partnership: true }), 3, 1)).toThrow(ConfigError);
+    const s = laistokasino.init(def({ partnership: true }), 4, 1);
+    expect(s.scores).toEqual([0, 0]);
+    expect(s.captured).toHaveLength(2);
+    expect(s.mokit).toHaveLength(2);
+  });
+  it('otetut kortit ja mökit kertyvät parille (paikka 2 -> pari 0)', () => {
+    const s = four({}, [['3C'], ['4C'], ['7C', '9C'], ['5C']], ['7H'], { deck: ['2C'], current: 2 });
+    const r = laistokasino.apply(s, 2, cap('7C', ['7H']));
+    expect(r.state.captured[0]).toEqual(['7C', '7H']);
+    expect(r.state.captured[1]).toEqual([]);
+    expect(r.state.mokit).toEqual([1, 0]);
+  });
+  it('mökki kumoutuu, kun vastustajaparilla on mökki', () => {
+    const s = four({}, [['3C'], ['4C'], ['7C', '9C'], ['5C']], ['7H'], { deck: ['2C'], current: 2, mokit: [0, 1] });
+    expect(laistokasino.apply(s, 2, cap('7C', ['7H'])).state.mokit).toEqual([1, 0]);
+  });
+  it('mokkiMode onlyOne ja noMokkiAfter10 toimivat pareittain', () => {
+    const base = [['3C'], ['4C'], ['7C', '9C'], ['5C']];
+    const a = four({ mokkiMode: 'onlyOne' }, base, ['7H'], { deck: ['2C'], current: 2, mokit: [1, 0] });
+    expect(laistokasino.apply(a, 2, cap('7C', ['7H'])).state.mokit).toEqual([1, 0]);
+    const b = four({ noMokkiAfter10: true }, base, ['7H'], { deck: ['2C'], current: 2, scoresAtRoundStart: [10, 0] });
+    expect(laistokasino.apply(b, 2, cap('7C', ['7H'])).state.mokit).toEqual([0, 0]);
+  });
+  it('singleRound: eniten pisteitä saanut pari häviää, tulos paikoittain', () => {
+    const s = four({}, [[], [], [], ['9C']], ['KH'], { deck: [], current: 3, captured: [[], ['AH', 'TD']] });
+    const r = laistokasino.apply(s, 3, trail('9C'));
+    expect(r.state.phase).toBe('finished');
+    const res = r.state.result!;
+    const sc = res.scores!;
+    expect(res.losers).toEqual([1, 3]);
+    expect(res.winners).toEqual([0, 2]);
+    expect(sc).toHaveLength(4);
+    expect(sc[1]).toBe(sc[3]);
+    expect(sc[0]).toBe(sc[2]);
+    expect(sc[1]).toBeGreaterThan(sc[0]);
+    expect(res.summary).toContain('joukkue 2+4');
+    const end = r.events.find((e) => e.type === 'gameEnd') as unknown as { losers: number[]; winners: number[] };
+    expect(end.losers).toEqual([1, 3]);
+    expect(end.winners).toEqual([0, 2]);
+  });
+  it('singleRound: parien pisteet tasan -> tasapeli, ei häviäjiä', () => {
+    const s = four({}, [[], [], [], ['9C']], ['KH'], { deck: [], current: 3, captured: [[], []] });
+    const r = laistokasino.apply(s, 3, trail('9C'));
+    expect(r.state.result?.losers).toEqual([]);
+    expect(r.state.result?.winners).toEqual([0, 1, 2, 3]);
+  });
+  it('korttitasapeli pareittain: korttipistettä ei anneta, patatasapeli 1 p kummallekin parille', () => {
+    const s = four({}, [[], [], [], ['9C']], ['KH'], {
+      deck: [],
+      current: 3,
+      captured: [['2H', '3H', '4S'], ['5H', '6H', '7S']],
+    });
+    const r = laistokasino.apply(s, 3, trail('9C'));
+    const ev = r.events.find((e) => e.type === 'roundScore') as unknown as { parts: Record<string, number>[] };
+    expect(ev.parts.map((p) => p.cards)).toEqual([0, 0]);
+    expect(ev.parts.map((p) => p.spades)).toEqual([1, 1]);
+  });
+  it('toScore: kärkipari häviää rajalla, muuten peli jatkuu', () => {
+    const mk = (scores: number[]) =>
+      laistokasino.apply(
+        four({ endCondition: 'toScore', loseAtScore: 10 }, [[], [], [], ['9C']], ['KH'], {
+          deck: [],
+          current: 3,
+          scores,
+          captured: [[], []],
+        }),
+        3,
+        trail('9C'),
+      );
+    const over = mk([3, 10]);
+    expect(over.state.result?.losers).toEqual([1, 3]);
+    expect(over.state.result?.winners).toEqual([0, 2]);
+    expect(over.state.result?.summary).toContain('Joukkue 2+4');
+    const cont = mk([3, 9]);
+    expect(cont.state.phase).toBe('playing');
+    expect(cont.state.roundNo).toBe(2);
+    expect(cont.state.scores).toEqual([3, 9]);
+    expect(cont.state.captured).toHaveLength(2);
+    expect(mk([10, 10]).state.phase).toBe('playing'); // kärkitasapeli: uusi kierros
+  });
+  it('näkymä: parin molemmilla paikoilla sama pistemäärä, unitScores ja pinot yksiköittäin', () => {
+    const s = four({}, [['3C'], ['4C'], ['5C'], ['6C']], ['KH'], { scores: [4, 7], captured: [['AH'], ['AD', 'TD']] });
+    const v = laistokasino.view(s, 0);
+    expect(v.players.map((p) => p.score)).toEqual([4, 7, 4, 7]);
+    expect(v.unitScores).toEqual([4, 7]);
+    expect(v.piles.filter((p) => p.id.startsWith('taken-'))).toHaveLength(2);
+    expect(v.players[2].info?.['Otetut kortit']).toBe(1);
+  });
+  it('allCards säilyttää kortit ja ottopakko pätee pareittain', () => {
+    const s = laistokasino.init(def({ partnership: true }), 4, 3);
+    expect(laistokasino.allCards(s).length).toBe(52);
+    const t = four({}, [['7C', '9C'], [], [], []], ['7H'], {});
+    expect(laistokasino.legalMoves(t, 0).every((m) => m.type === 'capture')).toBe(true);
+  });
+});
+
+describe('laistokasino: muunnelmien satunnaispelit ja invariantit', () => {
+  it('mokkiMode none / onlyOne', () => {
+    runStandardPlayouts(laistokasino, def({ mokkiMode: 'none' }), [2, 3, 4], 3);
+    runStandardPlayouts(laistokasino, def({ mokkiMode: 'onlyOne', mokkiInLastDeal: true }), [2, 3, 4], 3);
+  });
+  it('toScore + noMokkiAfter10 + mokkiInLastDeal', () =>
+    runStandardPlayouts(
+      laistokasino,
+      def({ endCondition: 'toScore', loseAtScore: 10, noMokkiAfter10: true, mokkiInLastDeal: true }),
+      [2, 3, 4],
+      3,
+    ));
+  it('partnership singleRound ja toScore', () => {
+    runStandardPlayouts(laistokasino, def({ partnership: true }), [4], 6);
+    runStandardPlayouts(laistokasino, def({ partnership: true, endCondition: 'toScore', loseAtScore: 10 }), [4], 4);
+  });
+  it('partnership + kaikki muunnelmat + removeEightCards', () =>
+    runStandardPlayouts(
+      laistokasino,
+      def({
+        partnership: true,
+        endCondition: 'toScore',
+        loseAtScore: 12,
+        removeEightCards: true,
+        mokkiMode: 'onlyOne',
+        mokkiInLastDeal: true,
+        noMokkiAfter10: true,
+      }),
+      [4],
+      4,
+    ));
+  it('partnership: häviäjät ovat aina parin molemmat paikat tai ei kumpaakaan', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      let s = laistokasino.init(def({ partnership: true }), 4, seed);
+      while (s.phase === 'playing') {
+        const p = laistokasino.activePlayers(s)[0];
+        const moves = laistokasino.legalMoves(s, p);
+        s = laistokasino.apply(s, p, moves[(seed * 7 + s.deck.length) % moves.length]).state;
+      }
+      expect([[], [0, 2], [1, 3]]).toContainEqual(s.result!.losers);
+    }
+  });
+});
