@@ -14,6 +14,7 @@ export default defineConfig(
     'assets/',
     'web/dist/',
     'web/public/',
+    '.claude/',
   ]),
 
   // Yleinen perusta: ESLintin suositukset + typescript-eslintin suositeltu (ei type-checked, jotta nopea).

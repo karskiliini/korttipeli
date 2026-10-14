@@ -13,3 +13,6 @@ xcuserdata/
 ios/Korttipeli.xcodeproj/
 ios/App/Info.plist
 .swiftpm/
+
+# Claude Code -agenttien worktreet
+.claude/
