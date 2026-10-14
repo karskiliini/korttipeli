@@ -135,6 +135,8 @@ Päivitetty: 2026-10-14
   vite.config `any` pois. Lint 0 virhettä, 22 varoitusta (vain tarkoitukselliset `any`t engine/serverissä). TS 1127 ok, web-build ok.
 - **Testit 14.10. klo 14:** TS 1080 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift-paketti 143 ok, iOS- ja macOS-build ok.
 
+- **Katsojan hiljennys ja bannaus (14.10. klo 17:35):** hiljennys palvelimella pöytäkohtaisesti (muistissa, kuten blocks: hiljennetyn katsojan viestejä ei välitetä hiljentäjälle); bannaus vain istuvalta ihmispelaajalta katsojaan → `table.banned`, uudelleenliittyminen estetty (`table_bans` sqlite + pg, säilyy uudelleenkäynnistyksessä). Protokolla: `table.mute/unmute/ban`, `table.state.spectators`. Web `SpectatorList.tsx`, iOS vastaava, fi/en. Testit: TS 1140 (+22 pg ohitettu), Swift 161.
+
 ## Seuraavaksi
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
