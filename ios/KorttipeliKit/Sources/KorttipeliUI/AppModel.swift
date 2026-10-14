@@ -39,6 +39,9 @@ public final class AppModel {
     /// Näkyvillä oleva toast (table.notice).
     public private(set) var toast: Toast?
     private var toastCounter = 0
+    /// Estetyt käyttäjät (GET /blocks); niiden chat-viestit piilotetaan.
+    public private(set) var blockedUsers: [UserSummary] = []
+    public var blockedIds: Set<String> { Set(blockedUsers.map(\.id)) }
     /// APNs-laitetoken heksana (kun saatu).
     public private(set) var pushDeviceToken: String?
 
@@ -134,6 +137,7 @@ public final class AppModel {
         pendingDeepLink = nil
         registeredPushKey = nil
         toast = nil
+        blockedUsers = []
     }
 
     /// Poistaa tilin palvelimelta ja kirjaa ulos. Palauttaa true, kun tili poistui (tai sessio oli jo mitätöity, 401).
@@ -221,6 +225,7 @@ public final class AppModel {
         // Jos lupa on jo kysytty, päivitä APNs-token joka käynnistyksellä.
         if defaults.bool(forKey: DefaultsKey.pushPrompted) { push.registerForRemoteNotifications() }
         registerPushIfPossible()
+        Task { await loadBlocks() }
     }
 
     func handle(_ message: ServerMessage) {
@@ -262,6 +267,7 @@ public final class AppModel {
             session.result = result
             sessions[id] = session
         case .chatMessage(let m):
+            guard !blockedIds.contains(m.from.id) else { break }
             sessions[m.tableId]?.chat.append(m)
         case .tableNotice(let n):
             sessions[n.tableId]?.notices.append(n)
@@ -361,8 +367,12 @@ public final class AppModel {
 
     private func showToast(for notice: TableNotice) {
         guard let text = NoticeText.text(for: notice) else { return }
+        showToast(text, tableId: notice.tableId)
+    }
+
+    private func showToast(_ text: String, tableId: String?) {
         toastCounter += 1
-        toast = Toast(id: toastCounter, tableId: notice.tableId, text: text)
+        toast = Toast(id: toastCounter, tableId: tableId, text: text)
     }
 
     public func dismissToast(id: Int? = nil) {
@@ -419,6 +429,83 @@ public final class AppModel {
     /// Lähettää chat-viestin pöytään.
     public func sendChat(_ text: String, tableId: String) async {
         _ = await run(.chatSend(reqId: nil, tableId: tableId, text: text), failure: "Viestin lähetys epäonnistui.")
+    }
+
+    // MARK: Moderointi (App Store 1.2)
+
+    /// Suorittaa autentikoidun REST-kutsun; 401 → istunto vanhenee. Palauttaa nil kun kutsu onnistui,
+    /// muuten virheen (jo käsiteltynä 401:n osalta, jolloin `expired` on true).
+    private func authed(_ call: (any RestAPI, String) async throws -> Void) async -> Error? {
+        guard let token = tokenStore.load(), let ep = endpoint() else { return NetError.notConnected }
+        do {
+            try await call(restFactory(ep), token)
+            return nil
+        } catch NetError.http(let status, _) where status == 401 {
+            expireSession()
+            return NetError.http(status: 401, message: "")
+        } catch {
+            return error
+        }
+    }
+
+    /// Hakee estolistan palvelimelta (yhdistämisen jälkeen ja asetuksia avattaessa). Hiljainen virheille.
+    public func loadBlocks() async {
+        var list: [UserSummary]?
+        let err = await authed { rest, token in list = try await rest.blocks(bearer: token) }
+        guard err == nil, let list else { return }
+        blockedUsers = list
+        for id in sessions.keys { hideBlockedChat(in: id) }
+    }
+
+    private func hideBlockedChat(in tableId: String) {
+        let ids = blockedIds
+        sessions[tableId]?.chat.removeAll { ids.contains($0.from.id) }
+    }
+
+    /// Ilmoittaa chat-viestin. Palauttaa true, kun ilmianto lähti.
+    @discardableResult
+    public func report(message m: ChatMessage, reason: ReportReason) async -> Bool {
+        let req = ReportRequest(reportedUserId: m.from.id, tableId: m.tableId, text: m.text, reason: reason)
+        let err = await authed { rest, token in try await rest.report(req, bearer: token) }
+        if let err {
+            if case NetError.http(401, _) = err { return false }
+            if case NetError.http(429, _) = err {
+                errorMessage = String(localized: "Olet tehnyt liian monta ilmiantoa. Yritä myöhemmin uudelleen.", bundle: .module)
+            } else {
+                errorMessage = Self.describe(err, fallback: "Ilmiannon lähetys epäonnistui.")
+            }
+            return false
+        }
+        showToast(String(localized: "Kiitos, ilmianto lähetetty.", bundle: .module), tableId: m.tableId)
+        return true
+    }
+
+    /// Estää viestin lähettäjän ja piilottaa hänen viestinsä heti. Palauttaa true, kun esto onnistui.
+    @discardableResult
+    public func block(user: UserSummary) async -> Bool {
+        let err = await authed { rest, token in try await rest.block(userId: user.id, bearer: token) }
+        if let err {
+            if case NetError.http(401, _) = err { return false }
+            errorMessage = Self.describe(err, fallback: "Estäminen epäonnistui.")
+            return false
+        }
+        if !blockedUsers.contains(where: { $0.id == user.id }) { blockedUsers.append(user) }
+        for id in sessions.keys { hideBlockedChat(in: id) }
+        showToast(String(localized: "Käyttäjä estetty.", bundle: .module), tableId: nil)
+        return true
+    }
+
+    /// Poistaa eston. Aiemmin piilotetut viestit eivät palaa.
+    @discardableResult
+    public func unblock(userId: String) async -> Bool {
+        let err = await authed { rest, token in try await rest.unblock(userId: userId, bearer: token) }
+        if let err {
+            if case NetError.http(401, _) = err { return false }
+            errorMessage = Self.describe(err, fallback: "Eston poisto epäonnistui.")
+            return false
+        }
+        blockedUsers.removeAll { $0.id == userId }
+        return true
     }
 
     // MARK: Deep link

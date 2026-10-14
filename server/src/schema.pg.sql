@@ -94,4 +94,23 @@ CREATE TABLE IF NOT EXISTS notifications (
   sent_at TEXT NOT NULL
 );
 
+-- Chat-moderointi (App Store 1.2): käyttäjän estot ja ilmoitukset. Uudet taulut -> IF NOT EXISTS riittää vanhoille kannoille.
+CREATE TABLE IF NOT EXISTS blocks (
+  blocker_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  blocked_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (blocker_id, blocked_id)
+);
+
+CREATE TABLE IF NOT EXISTS reports (
+  id               TEXT PRIMARY KEY,
+  reporter_id      TEXT NOT NULL REFERENCES users(id),
+  reported_user_id TEXT NOT NULL REFERENCES users(id),
+  table_id         TEXT NOT NULL,                -- ei viiteavainta: pöytä voi poistua, ilmoitus säilyy
+  message_text     TEXT NOT NULL,
+  reason           TEXT NOT NULL,
+  created_at       TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS reports_created ON reports(created_at);
+
 INSERT INTO schema_version (version) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM schema_version);

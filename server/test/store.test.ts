@@ -199,6 +199,43 @@ for (const backend of backends) describe.skipIf(!backend.enabled)(backend.name, 
     expect((await s.getSeats('t1')).map((x) => x.botAvatarId)).toEqual(['tesla', null, null]);
   });
 
+  it('estot: idempotentti lisäys, järjestys, poisto ja tilin poisto siivoaa molemmat suunnat', async () => {
+    const s = await open();
+    for (const id of ['u1', 'u2', 'u3']) await s.createUser(user(id));
+    await s.addBlock('u1', 'u3', '2026-01-01T00:00:02.000Z');
+    await s.addBlock('u1', 'u2', '2026-01-01T00:00:01.000Z');
+    await s.addBlock('u1', 'u2', '2026-01-01T00:00:09.000Z');
+    await s.addBlock('u2', 'u1', '2026-01-01T00:00:03.000Z');
+    expect(await s.getBlockedIds('u1')).toEqual(['u2', 'u3']);
+    expect(await s.getBlockedIds('u3')).toEqual([]);
+    await s.removeBlock('u1', 'u2');
+    await s.removeBlock('u1', 'u2');
+    expect(await s.getBlockedIds('u1')).toEqual(['u3']);
+    await s.deleteAccount('u3', 'Poistettu pelaaja');
+    expect(await s.getBlockedIds('u1')).toEqual([]);
+    expect(await s.getBlockedIds('u2')).toEqual(['u1']);
+  });
+
+  it('ilmoitukset tallentuvat järjestyksessä ja säilyvät pöydän ja tilin poiston jälkeen', async () => {
+    const s = await open();
+    await s.createUser(user('u1')); await s.createUser(user('u2'));
+    const rep = (id: string, at: string) => ({ id, reporterId: 'u1', reportedUserId: 'u2', tableId: 'gone', messageText: 'ääkköset ✓', reason: 'offensive', createdAt: at });
+    await s.addReport(rep('r2', '2026-01-01T00:00:02.000Z'));
+    await s.addReport(rep('r1', '2026-01-01T00:00:01.000Z'));
+    expect((await s.getReports()).map((r) => r.id)).toEqual(['r1', 'r2']);
+    expect((await s.getReports())[0]).toEqual(rep('r1', '2026-01-01T00:00:01.000Z'));
+    await s.deleteAccount('u2', 'Poistettu pelaaja');
+    expect(await s.getReports()).toHaveLength(2);
+  });
+
+  it('setTableCreator vaihtaa pöydän luojan', async () => {
+    const s = await open();
+    await s.createUser(user('u1')); await s.createUser(user('u2'));
+    await s.insertTable(table('t1', 'u1'), [{ tableId: 't1', index: 0, userId: 'u1', isBot: false }]);
+    await s.setTableCreator('t1', 'u2');
+    expect((await s.getTable('t1'))!.createdBy).toBe('u2');
+  });
+
   it('push-tokenin siirto toiselle käyttäjälle ja poisto', async () => {
     const s = await open();
     await s.createUser(user('u1')); await s.createUser(user('u2'));

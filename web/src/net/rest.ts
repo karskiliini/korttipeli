@@ -1,4 +1,4 @@
-import type { AuthResponse, GuestAuthRequest, WsTicketResponse } from '@korttipeli/protocol';
+import type { AuthResponse, BlockRequest, BlocksResponse, GuestAuthRequest, ReportRequest, UserSummary, WsTicketResponse } from '@korttipeli/protocol';
 import { UnauthorizedError } from './connection.ts';
 
 /** REST-kutsut. `base` on "/api" (dev-proxy poistaa etuliitteen) tai palvelimen osoite. */
@@ -55,4 +55,54 @@ export async function deleteAccount(token: string, base = '/api', fetchFn: typeo
   }
   if (res.status === 401) throw new UnauthorizedError();
   if (!res.ok) throw new Error('Tilin poisto epäonnistui, yritä uudelleen.');
+}
+
+/** Yhteinen kutsu moderointi-REST:lle (Bearer). 401 → UnauthorizedError; muu !ok → Error(virheviesti). */
+async function authed(
+  token: string,
+  base: string,
+  fetchFn: typeof fetch,
+  path: string,
+  method: string,
+  body: unknown,
+  failMsg: string,
+  tooMany?: string,
+): Promise<Response> {
+  let res: Response;
+  try {
+    res = await fetchFn(`${base}${path}`, {
+      method,
+      headers: body === undefined ? { authorization: `Bearer ${token}` } : { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  } catch {
+    throw new Error('Palvelimeen ei saatu yhteyttä.');
+  }
+  if (res.status === 401) throw new UnauthorizedError();
+  if (res.status === 429 && tooMany) throw new Error(tooMany);
+  if (!res.ok) throw new Error(failMsg);
+  return res;
+}
+
+/** Ilmoittaa chat-viestin (POST /reports, App Store 1.2). 429 = liian monta ilmoitusta. */
+export async function reportUser(token: string, req: ReportRequest, base = '/api', fetchFn: typeof fetch = fetch): Promise<void> {
+  await authed(token, base, fetchFn, '/reports', 'POST', req, 'Ilmoituksen lähetys epäonnistui, yritä uudelleen.', 'Olet tehnyt liian monta ilmoitusta, yritä myöhemmin uudelleen.');
+}
+
+/** Estetyt käyttäjät (GET /blocks). */
+export async function fetchBlocks(token: string, base = '/api', fetchFn: typeof fetch = fetch): Promise<UserSummary[]> {
+  const res = await authed(token, base, fetchFn, '/blocks', 'GET', undefined, 'Estettyjen käyttäjien haku epäonnistui.');
+  const body = (await res.json().catch(() => ({}))) as Partial<BlocksResponse>;
+  return Array.isArray(body.blocked) ? body.blocked : [];
+}
+
+/** Estää käyttäjän (POST /blocks). */
+export async function blockUser(token: string, userId: string, base = '/api', fetchFn: typeof fetch = fetch): Promise<void> {
+  const req: BlockRequest = { userId };
+  await authed(token, base, fetchFn, '/blocks', 'POST', req, 'Estäminen epäonnistui, yritä uudelleen.');
+}
+
+/** Poistaa eston (DELETE /blocks/<userId>). */
+export async function unblockUser(token: string, userId: string, base = '/api', fetchFn: typeof fetch = fetch): Promise<void> {
+  await authed(token, base, fetchFn, `/blocks/${encodeURIComponent(userId)}`, 'DELETE', undefined, 'Eston poisto epäonnistui, yritä uudelleen.');
 }

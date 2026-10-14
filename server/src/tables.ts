@@ -23,6 +23,8 @@ import { ENGINE_VERSION, GameSession, newSeed, type SessionHooks } from './sessi
 import { createBotPicker, type BotPicker } from './bots.ts';
 import { toSummary } from './auth.ts';
 import { DEFAULT_LIMITS, type Limits } from './limits.ts';
+import { filterChat } from './chatfilter.ts';
+import type { BlockList } from './blocks.ts';
 
 export interface TableManagerOptions {
   store: Store;
@@ -39,6 +41,8 @@ export interface TableManagerOptions {
   finishedLingerMs: number;
   botPicker?: BotPicker;
   limits?: Limits;
+  /** Käyttäjien estot: estetyn lähettäjän chat-viestejä ei jaeta estäjälle. */
+  blocks?: BlockList;
 }
 
 interface Slot {
@@ -50,6 +54,8 @@ interface TableRec {
   row: TableRow;
   module: GameModule;
   slots: Slot[];
+  /** Istuvat ihmiset istumisjärjestyksessä (vanhin ensin); isännän vaihto valitsee ensimmäisen jäljellä olevan. Restoressa paikkajärjestys. */
+  seatOrder: string[];
   spectators: Set<string>;
   session: GameSession | null;
   lock: Serial;
@@ -289,7 +295,7 @@ export class TableManager {
 
   private makeRec(row: TableRow, module: GameModule, slots: Slot[]): TableRec {
     return {
-      row, module, slots, spectators: new Set(), session: null, lock: new Serial(),
+      row, module, slots, seatOrder: slots.flatMap((s) => (s.user ? [s.user.id] : [])), spectators: new Set(), session: null, lock: new Serial(),
       botTimers: new Set(), botPending: new Set(), number: this.nextNumber++, botAvatars: new Map(),
       turns: new Map(), timeouts: new Map(), autopilot: new Set(), removeTimer: null, idleTimer: null, removed: false,
     };
@@ -338,6 +344,7 @@ export class TableManager {
       if (rec.spectators.delete(client.user.id)) await this.o.store.removeSpectator(rec.row.id, client.user.id);
       await this.o.store.setSeat({ tableId: rec.row.id, index, userId: client.user.id, isBot: false });
       rec.slots[index] = { user: toSummary(client.user), isBot: false };
+      rec.seatOrder.push(client.user.id);
       if (this.isFull(rec)) await this.startGame(rec);
       else {
         this.changed(rec);
@@ -380,9 +387,18 @@ export class TableManager {
       this.requireWaiting(rec);
       await this.o.store.setSeat({ tableId: rec.row.id, index, userId: null, isBot: false });
       rec.slots[index] = { user: null, isBot: false };
+      rec.seatOrder = rec.seatOrder.filter((id) => id !== uid);
       client.send({ type: 'table.state', table: this.summary(rec), mySeat: null, spectating: false });
       if (rec.slots.every((s) => s.user === null)) await this.deleteWaiting(rec);
       else {
+        // Isäntä lähti: isännyys siirtyy aiemmin istuneelle jäljellä olevalle ihmiselle (createdBy päivittyy lobbyyn ja pöytätilaan).
+        if (rec.row.createdBy === uid) {
+          const next = rec.seatOrder.find((id) => this.seatOf(rec, id) >= 0) ?? rec.slots.find((s) => s.user)?.user?.id;
+          if (next) {
+            await this.o.store.setTableCreator(rec.row.id, next);
+            rec.row.createdBy = next;
+          }
+        }
         this.changed(rec);
         this.updateIdle(rec);
       }
@@ -745,7 +761,8 @@ export class TableManager {
     if (rec.session) client.send(rec.session.viewMessage(rec.row.id, seat >= 0 ? seat : 'spectator'));
   }
 
-  chat(client: Client, tableId: string, text: string): void {
+  /** Chat: sanasuodatus palvelimella; viestiä ei jaeta vastaanottajille, jotka ovat estäneet lähettäjän. (Chatia ei tallenneta, joten historiaa ei lähetetä liittyessä.) */
+  async chat(client: Client, tableId: string, text: string): Promise<void> {
     const rec = this.get(tableId);
     const uid = client.user.id;
     if (this.seatOf(rec, uid) < 0 && !rec.spectators.has(uid)) throw new ServerError('not_seated', 'Et ole pöydässä');
@@ -754,9 +771,12 @@ export class TableManager {
       throw new ServerError('bad_request', 'Virheellinen viesti');
     }
     const msg: ServerMessage = {
-      type: 'chat.message', tableId, from: toSummary(client.user), text: clean, at: new Date(this.o.now()).toISOString(),
+      type: 'chat.message', tableId, from: toSummary(client.user), text: filterChat(clean), at: new Date(this.o.now()).toISOString(),
     };
-    for (const p of this.participants(rec)) this.o.hub.sendToUser(p, msg);
+    for (const p of this.participants(rec)) {
+      if (p !== uid && this.o.blocks && (await this.o.blocks.isBlocked(p, uid))) continue;
+      this.o.hub.sendToUser(p, msg);
+    }
   }
 
   // ---------- Yhteydet ----------

@@ -4,6 +4,16 @@ import Testing
 
 @Suite("Protokollan dekoodaus (oikean palvelimen JSON)")
 struct ProtocolDecodeTests {
+    @Test func moderationTypesCodeAsServerContract() throws {
+        let enc = JSONEncoder(); enc.outputFormatting = [.sortedKeys]
+        let r = ReportRequest(reportedUserId: "u2", tableId: "t1", text: "x", reason: .harassment)
+        #expect(String(decoding: try enc.encode(r), as: UTF8.self) == #"{"reason":"harassment","reportedUserId":"u2","tableId":"t1","text":"x"}"#)
+        #expect(ReportReason.allCases.map(\.rawValue) == ["offensive", "harassment", "spam", "other"])
+        let b = try JSONDecoder().decode(BlocksResponse.self, from: Data(#"{"blocked":[{"id":"u2","displayName":"Ville","avatarId":"mozart"}]}"#.utf8))
+        #expect(b.blocked == [UserSummary(id: "u2", displayName: "Ville", avatarId: "mozart")])
+        #expect(String(decoding: try enc.encode(BlockRequest(userId: "u2")), as: UTF8.self) == #"{"userId":"u2"}"#)
+    }
+
     @Test func welcome() throws {
         let msg = try ProtocolCoding.decodeServer(Fixture.data("welcome"))
         guard case .welcome(let w) = msg else { Issue.record("ei welcome"); return }

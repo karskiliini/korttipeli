@@ -3,7 +3,7 @@
 import { createServer as createHttpServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { GAMES } from '@korttipeli/engine';
-import { DELETED_USER_NAME, type AuthResponse, type DeleteAccountResponse, type RegisterPushRequest, type VapidPublicKeyResponse, type WsTicketResponse } from '@korttipeli/protocol';
+import { DELETED_USER_NAME, REPORT_REASONS, type AuthResponse, type BlocksResponse, type DeleteAccountResponse, type ReportReason, type ReportResponse, type RegisterPushRequest, type VapidPublicKeyResponse, type WsTicketResponse } from '@korttipeli/protocol';
 import { AuthError, CompositeVerifier, TokenAuth, toSummary, type AuthVerifier, type ExternalProvider } from './auth.ts';
 import { consoleLogger, ServerError, type Logger } from './errors.ts';
 import { Hub } from './hub.ts';
@@ -17,6 +17,8 @@ import { canonicalWebPushToken, CompositeSender, MAX_WEBPUSH_TOKEN_LENGTH, parse
 import { createBotPicker, type BotPicker } from './bots.ts';
 import { TicketStore } from './tickets.ts';
 import { resolveLimits, type Limits } from './limits.ts';
+import { BlockList } from './blocks.ts';
+import { randomUUID } from 'node:crypto';
 
 export interface ServerOptions {
   store: Store;
@@ -54,6 +56,7 @@ export interface RunningServer {
 }
 
 const MAX_BODY = 4096;
+const MAX_REPORT_TEXT = 300;
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   const data = JSON.stringify(body);
@@ -96,8 +99,9 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
   const lobby = new Lobby();
   const pushSender = options.pushSender ?? new NoopSender();
   const vapidPublicKey = pushSender instanceof CompositeSender ? pushSender.vapidPublicKey : null;
+  const blocks = new BlockList(store, now);
   const tables = new TableManager({
-    store, hub, lobby, logger, now, clock,
+    store, hub, lobby, logger, now, clock, blocks,
     push: pushSender,
     botDelayMs: options.botDelayMs ?? 800,
     finishedLingerMs: options.finishedLingerMs ?? 30_000,
@@ -133,6 +137,26 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       globalHits.push(t);
       return true;
     };
+  };
+  // Chat-ilmoitusten rajoitus: liukuva tunti-ikkuna per käyttäjä.
+  const reportHits = new Map<string, number[]>();
+  const reportAllowed = (userId: string): boolean => {
+    const t = now();
+    const hits = (reportHits.get(userId) ?? []).filter((x) => t - x < 3_600_000);
+    if (hits.length >= limits.reportsPerUserPerHour) {
+      reportHits.set(userId, hits);
+      return false;
+    }
+    hits.push(t);
+    reportHits.set(userId, hits);
+    if (reportHits.size > 10_000) for (const [k, v] of reportHits) if (v.every((x) => t - x >= 3_600_000)) reportHits.delete(k);
+    return true;
+  };
+  const requireUser = async (req: IncomingMessage) => {
+    const header = req.headers.authorization ?? '';
+    const user = header.startsWith('Bearer ') ? await auth.verify(header.slice(7)) : null;
+    if (!user) throw new ServerError('unauthorized', 'Kirjautuminen vaaditaan');
+    return user;
   };
   const guestAllowed = makeRateLimiter(() => limits.guestLoginsPerIpPerMin, () => limits.guestLoginsGlobalPerMin);
   const exchangeAllowed = makeRateLimiter(() => limits.exchangesPerIpPerMin, () => limits.exchangesGlobalPerMin);
@@ -212,11 +236,60 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       // 1) sessiot pois ensin (token ei enää kelpaa, uudelleenyhdistys ei onnistu), 2) yhteydet kiinni, 3) pöydistä pois.
       await store.deleteAccount(user.id, DELETED_USER_NAME);
       tickets.revokeUser(user.id);
+      blocks.forget(user.id);
       for (const c of hub.connectionsOf(user.id)) c.close?.(4401, 'Tili poistettu');
       await tables.removeUser(user);
       logger.info('Tili poistettu');
       const out: DeleteAccountResponse = { ok: true };
       return sendJson(res, 200, out);
+    }
+    if (method === 'POST' && url.pathname === '/reports') {
+      // App Store 1.2: käyttäjä ilmoittaa loukkaavan chat-viestin. Tallennetaan kantaan ja kirjataan lokiin operaattorille.
+      const user = await requireUser(req);
+      const b = await readJson(req);
+      if (typeof b !== 'object' || b === null || Array.isArray(b)) throw new ServerError('bad_request', 'Pyyntörunko puuttuu');
+      const r = b as Record<string, unknown>;
+      if (typeof r.reportedUserId !== 'string' || r.reportedUserId.length === 0 || r.reportedUserId.length > 64) throw new ServerError('bad_request', 'Virheellinen käyttäjä');
+      if (typeof r.tableId !== 'string' || r.tableId.length === 0 || r.tableId.length > 64) throw new ServerError('bad_request', 'Virheellinen pöytä');
+      if (typeof r.text !== 'string' || r.text.trim().length === 0) throw new ServerError('bad_request', 'Viesti puuttuu');
+      if (typeof r.reason !== 'string' || !(REPORT_REASONS as readonly string[]).includes(r.reason)) throw new ServerError('bad_request', 'Virheellinen syy');
+      if (r.reportedUserId === user.id) throw new ServerError('bad_request', 'Et voi ilmoittaa itseäsi');
+      const reported = await store.getUser(r.reportedUserId);
+      if (!reported) throw new ServerError('not_found', 'Käyttäjää ei löydy');
+      if (!reportAllowed(user.id)) throw new ServerError('rate_limited', 'Liian monta ilmoitusta');
+      const row = {
+        id: randomUUID(), reporterId: user.id, reportedUserId: reported.id, tableId: r.tableId,
+        messageText: [...r.text.trim()].slice(0, MAX_REPORT_TEXT).join(''), reason: r.reason as ReportReason,
+        createdAt: new Date(now()).toISOString(),
+      };
+      await store.addReport(row);
+      logger.info(`CHAT-ILMOITUS ${JSON.stringify(row)}`);
+      const out: ReportResponse = { ok: true };
+      return sendJson(res, 200, out);
+    }
+    if (url.pathname === '/blocks' && (method === 'GET' || method === 'POST')) {
+      const user = await requireUser(req);
+      if (method === 'GET') {
+        const ids = await blocks.list(user.id);
+        const byId = new Map((await store.getUsers(ids)).map((u) => [u.id, toSummary(u)]));
+        const out: BlocksResponse = { blocked: ids.flatMap((id) => byId.get(id) ?? []) };
+        return sendJson(res, 200, out);
+      }
+      const b = await readJson(req);
+      const id = typeof b === 'object' && b !== null ? (b as Record<string, unknown>).userId : undefined;
+      if (typeof id !== 'string' || id.length === 0 || id.length > 64) throw new ServerError('bad_request', 'Virheellinen käyttäjä');
+      if (id === user.id) throw new ServerError('bad_request', 'Et voi estää itseäsi');
+      if (!(await store.getUser(id))) throw new ServerError('not_found', 'Käyttäjää ei löydy');
+      if (!(await blocks.isBlocked(user.id, id)) && (await blocks.count(user.id)) >= limits.maxBlocksPerUser) {
+        throw new ServerError('conflict', 'Liian monta estettyä käyttäjää');
+      }
+      await blocks.add(user.id, id);
+      return sendJson(res, 200, { ok: true });
+    }
+    if (method === 'DELETE' && url.pathname.startsWith('/blocks/')) {
+      const user = await requireUser(req);
+      await blocks.remove(user.id, decodeURIComponent(url.pathname.slice('/blocks/'.length)));
+      return sendJson(res, 200, { ok: true });
     }
     if (method === 'GET' && url.pathname === '/push/vapid-public-key') {
       const out: VapidPublicKeyResponse = { publicKey: vapidPublicKey };

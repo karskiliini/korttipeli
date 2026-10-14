@@ -78,6 +78,17 @@ export interface NotificationRow {
   sentAt: string;
 }
 
+export interface ReportRow {
+  id: string;
+  reporterId: string;
+  reportedUserId: string;
+  tableId: string;
+  /** Ilmoitetun viestin teksti ilmoitushetkellä. */
+  messageText: string;
+  reason: string;
+  createdAt: string;
+}
+
 export interface Store {
   // users & sessions
   createUser(user: UserRow): Promise<void>;
@@ -125,6 +136,17 @@ export interface Store {
   deletePushTokenFromOthers(token: string, exceptUserId: string): Promise<void>;
   addNotification(n: NotificationRow): Promise<void>;
   getNotifications(userId: string): Promise<NotificationRow[]>;
+  // chat-moderointi (App Store 1.2)
+  /** Idempotentti: toinen esto samalle parille ei muuta mitään. */
+  addBlock(blockerId: string, blockedId: string, createdAt: string): Promise<void>;
+  removeBlock(blockerId: string, blockedId: string): Promise<void>;
+  /** Käyttäjän estämät käyttäjät (vanhin esto ensin). */
+  getBlockedIds(blockerId: string): Promise<string[]>;
+  addReport(report: ReportRow): Promise<void>;
+  /** Ilmoitukset vanhimmasta (operaattorin tarkistukseen ja testeihin). */
+  getReports(): Promise<ReportRow[]>;
+  /** Isännän vaihto odottavassa pöydässä (`tables.created_by`). */
+  setTableCreator(tableId: string, userId: string): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -211,6 +233,7 @@ export class SqliteStore implements Store {
       this.run('DELETE FROM push_tokens WHERE user_id = ?', userId);
       this.run('DELETE FROM notifications WHERE user_id = ?', userId);
       this.run('DELETE FROM spectators WHERE user_id = ?', userId);
+      this.run('DELETE FROM blocks WHERE blocker_id = ? OR blocked_id = ?', userId, userId);
       this.run("UPDATE users SET display_name = ?, auth_provider = 'deleted', external_id = NULL WHERE id = ?", anonymizedName, userId);
     });
   }
@@ -334,6 +357,31 @@ export class SqliteStore implements Store {
     return this.all('SELECT * FROM notifications WHERE user_id = ? ORDER BY sent_at, id', userId).map((r) => ({
       id: r.id, userId: r.user_id, gameId: r.game_id, kind: r.kind, sentAt: r.sent_at,
     }));
+  }
+
+  async addBlock(blockerId: string, blockedId: string, createdAt: string): Promise<void> {
+    this.run('INSERT OR IGNORE INTO blocks (blocker_id, blocked_id, created_at) VALUES (?,?,?)', blockerId, blockedId, createdAt);
+  }
+  async removeBlock(blockerId: string, blockedId: string): Promise<void> {
+    this.run('DELETE FROM blocks WHERE blocker_id = ? AND blocked_id = ?', blockerId, blockedId);
+  }
+  async getBlockedIds(blockerId: string): Promise<string[]> {
+    return this.all('SELECT blocked_id FROM blocks WHERE blocker_id = ? ORDER BY created_at, blocked_id', blockerId).map((r) => r.blocked_id);
+  }
+  async addReport(r: ReportRow): Promise<void> {
+    this.run(
+      'INSERT INTO reports (id, reporter_id, reported_user_id, table_id, message_text, reason, created_at) VALUES (?,?,?,?,?,?,?)',
+      r.id, r.reporterId, r.reportedUserId, r.tableId, r.messageText, r.reason, r.createdAt,
+    );
+  }
+  async getReports(): Promise<ReportRow[]> {
+    return this.all('SELECT * FROM reports ORDER BY created_at, id').map((r) => ({
+      id: r.id, reporterId: r.reporter_id, reportedUserId: r.reported_user_id, tableId: r.table_id,
+      messageText: r.message_text, reason: r.reason, createdAt: r.created_at,
+    }));
+  }
+  async setTableCreator(tableId: string, userId: string): Promise<void> {
+    this.run('UPDATE tables SET created_by = ? WHERE id = ?', userId, tableId);
   }
 
   async close(): Promise<void> {

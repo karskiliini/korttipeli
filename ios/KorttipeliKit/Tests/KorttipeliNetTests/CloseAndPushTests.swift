@@ -130,6 +130,46 @@ struct CloseAndPushTests {
         #expect(req.value(forHTTPHeaderField: "Authorization") == "Bearer sess-1")
     }
 
+    @Test func reportPostsBodyWithBearer() async throws {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.protocolClasses = [StubProtocol.self]
+        StubProtocol.status = 200
+        let client = URLSessionRestClient(endpoint: ServerEndpoint("http://localhost:8080")!, session: URLSession(configuration: cfg))
+        try await client.report(ReportRequest(reportedUserId: "u2", tableId: "t1", text: "hei", reason: .offensive), bearer: "sess-1")
+        let req = try #require(StubProtocol.captured)
+        #expect(req.httpMethod == "POST")
+        #expect(req.url?.path == "/reports")
+        #expect(req.value(forHTTPHeaderField: "Authorization") == "Bearer sess-1")
+        let obj = try JSONDecoder().decode([String: String].self, from: try #require(StubProtocol.body))
+        #expect(obj == ["reportedUserId": "u2", "tableId": "t1", "text": "hei", "reason": "offensive"])
+    }
+
+    @Test func report429ThrowsHttpError() async throws {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.protocolClasses = [StubProtocol.self]
+        StubProtocol.status = 429
+        defer { StubProtocol.status = 200 }
+        let client = URLSessionRestClient(endpoint: ServerEndpoint("http://localhost:8080")!, session: URLSession(configuration: cfg))
+        await #expect(throws: NetError.http(status: 429, message: "")) {
+            try await client.report(ReportRequest(reportedUserId: "u2", tableId: "t1", text: "x", reason: .spam), bearer: "x")
+        }
+    }
+
+    @Test func blockUnblockAndListRequests() async throws {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.protocolClasses = [StubProtocol.self]
+        StubProtocol.status = 200
+        let client = URLSessionRestClient(endpoint: ServerEndpoint("http://localhost:8080")!, session: URLSession(configuration: cfg))
+        try await client.block(userId: "u2", bearer: "b")
+        var req = try #require(StubProtocol.captured)
+        #expect(req.httpMethod == "POST" && req.url?.path == "/blocks")
+        #expect(req.value(forHTTPHeaderField: "Authorization") == "Bearer b")
+        #expect(try JSONDecoder().decode([String: String].self, from: try #require(StubProtocol.body)) == ["userId": "u2"])
+        try await client.unblock(userId: "u2", bearer: "b")
+        req = try #require(StubProtocol.captured)
+        #expect(req.httpMethod == "DELETE" && req.url?.path == "/blocks/u2")
+    }
+
     @Test func deleteAccount401ThrowsHttpError() async throws {
         let cfg = URLSessionConfiguration.ephemeral
         cfg.protocolClasses = [StubProtocol.self]

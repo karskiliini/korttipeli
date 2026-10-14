@@ -33,6 +33,10 @@ export interface Limits {
   maxWsTickets: number;
   /** WS-lippujen myöntöjä per käyttäjä / min; ylitys → 429. */
   wsTicketIssuesPerUserPerMin: number;
+  /** Chat-ilmoituksia (`POST /reports`) per käyttäjä / tunti; ylitys → 429. */
+  reportsPerUserPerHour: number;
+  /** Estettyjä käyttäjiä per käyttäjä enintään. */
+  maxBlocksPerUser: number;
   /** Luota X-Forwarded-For-otsakkeeseen (vain luotetun käänteisproxyn takana). */
   trustProxy: boolean;
 }
@@ -54,6 +58,8 @@ export const DEFAULT_LIMITS: Limits = {
   maxWsTicketsPerUser: 5,
   maxWsTickets: 10_000,
   wsTicketIssuesPerUserPerMin: 30,
+  reportsPerUserPerHour: 10,
+  maxBlocksPerUser: 200,
   trustProxy: false,
 };
 

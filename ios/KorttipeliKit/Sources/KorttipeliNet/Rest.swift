@@ -9,6 +9,14 @@ public protocol RestAPI: Sendable {
     func registerPush(token: String, environment: PushEnvironment, bearer: String) async throws
     /// DELETE /account (Bearer-token): poistaa tilin palvelimelta (App Store 5.1.1(v)).
     func deleteAccount(bearer: String) async throws
+    /// POST /reports (Bearer-token): ilmoittaa chat-viestin (App Store 1.2). 429 = liian monta ilmiantoa.
+    func report(_ request: ReportRequest, bearer: String) async throws
+    /// GET /blocks: estetyt käyttäjät.
+    func blocks(bearer: String) async throws -> [UserSummary]
+    /// POST /blocks: estää käyttäjän.
+    func block(userId: String, bearer: String) async throws
+    /// DELETE /blocks/<userId>: poistaa eston.
+    func unblock(userId: String, bearer: String) async throws
 }
 
 /// APNs-ympäristö (palvelimen `environment`).
@@ -95,5 +103,34 @@ public struct URLSessionRestClient: RestAPI {
         req.httpMethod = "DELETE"
         req.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
         _ = try await perform(req)
+    }
+
+    private func authorized(_ path: String, method: String, bearer: String, body: (any Encodable)? = nil) throws -> URLRequest {
+        var req = URLRequest(url: endpoint.restURL(path))
+        req.httpMethod = method
+        req.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
+        if let body {
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = try JSONEncoder().encode(body)
+        }
+        return req
+    }
+
+    public func report(_ request: ReportRequest, bearer: String) async throws {
+        _ = try await perform(try authorized("reports", method: "POST", bearer: bearer, body: request))
+    }
+
+    public func blocks(bearer: String) async throws -> [UserSummary] {
+        let data = try await perform(try authorized("blocks", method: "GET", bearer: bearer))
+        do { return try JSONDecoder().decode(BlocksResponse.self, from: data).blocked } catch { throw NetError.invalidResponse }
+    }
+
+    public func block(userId: String, bearer: String) async throws {
+        _ = try await perform(try authorized("blocks", method: "POST", bearer: bearer, body: BlockRequest(userId: userId)))
+    }
+
+    public func unblock(userId: String, bearer: String) async throws {
+        let id = userId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? userId
+        _ = try await perform(try authorized("blocks/" + id, method: "DELETE", bearer: bearer))
     }
 }

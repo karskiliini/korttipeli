@@ -7,6 +7,10 @@ struct TableActions {
     var start: () -> Void = {}
     var addBot: () -> Void = {}
     var back: () -> Void = {}
+    /// Oma käyttäjätunnus: omille viesteille ei ilmianto-/estovalikkoa.
+    var selfId: String?
+    var report: (ChatMessage, ReportReason) -> Void = { _, _ in }
+    var block: (UserSummary) -> Void = { _ in }
 }
 
 /// Geneerinen pöytänäkymä kaikille peleille: soikea huopa, paikat kehällä, pinot keskellä,
@@ -20,6 +24,8 @@ struct TableView: View {
     @State private var showResult = true
     @State private var panelOpen = false
     @State private var chatText = ""
+    @State private var reportTarget: ChatMessage?
+    @State private var blockTarget: UserSummary?
     @State private var reactions: [Int: AvatarReaction] = [:]
     @State private var reactionTask: Task<Void, Never>?
     @Namespace private var cardNS
@@ -283,7 +289,15 @@ struct TableView: View {
                 }
                 if !session.chat.isEmpty { Divider() }
                 ForEach(Array(session.chat.suffix(20).enumerated()), id: \.offset) { _, m in
-                    (Text(m.from.displayName + ": ").bold() + Text(m.text)).font(.caption)
+                    let line = (Text(m.from.displayName + ": ").bold() + Text(m.text)).font(.caption)
+                    if let me = actions.selfId, me != m.from.id {
+                        line.contextMenu {
+                            Button { reportTarget = m } label: { Label { Text("Ilmianna", bundle: .module) } icon: { Image(systemName: "flag") } }
+                            Button(role: .destructive) { blockTarget = m.from } label: { Label { Text("Estä", bundle: .module) } icon: { Image(systemName: "nosign") } }
+                        }
+                    } else {
+                        line
+                    }
                 }
                 HStack {
                     TextField(String(localized: "Viesti", bundle: .module), text: $chatText)
@@ -298,6 +312,24 @@ struct TableView: View {
         }
         .padding(8)
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
+        .confirmationDialog(String(localized: "Miksi ilmiannat viestin?", bundle: .module),
+                            isPresented: Binding(get: { reportTarget != nil }, set: { if !$0 { reportTarget = nil } }),
+                            titleVisibility: .visible, presenting: reportTarget) { m in
+            ForEach(ReportReason.allCases, id: \.self) { r in
+                Button(r.title) { actions.report(m, r) }
+            }
+            Button(String(localized: "Peruuta", bundle: .module), role: .cancel) {}
+        } message: { m in
+            Text(verbatim: "\(m.from.displayName): \(m.text)")
+        }
+        .alert(String(localized: "Estetäänkö käyttäjä?", bundle: .module),
+               isPresented: Binding(get: { blockTarget != nil }, set: { if !$0 { blockTarget = nil } }),
+               presenting: blockTarget) { u in
+            Button(String(localized: "Estä", bundle: .module), role: .destructive) { actions.block(u) }
+            Button(String(localized: "Peruuta", bundle: .module), role: .cancel) {}
+        } message: { u in
+            Text("\(u.displayName) ei voi enää lähettää sinulle viestejä, ja hänen viestinsä piilotetaan. Eston voi poistaa asetuksista.", bundle: .module)
+        }
     }
 
     private func sendChat() {
@@ -340,5 +372,17 @@ struct TableView: View {
             .padding()
         }
         .transition(.opacity)
+    }
+}
+
+extension ReportReason {
+    /// Syyn nimi käyttöliittymässä.
+    var title: String {
+        switch self {
+        case .offensive: return String(localized: "Loukkaava sisältö", bundle: .module)
+        case .harassment: return String(localized: "Häirintä", bundle: .module)
+        case .spam: return String(localized: "Roskaviesti", bundle: .module)
+        case .other: return String(localized: "Muu syy", bundle: .module)
+        }
     }
 }

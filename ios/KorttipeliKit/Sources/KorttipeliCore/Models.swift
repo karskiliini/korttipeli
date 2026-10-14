@@ -451,3 +451,31 @@ public struct AuthResponse: Codable, Hashable, Sendable {
     public var user: UserSummary
     public init(token: String, user: UserSummary) { self.token = token; self.user = user }
 }
+
+/// Ilmiannon syy (POST /reports `reason`).
+public enum ReportReason: String, Codable, CaseIterable, Sendable {
+    case offensive, harassment, spam, other
+}
+
+/// POST /reports -pyynnön runko.
+public struct ReportRequest: Codable, Hashable, Sendable {
+    public var reportedUserId: String
+    public var tableId: String
+    public var text: String
+    public var reason: ReportReason
+    public init(reportedUserId: String, tableId: String, text: String, reason: ReportReason) {
+        self.reportedUserId = reportedUserId; self.tableId = tableId; self.text = text; self.reason = reason
+    }
+}
+
+/// GET /blocks -vastaus.
+public struct BlocksResponse: Codable, Hashable, Sendable {
+    public var blocked: [UserSummary]
+    public init(blocked: [UserSummary]) { self.blocked = blocked }
+}
+
+/// POST /blocks -pyynnön runko.
+public struct BlockRequest: Codable, Hashable, Sendable {
+    public var userId: String
+    public init(userId: String) { self.userId = userId }
+}

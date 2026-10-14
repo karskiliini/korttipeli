@@ -1,0 +1,39 @@
+# Chatin sanasuodattimen sanalista: yksi sana per rivi, isot/pienet kirjaimet eivät merkitse.
+# Sana vastaa vain kokonaisena sanana. Loppu-* = sana saa jatkua (taivutusmuodot): "vittu*" -> vittu, vitun, vittuun...
+# Rivit, jotka alkavat #-merkillä, ja tyhjät rivit ohitetaan. Lista on tarkoituksella pieni ja ytimekäs.
+
+# suomi
+vittu*
+vitun
+vitut
+perkele*
+saatana*
+paskiainen
+paskiaiset
+paskapää
+kusipää*
+kusipäät
+mulkku*
+runkkari*
+huora*
+narttu
+neekeri*
+lutka*
+retardi*
+
+# englanti
+fuck*
+shit
+shitty
+bitch*
+asshole*
+cunt*
+dickhead
+nigger*
+nigga*
+faggot*
+retard*
+whore*
+slut*
+bastard*
+motherfucker*

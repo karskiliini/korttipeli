@@ -43,7 +43,7 @@ final class MockRest: RestAPI, @unchecked Sendable {
     func tables(gameType: String?) async throws -> [TableSummary] { [] }
 
     struct PushCall: Equatable { var token: String; var environment: PushEnvironment; var bearer: String }
-    private let lock = NSLock()
+    fileprivate let lock = NSLock()
     private var _pushCalls: [PushCall] = []
     nonisolated(unsafe) var pushResult: Result<Void, NetError> = .success(())
     var pushCalls: [PushCall] { lock.withLock { _pushCalls } }
@@ -52,6 +52,10 @@ final class MockRest: RestAPI, @unchecked Sendable {
         if case .failure(let e) = pushResult { throw e }
     }
 
+    fileprivate var _mod = ModCalls()
+    fileprivate var _blockList: [UserSummary] = []
+    nonisolated(unsafe) var modResult: Result<Void, NetError> = .success(())
+
     private var _deleteCalls: [String] = []
     nonisolated(unsafe) var deleteResult: Result<Void, NetError> = .success(())
     var deleteCalls: [String] { lock.withLock { _deleteCalls } }
@@ -59,6 +63,28 @@ final class MockRest: RestAPI, @unchecked Sendable {
         lock.withLock { _deleteCalls.append(bearer) }
         if case .failure(let e) = deleteResult { throw e }
     }
+}
+
+extension MockRest {
+    struct ModCalls: Equatable { var reports: [ReportRequest] = []; var blocked: [String] = []; var unblocked: [String] = [] }
+    var modCalls: ModCalls { lock.withLock { _mod } }
+    func report(_ request: ReportRequest, bearer: String) async throws {
+        lock.withLock { _mod.reports.append(request) }
+        if case .failure(let e) = modResult { throw e }
+    }
+    func blocks(bearer: String) async throws -> [UserSummary] {
+        if case .failure(let e) = modResult { throw e }
+        return lock.withLock { _blockList }
+    }
+    func block(userId: String, bearer: String) async throws {
+        if case .failure(let e) = modResult { throw e }
+        lock.withLock { _mod.blocked.append(userId) }
+    }
+    func unblock(userId: String, bearer: String) async throws {
+        if case .failure(let e) = modResult { throw e }
+        lock.withLock { _mod.unblocked.append(userId) }
+    }
+    func setBlockList(_ l: [UserSummary]) { lock.withLock { _blockList = l } }
 }
 
 @MainActor

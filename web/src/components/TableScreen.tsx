@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LabeledMove, PileView } from '@korttipeli/engine';
-import type { TableSession } from '../state/reducer.ts';
+import type { ChatLine, TableSession } from '../state/reducer.ts';
 import { eventLines } from '../game/eventText.ts';
 import { displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, timerProgress, timerText, turnStatusText } from '../game/layout.ts';
 import type { SeatDisplay } from '../game/layout.ts';
@@ -9,6 +9,7 @@ import { FINNISH_INDEX_KEY, FOUR_COLOR_KEY } from '../state/controller.ts';
 import { useAppState, useController, useLocalFlag } from '../state/useApp.ts';
 import { Avatar } from './Avatar.tsx';
 import { CardView } from './CardView.tsx';
+import { ChatMessageMenu } from './ChatMessageMenu.tsx';
 import { PushToggle } from './PushToggle.tsx';
 import { eventsAfter, reactionClass, reactionsForEvents, reactionsForResult } from '../game/reactions.ts';
 import type { Reaction, ReactionKind } from '../game/reactions.ts';
@@ -118,8 +119,18 @@ function ResultDialog({ session, seats, name, onClose }: { session: TableSession
   );
 }
 
+/** Vakaa avain chat-riville (rivit poistuvat estäessä, joten indeksi ei kelpaa; ChatLine-olio säilyy redusoinnissa). */
+const chatKeys = new WeakMap<ChatLine, number>();
+let chatKeyCounter = 0;
+function chatKey(m: ChatLine): number {
+  let k = chatKeys.get(m);
+  if (k === undefined) chatKeys.set(m, (k = ++chatKeyCounter));
+  return k;
+}
+
 function SidePanel({ session, game, name, tableId }: { session: TableSession; game: string; name: (i: number) => string; tableId: string }) {
   const app = useController();
+  const { user, blocked } = useAppState();
   const [text, setText] = useState('');
   const logRef = useRef<HTMLUListElement>(null);
   const lines = useMemo(() => eventLines(game, session.events, name, 60), [game, session.events, name]);
@@ -136,9 +147,14 @@ function SidePanel({ session, game, name, tableId }: { session: TableSession; ga
       </ul>
       <h3>Keskustelu</h3>
       <ul className="chat" aria-label="Keskustelu">
-        {session.chat.map((m, i) => (
-          <li key={i}><b>{m.from.displayName}:</b> {m.text}</li>
-        ))}
+        {session.chat
+          .filter((m) => !blocked.some((u) => u.id === m.from.id))
+          .map((m) => (
+            <li key={chatKey(m)}>
+              <b>{m.from.displayName}:</b> {m.text}
+              {m.from.id !== user?.id && <ChatMessageMenu from={m.from} text={m.text} tableId={tableId} />}
+            </li>
+          ))}
       </ul>
       <form
         onSubmit={(e) => {

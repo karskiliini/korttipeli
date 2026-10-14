@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach } from 'vitest';
-import type { ClientMessage, GameInfo, ServerMessage, TableSummary } from '@korttipeli/protocol';
+import type { ClientMessage, ReportRequest, UserSummary, GameInfo, ServerMessage, TableSummary } from '@korttipeli/protocol';
 import type { ClientView } from '@korttipeli/engine';
 import { AppController } from '../../src/state/controller.ts';
 import type { StorageLike } from '../../src/state/controller.ts';
@@ -32,6 +32,10 @@ export function memStorage(): StorageLike {
 
 export interface HarnessOptions {
   deleteAccount?: (token: string) => Promise<void>;
+  reportUser?: (token: string, req: ReportRequest) => Promise<void>;
+  fetchBlocks?: (token: string) => Promise<UserSummary[]>;
+  blockUser?: (token: string, userId: string) => Promise<void>;
+  unblockUser?: (token: string, userId: string) => Promise<void>;
 }
 
 export interface Harness {
@@ -51,6 +55,11 @@ export function makeHarness(opts: HarnessOptions = {}): Harness {
     location: { protocol: 'http:', host: 'localhost' },
     fetchTicket: async () => 't',
     ...(opts.deleteAccount ? { deleteAccount: opts.deleteAccount } : {}),
+    // Oletuksena ei verkkoa: tyhjä estolista ja onnistuvat kutsut.
+    reportUser: opts.reportUser ?? (async () => {}),
+    fetchBlocks: opts.fetchBlocks ?? (async () => []),
+    blockUser: opts.blockUser ?? (async () => {}),
+    unblockUser: opts.unblockUser ?? (async () => {}),
     login: async (r) => ({ token: 'tok', user: { id: 'me', displayName: r.displayName, avatarId: r.avatarId ?? 'curie' } }),
     makeConnection: (_o, h) => {
       onMessage = h.onMessage;

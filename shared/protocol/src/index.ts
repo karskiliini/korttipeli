@@ -207,6 +207,29 @@ export interface DeleteAccountResponse {
   ok: true;
 }
 
+/** Ilmoituksen syy (POST /reports). */
+export const REPORT_REASONS = ['offensive', 'harassment', 'spam', 'other'] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+/** POST /reports (Authorization: Bearer): ilmoita pöytächatin viesti/käyttäjä. `text` on asiakkaan näkemä viesti (tallennetaan sellaisenaan, max 300 merkkiä). */
+export interface ReportRequest {
+  reportedUserId: string;
+  tableId: string;
+  text: string;
+  reason: ReportReason;
+}
+export interface ReportResponse {
+  ok: true;
+}
+
+/** GET /blocks → estetyt käyttäjät (nimi anonymisoitu, jos tili poistettu). POST /blocks {userId} → estä; DELETE /blocks/<userId> → poista esto. */
+export interface BlocksResponse {
+  blocked: UserSummary[];
+}
+export interface BlockRequest {
+  userId: string;
+}
+
 /** Poistetun käyttäjän näyttönimi (uusinnoissa ja päättyneissä pöydissä). */
 export const DELETED_USER_NAME = 'Poistettu pelaaja';
 

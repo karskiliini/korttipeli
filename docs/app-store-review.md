@@ -24,12 +24,12 @@ Sovelluksessa on pöytächat (`chat.send` → `chat.message`, vain pöydässä i
 
 | Vaatimus | Tila |
 |---|---|
-| Keino suodattaa loukkaava sisältö | [TODO] — nyt vain pituus (MAX_CHAT_LENGTH) ja kontrollimerkkien esto (`tables.ts` chat()). Ei sanastosuodatusta. |
-| Ilmoitusmekanismi loukkaavasta sisällöstä ja nopea reagointi | [TODO] — ei ilmoitustoimintoa eikä moderointityökalua. |
-| Käyttäjän esto (block) | [TODO] — ei estotoimintoa. Estetyn käyttäjän viestit piilotettava hänen omasta näkymästään. |
+| Keino suodattaa loukkaava sisältö | [OK] Palvelin suodattaa chat-viestit sanalistalla ennen jakelua (`server/src/chatfilter.ts`, lista `chat-filter-words.txt`; kokonaiset sanat, fi + en, korvaus tähdillä) + pituus- ja kontrollimerkkirajat. Lista on pieni: laajenna tarvittaessa. |
+| Ilmoitusmekanismi loukkaavasta sisällöstä ja nopea reagointi | [OK, ylläpidon prosessi KÄYTTÄJÄLLE] Chat-viestissä "Ilmianna" (web + iOS) → `POST /reports` → `reports`-taulu (ilmoittaja, ilmoitettu, pöytä, viestin teksti, syy, aika) + rivi `CHAT-ILMOITUS {json}` palvelimen stdoutiin. Rate limit 10/h/käyttäjä. Ei admin-käyttöliittymää: operaattorin pitää seurata lokia/taulua ja reagoida 24 h sisällä (Applen odotus) — käytännössä esto/tilin poisto kannasta. Päätettävä, kuka seuraa ja miten (esim. lokihälytys sanalle `CHAT-ILMOITUS`). |
+| Käyttäjän esto (block) | [OK] "Estä" viestin valikossa (web + iOS) → `POST /blocks`; palvelin ei jaa estetyn viestejä estäjälle; estettyjen lista + "Poista esto" asetuksissa (`GET /blocks`, `DELETE /blocks/<id>`). Esto tallentuu kantaan (sqlite + pg). Chatia ei tallenneta eikä historiaa lähetetä liittyessä. |
 | Julkaistu yhteystieto | [TODO] — tietosuojaselosteeseen ja sovelluksen asetuksiin tukisähköposti. |
 
-Huomio: chat ei tallennu tietokantaan (relay vain live), mikä helpottaa moderointia mutta ei poista vaatimusta. Ilmoitus pitää kirjautua ylläpidon käsiteltäväksi (esim. tarkistettava viimeiset viestit muistissa tai lyhyt lokin säilytys — päätettävä).
+Huomio: chat ei tallennu tietokantaan (relay vain live), mikä helpottaa moderointia mutta ei poista vaatimusta. Ilmoitus tallentaa viestin tekstin ilmoitushetkellä (asiakkaan lähettämänä) kantaan ylläpidon käsiteltäväksi.
 
 ## 4. Tilin poisto — Guideline 5.1.1(v)
 Sovelluksessa on tilit (vieras, myöhemmin Apple/Supabase), joten tilin poisto pitää olla **sovelluksen sisällä**, ei vain verkossa.
@@ -71,7 +71,7 @@ Teksti valmiina käännettäväksi (englanniksi App Store Connectiin):
 > Korttipeli is a multiplayer card game app (Finnish card games, simulated — no real money, no purchases).
 > No account needed: on the login screen enter the server address (prefilled: wss://[HOST]), a display name and pick a character, then tap "Kirjaudu vieraana" (Sign in as guest). A guest account is created instantly; no password or email.
 > To test a table alone: in the lobby tap "Perusta peli" (Create game), choose any game, then "Lisää botti" (Add bot) for the empty seats. Bots play automatically, so a single reviewer can play a full game.
-> Chat is available at the table. Reporting and blocking are [TODO — fill in once implemented].
+> Chat is available at the table. Reporting and blocking: long-press (iOS) or open the "..." menu (web) on another player's chat message and choose Report or Block; blocked users can be managed in Settings. Offensive words are filtered server-side.
 > Account deletion: Settings → Delete account [TODO — fill in once implemented].
 > The server runs at [wss://HOST] and must be online during review.
 
@@ -94,7 +94,7 @@ Lähde: `docs/characters.md`.
 - Version numero: `MARKETING_VERSION` 0.1.0, build `CURRENT_PROJECT_VERSION` 1 — nosta jokaisessa TestFlight-buildissa.
 
 ## 12. Yhteenveto: estää lähetyksen
-1. Chat-moderointi (ilmoitus, esto, suodatus) — Guideline 1.2.
+1. Chat-moderointi: toteutettu (suodatus, ilmoitus, esto); jäljellä julkaistu yhteystieto (tukisähköposti seloste + asetukset) ja ilmoitusten käsittelyprosessi — Guideline 1.2.
 2. Tilin poisto sovelluksessa (`DELETE /account` + UI) — 5.1.1(v).
 3. Tietosuojaseloste julkaistuna URL:nä — pakollinen.
 4. Tuotantopalvelin wss:llä ja review-tili/botit toimivina.

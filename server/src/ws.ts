@@ -285,7 +285,7 @@ export function attachWebSocket(opts: WsOptions): WsHandle {
         opts.tables.resync(client, msg.tableId);
         return msg.tableId;
       case 'chat.send':
-        opts.tables.chat(client, msg.tableId, msg.text);
+        await opts.tables.chat(client, msg.tableId, msg.text);
         return msg.tableId;
     }
   }

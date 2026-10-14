@@ -2,12 +2,12 @@
 // injektoitavissa, jotta logiikka on testattavissa ilman selainta.
 
 import type { LabeledMove } from '@korttipeli/engine';
-import type { AuthResponse, ClientMessage, GuestAuthRequest, ServerMessage, Visibility } from '@korttipeli/protocol';
+import type { AuthResponse, ClientMessage, GuestAuthRequest, ReportRequest, ServerMessage, UserSummary, Visibility } from '@korttipeli/protocol';
 import { GameConnection, ServerError, UnauthorizedError, wsUrl } from '../net/connection.ts';
 import type { CloseReason, ConnectionOptions, ConnectionState } from '../net/connection.ts';
-import { deleteAccount, fetchWsTicket, guestLogin } from '../net/rest.ts';
+import { blockUser, deleteAccount, fetchBlocks, fetchWsTicket, guestLogin, reportUser, unblockUser } from '../net/rest.ts';
 import type { PushOutcome } from '../net/push.ts';
-import { closeTable, initialState, openTable, reduceConnection, reduceServerMessage } from './reducer.ts';
+import { closeTable, initialState, openTable, reduceConnection, reduceServerMessage, setBlocked } from './reducer.ts';
 import type { AppState } from './reducer.ts';
 
 export interface StorageLike {
@@ -24,6 +24,11 @@ export interface ControllerDeps {
   login?: (req: GuestAuthRequest) => Promise<AuthResponse>;
   /** Poistaa tilin palvelimelta tokenilla (oletus: DELETE /api/account). */
   deleteAccount?: (token: string) => Promise<void>;
+  /** Moderointi-REST (oletus: /api/reports, /api/blocks). */
+  reportUser?: (token: string, req: ReportRequest) => Promise<void>;
+  fetchBlocks?: (token: string) => Promise<UserSummary[]>;
+  blockUser?: (token: string, userId: string) => Promise<void>;
+  unblockUser?: (token: string, userId: string) => Promise<void>;
   /** Luo yhteyden; testeissä korvataan mockilla. */
   makeConnection?: (
     options: ConnectionOptions,
@@ -137,6 +142,53 @@ export class AppController {
     return true;
   }
 
+  /** Ajaa moderointikutsun tokenilla. Palauttaa virheviestin tai null onnistuessa; 401 kirjaa ulos. */
+  private async moderate(fn: (token: string) => Promise<void>): Promise<string | null> {
+    const token = this.deps.storage.getItem(TOKEN_KEY);
+    if (!token) return 'Kirjaudu sisään.';
+    try {
+      await fn(token);
+      return null;
+    } catch (e) {
+      if (e instanceof UnauthorizedError) {
+        this.signOut('Istunto vanheni, kirjaudu uudelleen');
+        return 'Istunto vanheni, kirjaudu uudelleen';
+      }
+      return e instanceof Error ? e.message : 'Toiminto epäonnistui.';
+    }
+  }
+
+  /** Ilmoittaa chat-viestin (App Store 1.2). Palauttaa virheviestin tai null. */
+  reportUser(req: ReportRequest): Promise<string | null> {
+    return this.moderate((t) => (this.deps.reportUser ?? ((tok, r) => reportUser(tok, r)))(t, req));
+  }
+
+  /** Estää käyttäjän ja piilottaa heti hänen viestinsä. Palauttaa virheviestin tai null. */
+  async blockUser(user: UserSummary): Promise<string | null> {
+    const err = await this.moderate((t) => (this.deps.blockUser ?? ((tok, id) => blockUser(tok, id)))(t, user.id));
+    if (err === null) {
+      this.update((s) => setBlocked(s, s.blocked.some((u) => u.id === user.id) ? s.blocked : [...s.blocked, user]));
+    }
+    return err;
+  }
+
+  /** Poistaa eston. Palauttaa virheviestin tai null. */
+  async unblockUser(userId: string): Promise<string | null> {
+    const err = await this.moderate((t) => (this.deps.unblockUser ?? ((tok, id) => unblockUser(tok, id)))(t, userId));
+    if (err === null) this.update((s) => ({ ...s, blocked: s.blocked.filter((u) => u.id !== userId) }));
+    return err;
+  }
+
+  /** Lataa estolistan palvelimelta (yhteyden muodostuttua tai estolistaa avattaessa). Palauttaa virheviestin tai null. */
+  async loadBlocks(): Promise<string | null> {
+    let list: UserSummary[] = [];
+    const err = await this.moderate(async (t) => {
+      list = await (this.deps.fetchBlocks ?? ((tok) => fetchBlocks(tok)))(t);
+    });
+    if (err === null) this.update((s) => setBlocked(s, list));
+    return err;
+  }
+
   private connect(token: string): void {
     this.conn?.stop();
     const options: ConnectionOptions = {
@@ -214,6 +266,7 @@ export class AppController {
     const conn = this.conn;
     if (!conn) return;
     this.maybeEnablePush(false);
+    void this.loadBlocks();
     void conn.request({ type: 'lobby.subscribe' }).catch(() => {});
     for (const id of Object.keys(this.state.sessions)) this.resync(id);
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { UnauthorizedError } from '../src/net/connection.ts';
-import { deleteAccount, fetchWsTicket } from '../src/net/rest.ts';
+import { blockUser, deleteAccount, fetchBlocks, fetchWsTicket, reportUser, unblockUser } from '../src/net/rest.ts';
 
 const resp = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status });
 
@@ -49,5 +49,59 @@ describe('deleteAccount', () => {
     expect(e).toBeInstanceOf(Error);
     expect(e).not.toBeInstanceOf(UnauthorizedError);
     await expect(deleteAccount('t', '/api', (async () => { throw new TypeError('x'); }) as unknown as typeof fetch)).rejects.toThrow('yhteyttä');
+  });
+});
+
+describe('moderointi-REST', () => {
+  const rec = (status = 200, body: unknown = { ok: true }) => {
+    const seen: { url: string; init?: RequestInit }[] = [];
+    const f = (async (url: string, init?: RequestInit) => {
+      seen.push({ url, init });
+      return resp(status, body);
+    }) as unknown as typeof fetch;
+    return { seen, f };
+  };
+
+  it('reportUser POSTaa /reports JSON-rungolla ja Bearerilla', async () => {
+    const { seen, f } = rec();
+    const req = { reportedUserId: 'u2', tableId: 't1', text: 'moi', reason: 'spam' as const };
+    await reportUser('tok', req, '/api', f);
+    expect(seen[0]!.url).toBe('/api/reports');
+    expect(seen[0]!.init?.method).toBe('POST');
+    expect(seen[0]!.init?.headers).toEqual({ authorization: 'Bearer tok', 'content-type': 'application/json' });
+    expect(JSON.parse(seen[0]!.init!.body as string)).toEqual(req);
+  });
+
+  it('reportUser: 429 → ystävällinen viesti, 401 → UnauthorizedError, 500/verkko → Error', async () => {
+    const req = { reportedUserId: 'u2', tableId: 't1', text: 'x', reason: 'other' as const };
+    await expect(reportUser('t', req, '/api', rec(429).f)).rejects.toThrow('liian monta');
+    await expect(reportUser('t', req, '/api', rec(401).f)).rejects.toBeInstanceOf(UnauthorizedError);
+    await expect(reportUser('t', req, '/api', rec(500).f)).rejects.toThrow('epäonnistui');
+    await expect(reportUser('t', req, '/api', (async () => { throw new TypeError('x'); }) as unknown as typeof fetch)).rejects.toThrow('yhteyttä');
+  });
+
+  it('fetchBlocks GET /blocks palauttaa listan', async () => {
+    const u = { id: 'u2', displayName: 'Olli', avatarId: 'tesla' };
+    const { seen, f } = rec(200, { blocked: [u] });
+    expect(await fetchBlocks('tok', '/api', f)).toEqual([u]);
+    expect(seen[0]!.url).toBe('/api/blocks');
+    expect(seen[0]!.init?.method).toBe('GET');
+    expect(seen[0]!.init?.headers).toEqual({ authorization: 'Bearer tok' });
+    expect(await fetchBlocks('tok', '/api', rec(200, {}).f)).toEqual([]);
+    await expect(fetchBlocks('t', '/api', rec(401).f)).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it('blockUser POST /blocks {userId}, unblockUser DELETE /blocks/<id>', async () => {
+    const a = rec();
+    await blockUser('tok', 'u2', '/api', a.f);
+    expect(a.seen[0]!.url).toBe('/api/blocks');
+    expect(a.seen[0]!.init?.method).toBe('POST');
+    expect(JSON.parse(a.seen[0]!.init!.body as string)).toEqual({ userId: 'u2' });
+    const b = rec();
+    await unblockUser('tok', 'u 2', '/api', b.f);
+    expect(b.seen[0]!.url).toBe('/api/blocks/u%202');
+    expect(b.seen[0]!.init?.method).toBe('DELETE');
+    await expect(unblockUser('t', 'u2', '/api', rec(401).f)).rejects.toBeInstanceOf(UnauthorizedError);
+    await expect(blockUser('t', 'u2', '/api', rec(500).f)).rejects.toThrow('epäonnistui');
   });
 });

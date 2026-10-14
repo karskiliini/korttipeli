@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "fi",
   "strings": {
+    "%@ ei voi enää lähettää sinulle viestejä, ja hänen viestinsä piilotetaan. Eston voi poistaa asetuksista.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ can no longer send you messages, and their messages are hidden. You can unblock them in Settings."
+          }
+        }
+      }
+    },
     "%@, %lld korttia": {
       "localizations": {
         "en": {
@@ -161,6 +171,16 @@
         }
       }
     },
+    "Ei estettyjä käyttäjiä.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No blocked users."
+          }
+        }
+      }
+    },
     "Ei laillista siirtoa valituilla korteilla.": {
       "localizations": {
         "en": {
@@ -211,6 +231,66 @@
         }
       }
     },
+    "Estetyn käyttäjän chat-viestejä ei näytetä. Voit estää käyttäjän painamalla hänen viestiään pitkään pöydän chatissa.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages from blocked users are not shown. To block a user, long-press their message in the table chat."
+          }
+        }
+      }
+    },
+    "Estetyt käyttäjät": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocked users"
+          }
+        }
+      }
+    },
+    "Estetäänkö käyttäjä?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block this user?"
+          }
+        }
+      }
+    },
+    "Eston poisto epäonnistui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unblocking failed."
+          }
+        }
+      }
+    },
+    "Estä": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block"
+          }
+        }
+      }
+    },
+    "Estäminen epäonnistui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocking failed."
+          }
+        }
+      }
+    },
     "Hahmosi": {
       "localizations": {
         "en": {
@@ -221,12 +301,42 @@
         }
       }
     },
+    "Häirintä": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Harassment"
+          }
+        }
+      }
+    },
     "Häviäjät: %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Losers: %@"
+          }
+        }
+      }
+    },
+    "Ilmianna": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report"
+          }
+        }
+      }
+    },
+    "Ilmiannon lähetys epäonnistui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending the report failed."
           }
         }
       }
@@ -277,6 +387,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "In development: ws://localhost:8080. An address change takes effect when reconnecting."
+          }
+        }
+      }
+    },
+    "Kiitos, ilmianto lähetetty.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thank you, your report has been sent."
           }
         }
       }
@@ -341,6 +461,16 @@
         }
       }
     },
+    "Käyttäjä estetty.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "User blocked."
+          }
+        }
+      }
+    },
     "Ladataan pelejä…": {
       "localizations": {
         "en": {
@@ -391,6 +521,16 @@
         }
       }
     },
+    "Loukkaava sisältö": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offensive content"
+          }
+        }
+      }
+    },
     "Lähetä": {
       "localizations": {
         "en": {
@@ -401,12 +541,32 @@
         }
       }
     },
+    "Miksi ilmiannat viestin?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why are you reporting this message?"
+          }
+        }
+      }
+    },
     "Mukautettu": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Custom"
+          }
+        }
+      }
+    },
+    "Muu syy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other reason"
           }
         }
       }
@@ -487,6 +647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Waiting"
+          }
+        }
+      }
+    },
+    "Olet tehnyt liian monta ilmiantoa. Yritä myöhemmin uudelleen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have sent too many reports. Please try again later."
           }
         }
       }
@@ -611,6 +781,16 @@
         }
       }
     },
+    "Poista esto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unblock"
+          }
+        }
+      }
+    },
     "Poista tili": {
       "localizations": {
         "en": {
@@ -677,6 +857,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Table %lld"
+          }
+        }
+      }
+    },
+    "Roskaviesti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spam"
           }
         }
       }

@@ -19,7 +19,10 @@ struct TableScreen: View {
                     chat: { t in Task { await model.sendChat(t, tableId: tableId) } },
                     start: { Task { await model.startTable(tableId) } },
                     addBot: { Task { await model.addBot(tableId) } },
-                    back: { model.navigationPath.removeAll { $0 == tableId } }))
+                    back: { model.navigationPath.removeAll { $0 == tableId } },
+                    selfId: model.user?.id,
+                    report: { m, r in Task { await model.report(message: m, reason: r) } },
+                    block: { u in Task { await model.block(user: u) } }))
             } else {
                 ProgressView { Text("Avataan pöytää…", bundle: .module) }.frame(maxHeight: .infinity)
             }

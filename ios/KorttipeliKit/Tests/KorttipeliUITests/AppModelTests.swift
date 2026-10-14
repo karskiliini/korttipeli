@@ -78,6 +78,78 @@ struct AppModelTests {
         #expect(h.tokens.load() == nil)
     }
 
+    // MARK: Moderointi
+
+    private func chatMsg(_ from: String, _ text: String = "moi", table: String = "t1") -> ChatMessage {
+        ChatMessage(tableId: table, from: UserSummary(id: from, displayName: "N-\(from)", avatarId: "default"), text: text, at: "")
+    }
+
+    @Test func blockHidesExistingAndFutureMessages() async throws {
+        let h = Harness(token: "saved")
+        h.model.restoreSession()
+        h.connect()
+        h.model.handle(.tableState(TableState(table: makeTable("t1"), mySeat: 0, spectating: false)))
+        h.model.handle(.chatMessage(chatMsg("p1", "a")))
+        h.model.handle(.chatMessage(chatMsg("p2", "b")))
+        #expect(await h.model.block(user: chatMsg("p1").from))
+        #expect(h.rest.modCalls.blocked == ["p1"])
+        #expect(h.model.blockedIds == ["p1"])
+        #expect(h.model.sessions["t1"]?.chat.map(\.text) == ["b"])
+        h.model.handle(.chatMessage(chatMsg("p1", "c")))
+        h.model.handle(.chatMessage(chatMsg("p2", "d")))
+        #expect(h.model.sessions["t1"]?.chat.map(\.text) == ["b", "d"])
+        #expect(await h.model.unblock(userId: "p1"))
+        #expect(h.rest.modCalls.unblocked == ["p1"])
+        #expect(h.model.blockedUsers.isEmpty)
+    }
+
+    @Test func connectLoadsBlocksAndFiltersStale() async throws {
+        let h = Harness(token: "saved")
+        h.rest.setBlockList([UserSummary(id: "p1", displayName: "N-p1", avatarId: "default")])
+        h.model.restoreSession()
+        h.connect()
+        try await eventually { h.model.blockedIds.isEmpty ? nil : true }
+        h.model.handle(.tableState(TableState(table: makeTable("t1"), mySeat: 0, spectating: false)))
+        h.model.handle(.chatMessage(chatMsg("p1")))
+        #expect(h.model.sessions["t1"]?.chat.isEmpty == true)
+    }
+
+    @Test func blockFailureKeepsMessagesAndShowsError() async throws {
+        let h = Harness(token: "saved")
+        h.model.restoreSession()
+        h.model.handle(.tableState(TableState(table: makeTable("t1"), mySeat: 0, spectating: false)))
+        h.model.handle(.chatMessage(chatMsg("p1")))
+        h.rest.modResult = .failure(.http(status: 500, message: "Virhe"))
+        #expect(!(await h.model.block(user: chatMsg("p1").from)))
+        #expect(h.model.sessions["t1"]?.chat.count == 1)
+        #expect(h.model.errorMessage == "Virhe")
+    }
+
+    @Test func reportSendsBodyAndShowsToast() async throws {
+        let h = Harness(token: "saved")
+        h.model.restoreSession()
+        #expect(await h.model.report(message: chatMsg("p1", "ruma"), reason: .harassment))
+        #expect(h.rest.modCalls.reports == [ReportRequest(reportedUserId: "p1", tableId: "t1", text: "ruma", reason: .harassment)])
+        #expect(h.model.toast?.text == String(localized: "Kiitos, ilmianto lähetetty.", bundle: .module))
+    }
+
+    @Test func reportRateLimitedShowsFriendlyError() async throws {
+        let h = Harness(token: "saved")
+        h.model.restoreSession()
+        h.rest.modResult = .failure(.http(status: 429, message: "x"))
+        #expect(!(await h.model.report(message: chatMsg("p1"), reason: .spam)))
+        #expect(h.model.errorMessage == String(localized: "Olet tehnyt liian monta ilmiantoa. Yritä myöhemmin uudelleen.", bundle: .module))
+        #expect(h.model.toast == nil)
+    }
+
+    @Test func moderation401SignsOut() async throws {
+        let h = Harness(token: "saved")
+        h.model.restoreSession()
+        h.rest.modResult = .failure(.http(status: 401, message: ""))
+        #expect(!(await h.model.report(message: chatMsg("p1"), reason: .other)))
+        #expect(h.model.phase == .signedOut)
+    }
+
     @Test func connectedSubscribesToLobby() async throws {
         let h = Harness(token: "saved")
         h.model.restoreSession()

@@ -65,6 +65,28 @@ struct SettingsView: View {
                     Text("Kehityksessä: ws://localhost:8080. Osoitteen vaihto tulee voimaan yhdistettäessä uudelleen.", bundle: .module)
                 }
                 Section {
+                    if model.blockedUsers.isEmpty {
+                        Text("Ei estettyjä käyttäjiä.", bundle: .module).foregroundStyle(.secondary)
+                    } else {
+                        ForEach(model.blockedUsers) { u in
+                            HStack(spacing: 12) {
+                                AvatarBadge(avatarId: u.avatarId, name: u.displayName, size: 32)
+                                Text(u.displayName)
+                                Spacer()
+                                Button { Task { await model.unblock(userId: u.id) } } label: { Text("Poista esto", bundle: .module) }
+                                    .buttonStyle(.borderless)
+                            }
+                            .swipeActions {
+                                Button { Task { await model.unblock(userId: u.id) } } label: { Text("Poista esto", bundle: .module) }
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Estetyt käyttäjät", bundle: .module)
+                } footer: {
+                    Text("Estetyn käyttäjän chat-viestejä ei näytetä. Voit estää käyttäjän painamalla hänen viestiään pitkään pöydän chatissa.", bundle: .module)
+                }
+                Section {
                     Button(role: .destructive) {
                         dismiss()
                         model.signOut()
@@ -76,6 +98,7 @@ struct SettingsView: View {
                 }
             }
             .formStyle(.grouped)
+            .task { await model.loadBlocks() }
             .alert(String(localized: "Poistetaanko tili?", bundle: .module), isPresented: $confirmDelete) {
                 Button(String(localized: "Poista tili pysyvästi", bundle: .module), role: .destructive) {
                     Task {

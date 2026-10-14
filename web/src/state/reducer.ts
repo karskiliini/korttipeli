@@ -45,6 +45,8 @@ export interface AppState {
   errorMessage: string | null;
   toast: Toast | null;
   toastCounter: number;
+  /** Estämäni käyttäjät (ladataan GET /blocks yhteyden muodostuttua). */
+  blocked: UserSummary[];
 }
 
 export const MAX_EVENTS = 200;
@@ -62,6 +64,7 @@ export function initialState(): AppState {
     errorMessage: null,
     toast: null,
     toastCounter: 0,
+    blocked: [],
   };
 }
 
@@ -130,6 +133,7 @@ export function reduceServerMessage(state: AppState, msg: ServerMessage): AppSta
       return withSession(state, msg.tableId, (s) => ({ ...s, result: msg.result }));
     case 'chat.message': {
       if (!state.sessions[msg.tableId]) return state;
+      if (state.blocked.some((u) => u.id === msg.from.id)) return state;
       return withSession(state, msg.tableId, (s) => ({
         ...s,
         chat: [...s.chat, { from: msg.from, text: msg.text, at: msg.at }].slice(-MAX_CHAT),
@@ -188,4 +192,14 @@ export function groupTables(tables: readonly TableSummary[], games: readonly Gam
     if (ts.length === 0) return [];
     return [{ gameType: gid, gameName: games.find((g) => g.id === gid)?.name ?? ts[0].gameName, tables: ts }];
   });
+}
+
+/** Asettaa estolistan ja poistaa estettyjen käyttäjien viestit kaikkien pöytien chatista. */
+export function setBlocked(state: AppState, blocked: UserSummary[]): AppState {
+  const ids = new Set(blocked.map((u) => u.id));
+  const sessions: Record<string, TableSession> = {};
+  for (const [id, s] of Object.entries(state.sessions)) {
+    sessions[id] = s.chat.some((m) => ids.has(m.from.id)) ? { ...s, chat: s.chat.filter((m) => !ids.has(m.from.id)) } : s;
+  }
+  return { ...state, blocked, sessions };
 }

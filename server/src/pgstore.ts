@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import pg from 'pg';
 import type { GameResult } from '@korttipeli/engine';
 import type {
-  GameRow, MoveRow, NotificationRow, PushTokenRow, SeatRow, SessionRow, Store, TableRow, UserRow,
+  GameRow, MoveRow, NotificationRow, PushTokenRow, ReportRow, SeatRow, SessionRow, Store, TableRow, UserRow,
 } from './store.ts';
 
 export interface PgStoreOptions {
@@ -137,6 +137,7 @@ export class PgStore implements Store {
       await client.query('DELETE FROM push_tokens WHERE user_id = $1', [userId]);
       await client.query('DELETE FROM notifications WHERE user_id = $1', [userId]);
       await client.query('DELETE FROM spectators WHERE user_id = $1', [userId]);
+      await client.query('DELETE FROM blocks WHERE blocker_id = $1 OR blocked_id = $1', [userId]);
       await client.query("UPDATE users SET display_name = $1, auth_provider = 'deleted', external_id = NULL WHERE id = $2", [anonymizedName, userId]);
       await client.query('COMMIT');
     } catch (e) {
@@ -271,6 +272,32 @@ export class PgStore implements Store {
     return (await this.rows(`SELECT * FROM notifications WHERE user_id = $1 ORDER BY sent_at ${C}, id ${C}`, [userId])).map((r) => ({
       id: r.id, userId: r.user_id, gameId: r.game_id, kind: r.kind, sentAt: r.sent_at,
     }));
+  }
+
+  // chat-moderointi
+  async addBlock(blockerId: string, blockedId: string, createdAt: string): Promise<void> {
+    await this.exec('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING', [blockerId, blockedId, createdAt]);
+  }
+  async removeBlock(blockerId: string, blockedId: string): Promise<void> {
+    await this.exec('DELETE FROM blocks WHERE blocker_id = $1 AND blocked_id = $2', [blockerId, blockedId]);
+  }
+  async getBlockedIds(blockerId: string): Promise<string[]> {
+    return (await this.rows(`SELECT blocked_id FROM blocks WHERE blocker_id = $1 ORDER BY created_at ${C}, blocked_id ${C}`, [blockerId])).map((r) => r.blocked_id);
+  }
+  async addReport(r: ReportRow): Promise<void> {
+    await this.exec(
+      'INSERT INTO reports (id, reporter_id, reported_user_id, table_id, message_text, reason, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)',
+      [r.id, r.reporterId, r.reportedUserId, r.tableId, r.messageText, r.reason, r.createdAt],
+    );
+  }
+  async getReports(): Promise<ReportRow[]> {
+    return (await this.rows(`SELECT * FROM reports ORDER BY created_at ${C}, id ${C}`)).map((r) => ({
+      id: r.id, reporterId: r.reporter_id, reportedUserId: r.reported_user_id, tableId: r.table_id,
+      messageText: r.message_text, reason: r.reason, createdAt: r.created_at,
+    }));
+  }
+  async setTableCreator(tableId: string, userId: string): Promise<void> {
+    await this.exec('UPDATE tables SET created_by = $1 WHERE id = $2', [userId, tableId]);
   }
 
   async close(): Promise<void> {
