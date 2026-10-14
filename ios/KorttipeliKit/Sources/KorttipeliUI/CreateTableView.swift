@@ -87,6 +87,10 @@ struct CreateTableView: View {
                 // Pareittain-asetus vaatii 4 paikkaa.
                 if on == true, let game, game.seatRange.contains(4) { seats = 4 }
             }
+            .onChange(of: values["removeEightCards"]?.boolValue) { _, on in
+                // Kasinon 8 syrjään pantua korttia vain kaksinpelissä.
+                if on == true, game?.id == "kasino" { seats = 2 }
+            }
             .onChange(of: model.games) { _, _ in setup() }
         }
         #if os(macOS)

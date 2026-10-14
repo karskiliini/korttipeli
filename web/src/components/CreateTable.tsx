@@ -86,6 +86,8 @@ export function CreateTable(props: { initialGame: string | null; onClose: () => 
                     <RuleEditor schema={game.configSchema} values={values} onChange={(v) => {
                       // Pareittain-asetus vaatii 4 paikkaa.
                       if (v.partnership === true && values.partnership !== true && game.minPlayers <= 4 && game.maxPlayers >= 4) setSeats(4);
+                      // Kasinon 8 syrjään pantua korttia vain kaksinpelissä.
+                      if (game.id === 'kasino' && v.removeEightCards === true && values.removeEightCards !== true) setSeats(2);
                       setValues(v);
                     }} />
                   </fieldset>

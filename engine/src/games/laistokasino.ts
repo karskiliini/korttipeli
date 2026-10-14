@@ -24,8 +24,9 @@
 //   (kenenkään ei häviä).
 // - toScore: kierroksia kunnes yksikäsitteisellä kärjellä on >= loseAtScore pistettä; hän häviää.
 //   Jos kärki on tasan, pelataan uusi kierros (kuten kasinon tasapisteissä).
-// - removeEightCards: jokaisen kierroksen alussa poistetaan 8 korttia pakan lopusta. Ne ovat tilan
-//   kentässä `removed`, eivät näy näkymissä, mutta allCards sisältää ne. Koska 8 poisto voi jättää
+// - removeEightCards: jokaisen kierroksen alussa poistetaan 8 korttia pakan lopusta (kuvapuoli alas). Ne ovat
+//   tilan kentässä `removed`; näkymässä pino `removed` näkyy vain korttimääränä ja kortit paljastetaan
+//   kaikille vasta pelin päätyttyä (toScore: viimeisen kierroksen pino). allCards sisältää ne. Koska 8 poisto voi jättää
 //   jaon epätasaiseksi (esim. 3 pelaajaa), viimeinen vajaa jako annetaan kortti kerrallaan kiertäen
 //   jakajan jälkeisestä paikasta (erot enintään 1 kortti); ilman kortteja jäävä paikka ohitetaan.
 // - Mökit: kasinon muunnelmat mokkiMode (normal | none | onlyOne) ja mokkiInLastDeal toimivat kuten
@@ -80,6 +81,7 @@ import {
   HAND_SIZE,
   mokkiAfterSweep,
   numUnits,
+  removedPileView,
   scoreRound,
   TABLE_START,
   takenPileView,
@@ -187,7 +189,7 @@ const configSchema: ConfigSchema = {
     removeEightCards: {
       type: 'boolean',
       title: 'Poista 8 korttia',
-      description: 'Kierroksen alussa 8 korttia poistetaan pelistä näkymättöminä.',
+      description: 'Kierroksen alussa 8 korttia pannaan syrjään kuvapuoli alas; ne paljastetaan pelin päätyttyä.',
       default: false,
     },
     endCondition: {
@@ -488,6 +490,8 @@ function view(state: LaistokasinoState, viewer: Viewer): LaistokasinoView {
   state.captured.forEach((cs, p) => {
     piles.push(takenPileView(p, cs, cfg.partnership, state.phase === 'finished'));
   });
+  const removedPile = removedPileView(state.removed, state.phase === 'finished');
+  if (removedPile) piles.push(removedPile);
   if (state.dead.length > 0) {
     piles.push({ id: 'dead', label: 'Ottamatta jääneet', cards: [...state.dead], count: state.dead.length });
   }

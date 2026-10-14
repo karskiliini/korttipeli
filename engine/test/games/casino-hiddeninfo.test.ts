@@ -24,22 +24,27 @@ interface Probe {
   numPlayers: number;
   phase: string;
   hands: Card[][];
+  removed?: Card[];
   captured: Card[][];
   scores: number[];
 }
 
 type Mod = GameModule;
 
-const cases: { name: string; mod: Mod; config: Record<string, unknown> }[] = [
+const cases: { name: string; mod: Mod; config: Record<string, unknown>; players?: number[] }[] = [
   { name: 'kasino', mod: kasino as Mod, config: {} },
   { name: 'kasino pareittain', mod: kasino as Mod, config: { partnership: true } },
   { name: 'laistokasino', mod: laistokasino as Mod, config: {} },
   { name: 'laistokasino toScore', mod: laistokasino as Mod, config: { endCondition: 'toScore', loseAtScore: 6 } },
   { name: 'laistokasino pareittain', mod: laistokasino as Mod, config: { partnership: true } },
+  { name: 'kasino 8 syrjään', mod: kasino as Mod, config: { removeEightCards: true }, players: [2] },
+  { name: 'laistokasino 8 syrjään', mod: laistokasino as Mod, config: { removeEightCards: true }, players: [2, 3] },
+  { name: 'laistokasino toScore 8 syrjään', mod: laistokasino as Mod, config: { removeEightCards: true, endCondition: 'toScore', loseAtScore: 6 }, players: [2] },
 ];
 
-for (const { name, mod, config } of cases) {
-  const counts = config.partnership ? [4] : [2, 3, 4];
+for (const { name, mod, config, players } of cases) {
+  const counts = players ?? (config.partnership ? [4] : [2, 3, 4]);
+  const hasRemoved = config.removeEightCards === true;
   describe(`${name}: kääntöpakan piilotieto`, () => {
     for (const n of counts) {
       it(`${n} pelaajaa: otetut kortit eivät näy näkymissä, siirroissa eikä tapahtumissa pelin aikana`, () => {
@@ -49,7 +54,9 @@ for (const { name, mod, config } of cases) {
           let s = mod.init(config, n, seed) as Probe & { current: number };
           const pick = lcg(seed);
           for (let guard = 0; s.phase !== 'finished' && guard < 3000; guard++) {
-            const taken = s.captured.flat();
+            const removed = s.removed ?? [];
+            if (hasRemoved && removed.length !== 8) leaks++;
+            const taken = [...s.captured.flat(), ...removed];
             sawTaken += taken.length;
             const viewers = [...Array.from({ length: s.numPlayers }, (_, i) => i), 'spectator' as const];
             for (const v of viewers) {
@@ -63,6 +70,9 @@ for (const { name, mod, config } of cases) {
                 const pile = cv.piles.find((p) => p.id === `taken-${u}`);
                 if (!pile || pile.cards.length !== 0 || pile.count !== cs.length) leaks++;
               });
+              // syrjään pantu pino: vain korttimäärä
+              const rp = cv.piles.find((p) => p.id === 'removed');
+              if (hasRemoved ? !rp || rp.cards.length !== 0 || rp.count !== 8 : rp !== undefined) leaks++;
               cv.players.forEach((p, i) => {
                 if (v !== i && p.hand !== undefined) leaks++;
               });
@@ -72,7 +82,7 @@ for (const { name, mod, config } of cases) {
             }
             const moves = mod.legalMoves(s as never, s.current) as BaseMove[];
             const move = moves[pick(moves.length)];
-            const before = new Set(taken);
+            const before = new Set(taken); // pelaajien pakat ja syrjään pantu pino
             const r = mod.apply(s as never, s.current, move);
             // Uusi jako/kierros sekoittaa kaikki kortit uudelleen: vanhan jaon pakka on silloin purettu.
             const reshuffled = (r.events as GameEvent[]).some((e) => e.type === 'newDeal' || e.type === 'newRound');
@@ -107,6 +117,14 @@ for (const { name, mod, config } of cases) {
           expect(pile?.cards).toEqual(cs);
           expect(pile?.count).toBe(cs.length);
         });
+        const rp = cv.piles.find((p) => p.id === 'removed');
+        if (hasRemoved) {
+          // paljastus lopussa: syrjään pannut kortit näkyvät kaikille
+          expect(rp?.cards).toEqual(s.removed);
+          expect(rp?.count).toBe(8);
+        } else {
+          expect(rp).toBeUndefined();
+        }
         expect(lastEvents.some((e) => e.type === 'dealScore' || e.type === 'roundScore')).toBe(true);
         expect(lastEvents.some((e) => e.type === 'gameEnd')).toBe(true);
       });
