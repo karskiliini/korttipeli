@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Card } from '../../src/core/cards.ts';
+import { standardDeck } from '../../src/core/cards.ts';
 import { resolveConfig } from '../../src/core/config.ts';
 import { clientView, turnSeats } from '../../src/core/moves.ts';
 import type { GameEvent } from '../../src/core/types.ts';
@@ -109,7 +110,8 @@ describe('paskahousu piilotieto: valepaska (kuvapuoli alas -pino)', () => {
         let s = paskahousu.init(cfg({ bluffMode: 'valepaska', ...extra }), players, seed);
         const pick = lcg(seed + 100);
         for (let guard = 0; s.phase !== 'finished' && guard < 3000; guard++) {
-          const faceDown = [...s.pile, ...s.removed];
+          // Aloituskortti on tahallaan julkinen (starter), joten se ei ole vuoto.
+          const faceDown = [...s.pile, ...s.removed].filter((c) => c !== s.starter?.card);
           for (const viewer of viewers(s)) {
             const cv = clientView(paskahousu, s, viewer);
             // Pinojen cards on aina tyhjä; count kertoo määrän.
@@ -129,6 +131,7 @@ describe('paskahousu piilotieto: valepaska (kuvapuoli alas -pino)', () => {
           const lp = s.lastPlay;
           const r = paskahousu.apply(s, seat, move);
           for (const e of r.events as GameEvent[]) {
+            if (e.type === 'starter') continue;
             if (e.type === 'reveal') {
               reveals++;
               // Paljastuu vain viimeisin lyönti, ei koko pinoa.
@@ -150,7 +153,7 @@ describe('paskahousu piilotieto: valepaska (kuvapuoli alas -pino)', () => {
   it('nosto kertoo muille vain määrän; kortit päätyvät vain nostajan käteen', () => {
     let s = paskahousu.init(cfg({ bluffMode: 'valepaska' }), 3, 7);
     const p0 = s.current;
-    const first = paskahousu.legalMoves(s, p0).find((m) => m.type === 'play')! as Extract<PaskahousuMove, { type: 'play' }>;
+    const first = paskahousu.legalMoves(s, p0).find((m) => m.type === 'play' && m.cards[0] !== s.starter?.card)! as Extract<PaskahousuMove, { type: 'play' }>;
     const c = first.cards[0];
     s = paskahousu.apply(s, p0, first).state;
     const p1 = s.current;
@@ -160,5 +163,69 @@ describe('paskahousu piilotieto: valepaska (kuvapuoli alas -pino)', () => {
     expect(mentions(clientView(paskahousu, r.state, (p1 + 1) % 3), c)).toBe(false);
     expect(mentions(clientView(paskahousu, r.state, 'spectator'), c)).toBe(false);
     expect(mentions(clientView(paskahousu, r.state, p1), c)).toBe(true); // nostaja näkee kortin omassa kädessään
+  });
+});
+
+describe('paskahousu piilotieto: poistopakka (kaadetut kortit kuvapuoli alas)', () => {
+  for (const [name, extra, players] of [
+    ['perus', {}, 3],
+    ['ässä ylin + neljä samaa', { aceIsHigh14: true, fourOfKindBurns: true }, 4],
+    ['ruotsalainen', { faceDownTableCards: true }, 3],
+    ['kaksi pakkaa', { twoDecks: true }, 4],
+  ] as const) {
+    it(`poistetut eivät näy missään näkymässä eikä tapahtumassa, vain määrä (${name})`, () => {
+      const single = !('twoDecks' in extra);
+      let leaks = 0;
+      let burns = 0;
+      for (let seed = 1; seed <= 12; seed++) {
+        let s = paskahousu.init(cfg({ ...extra }), players, seed);
+        const pick = lcg(seed + 300);
+        for (let guard = 0; s.phase !== 'finished' && guard < 6000; guard++) {
+          // Aloituskortti on tahallaan julkinen (starter), joten se ei ole vuoto.
+          const removed = s.removed.filter((c) => c !== s.starter?.card);
+          for (const viewer of viewers(s)) {
+            const cv = clientView(paskahousu, s, viewer);
+            const rp = cv.piles.find((p) => p.id === 'removed')!;
+            if (rp.cards.length !== 0 || rp.count !== s.removed.length) leaks++;
+            if (single) for (const c of removed) if (mentions(cv, c)) leaks++;
+          }
+          const { seat, move } = choose(s, pick);
+          const r = paskahousu.apply(s, seat, move);
+          for (const e of r.events as GameEvent[]) {
+            if (e.type === 'burn') {
+              burns++;
+              if (e.cards !== undefined || e.card !== undefined) leaks++;
+            }
+          }
+          s = r.state;
+        }
+      }
+      expect(burns).toBeGreaterThan(0);
+      expect(leaks).toBe(0);
+    }, 120_000);
+  }
+
+  it('kaadon jälkeen poistopakan määrä kasvaa, pino on tyhjä ja kaadetut kortit eivät ole kenenkään näkymässä', () => {
+    let s = paskahousu.init(cfg({}), 2, 1);
+    const used = ['TH', '9C', '5C', '6C', '7C', '3C', '3D', '4C', '4D', '8C', '5H'];
+    s = {
+      ...s,
+      starter: null,
+      starterAnnounced: true,
+      hands: [['TH', '9C', '5C', '6C', '7C'], ['3C', '3D', '4C', '4D', '8C']],
+      pile: ['5H'],
+      deck: standardDeck().filter((c) => !used.includes(c)),
+      removed: [],
+      current: 0,
+    };
+    const r = paskahousu.apply(s, 0, { type: 'play', cards: ['TH'] });
+    expect(r.events.find((e) => e.type === 'burn')).toMatchObject({ player: 0, count: 2 });
+    expect(r.state.removed).toEqual(['5H', 'TH']);
+    for (const viewer of viewers(r.state)) {
+      const cv = clientView(paskahousu, r.state, viewer);
+      expect(cv.piles.find((p) => p.id === 'removed')).toMatchObject({ cards: [], count: 2 });
+      expect(cv.piles.find((p) => p.id === 'pile')).toMatchObject({ cards: [], count: 0 });
+      expect(mentions(cv, '5H')).toBe(false);
+    }
   });
 });

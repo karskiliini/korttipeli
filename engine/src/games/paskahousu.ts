@@ -3,8 +3,23 @@
 //
 // Tulkinnat:
 // - Arvojärjestys 3 < … < K < A; kakkonen on erikoinen. Pinoon lyödään vähintään yhtä suuri kortti.
-// - Aloittaja: jaetuista korteista pienimmän (3, sitten 4 …; tasatilanteessa maajärjestys
-//   risti < ruutu < hertta < pata) haltija. Aloituskorttia ei ole pakko pelata.
+// - Aloittaja (käyttäjä 14.10.): peli alkaa pelaajalta, jolla on punainen kakkonen (hertta/ruutu 2). Jos
+//   useammalla, voittaa ensimmäinen jakajasta myötäpäivään laskien. Jos kenelläkään ei ole punaista kakkosta,
+//   sama punaisella kolmosella, sitten nelosella jne. (arvojärjestys 2, 3 … K, A). TULKINNAT: "kädessä" =
+//   pelaajan käsikortit jaon jälkeen (ruotsalaisessa tilassa vain käsi, ei pöytä- eikä piilokortteja; jos
+//   vaihtovaihe on käytössä, vaihdon jälkeinen käsi). Moottorilla ei ole jakajaa: jakaja on viimeinen paikka
+//   (jako alkaa paikasta 1), joten "jakajasta myötäpäivään" = paikkajärjestys 1, 2, … Jos kädessä ei ole yhtään
+//   punaista korttia (vain 2 pelaajaa, harvinaista), käytetään samaa arvojärjestystä mustilla korteilla
+//   (risti ennen pataa). Kahdella pakalla sama sääntö; samalla paikalla ruutu ja hertta: hertta kelpaa
+//   ensin (ei merkitystä, kortti vain ilmoitetaan). Aloittajan valintaperuste on julkinen tapahtuma
+//   starter { player, card } (aloituskortti paljastetaan kaikille, myös valepaskassa), joka lähetetään
+//   pelin ensimmäisen siirron tapahtumien kärjessä (vaihtovaiheessa viimeisen ready-siirron yhteydessä);
+//   näkymän starter-kenttä kertoo saman. Sääntö ei vaadi aloituskortin lyömistä, joten aloittaja saa
+//   lyödä minkä tahansa kortin (ei vaadita).
+// - Poistopakka (käyttäjä 14.10.): kaadetut kortit menevät kuvapuoli alas poistoon, jota ei voi katsoa
+//   pelin aikana: näkymä näyttää poistosta vain korttimäärän (cards [] kaikille ja katsojalle).
+//   burn-tapahtuma kertoo vain määrän; pinon kortit olivat jo julkisia (paitsi valepaskassa, jossa pino on
+//   kuvapuoli alas eikä niitä paljasteta). allCards sisältää poistetut (korttien säilyvyys).
 // - Siirrot: play (yksi tai useampi samanarvoinen kortti), tryDeck (pakan päällimmäinen paljastetaan;
 //   käy -> lyödään, muuten kortti ja pino nostetaan käteen) ja pickUp (nosta pino).
 //   tryDeck on sallittu vain, jos kädessä ei ole yhtään sopivaa korttia ja pakkaa on jäljellä.
@@ -122,7 +137,7 @@
 // - Pois jätetty: Paha Risti (kusihousun/valepaskan erikoissääntö, avoin kysymys).
 
 import type { Card } from '../core/cards.ts';
-import { RANK_CHARS, SUITS, cardName, groupByRank, rankOf, removeCards, sortCards, standardDeck, suitOf } from '../core/cards.ts';
+import { RANK_CHARS, cardName, groupByRank, rankOf, removeCards, sortCards, standardDeck, suitOf } from '../core/cards.ts';
 import { checkPlayerCount, resolveConfig } from '../core/config.ts';
 import { requireLegal } from '../core/moves.ts';
 import { ConfigError } from '../core/types.ts';
@@ -187,6 +202,10 @@ export interface PaskahousuState extends BaseState<PaskahousuConfig> {
   burnPending: boolean;
   /** bluffMode: käden tyhjentänyt pelaaja, joka merkitään ulos vasta kun epäilyn mahdollisuus on ohi. */
   pendingOut: PlayerIndex | null;
+  /** Aloittaja ja aloituskortti (julkinen); null ennen vaihtovaiheen päättymistä. */
+  starter: { player: PlayerIndex; card: Card } | null;
+  /** Starter-tapahtuma on jo lähetetty. */
+  starterAnnounced: boolean;
 }
 
 export type PaskahousuMove =
@@ -213,6 +232,8 @@ export interface PaskahousuView extends BaseView {
   claimed: string | null;
   /** bluffMode: viimeksi lyötyjen (kuvapuoli alas) korttien määrä. */
   claimedCount: number;
+  /** Aloittaja ja aloituskortti (paljastettu kaikille) tai null, jos aloittajaa ei ole vielä valittu. */
+  starter: { player: PlayerIndex; card: Card } | null;
 }
 
 export const configSchema: ConfigSchema = {
@@ -379,20 +400,23 @@ function combinations(items: readonly Card[], k: number): Card[][] {
   return out;
 }
 
-/** Aloittaja: pienimmän kortin (3, 4 …; maajärjestys risti < ruutu < hertta < pata) haltija. */
-function findStarter(hands: readonly (readonly Card[])[]): PlayerIndex {
-  let starter = 0;
-  let best: Card | null = null;
-  const key = (c: Card): number => handValue(c) * 4 + SUITS.indexOf(suitOf(c));
-  hands.forEach((h, p) => {
-    for (const c of h) {
-      if (best === null || key(c) < key(best)) {
-        best = c;
-        starter = p;
+/**
+ * Aloittaja: punaisen kakkosen haltija (paikkajärjestys), muuten punainen kolmonen, nelonen jne.
+ * (arvojärjestys 2, 3 … K, A). Ilman punaisia kortteja samalla tavalla mustilla.
+ */
+export function findStarter(hands: readonly (readonly Card[])[]): { player: PlayerIndex; card: Card } {
+  const order = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 1];
+  for (const suits of [['H', 'D'], ['C', 'S']]) {
+    for (const rank of order) {
+      for (let p = 0; p < hands.length; p++) {
+        for (const suit of suits) {
+          const card = hands[p].find((c) => rankOf(c) === rank && suitOf(c) === suit);
+          if (card !== undefined) return { player: p, card };
+        }
       }
     }
-  });
-  return starter;
+  }
+  return { player: 0, card: hands[0][0] };
 }
 
 function nextActive(s: PaskahousuState, from: PlayerIndex): PlayerIndex {
@@ -740,7 +764,7 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       hands.push(sortHand(deck.splice(0, cfg.handSize)));
     }
     const swapping = cfg.faceDownTableCards && cfg.tableCardSwap;
-    const starter = swapping ? 0 : findStarter(hands);
+    const starter = swapping ? null : findStarter(hands);
     return {
       game: 'paskahousu',
       config: cfg,
@@ -752,7 +776,7 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       deck,
       pile: [],
       removed: [],
-      current: starter,
+      current: starter?.player ?? 0,
       out: hands.map(() => false),
       finishOrder: [],
       dead: false,
@@ -764,6 +788,8 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       lastPlay: null,
       burnPending: false,
       pendingOut: null,
+      starter,
+      starterAnnounced: false,
     };
   },
 
@@ -821,6 +847,10 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     const m = requireLegal(paskahousu, state, player, move);
     const s = clone(state);
     const events: GameEvent[] = [];
+    if (!s.starterAnnounced && s.starter !== null && !s.swapping) {
+      s.starterAnnounced = true;
+      events.push({ type: 'starter', player: s.starter.player, card: s.starter.card });
+    }
     if (isBluff(s)) {
       applyBluff(s, player, m, events);
       return { state: s, events };
@@ -837,7 +867,10 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       const next = s.swapReady.findIndex((r) => !r);
       if (next < 0) {
         s.swapping = false;
-        s.current = findStarter(s.hands);
+        s.starter = findStarter(s.hands);
+        s.current = s.starter.player;
+        s.starterAnnounced = true;
+        events.push({ type: 'starter', player: s.starter.player, card: s.starter.card });
       } else {
         // Seuraava vielä valmistumaton pelaaja kiertojärjestyksessä.
         for (let i = 1; i <= s.numPlayers; i++) {
@@ -885,11 +918,11 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       return pv;
     });
     const bluff = isBluff(state);
-    // Valepaskassa pino ja poistetut ovat kuvapuoli alas: kortteja ei näytetä kenellekään (vain määrä).
+    // Poistetut ovat aina kuvapuoli alas (ei katsottavissa): vain määrä. Valepaskassa myös pino on kuvapuoli alas.
     const piles: PileView[] = [
       { id: 'deck', label: 'Pakka', cards: [], count: state.deck.length },
       { id: 'pile', label: 'Pino', cards: bluff ? [] : [...state.pile], count: state.pile.length },
-      { id: 'removed', label: 'Poistetut', cards: bluff ? [] : [...state.removed], count: state.removed.length },
+      { id: 'removed', label: 'Poistetut', cards: [], count: state.removed.length },
     ];
     const top = topRank(state);
     const claimedName = top === null ? '' : rankName(top);
@@ -926,6 +959,7 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       bluff,
       claimed: top === null || !bluff ? null : claimChar(top),
       claimedCount: bluff ? (state.lastPlay?.count ?? 0) : 0,
+      starter: state.starter === null ? null : { ...state.starter },
     };
   },
 

@@ -35,6 +35,8 @@ function bs(o: Setup = {}): PaskahousuState {
   const rest = standardDeck().filter((c) => !used.includes(c));
   return {
     ...base,
+    starter: null,
+    starterAnnounced: true,
     hands: hands.map((h) => sortCards(h)),
     pile: [...pile],
     deck: o.withDeck ? [...rest, ...[...(o.deckTop ?? [])].reverse()] : [],
@@ -536,7 +538,7 @@ describe('paskahousu valepaska: piilotieto', () => {
         return (x >>> 8) % n;
       };
       while (s.phase !== 'finished' && guard++ < 6000) {
-        const hidden = new Set([...s.pile, ...s.removed]);
+        const hidden = new Set([...s.pile, ...s.removed].filter((c) => c !== s.starter?.card)); // aloituskortti on julkinen
         for (const viewer of [0, 1, 2, 'spectator'] as const) {
           const v = paskahousu.view(s, viewer);
           for (const p of v.piles) for (const c of p.cards) if (hidden.has(c)) leaks++;
@@ -547,7 +549,7 @@ describe('paskahousu valepaska: piilotieto', () => {
         }
         const r = paskahousu.apply(s, s.current, bluffChoose(paskahousu.legalMoves(s, s.current), pick));
         for (const e of r.events) {
-          if (e.visibleTo !== undefined || e.type === 'reveal' || e.type === 'challenge') continue;
+          if (e.visibleTo !== undefined || e.type === 'reveal' || e.type === 'challenge' || e.type === 'starter') continue;
           if (e.cards !== undefined || e.card !== undefined) leaks++;
         }
         s = r.state;

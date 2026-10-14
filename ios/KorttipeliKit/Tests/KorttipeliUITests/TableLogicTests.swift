@@ -164,6 +164,21 @@ struct TableLayoutTests {
         #expect(piles[3].visibleCards.map(\.code) == ["4C", "5D"])
     }
 
+    @Test func paskahousuRemovedPileIsFaceDown() throws {
+        // Poistopakka (kaadetut): engine antaa vain määrän -> piirtyy selkinä korttimäärän kanssa, ei kuvapuolia.
+        let json = #"""
+        [{"id":"pile","label":"Pino","cards":["4H","6H"],"count":2},
+         {"id":"removed","label":"Poistetut","cards":[],"count":6}]
+        """#
+        let piles = try JSONDecoder().decode([PileView].self, from: Data(json.utf8))
+        let (rows, regular) = TableLayout.splitPiles(piles)
+        #expect(rows.isEmpty && regular.map(\.id) == ["pile", "removed"])
+        let removed = piles[1]
+        #expect(removed.visibleCards.isEmpty)
+        #expect(removed.count - removed.visibleCards.count == 6)   // PileStackView: backStack(6)
+        #expect(piles[0].visibleCards.map(\.code) == ["4H", "6H"])
+    }
+
     @Test func turnTimer() {
         let now = Date(timeIntervalSince1970: 1_000_000)
         let iso = ISO8601DateFormatter().string(from: now.addingTimeInterval(30))
