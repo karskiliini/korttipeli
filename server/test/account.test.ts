@@ -112,6 +112,51 @@ describe('DELETE /account', () => {
   });
 });
 
+describe('chat-ilmoitusten säilytys ja anonymisointi', () => {
+  const servers: RunningServer[] = [];
+  afterEach(async () => { await Promise.all(servers.splice(0).map((s) => s.close())); });
+  const rep = (id: string, reporterId: string, reportedUserId: string, createdAt: string) =>
+    ({ id, reporterId, reportedUserId, tableId: 't1', messageText: 'x', reason: 'spam', createdAt });
+
+  it('purgeExpired poistaa yli 183 vrk vanhat ilmoitukset now()-kellon mukaan', async () => {
+    const clock = new ManualClock();
+    const { server, store } = await startServer({ clock });
+    try {
+      const a = await guest(server, 'Aino');
+      const b = await guest(server, 'Beeta');
+      const day = 24 * 3600 * 1000;
+      const t0 = clock.now();
+      const iso = (ms: number) => new Date(ms).toISOString();
+      await store.addReport(rep('r-old', a.user.id, b.user.id, iso(t0 - 184 * day)));
+      await store.addReport(rep('r-new', a.user.id, b.user.id, iso(t0 - 100 * day)));
+      expect((await server.purgeExpired()).reports).toBe(1);
+      expect((await store.getReports()).map((r) => r.id)).toEqual(['r-new']);
+      clock.advance(90 * day); // r-new on nyt 190 vrk vanha
+      expect((await server.purgeExpired()).reports).toBe(1);
+      expect(await store.getReports()).toEqual([]);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('DELETE /account anonymisoi tilin ilmoitukset mutta jättää muiden ilmoitukset', async () => {
+    const { server, store } = await startServer({ botDelayMs: 20 });
+    servers.push(server);
+    const a = await guest(server, 'Aino');
+    const b = await guest(server, 'Beeta');
+    const c = await guest(server, 'Ceeta');
+    await store.addReport(rep('r1', a.user.id, b.user.id, 'x'));
+    await store.addReport(rep('r2', b.user.id, a.user.id, 'x'));
+    await store.addReport(rep('r3', b.user.id, c.user.id, 'x'));
+    expect((await del(server, a.token)).status).toBe(200);
+    const reports = await store.getReports();
+    expect(reports.map((r) => [r.id, r.reporterId, r.reportedUserId])).toEqual([
+      ['r1', 'deleted', b.user.id], ['r2', b.user.id, 'deleted'], ['r3', b.user.id, c.user.id],
+    ]);
+    expect(JSON.stringify(reports)).not.toContain(a.user.id);
+  });
+});
+
 describe('vanhentuneiden sessioiden siivous', () => {
   it('server.purgeExpired poistaa vanhentuneet sessiot ja liput, mutta ei voimassa olevia', async () => {
     const clock = new ManualClock();
@@ -119,7 +164,7 @@ describe('vanhentuneiden sessioiden siivous', () => {
     try {
       const a = await guest(server, 'Aino');
       await fetch(`${base(server)}/ws-ticket`, { method: 'POST', headers: { authorization: `Bearer ${a.token}` } });
-      expect(await server.purgeExpired()).toEqual({ sessions: 0, tickets: 0 });
+      expect(await server.purgeExpired()).toEqual({ sessions: 0, tickets: 0, reports: 0 });
       clock.advance(60_000);
       expect((await server.purgeExpired()).tickets).toBe(1);
       clock.advance(40 * 24 * 3600 * 1000);

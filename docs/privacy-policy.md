@@ -28,7 +28,7 @@ Voit pelata vieraana (nimi ja hahmo) tai kirjautua Sign in with Applella (iOS/ma
 | Push-tunnus | Apple Push -laitetunnus tai selaimen Web Push -tilaus (osoite ja avaimet) | oman vuoron ja kutsujen ilmoitukset | Tilin poistoon asti, tai kunnes palvelu ilmoittaa tunnuksen virheelliseksi |
 | Ilmoitusloki | tieto siitä, että ilmoitus on lähetetty | ei lähetetä samaa ilmoitusta kahdesti | Tilin poistoon asti |
 | Estolista | ketä olet estänyt | chat-moderointi | Tilin poistoon asti |
-| Chat-ilmoitus | ilmoittamasi viestin **alkuperäinen suodattamaton teksti**, ilmoittajan ja ilmoitetun tunnisteet, pöytä, syy ja aika | väärinkäytösten käsittely (App Store 1.2) | [KÄYTTÄJÄ: säilytysaika, esim. 12 kk. Koodi ei poista ilmoituksia automaattisesti] |
+| Chat-ilmoitus | ilmoittamasi viestin **alkuperäinen suodattamaton teksti**, ilmoittajan ja ilmoitetun tunnisteet, pöytä, syy ja aika | väärinkäytösten käsittely (App Store 1.2) | 6 kk ilmoituksesta, minkä jälkeen palvelin poistaa sen automaattisesti; tilin poistossa tunnisteet anonymisoidaan heti |
 
 **Chat-viestit:** pöydän chat-viestejä ei tallenneta tietokantaan. Viesti välitetään pöydän osallistujille
 reaaliajassa. Ilmiantoja varten palvelin pitää muistissaan (ei levyllä) enintään 100 viimeisintä viestiä
@@ -87,9 +87,10 @@ Voit poistaa tilisi sovelluksessa (Asetukset, Poista tili). Poistossa:
   tiliäsi ei voi enää tunnistaa tai kirjautua siihen,
 - pelitapahtumat (pöydät, paikat, siirrot, lopputulokset) säilyvät anonymisoituina tilitunnisteeseen sidottuina,
   jotta muiden pelaajien pelihistoria ei katoa.
-- Chat-ilmoitukset (jos olet ilmoittanut tai sinut on ilmoitettu) eivät poistu tilin poistossa; ne viittaavat
-  vain anonymisoituun tunnisteeseen. [KÄYTTÄJÄ: päätä, poistetaanko tai anonymisoidaanko ilmoitukset tilin
-  poistossa vai säilytetäänkö ne määräajan väärinkäytösten selvittämistä varten, ja päivitä tämä kohta.]
+- Chat-ilmoitukset (jos olet ilmoittanut tai sinut on ilmoitettu) säilyvät väärinkäytösten selvittämistä varten
+  6 kuukautta ilmoituksen tekemisestä ja poistetaan sen jälkeen automaattisesti. Tilin poistossa tunnisteesi
+  korvataan ilmoituksissa kiinteällä "poistettu käyttäjä" -tunnisteella, joten ilmoitusta ei voi enää yhdistää
+  tiliisi tai pelihistoriaasi.
 
 Jos haluat pelitapahtumasi poistettavan kokonaan, ota yhteyttä: [SÄHKÖPOSTI].
 Varmuuskopiot ja hosting-palvelun lokit poistuvat [KÄYTTÄJÄ: säilytysaika, esim. 30 pv] kuluessa.
@@ -138,8 +139,9 @@ outside the EU/EEA: [TO BE CONFIRMED, depends on hosting].
 
 **Deletion:** you can delete your account in the app. This ends sessions, revokes the Apple sign-in token, deletes
 the Supabase Auth user (email), removes push tokens, notification log, blocks and spectator rights, and anonymizes
-your name and clears the external identifier. Game history remains in anonymized form. Chat reports are not
-removed automatically [DECISION PENDING]. Backups expire within [PERIOD].
+your name and clears the external identifier. Game history remains in anonymized form. Chat reports are kept for
+6 months from filing and then deleted automatically; on account deletion your identifier in them is replaced with
+a fixed "deleted user" identifier, so they can no longer be linked to your account or game history. Backups expire within [PERIOD].
 
 **Your rights:** access, rectification, erasure, restriction, objection, portability, withdrawal of consent;
 contact [EMAIL]. You may complain to your supervisory authority, in Finland the Data Protection Ombudsman

@@ -79,6 +79,9 @@ export interface NotificationRow {
   sentAt: string;
 }
 
+/** Kiinteä käyttäjärivi (schema), jolle poistettujen tilien chat-ilmoitusten tunnisteet anonymisoidaan. */
+export const DELETED_USER_ID = 'deleted';
+
 export interface ReportRow {
   id: string;
   reporterId: string;
@@ -103,11 +106,15 @@ export interface Store {
   /** Poistaa vanhentuneet sessiot (`expires_at` <= nyt); palauttaa poistettujen määrän. */
   purgeExpiredSessions(nowMs: number): Promise<number>;
   /**
-   * Tilin poisto: poistaa sessiot, push-tokenit, ilmoitukset ja katsojarivit sekä anonymisoi käyttäjärivin
-   * (näyttönimi `anonymizedName`, ulkoinen tunniste pois, `auth_provider` = 'deleted'). Rivi jää, jotta
-   * päättyneiden pelien paikat/event logit ja uusinnat säilyvät. Ei kosketa pöytäpaikkoihin (TableManager hoitaa).
+   * Tilin poisto: poistaa sessiot, push-tokenit, push-ilmoitusloki (notifications), estot ja katsojarivit sekä
+   * anonymisoi käyttäjärivin (näyttönimi `anonymizedName`, ulkoinen tunniste pois, `auth_provider` = 'deleted').
+   * Rivi jää, jotta päättyneiden pelien paikat/event logit ja uusinnat säilyvät. Chat-ilmoitukset (reports)
+   * säilyvät, mutta käyttäjän tunniste niissä (ilmoittaja/ilmoitettu) vaihdetaan `DELETED_USER_ID`:ksi.
+   * Ei kosketa pöytäpaikkoihin (TableManager hoitaa).
    */
   deleteAccount(userId: string, anonymizedName: string): Promise<void>;
+  /** Poistaa chat-ilmoitukset, joiden `created_at` < `cutoffIso`; palauttaa poistettujen määrän. */
+  purgeOldReports(cutoffIso: string): Promise<number>;
   /** Sign in with Apple -refresh token (tunnuksen mitätöintiä varten tilin poistossa). Yksi per käyttäjä; uusi korvaa vanhan. */
   saveAppleToken(userId: string, clientId: string, refreshToken: string, createdAt: string): Promise<void>;
   /** Heittää, jos tallennettua tokenia ei voi purkaa (väärä avain / muokattu data); kutsuja kirjaa ja jatkaa. */
@@ -256,8 +263,14 @@ export class SqliteStore implements Store {
       this.run('DELETE FROM notifications WHERE user_id = ?', userId);
       this.run('DELETE FROM spectators WHERE user_id = ?', userId);
       this.run('DELETE FROM blocks WHERE blocker_id = ? OR blocked_id = ?', userId, userId);
+      this.run('UPDATE reports SET reporter_id = ? WHERE reporter_id = ?', DELETED_USER_ID, userId);
+      this.run('UPDATE reports SET reported_user_id = ? WHERE reported_user_id = ?', DELETED_USER_ID, userId);
       this.run("UPDATE users SET display_name = ?, auth_provider = 'deleted', external_id = NULL WHERE id = ?", anonymizedName, userId);
     });
+  }
+  async purgeOldReports(cutoffIso: string): Promise<number> {
+    const r = this.db.prepare('DELETE FROM reports WHERE created_at < ?').run(cutoffIso);
+    return Number(r.changes);
   }
 
   async saveAppleToken(userId: string, clientId: string, refreshToken: string, createdAt: string): Promise<void> {

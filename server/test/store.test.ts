@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { SqliteStore, type Store, type TableRow, type UserRow } from '../src/store.ts';
+import { DELETED_USER_ID, SqliteStore, type Store, type TableRow, type UserRow } from '../src/store.ts';
 import { PgStore } from '../src/pgstore.ts';
 import { TokenCipher } from '../src/token-crypto.ts';
 import { randomBytes } from 'node:crypto';
@@ -207,6 +207,40 @@ for (const backend of backends) describe.skipIf(!backend.enabled)(backend.name, 
     await s.deleteAccount('u1', 'Poistettu pelaaja');
   });
 
+  it('deleteAccount anonymisoi chat-ilmoitusten tunnisteet (ilmoittaja ja ilmoitettu), muut ilmoitukset jäävät', async () => {
+    const s = await open();
+    for (const id of ['u1', 'u2', 'u3']) await s.createUser(user(id));
+    const rep = (id: string, reporterId: string, reportedUserId: string) =>
+      s.addReport({ id, reporterId, reportedUserId, tableId: 't1', messageText: 'viesti', reason: 'spam', createdAt: '2026-01-01T00:00:00.000Z' });
+    await rep('r1', 'u1', 'u2'); // u1 ilmoittajana
+    await rep('r2', 'u2', 'u1'); // u1 ilmoitettuna
+    await rep('r3', 'u2', 'u3'); // ei koske u1:tä
+    await s.deleteAccount('u1', 'Poistettu pelaaja');
+    const byId = Object.fromEntries((await s.getReports()).map((r) => [r.id, r]));
+    expect(byId.r1).toMatchObject({ reporterId: DELETED_USER_ID, reportedUserId: 'u2', messageText: 'viesti' });
+    expect(byId.r2).toMatchObject({ reporterId: 'u2', reportedUserId: DELETED_USER_ID });
+    expect(byId.r3).toMatchObject({ reporterId: 'u2', reportedUserId: 'u3' });
+    // kiinteä käyttäjärivi on olemassa eikä siihen voi kirjautua
+    expect(await s.getUser(DELETED_USER_ID)).toMatchObject({ authProvider: 'deleted', externalId: null, displayName: 'Poistettu pelaaja' });
+    // kahden poistetun käyttäjän ilmoitukset eivät törmää, ja poisto on idempotentti
+    await s.deleteAccount('u2', 'Poistettu pelaaja');
+    await s.deleteAccount('u2', 'Poistettu pelaaja');
+    expect((await s.getReports()).filter((r) => r.reporterId === DELETED_USER_ID || r.reportedUserId === DELETED_USER_ID)).toHaveLength(3);
+  });
+
+  it('purgeOldReports poistaa vain katkaisuhetkeä vanhemmat ilmoitukset', async () => {
+    const s = await open();
+    await s.createUser(user('u1')); await s.createUser(user('u2'));
+    const rep = (id: string, createdAt: string) =>
+      s.addReport({ id, reporterId: 'u1', reportedUserId: 'u2', tableId: 't1', messageText: 'x', reason: 'spam', createdAt });
+    await rep('old', '2026-01-01T00:00:00.000Z');
+    await rep('edge', '2026-02-01T00:00:00.000Z');
+    await rep('new', '2026-03-01T00:00:00.000Z');
+    expect(await s.purgeOldReports('2026-02-01T00:00:00.000Z')).toBe(1);
+    expect((await s.getReports()).map((r) => r.id).sort()).toEqual(['edge', 'new']);
+    expect(await s.purgeOldReports('2026-02-01T00:00:00.000Z')).toBe(0);
+  });
+
   it('paikan bottihahmo tallentuu ja nollautuu kun paikka ei ole botti', async () => {
     const s = await open();
     await s.createUser(user('u1'));
@@ -405,6 +439,42 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('PgStore: vanhan kannan Apple-to
     const raw = (await (s as any).pool.query('SELECT refresh_token FROM apple_tokens')).rows[0].refresh_token as string;
     expect(raw.startsWith('v1:')).toBe(true);
     expect(await s.getAppleToken('u1')).toEqual({ clientId: 'c', refreshToken: 'plain-1' });
+    await s.close();
+  });
+});
+
+describe('SqliteStore: vanha kanta saa kiinteän poistetun käyttäjän rivin avattaessa', () => {
+  it('rivi lisätään migraatiossa, idempotentisti, ja olemassa olevat ilmoitukset säilyvät', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kp-del-'));
+    try {
+      const path = join(dir, 'a.sqlite');
+      const old = new SqliteStore(path);
+      await old.createUser(user('u1')); await old.createUser(user('u2'));
+      await old.addReport({ id: 'r1', reporterId: 'u1', reportedUserId: 'u2', tableId: 't', messageText: 'x', reason: 'spam', createdAt: 'a' });
+      // simuloi vanhaa kantaa: rivi puuttuu
+      (old as any).db.prepare('DELETE FROM users WHERE id = ?').run(DELETED_USER_ID);
+      expect(await old.getUser(DELETED_USER_ID)).toBeNull();
+      await old.close();
+      for (let i = 0; i < 2; i++) {
+        const s = new SqliteStore(path);
+        expect(await s.getUser(DELETED_USER_ID)).toMatchObject({ authProvider: 'deleted', displayName: 'Poistettu pelaaja' });
+        await s.deleteAccount('u1', 'Poistettu pelaaja');
+        expect((await s.getReports())[0].reporterId).toBe(DELETED_USER_ID);
+        await s.close();
+      }
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+});
+
+describe.skipIf(!process.env.TEST_DATABASE_URL)('PgStore: vanha kanta saa kiinteän poistetun käyttäjän rivin avattaessa', () => {
+  it('rivi lisätään migraatiossa', async () => {
+    const schema = `t_del_${Date.now()}`;
+    const url = process.env.TEST_DATABASE_URL!;
+    const old = await PgStore.open(url, { schema });
+    await (old as any).pool.query('DELETE FROM users WHERE id = $1', [DELETED_USER_ID]);
+    await old.close();
+    const s = await PgStore.open(url, { schema, dropSchemaOnClose: true });
+    expect(await s.getUser(DELETED_USER_ID)).toMatchObject({ authProvider: 'deleted' });
     await s.close();
   });
 });

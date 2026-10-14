@@ -129,4 +129,11 @@ CREATE TABLE IF NOT EXISTS reports (
 );
 CREATE INDEX IF NOT EXISTS reports_created ON reports(created_at);
 
+-- Tilin poistossa chat-ilmoitusten (reports) käyttäjätunnisteet vaihdetaan tähän kiinteään käyttäjään, jotta
+-- ilmoitusta ei voi enää yhdistää poistettuun käyttäjään eikä hänen pelihistoriaansa (viiteavain vaatii rivin).
+-- auth_provider 'deleted' -> ei koskaan sessiota eikä tokenia (ks. auth.ts). Idempotentti: vanhat kannat saavat rivin käynnistyksessä.
+INSERT INTO users (id, display_name, avatar_id, auth_provider, external_id, created_at)
+  VALUES ('deleted', 'Poistettu pelaaja', 'default', 'deleted', NULL, '1970-01-01T00:00:00.000Z')
+  ON CONFLICT DO NOTHING;
+
 INSERT INTO schema_version (version) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM schema_version);

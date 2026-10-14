@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import pg from 'pg';
 import type { GameResult } from '@korttipeli/engine';
 import { openToken, sealToken, TokenCipher } from './token-crypto.ts';
+import { DELETED_USER_ID } from './store.ts';
 import type {
   GameRow, MoveRow, NotificationRow, PushTokenRow, ReportRow, SeatRow, SessionRow, Store, TableRow, UserRow,
 } from './store.ts';
@@ -154,6 +155,8 @@ export class PgStore implements Store {
       await client.query('DELETE FROM notifications WHERE user_id = $1', [userId]);
       await client.query('DELETE FROM spectators WHERE user_id = $1', [userId]);
       await client.query('DELETE FROM blocks WHERE blocker_id = $1 OR blocked_id = $1', [userId]);
+      await client.query('UPDATE reports SET reporter_id = $1 WHERE reporter_id = $2', [DELETED_USER_ID, userId]);
+      await client.query('UPDATE reports SET reported_user_id = $1 WHERE reported_user_id = $2', [DELETED_USER_ID, userId]);
       await client.query("UPDATE users SET display_name = $1, auth_provider = 'deleted', external_id = NULL WHERE id = $2", [anonymizedName, userId]);
       await client.query('COMMIT');
     } catch (e) {
@@ -162,6 +165,11 @@ export class PgStore implements Store {
     } finally {
       client.release();
     }
+  }
+
+  async purgeOldReports(cutoffIso: string): Promise<number> {
+    const r = await this.pool.query('DELETE FROM reports WHERE created_at < $1', [cutoffIso]);
+    return r.rowCount ?? 0;
   }
 
   async saveAppleToken(userId: string, clientId: string, refreshToken: string, createdAt: string): Promise<void> {

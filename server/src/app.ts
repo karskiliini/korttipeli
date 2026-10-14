@@ -10,6 +10,7 @@ import { consoleLogger, ServerError, type Logger } from './errors.ts';
 import { Hub } from './hub.ts';
 import { gameInfos, Lobby } from './lobby.ts';
 import type { Store } from './store.ts';
+
 import { TableManager } from './tables.ts';
 import { attachWebSocket } from './ws.ts';
 import { resolveClock, type Clock } from './clock.ts';
@@ -20,6 +21,9 @@ import { TicketStore } from './tickets.ts';
 import { resolveLimits, type Limits } from './limits.ts';
 import { BlockList } from './blocks.ts';
 import { randomUUID } from 'node:crypto';
+
+/** Chat-ilmoitusten (`reports`) säilytysaika: 6 kk (183 vrk), jonka jälkeen ne poistetaan `purgeExpired`issa. */
+const REPORT_RETENTION_MS = 183 * 24 * 3600 * 1000;
 
 export interface ServerOptions {
   store: Store;
@@ -59,7 +63,7 @@ export interface RunningServer {
   address: { host: string; port: number };
   close(): Promise<void>;
   /** Siivoaa vanhentuneet sessiot ja WS-liput (main.ts kutsuu ajastetusti). */
-  purgeExpired(): Promise<{ sessions: number; tickets: number }>;
+  purgeExpired(): Promise<{ sessions: number; tickets: number; reports: number }>;
 }
 
 const MAX_BODY = 4096;
@@ -398,7 +402,8 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
     http,
     address: { host: addr.address, port: addr.port },
     async purgeExpired() {
-      return { sessions: await store.purgeExpiredSessions(now()), tickets: tickets.purgeExpired() };
+      const cutoff = new Date(now() - REPORT_RETENTION_MS).toISOString();
+      return { sessions: await store.purgeExpiredSessions(now()), tickets: tickets.purgeExpired(), reports: await store.purgeOldReports(cutoff) };
     },
     async close() {
       await tables.close();

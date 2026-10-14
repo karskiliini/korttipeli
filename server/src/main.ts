@@ -36,6 +36,7 @@ const purge = async () => {
   try {
     const r = await server.purgeExpired();
     if (r.sessions > 0) console.log(`Siivottu ${r.sessions} vanhentunutta sessiota`);
+    if (r.reports > 0) console.log(`Poistettu ${r.reports} yli 6 kk vanhaa chat-ilmoitusta`);
   } catch (e) {
     console.error('Sessioiden siivous epäonnistui', e);
   }
