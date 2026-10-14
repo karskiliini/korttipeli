@@ -76,9 +76,20 @@ enum TableLayout {
         return seatCenter.x > tableWidth / 2 + 1 ? .left : .right
     }
 
-    static func cardWidth(forTable size: CGSize) -> CGFloat {
-        min(54, max(26, min(size.width, size.height) / 11))
+    /// Pöydän keskialueen korttien leveys: skaalautuu keskialueen koon mukaan (iPhone ≈ 65, iPad/Mac ≤ 104).
+    /// Jos pinoja on paljon, `ScaledToFit` pienentää sisällön tarvittaessa.
+    static func cardWidth(forTable center: CGSize) -> CGFloat {
+        guard center.width > 1, center.height > 1 else { return 60 }
+        return min(104, max(44, min(center.width / 3.4, center.height / 2.6)))
     }
+
+    /// Oman käden korttien leveys käytettävissä olevan leveyden mukaan (iPhone ≈ 75, iPad/Mac ≤ 120).
+    static func handCardWidth(available: CGFloat) -> CGFloat {
+        min(120, max(64, available / 5.2))
+    }
+
+    /// Käsialueen korkeus: kortti + nosto (valittu) + viuhkan kallistus.
+    static func handHeight(cardWidth: CGFloat) -> CGFloat { cardWidth * 1.4 + 30 }
 
     static func seatScale(forTable size: CGSize, count: Int) -> CGFloat {
         let base = min(size.width, size.height) / 430

@@ -9,6 +9,8 @@ export interface CardViewProps {
   /** Nelivärinen pakka (kuvakortit ja selkäpuoli). */
   fourColor?: boolean;
   width?: number;
+  /** Responsiivinen koko CSS-muuttujista (ks. styles.css): käsi, pino tai pieni selkäkortti. Ohittaa `width`n. */
+  size?: 'hand' | 'pile' | 'mini';
   selected?: boolean;
   dimmed?: boolean;
   onClick?: () => void;
@@ -78,10 +80,10 @@ export function CardImage({ card, finnish = false, fourColor = false }: { card: 
   return <img src={src} alt={card ? `${card}` : t('card.back')} draggable={false} onError={() => setFailed(true)} style={{ width: '100%', height: '100%', display: 'block' }} />;
 }
 
-export function CardView({ card, finnish, fourColor, width = 54, selected, dimmed, onClick, onDoubleClick }: CardViewProps) {
-  const cls = ['card', selected ? 'selected' : '', dimmed ? 'dimmed' : '', onClick ? 'clickable' : ''].filter(Boolean).join(' ');
+export function CardView({ card, finnish, fourColor, width = 54, size, selected, dimmed, onClick, onDoubleClick }: CardViewProps) {
+  const cls = ['card', size ? `card-${size}` : '', selected ? 'selected' : '', dimmed ? 'dimmed' : '', onClick ? 'clickable' : ''].filter(Boolean).join(' ');
   const inner = <CardImage card={card} finnish={finnish} fourColor={fourColor} />;
-  const style = { width, height: width * 1.4 };
+  const style = size ? undefined : { width, height: width * 1.4 };
   if (!onClick) return <div className={cls} style={style}>{inner}</div>;
   return (
     <button type="button" className={cls} style={style} onClick={onClick} onDoubleClick={onDoubleClick} aria-pressed={selected} data-card={card ?? ''}>

@@ -32,6 +32,7 @@ struct TableView: View {
     @State private var resultHeld = false
     @Environment(\.kpReduceMotion) private var reduceMotion
     @State private var panelOpen = false
+    @State private var containerWidth: CGFloat = 390
     @State private var chatText = ""
     @State private var reportTarget: ChatMessage?
     @State private var blockTarget: UserSummary?
@@ -90,6 +91,11 @@ struct TableView: View {
             panel
         }
         .padding(.horizontal, 8).padding(.bottom, 6)
+        .background(GeometryReader { g in
+            Color.clear
+                .onAppear { containerWidth = g.size.width }
+                .onChange(of: g.size.width) { _, w in containerWidth = w }
+        })
         .animation(.snappy(duration: 0.35).unless(reduceMotion), value: session.seq)
         .animation(.snappy(duration: 0.25).unless(reduceMotion), value: selected)
         .animation(.snappy(duration: 0.25).unless(reduceMotion), value: selectedTable)
@@ -246,7 +252,7 @@ struct TableView: View {
     private func centerArea(in size: CGSize) -> some View {
         if let base {
             let (rows, regular) = TableLayout.splitPiles(base.piles)
-            let cw = TableLayout.cardWidth(forTable: size.width < 1 ? CGSize(width: 300, height: 300) : CGSize(width: size.width * 1.4, height: size.height * 1.5))
+            let cw = TableLayout.cardWidth(forTable: size)
             let rowCW = rows.isEmpty ? cw : min(cw, size.height / CGFloat(max(rows.count, 1)) / 1.55)
             // Paljon pinoja (ruotsalainen paskahousu: pöytä- ja piilopinot paikoittain): pienemmät kortit.
             let (seatPiles, others) = TableLayout.splitSeatPiles(regular)
@@ -371,7 +377,7 @@ struct TableView: View {
             EmptyView()
         } else if !hand.isEmpty {
             GeometryReader { geo in
-                let cw = min(70, max(40, geo.size.width / 6.5))
+                let cw = TableLayout.handCardWidth(available: geo.size.width)
                 let st = TableLayout.handStep(count: hand.count, cardWidth: cw, available: geo.size.width - 28)
                 let total = cw + st.step * CGFloat(max(0, hand.count - 1))
                 let ids = TableLayout.uniqueIDs(hand)
@@ -407,7 +413,7 @@ struct TableView: View {
                     content.frame(width: geo.size.width, alignment: .center)
                 }
             }
-            .frame(height: 116)
+            .frame(height: TableLayout.handHeight(cardWidth: TableLayout.handCardWidth(available: containerWidth - 16)))
         }
     }
 
