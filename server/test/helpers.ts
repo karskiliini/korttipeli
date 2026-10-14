@@ -3,11 +3,23 @@ import type { AuthResponse } from '@korttipeli/protocol';
 import { createServer, type RunningServer, type ServerOptions } from '../src/app.ts';
 import { consoleLogger, silentLogger } from '../src/errors.ts';
 import { SqliteStore, type Store } from '../src/store.ts';
+import { PgStore } from '../src/pgstore.ts';
+import { randomUUID } from 'node:crypto';
+
+/** Tuore PgStore omaan skeemaansa (pudotetaan close():ssa). Vaatii TEST_DATABASE_URL. */
+export function openTestPg(): Promise<PgStore> {
+  return PgStore.open(process.env.TEST_DATABASE_URL!, { schema: `t_${randomUUID().replace(/-/g, '')}`, dropSchemaOnClose: true, max: 4 });
+}
+
+/** Palvelintestien oletuskanta: SQLite, tai Postgres kun TEST_STORE=pg ja TEST_DATABASE_URL on asetettu. */
+async function defaultStore(): Promise<Store> {
+  return process.env.TEST_STORE === 'pg' && process.env.TEST_DATABASE_URL ? openTestPg() : new SqliteStore(':memory:');
+}
 
 export const SECRET = 'test-secret-test-secret-1234';
 
 export async function startServer(opts: Partial<ServerOptions> & { store?: Store } = {}): Promise<{ server: RunningServer; store: Store }> {
-  const store = opts.store ?? new SqliteStore(':memory:');
+  const store = opts.store ?? (await defaultStore());
   const server = await createServer({
     store, port: 0, authSecret: SECRET, logger: process.env.DEBUG_TEST ? consoleLogger : silentLogger,
     botDelayMs: 0, finishedLingerMs: 200, ...opts,

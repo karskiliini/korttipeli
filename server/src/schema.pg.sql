@@ -1,0 +1,94 @@
+-- Korttipelipalvelimen skeema PostgreSQL:lle (SPEC §5); vastaa schema.sql:ää.
+-- Aikaleimat pidetään TEXT-sarakkeina (ISO 8601), jotta Store-rajapinnan palauttamat arvot
+-- ovat täsmälleen samat kuin SqliteStoressa. JSON-sarakkeet ovat JSONB, is_bot BOOLEAN.
+-- Idempotentti (IF NOT EXISTS); PgStore ajaa tämän advisory-lukon sisällä käynnistyksessä.
+
+CREATE TABLE IF NOT EXISTS schema_version (
+  version INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS users (
+  id            TEXT PRIMARY KEY,
+  display_name  TEXT NOT NULL,
+  avatar_id     TEXT NOT NULL,
+  auth_provider TEXT NOT NULL DEFAULT 'guest',   -- guest | apple | supabase
+  external_id   TEXT,
+  created_at    TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id          TEXT PRIMARY KEY,
+  user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at  TEXT NOT NULL,
+  expires_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
+
+CREATE TABLE IF NOT EXISTS tables (
+  id               TEXT PRIMARY KEY,
+  game_type        TEXT NOT NULL,
+  variant_config   JSONB NOT NULL,
+  seats            INTEGER NOT NULL,
+  visibility       TEXT NOT NULL,
+  status           TEXT NOT NULL,
+  created_by       TEXT NOT NULL REFERENCES users(id),
+  turn_timeout_sec INTEGER NOT NULL DEFAULT 0,
+  spectator_delay_moves INTEGER NOT NULL DEFAULT 0,
+  created_at       TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS tables_status ON tables(status);
+
+CREATE TABLE IF NOT EXISTS seats (
+  table_id TEXT NOT NULL REFERENCES tables(id) ON DELETE CASCADE,
+  idx      INTEGER NOT NULL,
+  user_id  TEXT REFERENCES users(id),
+  is_bot   BOOLEAN NOT NULL DEFAULT FALSE,
+  PRIMARY KEY (table_id, idx)
+);
+
+CREATE TABLE IF NOT EXISTS games (
+  id             TEXT PRIMARY KEY,
+  table_id       TEXT NOT NULL REFERENCES tables(id) ON DELETE CASCADE,
+  seed           TEXT NOT NULL,
+  engine_version TEXT NOT NULL,
+  started_at     TEXT NOT NULL,
+  ended_at       TEXT,
+  result         JSONB
+);
+CREATE INDEX IF NOT EXISTS games_table ON games(table_id);
+
+-- Event log: tila = init(seed) + siirrot järjestyksessä. PK (game_id, seq) takaa uniikin seq:n.
+CREATE TABLE IF NOT EXISTS moves (
+  game_id    TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+  seq        INTEGER NOT NULL,
+  seat_index INTEGER NOT NULL,
+  payload    JSONB NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (game_id, seq)
+);
+
+CREATE TABLE IF NOT EXISTS spectators (
+  table_id  TEXT NOT NULL REFERENCES tables(id) ON DELETE CASCADE,
+  user_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  joined_at TEXT NOT NULL,
+  PRIMARY KEY (table_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS push_tokens (
+  user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  platform    TEXT NOT NULL,
+  token       TEXT NOT NULL,
+  environment TEXT,
+  created_at  TEXT NOT NULL,
+  PRIMARY KEY (user_id, token)
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id      TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  game_id TEXT REFERENCES games(id) ON DELETE CASCADE,
+  kind    TEXT NOT NULL,
+  sent_at TEXT NOT NULL
+);
+
+INSERT INTO schema_version (version) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM schema_version);

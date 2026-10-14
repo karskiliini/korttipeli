@@ -5,6 +5,20 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: pg
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://postgres:pg@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -14,6 +28,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      - name: Palvelintestit Postgresia vastaan
+        run: TEST_STORE=pg npx vitest run server
   swift:
     runs-on: macos-latest
     steps:

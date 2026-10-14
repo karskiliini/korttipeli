@@ -1,9 +1,10 @@
-// Käynnistys: PORT, HOST, DB_PATH, AUTH_SECRET, TRUST_PROXY.
+// Käynnistys: PORT, HOST, DATABASE_URL (Postgres) tai DB_PATH (SQLite), AUTH_SECRET, TRUST_PROXY.
 import { createServer } from './app.ts';
 import { generateDevSecret } from './auth.ts';
 import { consoleLogger } from './errors.ts';
 import { pushSenderFromEnv } from './push.ts';
-import { SqliteStore } from './store.ts';
+import { PgStore } from './pgstore.ts';
+import { SqliteStore, type Store } from './store.ts';
 
 const port = Number(process.env.PORT ?? 8080);
 const host = process.env.HOST ?? '0.0.0.0';
@@ -14,10 +15,14 @@ if (!authSecret) {
   console.warn('VAROITUS: AUTH_SECRET puuttuu, käytetään satunnaista kehitysavainta. Tokenit mitätöityvät uudelleenkäynnistyksessä.');
 }
 
-const store = new SqliteStore(dbPath);
+const databaseUrl = process.env.DATABASE_URL;
+const sslEnv = process.env.DATABASE_SSL as 'disable' | 'require' | 'no-verify' | undefined;
+if (sslEnv && !['disable', 'require', 'no-verify'].includes(sslEnv)) throw new Error('DATABASE_SSL: disable | require | no-verify');
+const store: Store = databaseUrl ? await PgStore.open(databaseUrl, { ssl: sslEnv }) : new SqliteStore(dbPath);
+const dbLabel = databaseUrl ? 'postgres' : dbPath;
 const pushSender = pushSenderFromEnv(process.env, consoleLogger);
 const server = await createServer({ store, port, host, authSecret, pushSender, limits: { trustProxy: /^(1|true)$/i.test(process.env.TRUST_PROXY ?? '') } });
-console.log(`Korttipelipalvelin kuuntelee ${server.address.host}:${server.address.port} (DB: ${dbPath})`);
+console.log(`Korttipelipalvelin kuuntelee ${server.address.host}:${server.address.port} (DB: ${dbLabel})`);
 
 let stopping = false;
 async function shutdown(): Promise<void> {

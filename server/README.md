@@ -1,7 +1,7 @@
 # server – auktoritatiivinen pelipalvelin
 
 Node 24+ ajaa TypeScriptin suoraan (type stripping), ei käännösvaihetta. Riippuvuudet: `ws`;
-HTTP on `node:http`, tallennus `node:sqlite`.
+HTTP on `node:http`, tallennus `node:sqlite` (kehitys) tai PostgreSQL (`pg`, tuotanto).
 
 ## Ajo
 ```
@@ -12,19 +12,35 @@ PORT=8080 DB_PATH=./korttipeli.sqlite AUTH_SECRET=<väh. 16 merkkiä> npm start 
 |---|---|---|
 | `PORT` | 8080 | HTTP/WS-portti |
 | `HOST` | 0.0.0.0 | Kuunteluosoite |
-| `DB_PATH` | ./korttipeli.sqlite | SQLite-tiedosto (`:memory:` sallittu) |
+| `DB_PATH` | ./korttipeli.sqlite | SQLite-tiedosto (`:memory:` sallittu); käytössä kun `DATABASE_URL` ei ole asetettu |
+| `DATABASE_URL` | – | Postgres-yhteysmerkkijono. Jos asetettu, käytetään Postgresia (`PgStore`) eikä SQLiteä. Skeema (`schema.pg.sql`) luodaan/päivitetään idempotentisti käynnistyksessä |
+| `DATABASE_SSL` | (pg:n oletus / `sslmode`) | `disable` \| `require` (SSL + sertifikaatin tarkistus) \| `no-verify` (SSL ilman tarkistusta) |
 | `APNS_KEY_P8`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID` | – | APNs token-pohjainen push (.p8 PEM-sisältö; `\n` sallittu). Jos jokin puuttuu, käytetään NoopSenderiä ja lokiin tulee rivi |
 | `TRUST_PROXY` | false | `1`/`true`: vieraskirjautumisen IP-raja käyttää `X-Forwarded-For`-otsakkeen ensimmäistä osoitetta (vain luotetun käänteisproxyn takana; muuten otsake on huijattavissa) |
 | `AUTH_SECRET` | satunnainen (varoitus lokiin) | Tokenien HMAC-avain; pakollinen tuotannossa, muuten tokenit mitätöityvät uudelleenkäynnistyksessä |
 
+### Postgres / Supabase
+```
+DATABASE_URL='postgresql://postgres.<ref>:<salasana>@aws-0-<alue>.pooler.supabase.com:5432/postgres' DATABASE_SSL=no-verify AUTH_SECRET=... npm start -w server
+```
+- Supabase: Project Settings > Database > Connection string. Pitkäikäiselle palvelimelle käytä suoraa yhteyttä (`db.<ref>.supabase.co:5432`) tai Session pooleria (portti 5432); Transaction pooler (6543) toimii myös, koska palvelin ei käytä valmisteltuja lauseita eikä session-tilaa.
+- SSL: Supabase vaatii SSL:n. `DATABASE_SSL=require` tarkistaa sertifikaatin (tarvitsee Supabasen CA:n Node-luottamusketjuun); `no-verify` salaa mutta ei tarkista ketjua. Paikalliseen kantaan `disable`.
+- Aikaleimat tallennetaan ISO 8601 -`TEXT`:nä (samat arvot kuin SQLitessä), JSON-sarakkeet ovat `JSONB`. Event login `moves` on uniikki `(game_id, seq)`; duplikaatti-seq hylätään tietokannassa. Taulut luodaan oletusskeemaan (`public`); Supabasessa ota tarvittaessa RLS käyttöön ilman policyja (palvelin käyttää suoraa yhteyttä, ei PostgREST-rajapintaa).
+- Tallennuskerroksen vaihto ei vaadi migraatiota SQLitestä: tietoa ei siirretä automaattisesti.
+
 Testit ja tyypit: `npx vitest run server --maxWorkers=2`, `npx tsc -p server`.
+Postgres-testit (Store-sopimustestit ja migraatio) ajetaan vain kun `TEST_DATABASE_URL` on asetettu; `TEST_STORE=pg` ajaa myös kaikki palvelintestit Postgresia vastaan (jokainen testi saa oman väliaikaisen skeeman):
+```
+docker run -d --rm --name kp-pg -e POSTGRES_PASSWORD=pg -p 55432:5432 postgres:17
+TEST_DATABASE_URL=postgres://postgres:pg@localhost:55432/postgres TEST_STORE=pg npx vitest run server
+```
 
 ## Rajapinta
 - REST: `GET /health`, `GET /games`, `GET /tables[?gameType=]` (julkiset pöydät), `POST /auth/guest {displayName, avatarId?}` → `{token, user}`, `POST /push/register` (Bearer-token; tallentaa push-tokenin).
 - WebSocket: `/ws`, token otsakkeessa `Authorization: Bearer <token>` (selaimille varalla `?token=`; ei suositella, URL voi päätyä proxyjen lokeihin), protokolla `shared/protocol/src/index.ts`. Viesti ≤ 16 kB, JSON; virheet `error`-viesteinä (`reqId` kaiutetaan). Pyyntö, jolla on `reqId`, saa `ok`- tai `error`-vastauksen.
 
 ## Rakenne
-- `store.ts` + `schema.sql`: `Store`-rajapinta (async, jotta Postgres/Supabase-toteutus on mahdollinen) ja `SqliteStore`.
+- `store.ts` + `schema.sql`: `Store`-rajapinta (async) ja `SqliteStore`. `pgstore.ts` + `schema.pg.sql`: `PgStore` (`PgStore.open(url, opts)`, migraatio advisory-lukon sisällä).
 - `auth.ts`: vieraskirjautuminen, `TokenAuth` (HMAC-SHA256, sessio tallennettu kantaan → mitätöitävissä), `AuthVerifier`-liitoskohta (Supabase/Apple-stubit, TODO).
 - `tables.ts`: pöydän elinkaari, paikat, katsojat, botit, aloitus, restore käynnistyksessä. `lobby.ts`: lobby-tilaukset ja jakelu. `hub.ts`: yhteysrekisteri.
 - `session.ts`: `GameSession` = `init(seed)` + siirrot. Jokainen siirto: seq-tarkistus → `apply` (laillisuus) → tallennus event logiin → lähetys (oma `clientView` per paikka, katsojalle `spectator`, `game.event` suodatettuna `visibleTo`:n mukaan). Koukku `onTurnChanged(activeSeats, lastMover)` vuoroajalle/pushille/boteille (kutsutaan ennen näkymän lähetystä, jotta `TurnInfo.deadline` on tuore). Katsojalle pidetään historiaa (`spectatorDelayMoves`+1 tilaa).
