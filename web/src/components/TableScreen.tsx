@@ -244,11 +244,9 @@ export function TableScreen({ tableId }: { tableId: string }) {
     lastEvent.current = events[events.length - 1] ?? null;
     const fresh = eventsAfter(events, prev ?? null);
     fire(reactionsForEvents(fresh));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events]);
   useEffect(() => {
     if (result) fire(reactionsForResult(result));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
   useEffect(() => {
     if (Object.keys(reactions).length === 0) return;

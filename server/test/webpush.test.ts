@@ -1,4 +1,4 @@
-import { createDecipheriv, createECDH, createPublicKey, generateKeyPairSync, hkdfSync, verify } from 'node:crypto';
+import { createDecipheriv, createECDH, createPublicKey, hkdfSync, verify } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   canonicalWebPushToken, CompositeSender, encryptWebPush, isAllowedPushHost, makeVapidJwt, parseWebPushToken,

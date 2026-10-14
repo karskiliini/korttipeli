@@ -310,7 +310,7 @@ function endDeal(s: MarjapussiState, events: GameEvent[]): void {
   for (const d of s.declared) pts[d.team] += d.kind === 'trump' ? 2 : 1;
   const mats = s.taken.map((cs) => cs.filter(isMat).length);
   const eyes = s.taken.map((cs) => cs.reduce((a, c) => a + eyesOf(c), 0));
-  let winner: number | null = null;
+  let winner: number | null;
   if (s.config.winBy === 'eyes') {
     winner = maxUnique(eyes);
   } else {

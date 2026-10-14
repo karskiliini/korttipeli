@@ -90,7 +90,7 @@ describe('bottipaikkojen avatarId', () => {
     try {
       // Vanha skeema: seats ilman bot_avatar-saraketta.
       const db = new DatabaseSync(path);
-      db.exec(readFileSync(new URL('../src/schema.sql', import.meta.url), 'utf8').replace(/  bot_avatar TEXT,.*\n/, ''));
+      db.exec(readFileSync(new URL('../src/schema.sql', import.meta.url), 'utf8').replace(/ {2}bot_avatar TEXT,.*\n/, ''));
       db.exec('ALTER TABLE tables DROP COLUMN spectator_delay_moves');
       db.close();
       const store = new SqliteStore(path);

@@ -306,12 +306,6 @@ export const presets: ConfigPreset<PaskahousuConfig>[] = [
 
 // ---------- Apufunktiot ----------
 
-/** Vertailuarvo pinossa: 3…K = 3…13, ässä 14, kakkonen 2 (kova kakkonen käsitellään erikseen). */
-function value(c: Card): number {
-  const r = rankOf(c);
-  return r === 1 ? 14 : r;
-}
-
 /** Käden/aloituksen järjestys: 3 … K, A, 2. */
 function rankHandValue(r: number): number {
   return r === 1 ? 14 : r === 2 ? 15 : r;

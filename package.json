@@ -11,11 +11,16 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p engine && tsc -p shared/protocol && tsc -p server && tsc -p web",
-    "lint": "npm run typecheck"
+    "lint": "eslint ."
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^24.0.0",
+    "eslint": "^10.12.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.13.0",
     "typescript": "^5.9.0",
+    "typescript-eslint": "^8.71.2",
     "vitest": "^3.2.0"
   }
 }
