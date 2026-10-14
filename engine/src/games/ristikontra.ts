@@ -37,6 +37,21 @@
 //   pisteissä hävinneelle joukkueelle: lappi (pisteet < lappiThreshold), kusi (likainen ja
 //   puhdistumaton) tai kusilappi (molemmat). Arvot kuteina: kusi 1, lappi ja kusilappi
 //   lappiValueInKusi, tavallinen tappio 0. Pisteissä voittanut likainen joukkue ei häviä kuseen.
+// - Punainen kurko (♥K/♦K) ja piilotus (käyttäjän vaatimus 14.10.2026): ensimmäinen pelattu
+//   punainen kurko päätyy tikin voittajan ottopakkaan, eikä ottopakkaa näytetä. Toista punaista
+//   kurkoa EI saa pelata kädestä ennen cleanseTricks:n (oletus 2) viimeistä tikkiä. Jäljellä olevat
+//   tikit (käynnissä oleva mukaan lukien) lasketaan: pakan ollessa ei-tyhjä niitä on aina yli rajan;
+//   pakan tyhjennyttyä se on kenenkään suurin käsikoko (+1 niille, jotka ovat jo pelanneet käynnissä
+//   olevaan tikkiin). Kielletylle kortille ei ole `play`-siirtoa. Maatunnustusvelvoitetta ei ole
+//   (maa ei merkitse), joten "ainoa kortti" -poikkeus on vain varmistus: jos kaikki käden kortit
+//   olisivat kiellettyjä eikä pakkaa ole, rajoitukset raukeavat kuten kuningas- ja aloitussäännöissä.
+//   Sokkona pakasta tuleva toinen punainen kurko sallitaan (ei voi kieltää paljastamatta pakkaa).
+//   Yritys: kielletylle punaiselle kurkolle on laillinen siirto `tryRedKing` ({type, cards:[kortti]}),
+//   joka ei muuta pelitilaa (kortti pysyy kädessä, vuoro pysyy) paitsi lippua `redKingTried`, ja
+//   tuottaa julkisen tapahtuman `redKingRejected` (paljastaa ottopakassa olevan punaisen kurkon ja
+//   sen ottajan). Jos ensimmäinen punainen kurko on vielä käynnissä olevassa tikissä, ottaja ei ole
+//   vielä selvillä (revealed.seat/team = null). Spämmiesto: yritys sallitaan kerran per vuoro; lippu
+//   nollautuu jokaisessa pelatussa kortissa (play/playFromDeck). Botit eivät koskaan valitse yritystä.
 // - Kaikki rules-dokumentin muunnelma-avaimet ovat skeemassa; mitään ei ole jätetty pois.
 
 import type { Card } from '../core/cards.ts';
@@ -89,11 +104,14 @@ export interface RistikontraState extends BaseState<RistikontraConfig> {
   streak: { rank: number; count: number };
   /** Päättyneet tikit järjestyksessä (julkista tietoa). */
   tricks: WonTrick[];
+  /** Vuorossa oleva on jo yrittänyt kiellettyä punaista kurkoa tällä vuorolla (nollautuu kortin pelatessa). */
+  redKingTried: boolean;
 }
 
 export type RistikontraMove =
   | { type: 'play'; cards: Card[] }
-  | { type: 'playFromDeck' };
+  | { type: 'playFromDeck' }
+  | { type: 'tryRedKing'; cards: [Card] };
 
 export interface RistikontraView extends BaseView {
   /** Joukkueiden pisteet [paikat 0+2, paikat 1+3]. */
@@ -234,10 +252,40 @@ function isStreakBlocked(state: RistikontraState, c: Card): boolean {
   return state.streak.count >= state.config.maxSameRankLeads && state.streak.rank === rankOf(c);
 }
 
+function redKingsPlayed(state: RistikontraState): number {
+  let n = 0;
+  for (const t of state.tricks) for (const c of t.cards) if (RED_KINGS.includes(c)) n++;
+  for (const p of state.trick) if (RED_KINGS.includes(p.card)) n++;
+  return n;
+}
+
+/** Jäljellä olevat tikit käynnissä oleva mukaan lukien (Infinity kun pakkaa on vielä). */
+function tricksRemaining(state: RistikontraState): number {
+  if (state.deck.length > 0) return Infinity;
+  let max = 0;
+  for (let p = 0; p < NUM_PLAYERS; p++) {
+    const n = state.hands[p].length + (state.trick.some((t) => t.player === p) ? 1 : 0);
+    if (n > max) max = n;
+  }
+  return max;
+}
+
+/** Punainen kurko on kielletty: toinen punainen kurko ennen viimeisiä cleanseTricks tikkiä. */
+function isBannedRedKing(state: RistikontraState, c: Card): boolean {
+  return RED_KINGS.includes(c) && redKingsPlayed(state) >= 1 && tricksRemaining(state) > state.config.cleanseTricks;
+}
+
+/** Käden kortit, joille tarjotaan `tryRedKing` (kielletty, eikä silti pelattavissa). */
+function tryableRedKings(state: RistikontraState, player: PlayerIndex): Card[] {
+  if (state.redKingTried) return [];
+  const playable = handPlayable(state, player);
+  return sortCards(state.hands[player].filter((c) => isBannedRedKing(state, c) && !playable.includes(c)));
+}
+
 function handPlayable(state: RistikontraState, player: PlayerIndex): Card[] {
   const hand = state.hands[player];
   const leading = state.trick.length === 0;
-  let ok = hand.filter((c) => !isForbiddenKing(state, c) && !(leading && isStreakBlocked(state, c)));
+  let ok = hand.filter((c) => !isForbiddenKing(state, c) && !isBannedRedKing(state, c) && !(leading && isStreakBlocked(state, c)));
   // Jos kaikki kiellettyjä eikä pakkaa: aloitusrajoitus raukeaa (kuninkaakielto ei päde pakan ollessa tyhjä).
   if (ok.length === 0 && state.deck.length === 0) ok = [...hand];
   return sortCards(ok);
@@ -367,6 +415,7 @@ function init(config: RistikontraConfig, numPlayers: number, seed: Seed): Ristik
     turn: 0,
     streak: { rank: 0, count: 0 },
     tricks: [],
+    redKingTried: false,
   };
 }
 
@@ -374,6 +423,7 @@ function legalMoves(state: RistikontraState, player: PlayerIndex): RistikontraMo
   if (state.phase !== 'playing' || state.turn !== player) return [];
   const moves: RistikontraMove[] = handPlayable(state, player).map((c) => ({ type: 'play', cards: [c] }));
   if (state.deck.length > 0) moves.push({ type: 'playFromDeck' });
+  for (const c of tryableRedKings(state, player)) moves.push({ type: 'tryRedKing', cards: [c] });
   return moves;
 }
 
@@ -385,6 +435,26 @@ function apply(
   requireLegal(ristikontra, state, player, move);
   const s = clone(state);
   const events: GameEvent[] = [];
+
+  if (move.type === 'tryRedKing') {
+    // Ei muuta pelitilaa (vain spämmiestolippu); paljastaa ottopakassa olevan punaisen kurkon.
+    s.redKingTried = true;
+    let revealed: { card: Card; seat: PlayerIndex | null; team: number | null } | null = null;
+    for (const t of s.tricks) {
+      const rk = t.cards.find((c) => RED_KINGS.includes(c));
+      if (rk !== undefined) {
+        revealed = { card: rk, seat: t.winner, team: teamOf(t.winner) };
+        break;
+      }
+    }
+    if (revealed === null) {
+      const rk = s.trick.find((p) => RED_KINGS.includes(p.card));
+      revealed = { card: (rk as TrickPlay).card, seat: null, team: null };
+    }
+    events.push({ type: 'redKingRejected', player, card: move.cards[0], revealed });
+    return { state: s, events };
+  }
+  s.redKingTried = false;
 
   let card: Card;
   const fromDeck = move.type === 'playFromDeck';
@@ -505,6 +575,7 @@ function allCards(state: RistikontraState): Card[] {
 
 function moveLabel(move: RistikontraMove): string {
   if (move.type === 'playFromDeck') return 'Pelaa pakan päällimmäinen';
+  if (move.type === 'tryRedKing') return `Yritä pelata ${cardName(move.cards[0])}`;
   return `Pelaa ${cardName(move.cards[0])}`;
 }
 

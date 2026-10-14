@@ -129,7 +129,7 @@ export class TestClient {
     if (this.sentSeq.get(m.tableId) === m.seq) return;
     const moves = m.view.legalMoves as { move: Msg }[];
     if (moves.length === 0) return;
-    const active = moves.filter((x) => !PASSIVE.has(x.move.type));
+    const active = moves.filter((x) => !PASSIVE.has(x.move.type) && x.move.type !== 'tryRedKing');
     const pool = active.length > 0 ? active : moves;
     this.sentSeq.set(m.tableId, m.seq);
     let move = pool[Math.floor(Math.random() * pool.length)].move;

@@ -19,6 +19,40 @@ describe('botti', () => {
   }
 });
 
+describe('botti: ristikontran kielletty punainen kurko', () => {
+  it('botti ei koskaan valitse tryRedKing-siirtoa', () => {
+    const game = GAMES.find((g) => g.id === 'ristikontra')!;
+    const s0 = game.init(defaultConfig(game.configSchema), 4, 1);
+    const state = {
+      ...s0,
+      hands: [['5S', '6S', '7S'], ['KD', '8S', '9S'], ['5D', '6D', '7D'], ['8D', '9D', 'TD']],
+      deck: [], trick: [], turn: 1, streak: { rank: 0, count: 0 },
+      tricks: [{ winner: 1, cards: ['KH', '2C', '3C', '4C'] }],
+    };
+    expect(game.legalMoves(state, 1).some((m: { type: string }) => m.type === 'tryRedKing')).toBe(true);
+    for (let seed = 1; seed <= 300; seed++) {
+      const pick = createBotPicker(createBotRandom(seed));
+      expect(pick(game, state, 1)!.type).not.toBe('tryRedKing');
+    }
+  });
+
+  it('ristikontra pelataan loppuun botilla monella siemenellä', () => {
+    const game = GAMES.find((g) => g.id === 'ristikontra')!;
+    for (let seed = 1; seed <= 50; seed++) {
+      const pick = createBotPicker(createBotRandom(seed));
+      let state = game.init(defaultConfig(game.configSchema), 4, seed);
+      let n = 0;
+      while (state.phase === 'playing' && n++ < 5000) {
+        const seat = game.activePlayers(state)[0];
+        const mv = pick(game, state, seat)!;
+        expect(mv.type).not.toBe('tryRedKing');
+        state = game.apply(state, seat, mv).state;
+      }
+      expect(state.phase).toBe('finished');
+    }
+  });
+});
+
 describe('botti: paskahousun livelock-regressio', () => {
   // Ennen kakkosketjun korjausta ~1/4 siemenistä (3 pelaajaa, ruotsalainen) ei päättynyt 400 000 siirrossakaan.
   for (const [name, cfg] of [['ruotsalainen', { faceDownTableCards: true }], ['oletus', {}], ['valepaska', { bluffMode: 'valepaska' }]] as const) {

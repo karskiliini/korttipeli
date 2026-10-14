@@ -3,6 +3,9 @@
 
 import type { BaseMove, BaseState, GameModule } from '@korttipeli/engine';
 
+/** Siirrot, joita botti/autopilot/aikakatkaisu ei koskaan valitse (ristikontran kielletyn punaisen kurkon yritys). */
+const NEVER_BOT_TYPES = new Set(['tryRedKing']);
+
 const PASSIVE_TYPES = new Set(['pickUp', 'draw', 'pass']);
 
 /** Pieni deterministinen PRNG (mulberry32); botin oma lähde, ei kosketa pelin rng:ään. */
@@ -161,7 +164,8 @@ function chooseValepaskaMove(moves: BaseMove[], random: () => number, info: Vale
  * livelock ruotsalaisella muunnelmalla) → silloin useimmiten nostetaan pino.
  * Jaettu testiasiakkaan (server/test/helpers.ts) kanssa.
  */
-export function choosePaskahousuMove(moves: BaseMove[], pileSize: number, random: () => number, info: ValepaskaInfo = {}): BaseMove {
+export function choosePaskahousuMove(allMoves: BaseMove[], pileSize: number, random: () => number, info: ValepaskaInfo = {}): BaseMove {
+  const moves = allMoves.filter((m) => !NEVER_BOT_TYPES.has(m.type));
   if (moves.some((m) => m.type === 'challenge')) {
     // Ei-epäily (null) on mahdollinen vain pelkän epäilyn tilanteessa; tämä jaettu apuri palauttaa silloin epäilyn.
     return chooseValepaskaMove(moves, random, info) ?? moves.find((m) => m.type === 'challenge')!;
@@ -186,7 +190,7 @@ export type BotPicker = (module: GameModule, state: BaseState<any>, seat: number
 
 export function createBotPicker(random: () => number = createBotRandom()): BotPicker {
   return (module, state, seat) => {
-    const moves: BaseMove[] = module.legalMoves(state, seat);
+    const moves: BaseMove[] = module.legalMoves(state, seat).filter((m: BaseMove) => !NEVER_BOT_TYPES.has(m.type));
     if (moves.length === 0) throw new Error('Botilla ei ole laillisia siirtoja');
     const active = moves.filter((m) => !PASSIVE_TYPES.has(m.type));
     const pool = active.length > 0 ? active : moves;
