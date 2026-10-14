@@ -37,6 +37,8 @@ export interface TableManagerOptions {
   push: PushSender;
   /** Botin ajatteluviive ms (testeissä 0). */
   botDelayMs: number;
+  /** Ohittaa moduulin autoMove-vihjeen viiveen (ms); testeissä lyhyt/ManualClock. */
+  autoMoveDelayMs?: number;
   /** Kuinka kauan valmis pöytä pysyy lobbyssa/muistissa. */
   finishedLingerMs: number;
   botPicker?: BotPicker;
@@ -74,6 +76,9 @@ interface TableRec {
   removeTimer: ReturnType<typeof setTimeout> | null;
   /** Odottavan pöydän TTL-ajastin (käynnissä kun yksikään istuva ihminen ei ole yhteydessä). */
   idleTimer: TimerHandle | null;
+  /** Moduulin autoMove-vihjeen ajastin (esim. valepaskan kaadon automaattinen accept) ja tila, jolle se on asetettu. */
+  autoTimer: TimerHandle | null;
+  autoSeq: number;
   removed: boolean;
 }
 
@@ -311,7 +316,7 @@ export class TableManager {
     return {
       row, module, slots, seatOrder: slots.flatMap((s) => (s.user ? [s.user.id] : [])), spectators: new Set(), session: null, lock: new Serial(),
       botTimers: new Set(), botPending: new Set(), number: this.nextNumber++, botAvatars: new Map(),
-      turns: new Map(), timeouts: new Map(), autopilot: new Set(), removeTimer: null, idleTimer: null, removed: false,
+      turns: new Map(), timeouts: new Map(), autopilot: new Set(), removeTimer: null, idleTimer: null, autoTimer: null, autoSeq: -1, removed: false,
     };
   }
 
@@ -609,15 +614,17 @@ export class TableManager {
 
   /**
    * Ajoittaa bottien siirrot. Vuoropaikat pelaavat normaalisti; vuoron ulkopuolinen (epäilyoikeutettu)
-   * botti ei koskaan pelaa pakotetusti vaan epäilee vain varmasti mahdottoman ilmoituksen (botChallenge).
+   * botti ei koskaan pelaa pakotetusti vaan päättää todennäköisyysheuristiikalla epäileekö (botChallenge).
+   * Epäilijät ajastetaan ennen vuorossa olevaa, jotta epäily ehtii ennen kuin ikkuna sulkeutuu.
    */
   private scheduleBots(rec: TableRec): void {
     if (this.closed || !rec.session) return;
     const turn = rec.session.turnSeats();
-    for (const seat of rec.session.activeSeats()) {
+    const seats = rec.session.activeSeats();
+    for (const seat of [...seats.filter((x) => !turn.includes(x)), ...seats.filter((x) => turn.includes(x))]) {
       if (!this.botPlays(rec, seat) || rec.botPending.has(seat)) continue;
       const onTurn = turn.includes(seat);
-      if (!onTurn && !rec.session.botWouldChallenge(seat)) continue;
+      if (!onTurn && !rec.session.canBotChallenge(seat)) continue;
       rec.botPending.add(seat);
       const timer = setTimeout(() => {
         rec.botTimers.delete(timer);
@@ -680,6 +687,32 @@ export class TableManager {
       this.startTurn(rec, seat, seq, notify);
     }
     this.scheduleBots(rec);
+    this.scheduleAutoMove(rec);
+  }
+
+  /**
+   * Moduulin autoMove-vihje (valepaska: ilmoitettu kaato hyväksytään itsestään, ellei kukaan epäile):
+   * ajastin käynnistyy kun vihje ilmestyy ja nollautuu kun tila (seq) muuttuu. Siirto kulkee session jonon
+   * ja event login kautta; vanhentunut ajastin ei tee mitään (seq-tarkistus).
+   */
+  private scheduleAutoMove(rec: TableRec): void {
+    const session = rec.session;
+    if (!session) return;
+    const hint = session.autoMoveHint();
+    if (rec.autoTimer !== null && (!hint || rec.autoSeq !== session.seq)) {
+      this.o.clock.clearTimeout(rec.autoTimer);
+      rec.autoTimer = null;
+    }
+    if (!hint || rec.autoTimer !== null) return;
+    const seq = session.seq;
+    rec.autoSeq = seq;
+    rec.autoTimer = this.o.clock.setTimeout(() => {
+      rec.autoTimer = null;
+      if (this.closed || rec.session !== session) return;
+      session.autoMove(seq).catch((e) => {
+        if (!this.closed) this.o.logger.error('Automaattinen siirto epäonnistui', e);
+      });
+    }, this.o.autoMoveDelayMs ?? hint.delayMs);
   }
 
   private startTurn(rec: TableRec, seat: number, seq: number, notify: boolean): void {
@@ -949,6 +982,8 @@ export class TableManager {
       for (const t of rec.botTimers) clearTimeout(t);
       for (const seat of [...rec.turns.keys()]) this.clearTurn(rec, seat);
       if (rec.removeTimer) clearTimeout(rec.removeTimer);
+      if (rec.autoTimer !== null) this.o.clock.clearTimeout(rec.autoTimer);
+      rec.autoTimer = null;
       this.clearIdle(rec);
       rec.botTimers.clear();
     }

@@ -154,6 +154,13 @@ export interface GameModule<
    */
   turnPlayers?(state: S): PlayerIndex[];
   /**
+   * Valinnainen, aikariippumaton vihje: siirto, jonka palvelin saa pelata `seat`-paikan puolesta, jos
+   * kukaan ei tee mitään `delayMs` millisekunnin kuluessa (paskahousun valepaskassa ilmoitetun kaadon
+   * automaattinen accept). Moottori ei itse mittaa aikaa; palvelin ajastaa ja pelaa siirron tavallisen
+   * siirtojonon kautta (siirto tallentuu event logiin, joten replay pysyy samana).
+   */
+  autoMove?(state: S): { move: M; seat: PlayerIndex; delayMs: number } | null;
+  /**
    * Kaikki lailliset siirrot kanonisessa muodossa (ks. canonicalMove). Aktiivisella
    * pelaajalla lista ei saa olla tyhjä: jos mitään ei voi tehdä, on oltava ohi-/nostosiirto.
    */
