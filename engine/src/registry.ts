@@ -1,12 +1,13 @@
 // Kaikki pelimoduulit yhdessä paikassa. Uusi peli lisätään tähän listaan.
 
 import type { GameModule } from './core/types.ts';
+import { ramina } from './games/ramina.ts';
 import { marjapussi } from './games/marjapussi.ts';
 import { ristikontra } from './games/ristikontra.ts';
 import { seiskanvaihto } from './games/seiskanvaihto.ts';
 import { ristiseiska } from './games/ristiseiska.ts';
 
-export const GAMES: GameModule[] = [ristiseiska, seiskanvaihto, ristikontra, marjapussi];
+export const GAMES: GameModule[] = [ristiseiska, seiskanvaihto, ristikontra, marjapussi, ramina];
 
 export function getGame(id: string): GameModule {
   const game = GAMES.find((g) => g.id === id);

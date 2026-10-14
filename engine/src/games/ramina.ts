@@ -1,0 +1,587 @@
+// Ramina: valttipeli 2–8 pelaajalle. Jokaisessa jaossa kukin päättää pelaako vai huilaako,
+// pelaavat vaihtavat kortteja ja pelataan viisi tikkiä (8 pelaajalla neljä). Tikistä saa pisteen,
+// ensimmäinen 10 pisteeseen voittaa heti ja saa potin. Pelimerkit ovat vain pisteitä, ei rahaa.
+//
+// Tulkinnat:
+// - Pistetilanne säilyy jaosta toiseen; peli päättyy heti kun joku saa 10 pistettä (kesken jaon).
+//   Voittaja saa potin. Ilman tikkiä jäänyt pelannut "palaa": pisteet nollaan ja 1 merkki pottiin
+//   (käsitellään jaon lopussa). Pelimerkit saavat mennä negatiivisiksi (kirjanpito, ei konkurssia).
+// - Pelaava maksaa 1 merkin pottiin heti päätöksen yhteydessä (chipsMode "pot"; "none" = ei merkkejä).
+// - Jakaja vaihtuu vasemmalle jokaisen jaon (myös tyhjän jaon) jälkeen; ensimmäinen jakaja on paikka 0.
+//   Etukäsi on jakajan vasemmalla puolella (paikka dealer+1), pelijärjestys kasvava paikkanumero.
+// - Huilaaja heittää korttinsa pois (kortit hylkypinoon). Huilata ei saa 9 pisteessä (noRestAt9) eikä
+//   sen jälkeen kun on jo huilannut maxConsecutiveRests jaoa peräkkäin. Pelaaminen on aina sallittua.
+// - Jos kaikki huilaavat, jako mitätöidään ja jakaja vaihtuu (huilauslaskurit kasvavat, joten
+//   ketjun on pakko päättyä). Jos vain yksi pelaa, hän saa 1 pisteen ilman tikkejä ja maksaa osallistumisensa;
+//   vastustajia ei ole, joten palamista ei tule.
+// - Valttikortti on pakan alimpana (näkyvissä). dealerKeepsTrumpCard: jos jakaja pelaa ja valttikortti on
+//   yhä pakassa, hän ottaa sen käteensä vaihtovuorollaan ja hylkää vähintään yhden kortin (6 kortista
+//   takaisin 5:een: hylkää k, nostaa k-1). Jos valttikortti on jo nostettu, vaihto on tavallinen.
+//   Ilman asetusta valttikortti on pakan viimeinen kortti ja nostetaan tavallisesti.
+// - Vaihto: jokainen pelaaja vuorollaan hylkää 0..maxExchange korttia ja nostaa saman verran. Pakan koko
+//   rajaa vaihdettavien määrän (ei vaihtoa yli pakan jäljellä olevien korttien).
+// - Tikit: maantunnustus, jos ei voi seurata niin valttipakko, muuten mikä tahansa. Ässä on korkein.
+//   mustOvertake: jos voi (sallituista korteista) ylittää tikin tilanteen, on ylitettävä.
+// - Tikin voittaa korkein valtti tai muuten korkein lähtömaan kortti; voittaja ajaa seuraavan.
+// - Turvaraja: jos peli ei ole päättynyt 100 jaon jälkeen (ei käytännössä tapahdu), se päättyy ja
+//   korkeimman pistemäärän pelaajat (tasatilanteessa kaikki) voittavat; pot jaetaan tasan.
+
+import type { Card, Suit } from '../core/cards.ts';
+import { removeCards, rankOf, sortCards, standardDeck, suitOf, cardName } from '../core/cards.ts';
+import { checkPlayerCount } from '../core/config.ts';
+import { requireLegal } from '../core/moves.ts';
+import { seedRng, shuffle } from '../core/rng.ts';
+import type { Seed } from '../core/rng.ts';
+import type {
+  ApplyResult,
+  BaseMove,
+  BaseState,
+  BaseView,
+  ConfigPreset,
+  ConfigSchema,
+  GameEvent,
+  GameModule,
+  PlayerIndex,
+  PlayerView,
+  Viewer,
+} from '../core/types.ts';
+
+export interface RaminaConfig {
+  maxExchange: number;
+  noRestAt9: boolean;
+  maxConsecutiveRests: number;
+  mustOvertake: boolean;
+  dealerKeepsTrumpCard: boolean;
+  chipsMode: string;
+  startChips: number;
+}
+
+export type RaminaStage = 'participation' | 'exchange' | 'tricks';
+export type Decision = 'play' | 'rest';
+
+export interface RaminaState extends BaseState<RaminaConfig> {
+  stage: RaminaStage;
+  /** Jakokierros (1 = ensimmäinen). */
+  deal: number;
+  dealer: PlayerIndex;
+  turn: PlayerIndex;
+  hands: Card[][];
+  /** Nostopakka; valttikortti on alimpana (viimeisenä), jos trumpInStock. */
+  stock: Card[];
+  discards: Card[];
+  /** Voitetut tikit. */
+  won: Card[];
+  trumpCard: Card;
+  trumpInStock: boolean;
+  decisions: (Decision | null)[];
+  /** Käynnissä oleva tikki pelijärjestyksessä. */
+  trick: { player: PlayerIndex; card: Card }[];
+  tricksWon: number[];
+  scores: number[];
+  chips: number[];
+  pot: number;
+  restStreak: number[];
+}
+
+export type RaminaMove =
+  | { type: 'play' }
+  | { type: 'rest' }
+  | { type: 'exchange'; cards: Card[] }
+  | { type: 'card'; cards: Card[] };
+
+export interface RaminaView extends BaseView {
+  stage: RaminaStage;
+  deal: number;
+  dealer: PlayerIndex;
+  trumpSuit: Suit;
+  trumpCard: Card;
+  pot: number;
+  chips: number[];
+  trick: { player: PlayerIndex; card: Card }[];
+}
+
+const WIN_SCORE = 10;
+const MAX_DEALS = 100;
+
+const configSchema: ConfigSchema = {
+  type: 'object',
+  properties: {
+    maxExchange: {
+      type: 'integer',
+      title: 'Suurin vaihto',
+      description: 'Montako korttia enintään saa vaihtaa.',
+      default: 4,
+      enum: [4, 5],
+      enumTitles: ['4 korttia', '5 korttia'],
+    },
+    noRestAt9: {
+      type: 'boolean',
+      title: 'Ei huilausta 9 pisteessä',
+      description: '9 pistettä saanut on pakko pelata.',
+      default: true,
+    },
+    maxConsecutiveRests: {
+      type: 'integer',
+      title: 'Huilauksia peräkkäin enintään',
+      description: 'Näin monen huilatun jaon jälkeen on pakko pelata.',
+      default: 2,
+      minimum: 1,
+      maximum: 8,
+    },
+    mustOvertake: {
+      type: 'boolean',
+      title: 'Ylimenopakko',
+      description: 'Jos voit ylittää tikin korkeimman kortin, sinun on ylitettävä.',
+      default: false,
+    },
+    dealerKeepsTrumpCard: {
+      type: 'boolean',
+      title: 'Jakaja saa pitää valttikortin',
+      description: 'Pelaava jakaja ottaa valttikortin käteensä ja hylkää tilalle vähintään yhden kortin.',
+      default: true,
+    },
+    chipsMode: {
+      type: 'string',
+      title: 'Pelimerkit',
+      description: 'Vain pistelaskua varten, ei oikeaa rahaa.',
+      default: 'pot',
+      enum: ['pot', 'none'],
+      enumTitles: ['Osallistuminen pottiin', 'Ei pelimerkkejä'],
+    },
+    startChips: {
+      type: 'integer',
+      title: 'Alkumerkit',
+      description: 'Pelimerkkien alkusaldo kullekin pelaajalle.',
+      default: 20,
+      minimum: 0,
+      maximum: 1000,
+    },
+  },
+};
+
+const presets: ConfigPreset<RaminaConfig>[] = [
+  { id: 'traditional', name: 'Perinteinen', config: {} },
+  { id: 'overtake', name: 'Ylimenopakolla', config: { mustOvertake: true } },
+  { id: 'big-exchange', name: 'Vaihto 5, ei jakajan etua', config: { maxExchange: 5, dealerKeepsTrumpCard: false } },
+];
+
+// ---------- Apufunktiot ----------
+
+function clone<T>(x: T): T {
+  return JSON.parse(JSON.stringify(x)) as T;
+}
+
+function value(c: Card): number {
+  const r = rankOf(c);
+  return r === 1 ? 14 : r;
+}
+
+function handSizeFor(n: number): number {
+  return n >= 8 ? 4 : 5;
+}
+
+/** Pelijärjestys etukädestä jakajaan. */
+function seatOrder(s: Pick<RaminaState, 'dealer' | 'numPlayers'>): PlayerIndex[] {
+  const out: PlayerIndex[] = [];
+  for (let i = 1; i <= s.numPlayers; i++) out.push((s.dealer + i) % s.numPlayers);
+  return out;
+}
+
+function participants(s: RaminaState): PlayerIndex[] {
+  return seatOrder(s).filter((p) => s.decisions[p] === 'play');
+}
+
+function nextIn(list: PlayerIndex[], p: PlayerIndex): PlayerIndex | null {
+  const i = list.indexOf(p);
+  return i >= 0 && i + 1 < list.length ? list[i + 1] : null;
+}
+
+/** Ylittääkö kortti c tikin tämänhetkisen voittajakortin. */
+function beats(c: Card, best: Card, trump: Suit): boolean {
+  if (suitOf(c) === suitOf(best)) return value(c) > value(best);
+  return suitOf(c) === trump;
+}
+
+function currentBest(trick: { card: Card }[], trump: Suit): Card {
+  let best = trick[0].card;
+  for (const t of trick.slice(1)) if (beats(t.card, best, trump)) best = t.card;
+  return best;
+}
+
+function legalCards(hand: Card[], trick: { card: Card }[], trump: Suit, mustOvertake: boolean): Card[] {
+  if (trick.length === 0) return sortCards(hand);
+  const led = suitOf(trick[0].card);
+  const follow = hand.filter((c) => suitOf(c) === led);
+  const trumps = hand.filter((c) => suitOf(c) === trump);
+  let cand = follow.length > 0 ? follow : trumps.length > 0 ? trumps : hand;
+  if (mustOvertake) {
+    const best = currentBest(trick, trump);
+    const over = cand.filter((c) => beats(c, best, trump));
+    if (over.length > 0) cand = over;
+  }
+  return sortCards(cand);
+}
+
+function combinations(pool: Card[], lo: number, hi: number): Card[][] {
+  const out: Card[][] = [];
+  const rec = (start: number, cur: Card[]): void => {
+    if (cur.length >= lo) out.push([...cur]);
+    if (cur.length >= hi) return;
+    for (let i = start; i < pool.length; i++) {
+      cur.push(pool[i]);
+      rec(i + 1, cur);
+      cur.pop();
+    }
+  };
+  rec(0, []);
+  return out;
+}
+
+function dealerTakesTrump(s: RaminaState, p: PlayerIndex): boolean {
+  return s.config.dealerKeepsTrumpCard && s.trumpInStock && p === s.dealer && s.stage === 'exchange';
+}
+
+function canRest(s: RaminaState, p: PlayerIndex): boolean {
+  if (s.config.noRestAt9 && s.scores[p] >= WIN_SCORE - 1) return false;
+  return s.restStreak[p] < s.config.maxConsecutiveRests;
+}
+
+function trumpSuit(s: RaminaState): Suit {
+  return suitOf(s.trumpCard);
+}
+
+// ---------- Jaon kulku (muuttavat kloonattua tilaa) ----------
+
+function startDeal(s: RaminaState, events: GameEvent[]): void {
+  if (s.deal >= MAX_DEALS) {
+    finishByCap(s, events);
+    return;
+  }
+  s.deal += 1;
+  const n = s.numPlayers;
+  const size = handSizeFor(n);
+  const sh = shuffle(standardDeck(), s.rng);
+  s.rng = sh.state;
+  const deck = sh.items;
+  s.hands = [];
+  for (let p = 0; p < n; p++) s.hands.push(sortCards(deck.slice(p * size, (p + 1) * size)));
+  const rest = deck.slice(n * size);
+  s.trumpCard = rest[0];
+  s.stock = [...rest.slice(1), rest[0]];
+  s.trumpInStock = true;
+  s.discards = [];
+  s.won = [];
+  s.trick = [];
+  s.decisions = Array.from({ length: n }, () => null);
+  s.tricksWon = Array.from({ length: n }, () => 0);
+  s.stage = 'participation';
+  s.turn = seatOrder(s)[0];
+  events.push({ type: 'deal', dealer: s.dealer, deal: s.deal });
+  events.push({ type: 'trump', card: s.trumpCard, suit: trumpSuit(s) });
+}
+
+function nextDeal(s: RaminaState, events: GameEvent[]): void {
+  // Kaikki kortit pakkaan: startDeal sekoittaa tuoreen pakan.
+  s.dealer = (s.dealer + 1) % s.numPlayers;
+  startDeal(s, events);
+}
+
+function payPot(s: RaminaState, p: PlayerIndex, events: GameEvent[], why: string): void {
+  if (s.config.chipsMode !== 'pot') return;
+  s.chips[p] -= 1;
+  s.pot += 1;
+  events.push({ type: 'chip', player: p, amount: -1, reason: why, pot: s.pot });
+}
+
+function finish(s: RaminaState, winners: PlayerIndex[], summary: string): void {
+  if (s.config.chipsMode === 'pot' && s.pot > 0 && winners.length > 0) {
+    const share = Math.floor(s.pot / winners.length);
+    for (const w of winners) s.chips[w] += share;
+    s.pot -= share * winners.length;
+  }
+  s.phase = 'finished';
+  s.result = {
+    winners,
+    losers: [],
+    scores: [...s.scores],
+    summary,
+    details: { chips: [...s.chips], pot: s.pot, deals: s.deal },
+  };
+}
+
+function winByScore(s: RaminaState, p: PlayerIndex, events: GameEvent[]): void {
+  const pot = s.pot;
+  finish(s, [p], `Paikka ${p + 1} sai ${WIN_SCORE} pistettä ja voitti pelin${s.config.chipsMode === 'pot' ? ` (potti ${pot})` : ''}`);
+  events.push({ type: 'win', player: p, pot });
+}
+
+function finishByCap(s: RaminaState, events: GameEvent[]): void {
+  const best = Math.max(...s.scores);
+  const winners = s.scores.map((v, i) => (v === best ? i : -1)).filter((i) => i >= 0);
+  finish(s, winners, `Peli päätettiin ${MAX_DEALS} jaon jälkeen, korkein pistemäärä ${best}`);
+  events.push({ type: 'win', player: winners[0], capped: true });
+}
+
+function resolveParticipation(s: RaminaState, events: GameEvent[]): void {
+  const players = participants(s);
+  // Huilaajat heittävät korttinsa pois.
+  for (let p = 0; p < s.numPlayers; p++) {
+    if (s.decisions[p] === 'rest') {
+      s.discards.push(...s.hands[p]);
+      s.hands[p] = [];
+    }
+  }
+  if (players.length === 0) {
+    events.push({ type: 'voidDeal' });
+    nextDeal(s, events);
+    return;
+  }
+  if (players.length === 1) {
+    const p = players[0];
+    s.discards.push(...s.hands[p]);
+    s.hands[p] = [];
+    s.scores[p] += 1;
+    events.push({ type: 'lonePlayer', player: p, score: s.scores[p] });
+    if (s.scores[p] >= WIN_SCORE) winByScore(s, p, events);
+    else nextDeal(s, events);
+    return;
+  }
+  s.stage = 'exchange';
+  s.turn = players[0];
+}
+
+function startTricks(s: RaminaState): void {
+  s.stage = 'tricks';
+  s.trick = [];
+  s.turn = participants(s)[0];
+}
+
+function endDeal(s: RaminaState, events: GameEvent[]): void {
+  for (const p of participants(s)) {
+    if (s.tricksWon[p] === 0) {
+      events.push({ type: 'burn', player: p, lostScore: s.scores[p] });
+      s.scores[p] = 0;
+      payPot(s, p, events, 'palaminen');
+    }
+  }
+  nextDeal(s, events);
+}
+
+// ---------- Moduuli ----------
+
+function legalMoves(s: RaminaState, player: PlayerIndex): RaminaMove[] {
+  if (s.phase !== 'playing' || s.turn !== player) return [];
+  if (s.stage === 'participation') {
+    const out: RaminaMove[] = [{ type: 'play' }];
+    if (canRest(s, player)) out.push({ type: 'rest' });
+    return out;
+  }
+  if (s.stage === 'exchange') {
+    const takes = dealerTakesTrump(s, player);
+    const pool = sortCards(takes ? [...s.hands[player], s.trumpCard] : s.hands[player]);
+    const hi = Math.min(s.config.maxExchange, pool.length, s.stock.length);
+    const lo = takes ? 1 : 0;
+    return combinations(pool, lo, hi).map((cards) => ({ type: 'exchange', cards }));
+  }
+  return legalCards(s.hands[player], s.trick, trumpSuit(s), s.config.mustOvertake).map((c) => ({
+    type: 'card',
+    cards: [c],
+  }));
+}
+
+function applyMove(state: RaminaState, player: PlayerIndex, move: RaminaMove): ApplyResult<RaminaState> {
+  const s = clone(state);
+  const events: GameEvent[] = [];
+
+  if (s.stage === 'participation') {
+    if (move.type === 'play') {
+      s.decisions[player] = 'play';
+      s.restStreak[player] = 0;
+      payPot(s, player, events, 'osallistuminen');
+    } else {
+      s.decisions[player] = 'rest';
+      s.restStreak[player] += 1;
+    }
+    events.push({ type: 'decision', player, decision: s.decisions[player] });
+    const nxt = seatOrder(s).find((p) => s.decisions[p] === null);
+    if (nxt === undefined) resolveParticipation(s, events);
+    else s.turn = nxt;
+  } else if (s.stage === 'exchange') {
+    const cards = (move as { cards: Card[] }).cards;
+    const takes = dealerTakesTrump(s, player);
+    let hand = [...s.hands[player]];
+    if (takes) {
+      hand.push(s.trumpCard);
+      s.stock.pop();
+      s.trumpInStock = false;
+      events.push({ type: 'takeTrump', player, card: s.trumpCard });
+    }
+    hand = removeCards(hand, cards);
+    s.discards.push(...cards);
+    const drawn = s.stock.splice(0, cards.length - (takes ? 1 : 0));
+    if (s.stock.length === 0) s.trumpInStock = false;
+    s.hands[player] = sortCards([...hand, ...drawn]);
+    events.push({ type: 'exchange', player, count: cards.length });
+    if (drawn.length > 0) events.push({ type: 'draw', player, cards: drawn, visibleTo: [player] });
+    const nxt = nextIn(participants(s), player);
+    if (nxt === null) startTricks(s);
+    else s.turn = nxt;
+  } else {
+    const card = (move as { cards: Card[] }).cards[0];
+    s.hands[player] = removeCards(s.hands[player], [card]);
+    s.trick.push({ player, card });
+    events.push({ type: 'play', player, card });
+    const players = participants(s);
+    if (s.trick.length < players.length) {
+      s.turn = players[(players.indexOf(player) + 1) % players.length];
+    } else {
+      const trump = trumpSuit(s);
+      const best = currentBest(s.trick, trump);
+      const winner = s.trick.find((t) => t.card === best)!.player;
+      s.won.push(...s.trick.map((t) => t.card));
+      s.trick = [];
+      s.tricksWon[winner] += 1;
+      s.scores[winner] += 1;
+      events.push({ type: 'trickWon', player: winner, card: best, score: s.scores[winner] });
+      if (s.scores[winner] >= WIN_SCORE) winByScore(s, winner, events);
+      else if (s.hands[winner].length === 0) endDeal(s, events);
+      else s.turn = winner;
+    }
+  }
+  return { state: s, events };
+}
+
+function stageText(s: RaminaState): string {
+  const trump = `Valtti: ${SUIT_FI[trumpSuit(s)]}`;
+  if (s.phase === 'finished') return s.result?.summary ?? 'Peli päättyi';
+  const who = `Paikka ${s.turn + 1}`;
+  if (s.stage === 'participation') return `${trump}. ${who} päättää: pelaako vai huilaako`;
+  if (s.stage === 'exchange') return `${trump}. ${who} vaihtaa kortteja`;
+  return `${trump}. ${who} pelaa tikkiin`;
+}
+
+const SUIT_FI: Record<Suit, string> = { C: 'risti', D: 'ruutu', H: 'hertta', S: 'pata' };
+
+function allCards(s: RaminaState): Card[] {
+  return [
+    ...s.hands.flat(),
+    ...s.stock,
+    ...s.discards,
+    ...s.won,
+    ...s.trick.map((t) => t.card),
+  ];
+}
+
+export const ramina: GameModule<RaminaConfig, RaminaState, RaminaMove, RaminaView> = {
+  id: 'ramina',
+  name: 'Ramina',
+  minPlayers: 2,
+  maxPlayers: 8,
+  configSchema,
+  presets,
+
+  fullDeck() {
+    return standardDeck();
+  },
+
+  init(config, numPlayers, seed: Seed) {
+    checkPlayerCount(ramina, numPlayers);
+    const n = numPlayers;
+    const startChips = config.chipsMode === 'pot' ? config.startChips : 0;
+    const s: RaminaState = {
+      game: 'ramina',
+      config,
+      numPlayers: n,
+      rng: seedRng(seed),
+      phase: 'playing',
+      result: null,
+      stage: 'participation',
+      deal: 0,
+      dealer: 0,
+      turn: 0,
+      hands: [],
+      stock: [],
+      discards: [],
+      won: [],
+      trumpCard: 'AS',
+      trumpInStock: true,
+      decisions: [],
+      trick: [],
+      tricksWon: [],
+      scores: Array.from({ length: n }, () => 0),
+      chips: Array.from({ length: n }, () => startChips),
+      pot: 0,
+      restStreak: Array.from({ length: n }, () => 0),
+    };
+    startDeal(s, []);
+    return s;
+  },
+
+  activePlayers(s) {
+    return s.phase === 'playing' ? [s.turn] : [];
+  },
+
+  legalMoves,
+
+  apply(s, player, move) {
+    requireLegal(ramina, s, player, move);
+    return applyMove(s, player, move);
+  },
+
+  view(s, viewer: Viewer): RaminaView {
+    const players = s.hands.map((hand, p) => {
+      const d = s.decisions[p];
+      const info: Record<string, string | number | boolean> = {
+        Tikit: s.tricksWon[p],
+        Tila: d === 'play' ? 'pelaa' : d === 'rest' ? 'huilaa' : 'ei päättänyt',
+      };
+      if (s.config.chipsMode === 'pot') info.Merkit = s.chips[p];
+      const pv: PlayerView = { handCount: hand.length, score: s.scores[p], info };
+      if (viewer === p) pv.hand = [...hand];
+      return pv;
+    });
+    return {
+      game: 'ramina',
+      viewer,
+      numPlayers: s.numPlayers,
+      phase: s.phase,
+      result: s.result,
+      activePlayers: s.phase === 'playing' ? [s.turn] : [],
+      players,
+      piles: [
+        { id: 'stock', label: 'Pakka', cards: s.trumpInStock ? [s.trumpCard] : [], count: s.stock.length },
+        { id: 'trick', label: 'Tikki', cards: s.trick.map((t) => t.card), count: s.trick.length },
+        { id: 'won', label: 'Voitetut tikit', cards: [], count: s.won.length },
+        { id: 'discards', label: 'Hylätyt', cards: [], count: s.discards.length },
+      ],
+      status: stageText(s),
+      stage: s.stage,
+      deal: s.deal,
+      dealer: s.dealer,
+      trumpSuit: trumpSuit(s),
+      trumpCard: s.trumpCard,
+      pot: s.pot,
+      chips: [...s.chips],
+      trick: s.trick.map((t) => ({ ...t })),
+    };
+  },
+
+  allCards,
+
+  moveLabel(move) {
+    switch (move.type) {
+      case 'play':
+        return 'Pelaa';
+      case 'rest':
+        return 'Huilaa';
+      case 'exchange':
+        return move.cards.length === 0
+          ? 'Ei vaihtoa'
+          : `Vaihda ${move.cards.length} korttia (${move.cards.map(cardName).join(', ')})`;
+      default:
+        return `Pelaa ${cardName(move.cards[0])}`;
+    }
+  },
+};
+
+export type { BaseMove };
