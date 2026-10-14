@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Kaksi kohdetta (docker build --target ...):
-#   server (oletus) - pelipalvelin, Node 24 ajaa TypeScriptin suoraan (type stripping), node:sqlite mukana
+#   server (oletus, viimeinen vaihe) - pelipalvelin, Node 24 ajaa TypeScriptin suoraan (type stripping), node:sqlite mukana
 #   caddy           - Caddy + web/dist, käänteisproxy palvelimelle (/api, /ws), automaattinen TLS
 
 ARG NODE_VERSION=24
@@ -31,7 +31,12 @@ COPY server/package.json server/
 COPY web/package.json web/
 RUN npm ci --omit=dev -w server
 
-# --- server ---
+# --- caddy: staattinen web + käänteisproxy ---
+FROM caddy:2-alpine AS caddy
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=web-build /app/web/dist /srv
+
+# --- server (viimeinen vaihe = oletuskohde ilman --targetia, esim. Railway) ---
 FROM node:${NODE_VERSION}-alpine AS server
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
@@ -51,8 +56,3 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8080)+'/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
 CMD ["node", "server/src/main.ts"]
-
-# --- caddy: staattinen web + käänteisproxy ---
-FROM caddy:2-alpine AS caddy
-COPY deploy/Caddyfile /etc/caddy/Caddyfile
-COPY --from=web-build /app/web/dist /srv

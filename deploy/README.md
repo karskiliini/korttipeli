@@ -51,7 +51,7 @@ Palvelin yksin Flyssä, TLS Flyn reunalla. Esimerkkiasetukset: `deploy/fly.toml.
 Web erikseen: `npm run build -w web`, tarjoile `web/dist` esim. staattisena sivustona; sen pitää olla samassa originissa kuin `/api` ja `/ws` (tai lisää Flyssä Caddy-kohde toiseksi appiksi, `UPSTREAM=<palvelin-app>.internal:8080`).
 
 ## Railway (vain ohje)
-1. Uusi projekti GitHub-repon pohjalta; palvelun Dockerfile on `Dockerfile`, build target `server` (`RAILWAY_DOCKERFILE_PATH`/Settings; target-valinta tarvittaessa muuttujalla `RAILWAY_DOCKERFILE_TARGET` - tarkista nykyinen dokumentaatio).
+1. Uusi projekti GitHub-repon pohjalta; palvelun Dockerfile on `Dockerfile`, `server` on Dockerfilen viimeinen vaihe eli oletuskohde, joten target-valintaa ei tarvita. Railway ei välttämättä salli `VOLUME`-käskyä Dockerfilessä — jos build kaatuu siihen, poista rivi ja liitä Railwayn volyymi polkuun `/data` (tarkistamatta, ei verkkoyhteyttä dokumentaatioon).
 2. Muuttujat: `AUTH_SECRET`, `TRUST_PROXY=1`, `PORT=8080`. Lisää Postgres-plugin ja aseta `DATABASE_URL` sen viitteestä (Railwayn sisäverkossa `DATABASE_SSL=disable`), tai liitä volyymi polkuun `/data` SQLiteä varten.
 3. Healthcheck-polku `/health`. Railway tarjoaa TLS:n ja `*.up.railway.app`-osoitteen; oma verkkotunnus Settings > Networking.
 4. Web: toinen palvelin `caddy`-targetilla (`UPSTREAM=<palvelin>.railway.internal:8080`, `SITE_ADDRESS=:80`) tai staattinen web muualla samaan originiin reititettynä.
