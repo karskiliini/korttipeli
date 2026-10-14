@@ -127,6 +127,9 @@ Päivitetty: 2026-10-14
   asetusyhteenvedon kyllä/ei, pöydän otsikko) fi/en; kortin nimi englanniksi "queen of hearts". Swift 156 ok, iOS Simulator -build ok.
 - **Tilannetarkistus 14.10. klo 17:05:** TS 1127 ok (+21 Postgres ohitettu), typecheck ok, lint 0 virhettä (27 varoitusta),
   Swift 156 ok. Kaikki ilman käyttäjää tehtävissä oleva SPEC-työ on tehty; Railway-tarkistus estyi taas (WebFetch-lupa puuttuu).
+- **Julkaisudokumentit ajan tasalle (14.10. klo 17:30):** `docs/app-store-review.md` (tilin poisto, Sign in with Apple, Mannerheim,
+  täysi englanti, review-muistiinpanot UI-tekstien mukaan; koodipuolella ei enää lähetyksen estäjiä), `ios/App/PrivacyInfo.xcprivacy`
+  + EmailAddress (Supabase-kirjautuminen), `docs/privacy-policy.md` koodin mukaiseksi (GDPR-rakenne, paikkamerkit käyttäjälle).
 - **Testit 14.10. klo 14:** TS 1080 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift-paketti 143 ok, iOS- ja macOS-build ok.
 
 ## Seuraavaksi
@@ -149,6 +152,9 @@ Päivitetty: 2026-10-14
 - Kasino: rakennuskasino toteutettu mutta piilotettu (`hidden`), koska säännöt ovat muistinvaraisia.
 
 ## Avoimet kysymykset
+- Chat-ilmoitukset (`reports`, alkuperäinen suodattamaton teksti) säilyvät toistaiseksi eikä niitä poisteta tilin poistossa.
+  Säilytysaika (esim. 6 kk) ja poisto/anonymisointi tilin poistossa? Tietosuojaselosteessa `[KÄYTTÄJÄ]`-kohta.
+- Tietosuojaselosteen paikkamerkit: rekisterinpitäjä, tukisähköposti, URL, hosting/tietokannan sijainti (EU-siirrot), ikäraja.
 - Katsojat voivat chatata pelaajille kesken pelin (mahdollinen kuppaus/vihjailu, ei engine-vuoto). Rajoitetaanko katsojien chat
   pelin ajaksi vain katsojien kesken? Ei muutettu ilman päätöstä.
 - Englanninkieliset tapahtumaverbit (`ev.verb.*`, esim. "dead pile", "sweep") ovat kömpelöitä, mutta sidottu iOS:n String Catalogiin;
