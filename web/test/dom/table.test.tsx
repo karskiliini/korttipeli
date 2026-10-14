@@ -26,13 +26,13 @@ const MOVES = [
   { move: { type: 'take' }, label: 'Ota pino' },
 ];
 
-async function open(h: Harness, opts: { mySeat: number | null; spectating?: boolean; v?: ReturnType<typeof view> }) {
+async function open(h: Harness, opts: { mySeat: number | null; spectating?: boolean; v?: ReturnType<typeof view>; turnSeats?: number[] }) {
   await h.signIn();
   h.push({ type: 'welcome', protocolVersion: 1, user: me, games: [GAME] });
   h.push({ type: 'lobby.snapshot', tables: [T] });
   h.push({ type: 'table.state', table: T, mySeat: opts.mySeat, spectating: opts.spectating ?? false });
   const v = opts.v ?? view({ legalMoves: MOVES });
-  h.push({ type: 'game.view', tableId: 't1', seq: 4, view: v, turn: { activeSeats: v.activePlayers, deadline: null } });
+  h.push({ type: 'game.view', tableId: 't1', seq: 4, view: v, turn: { activeSeats: v.activePlayers, ...(opts.turnSeats ? { turnSeats: opts.turnSeats } : {}), deadline: null } });
   act(() => h.app.openTable('t1'));
   h.renderWith(<TableScreen tableId="t1" />);
 }
@@ -89,6 +89,48 @@ describe('TableScreen', () => {
     expect(screen.getByText('Odotetaan toista pelaajaa…')).toBeInTheDocument();
     expect(screen.getByText(/Vuorossa Olli/)).toBeInTheDocument();
     expect(document.querySelectorAll('.move')).toHaveLength(0);
+  });
+
+  it('valepaska: vuoron ulkopuolinen epäilyoikeutettu näkee Valetta!-painikkeen, mutta vuoro korostuu vain turn-paikalla', async () => {
+    const h = makeHarness();
+    const v = view({ activePlayers: [1, 0], legalMoves: [{ move: { type: 'challenge' }, label: 'Valetta! (epäile)' }], status: 'Paikan 2 vuoro: ilmoitettu kuningas' });
+    await open(h, { mySeat: 0, v, turnSeats: [1] });
+    const user = userEvent.setup();
+    expect(screen.getByRole('button', { name: 'Valetta! (epäile)' })).toBeInTheDocument();
+    expect(screen.getByText('Odotetaan toista pelaajaa…')).toBeInTheDocument();
+    expect(document.querySelector('[data-seat="1"]')).toHaveAttribute('data-active', 'true');
+    expect(document.querySelector('[data-seat="0"]')).toHaveAttribute('data-active', 'false');
+    expect(document.querySelectorAll('.badge.turn')).toHaveLength(1);
+    // kortit eivät himmene, koska ei ole omaa vuoroa
+    expect(handCard('KD').className).not.toContain('dimmed');
+    await user.click(screen.getByRole('button', { name: 'Valetta! (epäile)' }));
+    expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: { type: 'challenge' }, seq: 4 });
+  });
+
+  it('ruotsalainen: useamman avoimen pöytäkortin valinta lähettää playTable tableCards -siirron', async () => {
+    const h = makeHarness();
+    const v = view({
+      piles: [
+        { id: 'pile', label: 'Pino', cards: ['5C'], count: 1 },
+        { id: 'table-0', label: 'Pöytä · paikka 1', cards: ['9H', '9S', 'KD'], count: 3 },
+      ],
+      legalMoves: [
+        { move: { type: 'playTable', card: '9H' }, label: 'Lyö pöytäkortti ♥9' },
+        { move: { type: 'playTable', card: '9S' }, label: 'Lyö pöytäkortti ♠9' },
+        { move: { type: 'playTable', tableCards: ['9H', '9S'] }, label: 'Lyö pöytäkortit ♥9, ♠9' },
+        { move: { type: 'playTable', card: 'KD' }, label: 'Lyö pöytäkortti ♦K' },
+      ] as never,
+    });
+    await open(h, { mySeat: 0, v });
+    const user = userEvent.setup();
+    const tc = (c: string): HTMLElement => document.querySelector(`[data-pile="table-0"] [data-card="${c}"]`) as HTMLElement;
+    expect(screen.queryByRole('button', { name: /Lyö pöytäkortit/ })).toBeNull();
+    await user.click(tc('9H'));
+    expect(screen.getByRole('button', { name: 'Lyö pöytäkortti ♥9' })).toBeInTheDocument();
+    await user.click(tc('9S'));
+    expect(screen.queryByRole('button', { name: 'Lyö pöytäkortti ♥9' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Lyö pöytäkortit ♥9, ♠9' }));
+    expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: { type: 'playTable', tableCards: ['9H', '9S'] }, seq: 4 });
   });
 
   it('katsojatila: ei kättä eikä siirtoja', async () => {

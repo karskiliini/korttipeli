@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LabeledMove } from '@korttipeli/engine';
-import { cardsOf, hasCardMoves, isDimmed, matchingMoves, moveButtons, playableCards, quickMove, sameCards, uniqueIds } from '../src/game/moves.ts';
+import { cardsOf, hasCardMoves, isDimmed, matchingMoves, moveButtons, playableCards, quickMove, sameCards, tableCardsOf, uniqueIds } from '../src/game/moves.ts';
 import { configFor, currentPreset, CUSTOM_PRESET, DEFAULT_PRESET } from '../src/game/config.ts';
 import { GAMES } from '@korttipeli/engine';
 
@@ -39,6 +39,21 @@ describe('siirtopainikkeet', () => {
   });
   it('toistuville korteille omat tunnisteet', () => {
     expect(uniqueIds(['7H', '7H', '2C'])).toEqual(['7H#0', '7H#1', '2C#0']);
+  });
+});
+
+describe('pöytäkorttisiirrot', () => {
+  const t1 = { move: { type: 'playTable', card: '9H' }, label: 'a' } as never;
+  const t2 = { move: { type: 'playTable', tableCards: ['9H', '9S'] }, label: 'b' } as never;
+  const ch = { move: { type: 'challenge' }, label: 'c' } as never;
+  it('valinta vastaa tableCards- ja card-muotoa', () => {
+    const moves = [t1, t2, ch];
+    expect(tableCardsOf(t1)).toEqual(['9H']);
+    expect(tableCardsOf(t2)).toEqual(['9H', '9S']);
+    expect(matchingMoves(moves, [], [])).toEqual([ch]);
+    expect(matchingMoves(moves, [], ['9H'])).toEqual([t1]);
+    expect(matchingMoves(moves, [], ['9S', '9H'])).toEqual([t2]);
+    expect(hasCardMoves([t1])).toBe(true);
   });
 });
 

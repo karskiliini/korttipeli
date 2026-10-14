@@ -4,7 +4,7 @@ import type { ChatLine, TableSession } from '../state/reducer.ts';
 import { eventLines } from '../game/eventText.ts';
 import { displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, timerProgress, timerText, turnStatusText } from '../game/layout.ts';
 import type { SeatDisplay } from '../game/layout.ts';
-import { hasCardMoves, isDimmed, moveButtons, quickMove, uniqueIds } from '../game/moves.ts';
+import { hasCardMoves, isDimmed, moveButtons, playableTableCards, quickMove, uniqueIds } from '../game/moves.ts';
 import { FINNISH_INDEX_KEY, FOUR_COLOR_KEY } from '../state/controller.ts';
 import { useAppState, useController, useLocalFlag } from '../state/useApp.ts';
 import { Avatar } from './Avatar.tsx';
@@ -59,7 +59,7 @@ function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: numb
   );
 }
 
-function Pile({ pile, finnish, fourColor }: { pile: PileView; finnish: boolean; fourColor: boolean }) {
+function Pile({ pile, finnish, fourColor, pick }: { pile: PileView; finnish: boolean; fourColor: boolean; pick?: { playable: Set<string>; selected: number[]; toggle: (i: number) => void } }) {
   const shown = pile.cards.slice(-8);
   return (
     <div className="pile" data-pile={pile.id}>
@@ -68,7 +68,11 @@ function Pile({ pile, finnish, fourColor }: { pile: PileView; finnish: boolean; 
         {shown.length === 0 && pile.count > 0 && <CardView card={null} fourColor={fourColor} width={44} />}
         {shown.map((c, i) => (
           <span key={`${c}#${i}`} style={{ left: i * 16 }}>
-            <CardView card={c} finnish={finnish} fourColor={fourColor} width={44} />
+            {pick && pick.playable.has(c) ? (
+              <CardView card={c} finnish={finnish} fourColor={fourColor} width={44} selected={pick.selected.includes(i)} onClick={() => pick.toggle(i)} />
+            ) : (
+              <CardView card={c} finnish={finnish} fourColor={fourColor} width={44} />
+            )}
           </span>
         ))}
       </div>
@@ -178,6 +182,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const [fourColor, setFourColor] = useLocalFlag(FOUR_COLOR_KEY);
   const [selected, setSelected] = useState<number[]>([]);
   const [showResult, setShowResult] = useState(true);
+  const [selectedTable, setSelectedTable] = useState<number[]>([]);
 
   const table = session?.table ?? state.tables[tableId] ?? null;
   const view = session?.view ?? null;
@@ -187,18 +192,24 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const hand: string[] = base && mySeat !== null ? (base.players[mySeat]?.hand ?? []) : [];
   const moves: LabeledMove[] = view?.legalMoves ?? [];
   const finished = base?.phase === 'finished';
+  // activeSeats = kaikki siirtokelpoiset (valepaskassa myös epäilijät); turnSeats = vuoropaikat (korostus, vuoroaika).
   const activeSeats = session && session.turn.activeSeats.length > 0 ? session.turn.activeSeats : (base?.activePlayers ?? []);
-  const myTurn = !spectator && !finished && mySeat !== null && activeSeats.includes(mySeat);
+  const turnSeats = session?.turn.turnSeats ?? activeSeats;
+  const canAct = !spectator && !finished && mySeat !== null && activeSeats.includes(mySeat);
+  const myTurn = canAct && turnSeats.includes(mySeat);
   const waiting = table?.status === 'waiting' || !base;
 
   // Valinta nollataan kun käsi muuttuu
   const handKey = hand.join(',');
-  useEffect(() => setSelected([]), [handKey, session?.seq]);
+  useEffect(() => {
+    setSelected([]);
+    setSelectedTable([]);
+  }, [handKey, session?.seq]);
   useEffect(() => {
     if (finished) setShowResult(true);
   }, [finished]);
 
-  const seats = makeSeatDisplays({ table, base, activeSeats, mySeat, playing: !finished && !waiting });
+  const seats = makeSeatDisplays({ table, base, activeSeats: turnSeats, mySeat, playing: !finished && !waiting });
   const nameOf = useMemo(() => {
     const names = new Map(seats.map((s) => [s.index, s.name]));
     return (i: number): string => names.get(i) ?? `Paikka ${i + 1}`;
@@ -248,11 +259,17 @@ export function TableScreen({ tableId }: { tableId: string }) {
   if (!session) return null;
 
   const selectedCards = selected.flatMap((i) => (i < hand.length ? [hand[i]] : []));
-  const buttons = myTurn ? moveButtons(moves, selectedCards) : [];
+  // Omat avoimet pöytäkortit (ruotsalainen paskahousu): valittavissa omalla vuorolla, jos jokin pöytäkorttisiirto on laillinen.
+  const myTablePile = mySeat !== null ? base?.piles.find((p) => p.id === `table-${mySeat}`) : undefined;
+  const tableCardsShown = myTablePile ? myTablePile.cards.slice(-8) : [];
+  const selectedTableCards = selectedTable.flatMap((i) => (i < tableCardsShown.length ? [tableCardsShown[i]] : []));
+  const buttons = canAct ? moveButtons(moves, selectedCards, selectedTableCards) : [];
   const ids = uniqueIds(hand);
   const toggle = (i: number): void => setSelected((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i].sort((a, b) => a - b)));
+  const toggleTable = (i: number): void => setSelectedTable((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i].sort((a, b) => a - b)));
   const play = (m: LabeledMove): void => {
     setSelected([]);
+    setSelectedTable([]);
     void app.sendMove(m, tableId);
   };
   const count = seats.length;
@@ -294,7 +311,13 @@ export function TableScreen({ tableId }: { tableId: string }) {
                 <>
                   <div className="piles">
                     {base?.piles.map((p) => (
-                      <Pile key={p.id} pile={p} finnish={finnish} fourColor={fourColor} />
+                      <Pile
+                        key={p.id}
+                        pile={p}
+                        finnish={finnish}
+                        fourColor={fourColor}
+                        pick={myTurn && p.id === myTablePile?.id ? { playable: playableTableCards(moves), selected: selectedTable, toggle: toggleTable } : undefined}
+                      />
                     ))}
                   </div>
                   {base?.status && <div className="status-line">{turnStatusText(base.status, mySeat, (i) => playerName(seats, i))}</div>}
@@ -314,14 +337,14 @@ export function TableScreen({ tableId }: { tableId: string }) {
             ) : (
               <>
                 <div className="move-bar" aria-label="Siirrot">
-                  {myTurn && buttons.map((m, i) => (
+                  {canAct && buttons.map((m, i) => (
                     <button key={i} type="button" className="primary move" onClick={() => play(m)}>{m.label}</button>
                   ))}
                   {myTurn && buttons.length === 0 && (
-                    <span className="muted">{selectedCards.length > 0 ? 'Valitulle yhdistelmälle ei ole siirtoa.' : hasCardMoves(moves) ? 'Valitse pelattavat kortit.' : ''}</span>
+                    <span className="muted">{selectedCards.length + selectedTableCards.length > 0 ? 'Valitulle yhdistelmälle ei ole siirtoa.' : hasCardMoves(moves) ? 'Valitse pelattavat kortit.' : ''}</span>
                   )}
                   {!myTurn && !finished && !waiting && <span className="muted">Odotetaan toista pelaajaa…</span>}
-                  {selected.length > 0 && <button type="button" onClick={() => setSelected([])}>Tyhjennä valinta</button>}
+                  {selected.length + selectedTable.length > 0 && <button type="button" onClick={() => (setSelected([]), setSelectedTable([]))}>Tyhjennä valinta</button>}
                 </div>
                 <div className="hand" aria-label="Oma käsi">
                   {hand.map((c, i) => (
