@@ -142,6 +142,11 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
   .felt { margin: 8px 6px; min-height: 520px; }
   .felt-center { inset: 26% 20% 24% 20%; }
   .felt[data-seats='2'] .felt-center { inset: 28% 12%; }
+  /* 2 ja 4 paikkaa (ylä- ja alapaikka): keskialue on normaalivuossa (ei absoluuttinen) ja sen ylä-/alapolsteri varaa tilan
+     ylä- ja alapaikan avatarille, joten huopa kasvaa sisällön mukana eikä oman paikan avatar peitä tilariviä. */
+  .felt[data-seats='2'], .felt[data-seats='4'] { display: flex; flex-direction: column; justify-content: center; }
+  .felt[data-seats='2'] .felt-center, .felt[data-seats='4'] .felt-center { position: relative; inset: auto; margin: 0 20%; padding: 124px 0; }
+  .felt[data-seats='2'] .felt-center { margin: 0 12%; }
   /* Yläpaikan avatar ulottuu felt-reunan yli ja kupla sen päälle: tilaa, ettei table-bodyn overflow leikkaa. */
   .stage { padding-top: 40px; }
   /* Yläpalkki rivittyy: muuten sivu levenee ja position:fixed -tulosikkuna leikkautuu oikealta. */

@@ -1,0 +1,22 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+const mobile = /@media \(max-width: 900px\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? '';
+
+describe('mobiilipöytä: oman paikan avatar ei peitä tilariviä (2 ja 4 paikkaa)', () => {
+  it('mobiilisääntö löytyy', () => {
+    expect(mobile).toContain('.felt-center');
+  });
+  it('keskialue on normaalivuossa ja huopa kasvaa sisällön mukana', () => {
+    expect(mobile).toMatch(/\.felt\[data-seats='2'\], \.felt\[data-seats='4'\] \{[^}]*display: flex[^}]*flex-direction: column/);
+    expect(mobile).toMatch(/\.felt\[data-seats='4'\] \.felt-center \{[^}]*position: relative[^}]*inset: auto/);
+  });
+  it('ylä- ja alapolsteri varaa tilan ylä- ja alapaikan avatarille (>= 110 px)', () => {
+    const pad = Number(/\.felt\[data-seats='4'\] \.felt-center \{[^}]*padding: (\d+)px 0/.exec(mobile)?.[1]);
+    expect(pad).toBeGreaterThanOrEqual(110);
+  });
+  it('7–8 paikan ja 3 paikan asettelu pysyy absoluuttisena (ei flex-sääntöä niille)', () => {
+    expect(mobile).not.toMatch(/data-seats='(3|7|8)'\][^{]*\{[^}]*position: relative/);
+  });
+});
