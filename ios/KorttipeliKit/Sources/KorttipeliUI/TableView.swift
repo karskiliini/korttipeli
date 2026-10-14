@@ -40,6 +40,8 @@ struct TableView: View {
     @State private var reactions: [Int: AvatarReaction] = [:]
     @State private var reactionTokens = ReactionTokens()
     @State private var reactionTask: Task<Void, Never>?
+    @State private var rejection: RedKingRejection?
+    @State private var rejectionTask: Task<Void, Never>?
     @Namespace private var cardNS
 
     private var base: BaseView? { session.view?.base }
@@ -100,10 +102,13 @@ struct TableView: View {
         .animation(.snappy(duration: 0.25).unless(reduceMotion), value: selected)
         .animation(.snappy(duration: 0.25).unless(reduceMotion), value: selectedTable)
         .environment(\.tablePick, tablePick)
+        .environment(\.redKingReveal, redKingReveal)
         .onChange(of: session.seq) { _, _ in selected = []; selectedTable = [] }
         .onChange(of: session.eventCount) { old, new in
             let n = min(max(new - old, 0), session.events.count)
-            react(ReactionMapper.reactions(game: session.table?.gameType ?? "", events: Array(session.events.suffix(n))))
+            let fresh = Array(session.events.suffix(n))
+            react(ReactionMapper.reactions(game: session.table?.gameType ?? "", events: fresh))
+            if let r = RedKingRejection.latest(in: fresh) { showRejection(r) }
         }
         .onChange(of: session.result) { _, r in
             if let r {
@@ -135,6 +140,22 @@ struct TableView: View {
     private var hasDuplicateCards: Bool {
         let all = (base?.piles.flatMap { $0.visibleCards } ?? []) + hand
         return Set(all).count != all.count
+    }
+
+    /// Ristikontra: kielletyn punaisen kurkon hylkäysanimaatio (kaikille, myös katsojille).
+    private func showRejection(_ r: RedKingRejection) {
+        rejection = r
+        rejectionTask?.cancel()
+        let secs = RedKingTimeline.duration(reduceMotion: reduceMotion) + 0.1
+        rejectionTask = Task {
+            try? await Task.sleep(for: .seconds(secs))
+            if !Task.isCancelled { rejection = nil }
+        }
+    }
+
+    private var redKingReveal: RedKingReveal? {
+        guard let r = rejection, let id = r.revealPileID, let card = r.revealed else { return nil }
+        return RedKingReveal(pileID: id, card: card, start: r.start, reduceMotion: reduceMotion)
     }
 
     /// Näyttää kertaluonteiset reaktiot hetken ja tyhjentää ne.
@@ -225,6 +246,14 @@ struct TableView: View {
                             .position(pos)
                             .zIndex(reactions[seat.index] == nil ? 0 : 1)
                     }
+                }
+                if let r = rejection, let p = r.player, let slot = order.firstIndex(of: p) {
+                    // Yrittäjän paikalta hieman keskustaa kohti, jottei avatar peitä korttia.
+                    let pos = TableLayout.position(slot: slot, count: n, in: size, seatSize: seatBox)
+                    let towards = CGPoint(x: pos.x + (size.width / 2 - pos.x) * 0.3, y: pos.y + (size.height / 2 - pos.y) * 0.3)
+                    RedKingAttemptView(rejection: r, width: 38, reduceMotion: reduceMotion, finnishIndex: finnishIndex)
+                        .position(towards)
+                        .zIndex(5)
                 }
             }
         }

@@ -75,6 +75,18 @@ struct EventTextTests {
         #expect(text("ristikontra", ev("gameOver", ["summary": "Joukkue A voitti"])) == "Peli päättyi: Joukkue A voitti")
     }
 
+    @Test func ristikontraRedKingRejected() {
+        let rev: JSONValue = .object(["card": "KH", "seat": 1, "team": 1])
+        let e = ev("redKingRejected", ["player": 1, "card": "KD", "revealed": rev])
+        #expect(text("ristikontra", e) == "P2 yritti pelata ♦K – ei sallittu: ♥K on jo pelattu")
+        #expect(en("ristikontra", e) == "P2 tried to play ♦K – not allowed: ♥K has already been played")
+        let bare = ev("redKingRejected", ["player": 0, "card": "KD"])
+        #expect(text("ristikontra", bare) == "P1 yritti pelata ♦K – ei sallittu")
+        #expect(en("ristikontra", bare) == "P1 tried to play ♦K – not allowed")
+        #expect(text("ristikontra", ev("redKingRejected", ["player": 0])) == "P1 yritti pelata punaisen kurkon – ei sallittu")
+        #expect(en("ristikontra", ev("redKingRejected", ["player": 0])) == "P1 tried to play a red king – not allowed")
+    }
+
     @Test func ristiseiska() {
         #expect(text("ristiseiska", ev("aceEnd", ["player": 0, "end": "high"])) == "P1 asetti ässän suureksi")
         #expect(text("ristiseiska", ev("win", ["player": 2])) == "P3 voitti kierroksen")
