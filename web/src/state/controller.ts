@@ -362,6 +362,16 @@ export class AppController {
     await this.run({ type: 'table.addBot', tableId }, t('err.addBotFailed'));
   }
 
+  /** Hiljentää (tai poistaa hiljennyksen) katsojalta vain omassa näkymässä; palvelin ei jaa hänen viestejään. */
+  async muteSpectator(tableId: string, userId: string, muted: boolean): Promise<void> {
+    await this.run({ type: muted ? 'table.mute' : 'table.unmute', tableId, userId }, t('err.muteFailed'));
+  }
+
+  /** Bannaa katsojan pöydästä (vain pöydässä istuva pelaaja). Palauttaa true jos onnistui. */
+  async banSpectator(tableId: string, userId: string): Promise<boolean> {
+    return (await this.run({ type: 'table.ban', tableId, userId }, t('err.banFailed'))) !== null;
+  }
+
   async sendChat(tableId: string, text: string): Promise<void> {
     const trimmed = text.trim();
     if (trimmed) await this.run({ type: 'chat.send', tableId, text: trimmed }, t('err.chatFailed'));

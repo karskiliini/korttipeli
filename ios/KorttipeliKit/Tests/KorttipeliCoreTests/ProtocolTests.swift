@@ -204,6 +204,30 @@ struct ProtocolRoundTripTests {
         #expect(join["seat"] == nil)
     }
 
+    @Test func spectatorModerationMessagesMatchServerContract() throws {
+        let mute = try json(.tableMute(reqId: "r", tableId: "t1", userId: "u9"))
+        #expect(mute["type"] as? String == "table.mute" && mute["tableId"] as? String == "t1" && mute["userId"] as? String == "u9")
+        #expect(try json(.tableUnmute(reqId: nil, tableId: "t1", userId: "u9"))["type"] as? String == "table.unmute")
+        let ban = try json(.tableBan(reqId: nil, tableId: "t1", userId: "u9"))
+        #expect(ban["type"] as? String == "table.ban" && ban["reqId"] == nil)
+    }
+
+    @Test func tableStateDecodesSpectatorsAndBanned() throws {
+        let fixture = try JSONSerialization.jsonObject(with: Fixture.data("table_state")) as! [String: Any]
+        var withSpectators = fixture
+        withSpectators["spectators"] = [["user": ["id": "u9", "displayName": "Kati", "avatarId": "curie"], "muted": true]]
+        let data = try JSONSerialization.data(withJSONObject: withSpectators)
+        guard case .tableState(let s) = try ProtocolCoding.decodeServer(data) else { Issue.record("ei table.state"); return }
+        #expect(s.spectators == [SpectatorInfo(user: UserSummary(id: "u9", displayName: "Kati", avatarId: "curie"), muted: true)])
+        // vanha palvelin: kenttä puuttuu -> tyhjä lista
+        guard case .tableState(let old) = try ProtocolCoding.decodeServer(Fixture.data("table_state")) else { Issue.record("ei table.state"); return }
+        #expect(old.spectators.isEmpty)
+
+        let banned = try ProtocolCoding.decodeServer(Data(#"{"type":"table.banned","tableId":"t1","message":"x"}"#.utf8))
+        #expect(banned == .tableBanned(tableId: "t1", message: "x"))
+        #expect(try ProtocolCoding.decodeServer(JSONEncoder().encode(banned)) == banned)
+    }
+
     @Test func clientMessageRoundTrip() throws {
         let all: [ClientMessage] = [
             .hello(reqId: "a", protocolVersion: 1),
@@ -218,6 +242,9 @@ struct ProtocolRoundTripTests {
             .gameMove(reqId: "i", tableId: "t", move: .object(["type": "pickUp"]), seq: 3),
             .gameResync(reqId: "j", tableId: "t"),
             .chatSend(reqId: "k", tableId: "t", text: "moi"),
+            .tableMute(reqId: "l", tableId: "t", userId: "u1"),
+            .tableUnmute(reqId: "m", tableId: "t", userId: "u1"),
+            .tableBan(reqId: "n", tableId: "t", userId: "u1"),
             .ping(reqId: nil),
         ]
         for m in all {

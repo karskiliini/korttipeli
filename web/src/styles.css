@@ -214,6 +214,9 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
 .msg-menu-list button { text-align: left; white-space: nowrap; }
 .modal label select { margin-left: 6px; }
 .modal .error { color: var(--danger); }
+.spectators { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.spectators li { display: flex; align-items: center; gap: 6px; }
+.spectators li > span { flex: 1; }
 .blocked-list { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .blocked-list li { display: flex; align-items: center; gap: 10px; }
 .blocked-list li span { flex: 1; }

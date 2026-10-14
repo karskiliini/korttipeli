@@ -59,6 +59,12 @@ interface TableRec {
   /** Istuvat ihmiset istumisjärjestyksessä (vanhin ensin); isännän vaihto valitsee ensimmäisen jäljellä olevan. Restoressa paikkajärjestys. */
   seatOrder: string[];
   spectators: Set<string>;
+  /** Katsojien tiedot (nimi/hahmo) katsojalistaa varten; avaimet = spectators. */
+  spectatorUsers: Map<string, UserSummary>;
+  /** Hiljennykset (vain muistissa, pöytäkohtaiset): hiljentäjä -> hiljennetyt katsojat. Poistuvat pöydän mukana. */
+  mutes: Map<string, Set<string>>;
+  /** Pöydästä bannatut käyttäjät (tallennettu kantaan, ladataan restoressa). */
+  bans: Set<string>;
   session: GameSession | null;
   lock: Serial;
   botTimers: Set<ReturnType<typeof setTimeout>>;
@@ -222,6 +228,10 @@ export class TableManager {
       table: this.summary(rec),
       mySeat: seat >= 0 ? seat : null,
       spectating: rec.spectators.has(userId),
+      spectators: [...rec.spectators].flatMap((id) => {
+        const user = rec.spectatorUsers.get(id);
+        return user ? [{ user, muted: rec.mutes.get(userId)?.has(id) === true }] : [];
+      }),
     };
   }
 
@@ -314,7 +324,7 @@ export class TableManager {
 
   private makeRec(row: TableRow, module: GameModule, slots: Slot[]): TableRec {
     return {
-      row, module, slots, seatOrder: slots.flatMap((s) => (s.user ? [s.user.id] : [])), spectators: new Set(), session: null, lock: new Serial(),
+      row, module, slots, seatOrder: slots.flatMap((s) => (s.user ? [s.user.id] : [])), spectators: new Set(), spectatorUsers: new Map(), mutes: new Map(), bans: new Set(), session: null, lock: new Serial(),
       botTimers: new Set(), botPending: new Set(), number: this.nextNumber++, botAvatars: new Map(),
       turns: new Map(), timeouts: new Map(), autopilot: new Set(), removeTimer: null, idleTimer: null, autoTimer: null, autoSeq: -1, removed: false,
     };
@@ -357,10 +367,14 @@ export class TableManager {
     const rec = this.get(tableId);
     return rec.lock.run(async () => {
       if (rec.removed) throw new ServerError('not_found', 'Pöytää ei löydy');
+      this.requireNotBanned(rec, client.user.id);
       this.requireWaiting(rec);
       if (this.seatOf(rec, client.user.id) >= 0) throw new ServerError('conflict', 'Olet jo tässä pöydässä');
       const index = this.emptySeat(rec, seat);
-      if (rec.spectators.delete(client.user.id)) await this.o.store.removeSpectator(rec.row.id, client.user.id);
+      if (rec.spectators.delete(client.user.id)) {
+        rec.spectatorUsers.delete(client.user.id);
+        await this.o.store.removeSpectator(rec.row.id, client.user.id);
+      }
       await this.o.store.setSeat({ tableId: rec.row.id, index, userId: client.user.id, isBot: false });
       rec.slots[index] = { user: toSummary(client.user), isBot: false };
       rec.seatOrder.push(client.user.id);
@@ -448,6 +462,7 @@ export class TableManager {
     return rec.lock.run(async () => {
       if (rec.removed) throw new ServerError('not_found', 'Pöytää ei löydy');
       const uid = client.user.id;
+      this.requireNotBanned(rec, uid);
       if (this.seatOf(rec, uid) >= 0) throw new ServerError('conflict', 'Istut jo pöydässä');
       if (!rec.spectators.has(uid)) {
         if (rec.spectators.size >= this.limits.maxSpectatorsPerTable) throw new ServerError('table_full', 'Pöydällä on liikaa katsojia');
@@ -456,10 +471,12 @@ export class TableManager {
         if (watching >= this.limits.maxSpectatedTablesPerUser) throw new ServerError('conflict', 'Katsot jo liian montaa pöytää');
         // Lisäys synkronisesti ennen awaitia, jotta rinnakkaiset pyynnöt eivät ohita rajoja.
         rec.spectators.add(uid);
+        rec.spectatorUsers.set(uid, toSummary(client.user));
         try {
           await this.o.store.addSpectator(rec.row.id, uid, new Date(this.o.now()).toISOString());
         } catch (e) {
           rec.spectators.delete(uid);
+          rec.spectatorUsers.delete(uid);
           throw e;
         }
       }
@@ -494,7 +511,53 @@ export class TableManager {
 
   private async dropSpectator(rec: TableRec, userId: string): Promise<void> {
     rec.spectators.delete(userId);
+    rec.spectatorUsers.delete(userId);
     await this.o.store.removeSpectator(rec.row.id, userId);
+  }
+
+  private requireNotBanned(rec: TableRec, userId: string): void {
+    if (rec.bans.has(userId)) throw new ServerError('forbidden', 'Sinut on poistettu tästä pöydästä');
+  }
+
+  /** Hiljennys/hiljennyksen poisto: vaikuttaa vain pyytäjän omaan näkymään (palvelin ei jaa hiljennetyn katsojan viestejä pyytäjälle). */
+  mute(client: Client, tableId: string, targetId: string, muted: boolean): Promise<void> {
+    const rec = this.get(tableId);
+    return rec.lock.run(async () => {
+      if (rec.removed) throw new ServerError('not_found', 'Pöytää ei löydy');
+      const uid = client.user.id;
+      if (this.seatOf(rec, uid) < 0 && !rec.spectators.has(uid)) throw new ServerError('not_seated', 'Et ole pöydässä');
+      if (targetId === uid) throw new ServerError('bad_request', 'Et voi hiljentää itseäsi');
+      const set = rec.mutes.get(uid) ?? new Set<string>();
+      if (muted) {
+        if (!rec.spectators.has(targetId)) throw new ServerError('not_found', 'Katsojaa ei löydy');
+        set.add(targetId);
+        rec.mutes.set(uid, set);
+      } else {
+        set.delete(targetId);
+        if (set.size === 0) rec.mutes.delete(uid);
+      }
+      this.o.hub.sendToUser(uid, this.stateMsg(rec, uid));
+    });
+  }
+
+  /** Katsojan bannaus: vain pöydässä istuva ihmispelaaja; kohde on katsoja (pelaajaa ei voi bannata). Ban tallennetaan kantaan. */
+  ban(client: Client, tableId: string, targetId: string): Promise<void> {
+    const rec = this.get(tableId);
+    return rec.lock.run(async () => {
+      if (rec.removed) throw new ServerError('not_found', 'Pöytää ei löydy');
+      const uid = client.user.id;
+      if (this.seatOf(rec, uid) < 0) throw new ServerError('forbidden', 'Vain pöydässä istuva pelaaja voi bannata katsojan');
+      if (targetId === uid || this.seatOf(rec, targetId) >= 0) throw new ServerError('forbidden', 'Pelaajaa ei voi bannata');
+      if (!rec.spectators.has(targetId)) throw new ServerError('not_found', 'Katsojaa ei löydy');
+      await this.o.store.addTableBan(rec.row.id, targetId, uid, new Date(this.o.now()).toISOString());
+      rec.bans.add(targetId);
+      await this.dropSpectator(rec, targetId);
+      for (const set of rec.mutes.values()) set.delete(targetId);
+      rec.mutes.delete(targetId);
+      this.o.hub.sendToUser(targetId, { type: 'table.banned', tableId: rec.row.id, message: 'Sinut on poistettu pöydästä' });
+      this.o.hub.sendToUser(targetId, { type: 'table.state', table: this.summary(rec), mySeat: null, spectating: false });
+      this.changed(rec);
+    });
   }
 
   private async deleteWaiting(rec: TableRec): Promise<void> {
@@ -845,6 +908,7 @@ export class TableManager {
     };
     const recipients = new Set<string>();
     for (const p of this.participants(rec)) {
+      if (p !== uid && rec.mutes.get(p)?.has(uid)) continue;
       if (p !== uid && this.o.blocks && (await this.o.blocks.isBlocked(p, uid))) continue;
       recipients.add(p);
       this.o.hub.sendToUser(p, msg);
@@ -944,6 +1008,7 @@ export class TableManager {
         return { user: s?.userId ? (users.get(s.userId) ?? null) : null, isBot: s?.isBot ?? false };
       });
       const rec = this.makeRec(row, module, slots);
+      for (const id of await store.getTableBans(row.id)) rec.bans.add(id);
       // Bottien hahmot tallennetusta; vanhoille riveille (ei hahmoa) valitaan ja tallennetaan nyt.
       for (const sr of seatRows) if (sr.isBot && sr.botAvatarId && sr.index < slots.length) rec.botAvatars.set(sr.index, sr.botAvatarId);
       for (const sr of seatRows) {

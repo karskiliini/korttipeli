@@ -1,7 +1,7 @@
 // Sovelluksen tila ja sen redusointi palvelinviesteistä (puhdas, testattava). Peilaa iOS:n AppModel.handle.
 
 import type { ClientView, GameEvent, GameResult } from '@korttipeli/engine';
-import type { GameInfo, ServerMessage, TableSummary, TurnInfo, UserSummary } from '@korttipeli/protocol';
+import type { GameInfo, ServerMessage, SpectatorInfo, TableSummary, TurnInfo, UserSummary } from '@korttipeli/protocol';
 import type { ConnectionState } from '../net/connection.ts';
 import { noticeText } from '../game/eventText.ts';
 import { t } from '../i18n/index.ts';
@@ -17,6 +17,8 @@ export interface TableSession {
   table: TableSummary | null;
   mySeat: number | null;
   spectating: boolean;
+  /** Pöydän katsojat (hiljennystila oman näkymän mukaan). */
+  spectators: SpectatorInfo[];
   view: ClientView | null;
   /** Viimeisimmän game.view'n seq; seuraava game.move lähetetään tällä. */
   seq: number;
@@ -75,6 +77,7 @@ export function newSession(tableId: string): TableSession {
     table: null,
     mySeat: null,
     spectating: false,
+    spectators: [],
     view: null,
     seq: 0,
     turn: { activeSeats: [], deadline: null },
@@ -114,6 +117,7 @@ export function reduceServerMessage(state: AppState, msg: ServerMessage): AppSta
         table: msg.table,
         mySeat: msg.mySeat,
         spectating: msg.spectating,
+        spectators: msg.spectators ?? [],
       }));
       return state.tables[msg.table.id] ? { ...next, tables: { ...next.tables, [msg.table.id]: msg.table } } : next;
     }
@@ -146,6 +150,9 @@ export function reduceServerMessage(state: AppState, msg: ServerMessage): AppSta
       const id = state.toastCounter + 1;
       return { ...state, toastCounter: id, toast: { id, tableId: msg.tableId, text } };
     }
+    case 'table.banned':
+      // Bannattu: poistu pöydästä (lobbyyn) ja kerro syy.
+      return { ...closeTable(state, msg.tableId), errorMessage: t('table.bannedNotice') };
     case 'error':
       return { ...state, errorMessage: msg.message || t('err.server') };
     case 'ok':

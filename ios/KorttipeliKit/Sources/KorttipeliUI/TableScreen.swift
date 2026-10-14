@@ -26,7 +26,9 @@ struct TableScreen: View {
                     back: { model.navigationPath.removeAll { $0 == tableId } },
                     selfId: model.user?.id,
                     report: { m, r in Task { await model.report(message: m, reason: r) } },
-                    block: { u in Task { await model.block(user: u) } }))
+                    block: { u in Task { await model.block(user: u) } },
+                    muteSpectator: { u, muted in Task { await model.muteSpectator(u, muted: muted, tableId: tableId) } },
+                    banSpectator: { u in Task { await model.banSpectator(u, tableId: tableId) } }))
             } else {
                 ProgressView { Text("Avataan pöytää…", bundle: .module) }.frame(maxHeight: .infinity)
             }

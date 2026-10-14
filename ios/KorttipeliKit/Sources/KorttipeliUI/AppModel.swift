@@ -316,6 +316,7 @@ public final class AppModel {
             session.table = s.table
             session.mySeat = s.mySeat
             session.spectating = s.spectating
+            session.spectators = s.spectators
             sessions[s.table.id] = session
             if tables[s.table.id] != nil { tables[s.table.id] = s.table }
         case .gameView(let g):
@@ -339,6 +340,10 @@ public final class AppModel {
         case .chatMessage(let m):
             guard !blockedIds.contains(m.from.id) else { break }
             sessions[m.tableId]?.chat.append(m)
+        case .tableBanned(let id, _):
+            // Bannattu: poistu pöydästä (lobbyyn) ja kerro syy.
+            closeTable(id)
+            errorMessage = String(localized: "Sinut on poistettu pöydästä, etkä voi liittyä siihen uudelleen.", bundle: .module)
         case .tableNotice(let n):
             sessions[n.tableId]?.notices.append(n)
             showToast(for: n)
@@ -494,6 +499,18 @@ public final class AppModel {
     public func shouldPresentForeground(tableId: String?) -> Bool {
         guard let tableId else { return true }
         return navigationPath.last != tableId
+    }
+
+    /// Hiljentää (tai poistaa hiljennyksen) katsojalta vain omassa näkymässä; palvelin ei jaa hänen viestejään.
+    public func muteSpectator(_ userId: String, muted: Bool, tableId: String) async {
+        let msg: ClientMessage = muted ? .tableMute(reqId: nil, tableId: tableId, userId: userId) : .tableUnmute(reqId: nil, tableId: tableId, userId: userId)
+        _ = await run(msg, failure: String(localized: "Hiljennys epäonnistui.", bundle: .module))
+    }
+
+    /// Bannaa katsojan pöydästä (vain pöydässä istuva pelaaja). Palauttaa true, kun bannaus onnistui.
+    @discardableResult
+    public func banSpectator(_ userId: String, tableId: String) async -> Bool {
+        await run(.tableBan(reqId: nil, tableId: tableId, userId: userId), failure: String(localized: "Bannaus epäonnistui.", bundle: .module)) != nil
     }
 
     /// Lähettää chat-viestin pöytään.

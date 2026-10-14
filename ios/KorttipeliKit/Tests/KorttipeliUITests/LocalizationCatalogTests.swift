@@ -13,6 +13,8 @@ struct LocalizationCatalogTests {
         "Estäminen epäonnistui.", "Ilmiannon lähetys epäonnistui.", "Kirjautuminen epäonnistui.", "Koodin lähetys epäonnistui.",
         "Liittyminen epäonnistui.", "Pelin aloitus epäonnistui.", "Poistuminen epäonnistui.", "Pöydän perustaminen epäonnistui.",
         "Seuraaminen epäonnistui.", "Siirto epäonnistui.", "Tilin poisto epäonnistui.", "Viestin lähetys epäonnistui.",
+        "Katsojat", "Hiljennä", "Poista hiljennys", "Bannaa", "Bannaa katsoja", "Bannataanko katsoja?", "Hiljennys epäonnistui.",
+        "Bannaus epäonnistui.", "Sinut on poistettu pöydästä, etkä voi liittyä siihen uudelleen.",
         "Säännöt", "Pöytä", "Palvelin", "Botti", "Napauta valitaksesi", "Pelaa kortti",
         "Vuoroaikaraja: %@", "Paikka %lld",
         "kyllä", "ei", "sinä", "botti", "autopilotilla", "ei yhteyttä", "%@ pistettä", "vuorossa",

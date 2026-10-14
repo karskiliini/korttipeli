@@ -109,6 +109,15 @@ CREATE TABLE IF NOT EXISTS blocks (
   PRIMARY KEY (blocker_id, blocked_id)
 );
 
+-- Pöytäkohtaiset bannit (katsojan poisto pöydästä). Uusi taulu -> IF NOT EXISTS riittää vanhoille kannoille.
+CREATE TABLE IF NOT EXISTS table_bans (
+  table_id  TEXT NOT NULL REFERENCES tables(id) ON DELETE CASCADE,
+  user_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  banned_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (table_id, user_id)
+);
+
 CREATE TABLE IF NOT EXISTS reports (
   id               TEXT PRIMARY KEY,
   reporter_id      TEXT NOT NULL REFERENCES users(id),

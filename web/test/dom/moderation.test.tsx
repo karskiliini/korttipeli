@@ -99,6 +99,55 @@ describe('Chat-moderointi', () => {
     expect(h.app.getState().sessions['t1']!.chat).toEqual([]);
   });
 
+  describe('katsojan hiljennys ja bannaus', () => {
+    const kati = { id: 'u9', displayName: 'Kati', avatarId: 'curie' };
+    const state = (h: Harness, spectators: { user: UserSummary; muted: boolean }[], mySeat: number | null = 0) =>
+      h.push({ type: 'table.state', table: T, mySeat, spectating: mySeat === null, spectators });
+
+    it('katsojalista näkyy; Hiljennä ja Poista hiljennys lähettävät oikean viestin', async () => {
+      const h = await open();
+      expect(screen.queryByRole('list', { name: 'Katsojat' })).toBeNull();
+      state(h, [{ user: kati, muted: false }]);
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: 'Hiljennä katsoja Kati' }));
+      expect(h.requests.at(-1)).toEqual({ type: 'table.mute', tableId: 't1', userId: 'u9' });
+      state(h, [{ user: kati, muted: true }]);
+      expect(screen.getByRole('list', { name: 'Katsojat' })).toHaveTextContent('hiljennetty');
+      await user.click(screen.getByRole('button', { name: 'Poista katsojan Kati hiljennys' }));
+      expect(h.requests.at(-1)).toEqual({ type: 'table.unmute', tableId: 't1', userId: 'u9' });
+    });
+
+    it('Bannaa vaatii vahvistuksen; peruutus ei lähetä mitään', async () => {
+      const h = await open();
+      state(h, [{ user: kati, muted: false }]);
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: 'Bannaa katsoja Kati' }));
+      expect(screen.getByRole('alertdialog')).toHaveTextContent('Kati');
+      await user.click(screen.getByRole('button', { name: 'Peruuta' }));
+      expect(h.requests.some((r) => r.type === 'table.ban')).toBe(false);
+      await user.click(screen.getByRole('button', { name: 'Bannaa katsoja Kati' }));
+      await user.click(screen.getByRole('button', { name: 'Bannaa katsoja' }));
+      expect(h.requests.at(-1)).toEqual({ type: 'table.ban', tableId: 't1', userId: 'u9' });
+      await act(async () => {});
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+
+    it('katsoja ei näe Bannaa-nappia mutta voi hiljentää', async () => {
+      const h = await open();
+      state(h, [{ user: kati, muted: false }], null);
+      expect(screen.queryByRole('button', { name: /Bannaa katsoja/ })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Hiljennä katsoja Kati' })).toBeInTheDocument();
+    });
+
+    it('table.banned sulkee pöydän ja näyttää ilmoituksen', async () => {
+      const h = await open();
+      h.push({ type: 'table.banned', tableId: 't1', message: 'x' });
+      expect(h.app.getState().currentTable).toBeNull();
+      expect(h.app.getState().sessions['t1']).toBeUndefined();
+      expect(h.app.getState().errorMessage).toBe('Sinut on poistettu pöydästä, etkä voi liittyä siihen uudelleen.');
+    });
+  });
+
   it('estetyt käyttäjät -lista näyttää tyhjän tilan, listan ja Poista esto', async () => {
     const unblocked: string[] = [];
     const server = [olli];

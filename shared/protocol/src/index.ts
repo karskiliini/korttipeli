@@ -86,6 +86,13 @@ export interface TableSummary {
   createdAt: string;
 }
 
+/** Katsoja pöydän katsojalistassa (table.state.spectators). */
+export interface SpectatorInfo {
+  user: UserSummary;
+  /** Vastaanottaja on hiljentänyt tämän katsojan (palvelin ei jaa hänen viestejään vastaanottajalle). */
+  muted: boolean;
+}
+
 export interface GameInfo {
   id: string;
   name: string;
@@ -147,6 +154,11 @@ export type ClientMessage =
   | { type: 'game.move'; reqId?: string; tableId: string; move: BaseMove; /** Asiakkaan näkemä siirtonumero (vanhentuneen siirron torjunta). */ seq: number }
   | { type: 'game.resync'; reqId?: string; tableId: string }
   | { type: 'chat.send'; reqId?: string; tableId: string; text: string }
+  /** (valinnainen, uusi) Hiljennä katsoja omassa näkymässäsi: palvelin ei jaa hänen chat-viestejään sinulle. Pöytäkohtainen; kuka tahansa pöydän osallistuja. */
+  | { type: 'table.mute'; reqId?: string; tableId: string; userId: string }
+  | { type: 'table.unmute'; reqId?: string; tableId: string; userId: string }
+  /** (valinnainen, uusi) Bannaa katsoja pöydästä (vain pöydässä istuva ihmispelaaja; pelaajaa ei voi bannata). Pysyvä: katsoja ei voi liittyä tähän pöytään uudelleen katsojana eikä pelaajana. */
+  | { type: 'table.ban'; reqId?: string; tableId: string; userId: string }
   | { type: 'ping'; reqId?: string };
 
 // ---------- Palvelin → asiakas ----------
@@ -158,7 +170,17 @@ export type ServerMessage =
   | { type: 'lobby.snapshot'; tables: TableSummary[] }
   | { type: 'lobby.table'; table: TableSummary }
   | { type: 'lobby.tableRemoved'; tableId: string }
-  | { type: 'table.state'; table: TableSummary; mySeat: number | null; /** true = käyttäjä seuraa pöytää katsojana. */ spectating: boolean }
+  | {
+      type: 'table.state';
+      table: TableSummary;
+      mySeat: number | null;
+      /** true = käyttäjä seuraa pöytää katsojana. */
+      spectating: boolean;
+      /** (valinnainen) Pöydän katsojat; `muted` = vastaanottaja on hiljentänyt tämän katsojan. Puuttuu vanhoilta palvelimilta. */
+      spectators?: SpectatorInfo[];
+    }
+  /** (valinnainen, uusi) Sinut on bannattu pöydästä: katsojana olo päättyi eikä pöytään voi liittyä uudelleen. Asiakas palaa lobbyyn ilmoituksella. */
+  | { type: 'table.banned'; tableId: string; message: string }
   | {
       type: 'game.view';
       tableId: string;
