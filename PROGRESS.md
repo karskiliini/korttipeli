@@ -135,7 +135,7 @@ Päivitetty: 2026-10-14
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
 - Sign in with Apple -tokenin mitätöinti: verifioi oikeaa Applea vasten kun Apple-tiimi on käytössä (refresh tokenit salattu levossa AES-256-GCM:llä 14.10.).
 - 5.2: varsinainen julkaisu vaatii käyttäjän päätökset (hosting-palvelu, verkkotunnus, salaisuudet). Railway-ohjeen
-  build target -kohta ja `VOLUME`-käskyn tuki ovat tarkistamatta (yritetty 14.10. klo 17 ja 17:05: verkkohaku/WebFetch
+  build target -kohta ja `VOLUME`-käskyn tuki ovat tarkistamatta (yritetty 14.10. klo 17, 17:05 ja 17:07: verkkohaku/WebFetch
   ei sallittu istunnossa; lähteet docs.railway.com/reference/dockerfiles ja /reference/volumes). Vaatii WebFetch-luvan.
 - iOS: livetestaus laitteella, Sign in with Apple,
   oikeat avatarit, animaatioiden hienosäätö.
