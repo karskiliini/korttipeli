@@ -83,3 +83,16 @@ struct RedKingRejectionTests {
         #expect(T.reducedTotal >= 1.5)
     }
 }
+
+@Suite("Ristikontra: hylätyn kortin sijoitus")
+struct RedKingAttemptPositionTests {
+    @Test func attemptCardSitsBesideSeatTowardsCenterLine() {
+        let w: CGFloat = 400
+        let bottom = TableLayout.redKingAttemptPosition(seat: CGPoint(x: 200, y: 700), seatWidth: 100, tableWidth: w)
+        #expect(bottom.x > 200 + 50 && bottom.y == 700) // keskilinjalla oikealle, ei avatarin päälle
+        let left = TableLayout.redKingAttemptPosition(seat: CGPoint(x: 60, y: 400), seatWidth: 100, tableWidth: w)
+        #expect(left.x > 60 + 50)
+        let right = TableLayout.redKingAttemptPosition(seat: CGPoint(x: 340, y: 400), seatWidth: 100, tableWidth: w)
+        #expect(right.x < 340 - 50)
+    }
+}

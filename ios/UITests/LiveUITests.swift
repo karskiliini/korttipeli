@@ -16,6 +16,8 @@ final class LiveUITests: XCTestCase {
     func launch(_ demo: String, lang: String = "fi") {
         app = XCUIApplication()
         app.launchArguments = ["-demoTable", demo, "-AppleLanguages", "(\(lang))", "-AppleLocale", lang == "fi" ? "fi_FI" : "en_US"]
+        // KP_SERVER=ws://localhost:18431: ohittaa oletuspalvelimen (UserDefaults-avain serverURL).
+        if let server = ProcessInfo.processInfo.environment["KP_SERVER"] { app.launchArguments += ["-serverURL", server] }
         // KP_REDUCE_MOTION=1: pakottaa Reduce Motionin (DEBUG-ohitus, ks. MotionPreference).
         if ProcessInfo.processInfo.environment["KP_REDUCE_MOTION"] == "1" { app.launchArguments.append("-kpReduceMotion") }
         // KP_DEMO_REACTIONS=1: voitto/häviö-reaktiot kaikille paikoille 3 s välein (DEBUG, ks. TableView).
@@ -177,5 +179,47 @@ final class LiveUITests: XCTestCase {
         if burnPendingForMe { XCTAssertTrue(autoAccepted, "Ilmoitetun kaadon automaattinen accept") }
         else { print("VP: odottavaa kaatoa ei osunut omalle vuorolle tässä jaossa") }
         try? app.debugDescription.write(toFile: "/tmp/kp-vp-tree.txt", atomically: true, encoding: .utf8)
+    }
+
+    /// Ristikontran punaisen kurkon hylkäys. Vaatii palvelimen, jossa `KP_DEV_SEEDS=ristikontra:<64 hex, ks. server/src/devseeds.ts>`
+    /// (siemen 0x45: paikka 0 saa ♦K ja ♥K). Pelaa ♥K, odottaa oman vuoron, yrittää ♦K ja kuvaa animaation vaiheet.
+    /// Reduce Motion: KP_REDUCE_MOTION=1. Kuvat: kp-rk-<vaihe>.png.
+    func testRedKingRejection() {
+        launch("ristikontra")
+        wait(4); shot("rk-0-start")
+        func card(_ rank: String, _ suit: String) -> XCUIElement {
+            app.otherElements.matching(NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", suit, rank)).element(boundBy: 0)
+        }
+        try? app.debugDescription.write(toFile: "/tmp/kp-rk-tree0.txt", atomically: true, encoding: .utf8)
+        let hand = handCards()
+        XCTAssertEqual(hand.count, 6, "Käsi: 6 korttia")
+        // Käsi on järjestetty: 2♦ 9♣ 10♣ J♠ K♦ K♥ -> viimeinen on ♥K.
+        hand.last?.tap(); wait(0.5); shot("rk-1-selected-kh")
+        if let b = moveButtons().first { b.tap() }
+        wait(1.5)
+        // Odota oma vuoro uudelleen (botit pelaavat tikin loppuun, kortit täydennetään).
+        XCTAssertTrue(app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 20), "Oma vuoro palaa")
+        wait(1); shot("rk-2-before")
+        let cards = handCards()
+        XCTAssertEqual(cards.count, 6)
+        // ♦K on järjestetyssä kädessä viimeisenä tai toiseksi viimeisenä (♥K pelattu): etsitään painikkeesta.
+        var tried = false
+        for c in cards.reversed() {
+            c.tap(); wait(0.4)
+            if let b = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Yritä'")).allElementsBoundByIndex.first {
+                shot("rk-3-selected-kd")
+                b.tap(); tried = true; break
+            }
+            if app.buttons["Tyhjennä valinta"].exists { app.buttons["Tyhjennä valinta"].tap() }
+        }
+        XCTAssertTrue(tried, "Yritä pelata -painike löytyi")
+        // Kuvakaappaus vie itsessään ~0,3 s: otetaan peräkkäin ja kirjataan kulunut aika (printti) vaiheiden tunnistamiseen.
+        let t0 = Date()
+        for i in 0..<14 {
+            shot(String(format: "rk-4-%02d", i))
+            print(String(format: "RK shot %02d t=%.2f", i, Date().timeIntervalSince(t0)))
+            wait(0.25)
+        }
+        try? app.debugDescription.write(toFile: "/tmp/kp-rk-tree1.txt", atomically: true, encoding: .utf8)
     }
 }

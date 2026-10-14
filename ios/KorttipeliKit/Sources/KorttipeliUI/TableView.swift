@@ -248,11 +248,11 @@ struct TableView: View {
                     }
                 }
                 if let r = rejection, let p = r.player, let slot = order.firstIndex(of: p) {
-                    // Yrittäjän paikalta hieman keskustaa kohti, jottei avatar peitä korttia.
+                    // Yrittäjän paikan viereen (kohti pöydän pystykeskilinjaa), jottei kortti peitä avataria eikä ottopakan paljastusta keskellä.
                     let pos = TableLayout.position(slot: slot, count: n, in: size, seatSize: seatBox)
-                    let towards = CGPoint(x: pos.x + (size.width / 2 - pos.x) * 0.3, y: pos.y + (size.height / 2 - pos.y) * 0.3)
+                    let at = TableLayout.redKingAttemptPosition(seat: pos, seatWidth: seatBox.width, tableWidth: size.width)
                     RedKingAttemptView(rejection: r, width: 38, reduceMotion: reduceMotion, finnishIndex: finnishIndex)
-                        .position(towards)
+                        .position(at)
                         .zIndex(5)
                 }
             }

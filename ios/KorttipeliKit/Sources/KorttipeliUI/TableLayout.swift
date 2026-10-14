@@ -68,6 +68,14 @@ enum TableLayout {
         return CGSize(width: width, height: max(table.height * 0.4, min(table.height * 0.58, between)))
     }
 
+    /// Ristikontran hylätyn kortin paikka: paikan vieressä kohti pöydän keskilinjaa (keskilinjalla oikealle), kortti + "Ei sallittu"
+    /// -teksti eivät peitä avataria. Kortin keskipiste.
+    static func redKingAttemptPosition(seat: CGPoint, seatWidth: CGFloat, tableWidth: CGFloat) -> CGPoint {
+        let dx = seatWidth / 2 + 26
+        let toRight = seat.x <= tableWidth / 2 + 1
+        return CGPoint(x: seat.x + (toRight ? dx : -dx), y: seat.y)
+    }
+
     /// Reaktiokuplan paikka: oletuksena avatarin yläpuolella (ei peitä kasvoja). Jos paikan yläpuolella ei ole
     /// tilaa (`seatCenter.y - seatHeight/2 < needed`), kupla piirretään avatarin viereen huovan keskustaa kohti
     /// (alle se peittäisi nimen; sivulle mahtuu, koska sivuilla on huopaa). Paikat ruudun keskilinjalla: oikealle.
