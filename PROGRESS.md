@@ -114,7 +114,6 @@ Päivitetty: 2026-10-14
 - **Testit 14.10. klo 14:** TS 1080 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift-paketti 143 ok, iOS- ja macOS-build ok.
 
 ## Seuraavaksi
-- Web mobiili: yläpalkki vie 3 riviä 390 px:llä (voisi tiivistää); alapaikan kupla peittää hetken tilarivin.
 - Animaatiot, jatko: iOS:n yläpaikan kupla uudella sijoittelulla, seiskanvaihto, Reduce Motion. Webissä ei i18n:ää (kuplatekstit vain suomeksi).
   Emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.

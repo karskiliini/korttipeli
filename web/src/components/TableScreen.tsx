@@ -296,14 +296,16 @@ export function TableScreen({ tableId }: { tableId: string }) {
         <button type="button" onClick={() => app.closeTable(tableId)}>← Lobbyyn</button>
         <h2>{table?.gameName ?? 'Pöytä'}{table?.number !== undefined ? ` · pöytä ${table.number}` : ''}</h2>
         <span className="muted">{spectator ? 'Katsot pöytää' : ''}</span>
-        <label className="toggle">
-          <input type="checkbox" checked={finnish} onChange={(e) => setFinnish(e.target.checked)} /> Suomalaiset indeksit
-        </label>
-        <label className="toggle">
-          <input type="checkbox" checked={fourColor} onChange={(e) => setFourColor(e.target.checked)} /> Neliväripakka
-        </label>
-        <PushToggle />
         <button type="button" onClick={() => void app.leave(tableId)}>{spectator ? 'Lopeta seuraaminen' : 'Poistu pöydästä'}</button>
+        <div className="topbar-opts">
+          <label className="toggle">
+            <input type="checkbox" checked={finnish} onChange={(e) => setFinnish(e.target.checked)} /> Suomalaiset indeksit
+          </label>
+          <label className="toggle">
+            <input type="checkbox" checked={fourColor} onChange={(e) => setFourColor(e.target.checked)} /> Neliväripakka
+          </label>
+          <PushToggle />
+        </div>
       </header>
       <div className="table-body">
         <section className="stage">

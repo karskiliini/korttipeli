@@ -196,4 +196,23 @@ describe('TableScreen', () => {
       expect(seat().querySelectorAll('.react-prop')).toHaveLength(1);
     }
   });
+  it('yläpalkki: nimi, Lobbyyn ja Poistu ensimmäisellä rivillä, valinnat omassa ryhmässään', async () => {
+    const h = makeHarness();
+    await open(h, { mySeat: 0 });
+    const bar = document.querySelector('.topbar') as HTMLElement;
+    const opts = bar.querySelector('.topbar-opts') as HTMLElement;
+    expect(opts).not.toBeNull();
+    expect(within(opts).getByLabelText(/Suomalaiset indeksit/)).toBeInTheDocument();
+    expect(within(opts).getByLabelText(/Neliväripakka/)).toBeInTheDocument();
+    // painikkeet ovat ryhmän ulkopuolella (suoria lapsia), ei piiloteta mitään
+    expect(within(bar).getByRole('button', { name: /Poistu pöydästä/ }).parentElement).toBe(bar);
+    expect(within(bar).getByRole('button', { name: /Lobbyyn/ }).parentElement).toBe(bar);
+  });
+  it('oman paikan reaktiokupla on .seat.me:n sisällä (CSS sijoittaa sen avatarin sivulle)', async () => {
+    const h = makeHarness();
+    await open(h, { mySeat: 0 });
+    act(() => h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'pickUp', player: 0 }] }));
+    const me = document.querySelector('.seat.me[data-seat="0"]') as HTMLElement;
+    expect(me.querySelectorAll('.seat-react .react-prop')).toHaveLength(1);
+  });
 });
