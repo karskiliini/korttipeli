@@ -47,6 +47,7 @@ struct EngineTextTests {
         #expect(en(m("eng.paskahousu.move.playClaim", ["playCards": "3C,4C", "claimRank": "K"])) == "Play 3 of clubs, 4 of clubs face down, claim king")
         #expect(fi(m("eng.marjapussi.move.declare", ["declareSuit": "H"])) == "Ilmoita avioliitto: hertta")
         #expect(fi(m("eng.ristiseiska.status.turn.ace", ["seat": 2, "aceKey": "eng.ristiseiska.ace.low"])) == "Vuorossa paikka 2. Ässä: alimmaisena")
+        #expect(fi(m("eng.paskahousu.move.playTableMany", ["tableCards": "7H,,X"])) == "Lyö pöytäkortit hertta-7, , X")
         // Seats: "1,3" -> "paikka 1, paikka 3"
         #expect(fi(m("eng.seiskanvaihto.result.stalled", ["winnerSeats": "1,3", "fewest": 2])) == "Peli pysähtyi: paikka 1, paikka 3 voitti vähiten kortteja (2)")
         #expect(en(m("eng.seiskanvaihto.result.stalled", ["winnerSeats": "1,3", "fewest": 2])).contains("seat 1, seat 3"))

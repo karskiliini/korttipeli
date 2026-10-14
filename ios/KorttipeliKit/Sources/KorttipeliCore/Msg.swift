@@ -89,6 +89,7 @@ public struct MsgRenderer {
 
     func cardName(_ code: String) -> String {
         let chars = Array(code)
+        guard chars.count == 2 else { return code }   // virheellinen koodi ei saa kaataa asiakasta
         return tr("eng.card", ["suit": .string(tr("eng.suit.\(chars[1])")), "rank": .string(tr("eng.rank.\(chars[0])"))])
     }
 
