@@ -1,0 +1,359 @@
+import { describe, it, expect } from 'vitest';
+import { laistokasino } from '../../src/games/laistokasino.ts';
+import type { LaistokasinoConfig, LaistokasinoState, LaistokasinoMove } from '../../src/games/laistokasino.ts';
+import { defaultConfig, resolveConfig } from '../../src/core/config.ts';
+import { runStandardPlayouts } from '../../src/core/testing.ts';
+import { IllegalMoveError, ConfigError } from '../../src/core/types.ts';
+import type { Card } from '../../src/core/cards.ts';
+import { standardDeck } from '../../src/core/cards.ts';
+
+const def = (over: Partial<LaistokasinoConfig> = {}): LaistokasinoConfig =>
+  resolveConfig<LaistokasinoConfig>(laistokasino.configSchema, over);
+
+/** Rakentaa tilan käsin: pelaajan 0 vuoro, annetut kädet ja pöytä (korttien säilyvyyttä ei tarkisteta). */
+function setup(
+  over: Partial<LaistokasinoConfig>,
+  n: number,
+  hands: string[][],
+  table: string[],
+  extra: Partial<LaistokasinoState> = {},
+): LaistokasinoState {
+  const base = laistokasino.init(def(over), n, 1);
+  return {
+    ...base,
+    hands: hands.map((h) => [...h]),
+    table: [...table],
+    deck: [],
+    removed: [],
+    captured: base.captured.map(() => []),
+    mokit: base.mokit.map(() => 0),
+    scores: base.scores.map(() => 0),
+    current: 0,
+    lastCapturer: null,
+    dead: [],
+    roundNo: 1,
+    ...extra,
+  };
+}
+
+const cap = (card: string, take: string[]): LaistokasinoMove => ({ type: 'capture', cards: [card], take });
+const trail = (card: string): LaistokasinoMove => ({ type: 'trail', cards: [card] });
+
+/** Pelaaja 0 ottaa 9D:llä pöydän 9C:n: kierros päättyy (pakka ja kädet tyhjiä). Palauttaa kierrospisteet. */
+function scoreFixed(captured: Card[][], over: Partial<LaistokasinoConfig> = {}, mokit: number[] = [0, 0]) {
+  const s = setup(over, 2, [['9C'], []], ['9D'], { deck: [], captured, mokit });
+  const r = laistokasino.apply(s, 0, cap('9C', ['9D']));
+  const ev = r.events.find((e) => e.type === 'roundScore') as unknown as {
+    points: number[];
+    parts: Record<string, number>[];
+  };
+  return { ev, state: r.state };
+}
+
+/** Pelaaja 0 pelaa 9C:n pöytään (ei ota): kierros päättyy, pöydän kortit jäävät ottamatta tai menevät viimeiselle ottajalle. */
+function endByTrail(over: Partial<LaistokasinoConfig>, scores: number[], captured: Card[][], n = 2) {
+  const hands = Array.from({ length: n }, (_, i) => (i === 0 ? ['9C'] : []));
+  const s = setup(over, n, hands, ['KH'], { deck: [], lastCapturer: null, scores, captured });
+  return laistokasino.apply(s, 0, trail('9C'));
+}
+
+describe('laistokasino: konfiguraatio', () => {
+  it('oletukset: singleRound, 16 pistettä, ottopakko, ei 8 kortin poistoa', () => {
+    const c = defaultConfig<LaistokasinoConfig>(laistokasino.configSchema);
+    expect(c.removeEightCards).toBe(false);
+    expect(c.endCondition).toBe('singleRound');
+    expect(c.loseAtScore).toBe(16);
+    expect(c.mustCapture).toBe(true);
+    expect(c.spadesTie).toBe('split1each');
+    expect(c.cardsTie).toBe('noPoint');
+  });
+  it('speksin §6 esimerkki hyväksytään', () => {
+    expect(() =>
+      resolveConfig(laistokasino.configSchema, {
+        game: 'laistocasino',
+        removeEightCards: false,
+        endCondition: 'singleRound',
+        loseAtScore: 16,
+        mustCapture: true,
+        spadesTie: 'split1each',
+        cardsTie: 'noPoint',
+      }),
+    ).not.toThrow();
+  });
+  it('ottopakko ja tasatilannesäännöt ovat kiinteitä', () => {
+    expect(() => def({ mustCapture: false })).toThrow(ConfigError);
+    expect(() => resolveConfig(laistokasino.configSchema, { spadesTie: 'split' })).toThrow(ConfigError);
+    expect(() => resolveConfig(laistokasino.configSchema, { cardsTie: 'split' })).toThrow(ConfigError);
+  });
+  it('loseAtScore ja endCondition validoidaan', () => {
+    expect(() => def({ loseAtScore: 0 })).toThrow(ConfigError);
+    expect(() => resolveConfig(laistokasino.configSchema, { endCondition: 'x' })).toThrow(ConfigError);
+  });
+  it('hylkää väärän pelaajamäärän', () => {
+    expect(() => laistokasino.init(def(), 1, 1)).toThrow(ConfigError);
+    expect(() => laistokasino.init(def(), 5, 1)).toThrow(ConfigError);
+  });
+  it('presetit ovat kelvollisia', () => {
+    expect(laistokasino.presets.length).toBeGreaterThanOrEqual(1);
+    for (const p of laistokasino.presets) resolveConfig(laistokasino.configSchema, p.config);
+  });
+});
+
+describe('laistokasino: jako ja 8 kortin poisto', () => {
+  it.each([[2], [3], [4]])('%i pelaajaa: 4 kortin jako ja pakka ilman poistoa', (n) => {
+    const s = laistokasino.init(def(), n, 7);
+    expect(s.hands.every((h) => h.length === 4)).toBe(true);
+    expect(s.table).toHaveLength(4);
+    expect(s.deck).toHaveLength(52 - 4 * n - 4);
+    expect(s.removed).toHaveLength(0);
+    expect([...laistokasino.allCards(s)].sort()).toEqual([...standardDeck()].sort());
+  });
+  it.each([[2], [3], [4]])('removeEightCards, %i pelaajaa: 8 korttia pois, mutta allCards sisältää ne', (n) => {
+    const s = laistokasino.init(def({ removeEightCards: true }), n, 9);
+    expect(s.removed).toHaveLength(8);
+    expect(s.hands.flat().length + s.table.length + s.deck.length).toBe(44);
+    expect([...laistokasino.allCards(s)].sort()).toEqual([...standardDeck()].sort());
+  });
+  it('removeEightCards: poistetut kortit eivät näy missään näkymässä', () => {
+    const s = laistokasino.init(def({ removeEightCards: true }), 3, 4);
+    for (const viewer of [0, 1, 2, 'spectator'] as const) {
+      const json = JSON.stringify(laistokasino.view(s, viewer));
+      for (const c of s.removed) expect(json).not.toContain(`"${c}"`);
+    }
+  });
+  it('kun kädet tyhjenevät, jaetaan 4 lisää vain pelaajille', () => {
+    const s = setup({}, 2, [['9C'], ['8C']], ['KH'], { deck: ['2C', '3C', '4C', '5C', '6C', '7C', '8D', '9D'] });
+    const r1 = laistokasino.apply(s, 0, trail('9C'));
+    const r2 = laistokasino.apply(r1.state, 1, trail('8C'));
+    expect(r2.state.hands[0]).toHaveLength(4);
+    expect(r2.state.hands[1]).toHaveLength(4);
+    expect(r2.state.deck).toHaveLength(0);
+  });
+});
+
+describe('laistokasino: ottopakko', () => {
+  it('jos voit ottaa, sinun on otettava: pöytääminen ei ole laillista', () => {
+    const s = setup({}, 2, [['7C', '9C'], ['3C']], ['7H', 'KD'], { deck: ['2C'] });
+    const moves = laistokasino.legalMoves(s, 0);
+    expect(moves.every((m) => m.type === 'capture')).toBe(true);
+    expect(moves).toContainEqual(cap('7C', ['7H']));
+    expect(() => laistokasino.apply(s, 0, trail('9C'))).toThrow(IllegalMoveError);
+    expect(() => laistokasino.apply(s, 0, trail('7C'))).toThrow(IllegalMoveError);
+  });
+  it('jos ei voi ottaa, pöytääminen on laillinen', () => {
+    const s = setup({}, 2, [['7C', '9C'], ['3C']], ['KD'], { deck: ['2C'] });
+    const moves = laistokasino.legalMoves(s, 0);
+    expect(moves).toContainEqual(trail('7C'));
+    expect(moves).toContainEqual(trail('9C'));
+    expect(moves.some((m) => m.type === 'capture')).toBe(false);
+    const r = laistokasino.apply(s, 0, trail('9C'));
+    expect(r.state.table).toEqual(['KD', '9C']);
+    expect(r.state.current).toBe(1);
+  });
+  it('pakko koskee koko kättä: kortti jolla ei voi ottaa ei saa pöytää, jos toinen kortti voi ottaa', () => {
+    const s = setup({}, 2, [['7C', '9C'], ['3C']], ['7H', '9D'], { deck: ['2C'] });
+    expect(() => laistokasino.apply(s, 0, trail('7C'))).toThrow(IllegalMoveError);
+    expect(laistokasino.legalMoves(s, 0)).toContainEqual(cap('9C', ['9D']));
+  });
+  it('valinta on vapaa: kaikki toisensa poissulkevat ottovaihtoehdot ovat sallittuja', () => {
+    const s = setup({}, 2, [['7C'], ['3C']], ['7H', '3D', '4H'], { deck: ['2C'] });
+    const moves = laistokasino.legalMoves(s, 0);
+    expect(moves).toContainEqual(cap('7C', ['7H']));
+    expect(moves).toContainEqual(cap('7C', ['3D', '4H']));
+    expect(laistokasino.apply(s, 0, cap('7C', ['7H'])).state.table).toEqual(['3D', '4H']);
+    expect(laistokasino.apply(s, 0, cap('7C', ['3D', '4H'])).state.table).toEqual(['7H']);
+  });
+  it('ei vaadita maksimiottoa: osittainen otto on laillinen, vaikka suurempi otto olisi mahdollinen', () => {
+    const s = setup({}, 2, [['7C', '4D'], ['3C']], ['7H', '3D', '4H'], { deck: ['2C'] });
+    expect(laistokasino.legalMoves(s, 0)).toContainEqual(cap('4D', ['4H']));
+    expect(laistokasino.legalMoves(s, 0)).toContainEqual(cap('7C', ['3D', '4H']));
+    expect(() => laistokasino.apply(s, 0, cap('4D', ['4H']))).not.toThrow();
+  });
+  it('laiton otto: väärä summa tai kortti ei pöydässä', () => {
+    const s = setup({}, 2, [['7C'], ['3C']], ['4H', '4D'], { deck: ['2C'] });
+    expect(() => laistokasino.apply(s, 0, cap('7C', ['4D', '4H']))).toThrow(IllegalMoveError);
+    expect(() => laistokasino.apply(s, 0, cap('7C', ['7D']))).toThrow(IllegalMoveError);
+  });
+});
+
+describe('laistokasino: kasinosta periytyvät ottosäännöt', () => {
+  it('käsikortti ottaa samanarvoisen pöytäkortin', () => {
+    const s = setup({}, 2, [['7C', '9C'], ['3C']], ['7H', '5D', 'KD'], { deck: ['2C'] });
+    expect(laistokasino.legalMoves(s, 0)).toContainEqual(cap('7C', ['7H']));
+  });
+  it('ottaa useita ryhmiä kerralla (4+3 ja 7)', () => {
+    const s = setup({}, 2, [['7C'], ['3C']], ['4H', '3D', '7D', 'KD'], { deck: ['2C'] });
+    const r = laistokasino.apply(s, 0, cap('7C', ['3D', '4H', '7D']));
+    expect(r.state.table).toEqual(['KD']);
+  });
+  it('kuvakortti otetaan vain samalla kuvalla, ei summana (oletus)', () => {
+    const s = setup({}, 2, [['QC'], ['3C']], ['JH', 'AD', 'QH'], { deck: ['2C'] });
+    const moves = laistokasino.legalMoves(s, 0);
+    expect(moves).toContainEqual(cap('QC', ['QH']));
+    expect(moves.some((m) => m.type === 'capture' && m.take!.includes('JH') && m.take!.includes('AD'))).toBe(false);
+  });
+  it('käsiässä (14) ottaa summan 14', () => {
+    const s = setup({}, 2, [['AH'], ['3C']], ['5H', '9D'], { deck: ['2C'] });
+    expect(laistokasino.legalMoves(s, 0)).toContainEqual(cap('AH', ['5H', '9D']));
+  });
+  it('mökki: pöydän tyhjennys antaa mökin, viimeisessä jaossa ei', () => {
+    const mid = setup({}, 2, [['7C', '9C'], ['3C', '4C']], ['7H'], { deck: ['2C'] });
+    const r = laistokasino.apply(mid, 0, cap('7C', ['7H']));
+    expect(r.state.mokit).toEqual([1, 0]);
+    expect(r.events.some((e) => e.type === 'mokki')).toBe(true);
+    const last = setup({}, 2, [['7C', '9C'], ['3C', '4C']], ['7H'], { deck: [] });
+    expect(laistokasino.apply(last, 0, cap('7C', ['7H'])).state.mokit).toEqual([0, 0]);
+  });
+  it('mökki kumoutuu, kun kaikilla muilla on mökki', () => {
+    const s = setup({}, 2, [['7C', '9C'], ['3C', '4C']], ['7H'], { deck: ['2C'], mokit: [0, 1] });
+    expect(laistokasino.apply(s, 0, cap('7C', ['7H'])).state.mokit).toEqual([1, 0]);
+  });
+});
+
+describe('laistokasino: pisteytys (kasinon pisteet, pisteet vältetään)', () => {
+  it('ruutu-10 2 p, pata-2 1 p, ässät 1 p/kpl, eniten kortteja 1 p, eniten patoja 2 p', () => {
+    const { ev } = scoreFixed([['TD', '2S', 'AH'], ['3C', '4C']]);
+    expect(ev.points).toEqual([7, 0]);
+    expect(ev.parts[0]).toMatchObject({ tenOfDiamonds: 2, twoOfSpades: 1, aces: 1, cards: 1, spades: 2 });
+  });
+  it('ässät yhteen pinoon 1 p/kpl', () => {
+    const { ev } = scoreFixed([['AH', 'AC'], ['AD']]);
+    expect(ev.points).toEqual([3, 1]);
+  });
+  it('mökit 1 p/kpl lisätään pisteisiin', () => {
+    const { ev } = scoreFixed([['3C', '4C'], ['5H', '6S']], {}, [2, 0]);
+    expect(ev.parts[0].mokit).toBe(2);
+    expect(ev.points).toEqual([3, 2]);
+  });
+  it('padat tasan: kumpikin tasapelaaja saa 1 pisteen', () => {
+    const { ev } = scoreFixed([['3S', '4C'], ['5S', '6C', '7C']]);
+    expect(ev.parts[0]).toMatchObject({ cards: 1, spades: 1 });
+    expect(ev.parts[1]).toMatchObject({ cards: 0, spades: 1 });
+    expect(ev.points).toEqual([2, 1]);
+  });
+  it('kortit tasan: korttipistettä ei anneta kenellekään', () => {
+    const { ev } = scoreFixed([['3S', '4C'], ['5D', '6C', '7C', '8C']]);
+    expect(ev.parts[0].cards).toBe(0);
+    expect(ev.parts[1].cards).toBe(0);
+    // Padat eivät ole tasan: seat 0 saa patopisteet (2), seat 1 ei mitään.
+    expect(ev.points).toEqual([2, 0]);
+  });
+});
+
+describe('laistokasino: kierroksen loppu, singleRound', () => {
+  it('peli päättyy pakan lopussa, vaikka pisteet ovat pieniä', () => {
+    const r = endByTrail({}, [0, 0], [['AH'], []]);
+    expect(r.state.phase).toBe('finished');
+    expect(r.state.result?.losers).toEqual([0]);
+    expect(r.state.result?.winners).toEqual([1]);
+  });
+  it('eniten pisteitä saanut häviää ja muut voittavat', () => {
+    const r = endByTrail({}, [0, 0], [[], ['AH', '2S', 'TD']]);
+    expect(r.state.result?.losers).toEqual([1]);
+  });
+  it('kaikilla sama pistemäärä: tasapeli, kenenkään ei häviä', () => {
+    const r = endByTrail({}, [0, 0], [[], []]);
+    expect(r.state.result?.losers).toEqual([]);
+    expect(r.state.result?.winners).toEqual([0, 1]);
+  });
+  it('kärkitasapeli: kaikki kärkipelaajat häviävät', () => {
+    const r = endByTrail({}, [0, 0, 0], [['AH'], ['AD'], []], 3);
+    expect(r.state.result?.losers).toEqual([0, 1]);
+    expect(r.state.result?.winners).toEqual([2]);
+  });
+  it('pöydän jäännös menee viimeiselle ottajalle, eikä lisäpistettä tule', () => {
+    const s = setup({}, 2, [['9C'], []], ['KH', '5D'], { deck: [], lastCapturer: 1 });
+    const r = laistokasino.apply(s, 0, trail('9C'));
+    const sweep = r.events.find((e) => e.type === 'sweepRest') as unknown as { player: number; cards: Card[] };
+    expect(sweep.player).toBe(1);
+    expect([...sweep.cards].sort()).toEqual(['5D', '9C', 'KH']);
+    const sc = r.events.find((e) => e.type === 'roundScore') as unknown as { parts: { bonus: number }[] };
+    expect(sc.parts.map((p) => p.bonus)).toEqual([0, 0]);
+  });
+  it('jos kukaan ei ottanut, pöydän kortit jäävät ottamatta eivätkä anna pisteitä', () => {
+    const s = setup({}, 2, [['9C'], []], ['KH'], { deck: [], lastCapturer: null });
+    const r = laistokasino.apply(s, 0, trail('9C'));
+    expect(r.state.dead).toEqual(['KH', '9C']);
+    expect(r.state.scores).toEqual([0, 0]);
+  });
+});
+
+describe('laistokasino: kierroksen loppu, pisteisiin asti', () => {
+  it('kierrosta ei lopeteta, kun kukaan ei ole saavuttanut rajaa', () => {
+    const r = endByTrail({ endCondition: 'toScore' }, [13, 0], [['AH'], []]);
+    expect(r.state.phase).toBe('playing');
+    expect(r.state.roundNo).toBe(2);
+    expect(r.state.scores).toEqual([15, 0]);
+    expect(r.state.dealer).toBe(0);
+    expect(r.state.hands.every((h) => h.length === 4)).toBe(true);
+  });
+  it('raja saavutettu (16): kärkipelaaja häviää', () => {
+    const r = endByTrail({ endCondition: 'toScore' }, [14, 0], [['AH'], []]);
+    expect(r.state.phase).toBe('finished');
+    expect(r.state.result?.losers).toEqual([0]);
+    expect(r.state.result?.winners).toEqual([1]);
+  });
+  it('loseAtScore 10 pysäyttää aiemmin', () => {
+    const r = endByTrail({ endCondition: 'toScore', loseAtScore: 10 }, [8, 0], [['AH'], []]);
+    expect(r.state.result?.losers).toEqual([0]);
+  });
+  it('kärkitasapelissä yli rajan pelataan uusi kierros', () => {
+    const r = endByTrail({ endCondition: 'toScore' }, [15, 15], [['AH'], ['AD']]);
+    expect(r.state.phase).toBe('playing');
+    expect(r.state.scores).toEqual([16, 16]);
+    expect(r.state.roundNo).toBe(2);
+  });
+  it('removeEightCards toistuu jokaisen uuden kierroksen alussa', () => {
+    const r = endByTrail({ endCondition: 'toScore', removeEightCards: true }, [5, 0], [['AH'], []]);
+    expect(r.state.phase).toBe('playing');
+    expect(r.state.removed).toHaveLength(8);
+    expect([...laistokasino.allCards(r.state)].sort()).toEqual([...standardDeck()].sort());
+  });
+});
+
+describe('laistokasino: näkymä', () => {
+  it('muiden käsikortit ja pakka eivät näy, katsojalla ei omia kortteja', () => {
+    const s = laistokasino.init(def(), 3, 5);
+    const v0 = laistokasino.view(s, 0);
+    expect(v0.players[0].hand).toHaveLength(4);
+    expect(v0.players[1].hand).toBeUndefined();
+    expect(v0.players[2].hand).toBeUndefined();
+    expect(v0.players[1].handCount).toBe(4);
+    const deckPile = v0.piles.find((p) => p.id === 'deck')!;
+    expect(deckPile.cards).toEqual([]);
+    expect(deckPile.count).toBe(s.deck.length);
+    const json = JSON.stringify(v0);
+    for (const c of s.deck) expect(json).not.toContain(`"${c}"`);
+    for (const c of [...s.hands[1], ...s.hands[2]]) expect(json).not.toContain(`"${c}"`);
+    const jsonSpec = JSON.stringify(laistokasino.view(s, 'spectator'));
+    expect(laistokasino.view(s, 'spectator').players.every((p) => p.hand === undefined)).toBe(true);
+    for (const c of s.hands[0]) expect(jsonSpec).not.toContain(`"${c}"`);
+  });
+  it('tapahtumissa jaetut kädet ovat visibleTo-rajattuja', () => {
+    const s = setup({}, 2, [['9C'], ['8C']], ['KH'], { deck: ['2C', '3C', '4C', '5C', '6C', '7C', '8D', '9D'] });
+    const r = laistokasino.apply(laistokasino.apply(s, 0, trail('9C')).state, 1, trail('8C'));
+    const deals = r.events.filter((e) => e.type === 'dealHand');
+    expect(deals.map((e) => e.visibleTo)).toEqual([[0], [1]]);
+  });
+  it('moveLabel on suomea', () => {
+    expect(laistokasino.moveLabel(trail('7C'))).toContain('Pöytää');
+    expect(laistokasino.moveLabel(cap('7C', ['7H']))).toContain('ottaa');
+  });
+});
+
+describe('laistokasino: satunnaispelit', () => {
+  it.each([[2], [3], [4]])('oletuskonfiguraatio, %i pelaajaa', (n) => {
+    runStandardPlayouts(laistokasino, def(), [n], 6);
+  });
+  it('removeEightCards (3 pelaajaa jakaa osittaisen erän)', () => {
+    runStandardPlayouts(laistokasino, def({ removeEightCards: true }), [2, 3, 4], 5);
+  });
+  it('toScore', () => runStandardPlayouts(laistokasino, def({ endCondition: 'toScore' }), [2, 3, 4], 3));
+  it('toScore + removeEightCards + loseAtScore 10', () =>
+    runStandardPlayouts(
+      laistokasino,
+      def({ endCondition: 'toScore', removeEightCards: true, loseAtScore: 10 }),
+      [2, 3, 4],
+      3,
+    ));
+});

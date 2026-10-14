@@ -1,0 +1,441 @@
+// Laistokasino (suomalainen), 2–4 pelaajaa. Rakentuu kasinon (kasino.ts) yhteiselle logiikalle:
+// otto-optiot, mökit, jako ja kasinon pisteytyksen osat. Erot: ottopakko, pisteitä vältetään,
+// tasatilanteiden säännöt, kierros- tai pisteisiin asti -lopetus ja 8 kortin poisto.
+//
+// Tulkinnat:
+// - Ottopakko: jos millä tahansa käsikortilla on laillinen otto, pöytääminen (trail) ei ole laillista.
+//   Otettava on siis jollakin kortilla, mutta ei välttämättä maksimiottoa: kaikki kelvolliset
+//   ottovaihtoehdot (myös osittaiset) ovat sallittuja ja valinta on vapaa.
+// - Pisteet: kasinon pisteytys (ruutu-10 2, pata-2 1, ässät 1/kpl, eniten kortteja 1, eniten patoja 2,
+//   mökit 1/kpl), mutta eniten pisteitä saanut häviää ja muut voittavat.
+// - Kortit tasan (useammalla eniten kortteja): korttipistettä ei anneta kenellekään eikä se siirry
+//   seuraavaan jakoon. Padat tasan: kumpikin tasapelaaja saa 1 p. scoreRound antaa tasapelin patopisteen
+//   nollana ja kantaa sen, joten patopisteet korjataan endRoundissa.
+// - Yksi kierros (singleRound) = koko pakka. Kierroksen jälkeen eniten pisteitä saanut häviää; jos
+//   useampi on tasan kärjessä, kaikki kärkipelaajat häviävät; jos kaikilla on sama pistemäärä, tasapeli
+//   (kenenkään ei häviä).
+// - toScore: kierroksia kunnes yksikäsitteisellä kärjellä on >= loseAtScore pistettä; hän häviää.
+//   Jos kärki on tasan, pelataan uusi kierros (kuten kasinon tasapisteissä).
+// - removeEightCards: jokaisen kierroksen alussa poistetaan 8 korttia pakan lopusta. Ne ovat tilan
+//   kentässä `removed`, eivät näy näkymissä, mutta allCards sisältää ne. Koska 8 poisto voi jättää
+//   jaon epätasaiseksi (esim. 3 pelaajaa), viimeinen osittainen jako annetaan paikoille järjestyksessä
+//   4 kortin erissä; osa paikoista voi jäädä ilman kortteja.
+// - Mökit kuten kasinossa oletuksin (normal; viimeisessä jaossa ei mökkejä). Jäännöksen ottaja ei saa
+//   lisäpistettä (lastCaptureScores ei ole käytössä).
+// - Jos kierroksella ei otettu kertaakaan, pöydän kortit jäävät "dead"-pinoon eivätkä anna pisteitä.
+// - Rajoitus perittynä kasinosta: otto-optioissa huomioidaan pöydän 30 ensimmäistä korttia. Jos pöydällä
+//   on enemmän, ottopakko ei näe yli 30. kortin ottoja.
+
+import type { Card } from '../core/cards.ts';
+import { cardName, removeCards, sortCards, standardDeck, suitOf } from '../core/cards.ts';
+import { checkPlayerCount } from '../core/config.ts';
+import { requireLegal } from '../core/moves.ts';
+import type { Seed } from '../core/rng.ts';
+import { seedRng } from '../core/rng.ts';
+import type {
+  ApplyResult,
+  BaseMove,
+  BaseState,
+  BaseView,
+  ConfigPreset,
+  ConfigSchema,
+  GameEvent,
+  GameModule,
+  PileView,
+  PlayerIndex,
+  PlayerView,
+  Viewer,
+} from '../core/types.ts';
+import { captureOptions, dealNewDeal, HAND_SIZE, mokkiAfterSweep, scoreRound, TABLE_START } from './kasino.ts';
+
+// ---------- Tyypit ----------
+
+export type EndCondition = 'singleRound' | 'toScore';
+
+export interface LaistokasinoConfig {
+  removeEightCards: boolean;
+  endCondition: EndCondition;
+  loseAtScore: number;
+  mustCapture: boolean;
+  spadesTie: 'split1each';
+  cardsTie: 'noPoint';
+}
+
+export interface LaistokasinoMove extends BaseMove {
+  type: 'capture' | 'trail';
+  /** Pelattu käsikortti (yksi kortti). */
+  cards: Card[];
+  /** Otettavat pöytäkortit (vain capture). */
+  take?: Card[];
+}
+
+export interface LaistokasinoState extends BaseState<LaistokasinoConfig> {
+  hands: Card[][];
+  table: Card[];
+  deck: Card[];
+  /** Kierroksen alussa poistetut kortit (removeEightCards); eivät näy, mutta kuuluvat pakkaan. */
+  removed: Card[];
+  /** Otetut kortit paikoittain. */
+  captured: Card[][];
+  /** Tämän kierroksen mökit paikoittain. */
+  mokit: number[];
+  /** Kertyneet pisteet paikoittain. */
+  scores: number[];
+  dealer: PlayerIndex;
+  current: PlayerIndex;
+  lastCapturer: PlayerIndex | null;
+  roundNo: number;
+  /** Kortit joita kukaan ei saanut (jos kukaan ei ottanut koko kierroksella). */
+  dead: Card[];
+}
+
+export interface LaistokasinoView extends BaseView {
+  roundNo: number;
+}
+
+// ---------- Vakiot ja apufunktiot ----------
+
+const CAPTURE_OPTS = { faceCardsNumeric: false } as const;
+const REMOVED_PER_ROUND = 8;
+
+function seats(n: number): number[] {
+  return Array.from({ length: n }, (_, i) => i);
+}
+
+function clone(state: LaistokasinoState): LaistokasinoState {
+  return JSON.parse(JSON.stringify(state)) as LaistokasinoState;
+}
+
+/** Seuraava paikka `from`:n jälkeen, jolla on käsikortteja (kasinon nextSeat, kopioitu). */
+function nextSeat(state: LaistokasinoState, from: PlayerIndex): PlayerIndex {
+  const n = state.numPlayers;
+  for (let i = 1; i <= n; i++) {
+    const p = (from + i) % n;
+    if (state.hands[p].length > 0) return p;
+  }
+  return from;
+}
+
+/** Paikat, joilla on suurin arvo (tyhjä, jos suurin on 0 tai pienempi). */
+function leadersOf(counts: readonly number[]): number[] {
+  const max = Math.max(...counts);
+  return max <= 0 ? [] : seats(counts.length).filter((i) => counts[i] === max);
+}
+
+/** Yksikäsitteinen kärki tai null (tasan). */
+function uniqueLeader(scores: readonly number[]): PlayerIndex | null {
+  const max = Math.max(...scores);
+  const top = seats(scores.length).filter((i) => scores[i] === max);
+  return top.length === 1 ? top[0] : null;
+}
+
+/** Kierroksen häviäjät singleRound-tilassa: kärki, tai tyhjä jos kaikilla sama pistemäärä. */
+function singleRoundLosers(scores: readonly number[]): PlayerIndex[] {
+  const max = Math.max(...scores);
+  const top = seats(scores.length).filter((i) => scores[i] === max);
+  return top.length === scores.length ? [] : top;
+}
+
+// ---------- Konfiguraatio ----------
+
+const configSchema: ConfigSchema = {
+  type: 'object',
+  properties: {
+    removeEightCards: {
+      type: 'boolean',
+      title: 'Poista 8 korttia',
+      description: 'Kierroksen alussa 8 korttia poistetaan pelistä näkymättöminä.',
+      default: false,
+    },
+    endCondition: {
+      type: 'string',
+      title: 'Lopetus',
+      description: 'Yksi kierros (koko pakka) tai pelataan pisteisiin asti.',
+      default: 'singleRound',
+      enum: ['singleRound', 'toScore'],
+      enumTitles: ['Yksi kierros', 'Pisteisiin asti'],
+    },
+    loseAtScore: {
+      type: 'integer',
+      title: 'Häviörajapisteet',
+      description: 'Pisteisiin asti -tilassa tämän pistemäärän saavuttanut kärkipelaaja häviää.',
+      default: 16,
+      minimum: 1,
+      maximum: 99,
+    },
+    mustCapture: {
+      type: 'boolean',
+      title: 'Ottopakko',
+      description: 'Jos voi ottaa, on otettava. Kiinteä.',
+      default: true,
+      readOnly: true,
+    },
+    spadesTie: {
+      type: 'string',
+      title: 'Patatasapeli',
+      description: 'Padat tasan: kumpikin tasapelaaja saa 1 pisteen.',
+      default: 'split1each',
+      enum: ['split1each'],
+      enumTitles: ['Jaetaan, 1 p kullekin'],
+      readOnly: true,
+    },
+    cardsTie: {
+      type: 'string',
+      title: 'Korttitasapeli',
+      description: 'Kortit tasan: korttipistettä ei anneta kenellekään.',
+      default: 'noPoint',
+      enum: ['noPoint'],
+      enumTitles: ['Ei pistettä'],
+      readOnly: true,
+    },
+  },
+};
+
+const presets: ConfigPreset<LaistokasinoConfig>[] = [
+  { id: 'traditional', name: 'Perinteinen', config: {} },
+  { id: 'toScore16', name: 'Pisteisiin 16', config: { endCondition: 'toScore' } },
+  { id: 'eight', name: 'Kahdeksan pois', config: { removeEightCards: true } },
+];
+
+// ---------- Kierros ja tilanmuutokset ----------
+
+/** Uusi kierros: täysi pakka, sekoitus, poistetut kortit, aloitusjako. */
+function startRound(state: LaistokasinoState, events: GameEvent[]): void {
+  const n = state.numPlayers;
+  const d = dealNewDeal(state.rng, n, HAND_SIZE, TABLE_START);
+  state.rng = d.rng;
+  state.hands = d.hands;
+  state.table = d.table;
+  state.deck = d.deck;
+  state.removed = state.config.removeEightCards
+    ? state.deck.splice(state.deck.length - REMOVED_PER_ROUND, REMOVED_PER_ROUND)
+    : [];
+  state.captured = seats(n).map(() => []);
+  state.mokit = seats(n).map(() => 0);
+  state.lastCapturer = null;
+  state.dead = [];
+  state.current = nextSeat(state, state.dealer);
+  events.push({ type: 'newRound', roundNo: state.roundNo, table: [...state.table], deckCount: state.deck.length });
+  state.hands.forEach((h, p) => events.push({ type: 'dealHand', player: p, cards: [...h], visibleTo: [p] }));
+}
+
+/** Kun kaikki kädet ovat tyhjiä ja pakkaa on jäljellä: jaetaan 4 kutakin paikkaa järjestyksessä. */
+function dealHands(state: LaistokasinoState, events: GameEvent[]): void {
+  for (let p = 0; p < state.numPlayers; p++) {
+    const k = Math.min(HAND_SIZE, state.deck.length);
+    const dealt = state.deck.splice(state.deck.length - k, k);
+    state.hands[p] = dealt;
+    events.push({ type: 'dealHand', player: p, cards: [...dealt], visibleTo: [p] });
+  }
+}
+
+function finish(state: LaistokasinoState, losers: PlayerIndex[], events: GameEvent[]): void {
+  const winners = seats(state.numPlayers).filter((p) => !losers.includes(p));
+  let summary: string;
+  if (losers.length === 0) {
+    summary = 'Tasapeli: kaikilla sama pistemäärä';
+  } else {
+    const who = losers.map((p) => p + 1).join(', ');
+    const pts = state.scores[losers[0]];
+    summary =
+      state.config.endCondition === 'toScore'
+        ? `Paikka ${who} saavutti ${pts} pistettä ja hävisi`
+        : `Eniten pisteitä (${pts}) saanut: paikka ${who} hävisi`;
+  }
+  state.phase = 'finished';
+  state.result = { winners, losers, scores: [...state.scores], summary };
+  events.push({ type: 'gameEnd', winners, losers, scores: [...state.scores] });
+}
+
+function endRound(state: LaistokasinoState, events: GameEvent[]): void {
+  const cfg = state.config;
+  if (state.table.length > 0) {
+    if (state.lastCapturer !== null) {
+      state.captured[state.lastCapturer].push(...state.table);
+      events.push({ type: 'sweepRest', player: state.lastCapturer, cards: [...state.table] });
+    } else {
+      state.dead.push(...state.table);
+    }
+    state.table = [];
+  }
+  // cardsTie noPoint: scoreRound ei anna tasapelin korttipistettä eikä sitä tässä kanneta (carry hylätään).
+  // spadesTie split1each: scoreRound antaa tasapelin patopisteen nollana, korjataan 1 p kullekin.
+  const rs = scoreRound({ piles: state.captured, mokit: state.mokit, carryCards: 0, carrySpades: 0, splitTies: false });
+  const spadeLeaders = leadersOf(state.captured.map((p) => p.filter((c) => suitOf(c) === 'S').length));
+  if (spadeLeaders.length > 1) for (const p of spadeLeaders) rs.parts[p].spades = 1;
+  const points = rs.parts.map(
+    (p) => p.tenOfDiamonds + p.twoOfSpades + p.aces + p.cards + p.spades + p.mokit + p.bonus,
+  );
+  state.scores = state.scores.map((v, i) => v + points[i]);
+  events.push({ type: 'roundScore', points, parts: rs.parts, scores: [...state.scores] });
+
+  if (cfg.endCondition === 'singleRound') {
+    finish(state, singleRoundLosers(state.scores), events);
+    return;
+  }
+  const top = uniqueLeader(state.scores);
+  if (top !== null && state.scores[top] >= cfg.loseAtScore) {
+    finish(state, [top], events);
+    return;
+  }
+  state.roundNo += 1;
+  state.dealer = (state.dealer + 1) % state.numPlayers;
+  startRound(state, events);
+}
+
+// ---------- Moduuli ----------
+
+function init(config: LaistokasinoConfig, numPlayers: number, seed: Seed): LaistokasinoState {
+  checkPlayerCount(laistokasino, numPlayers);
+  const state: LaistokasinoState = {
+    game: 'laistokasino',
+    config,
+    numPlayers,
+    rng: seedRng(seed),
+    phase: 'playing',
+    result: null,
+    hands: [],
+    table: [],
+    deck: [],
+    removed: [],
+    captured: [],
+    mokit: [],
+    scores: seats(numPlayers).map(() => 0),
+    dealer: numPlayers - 1,
+    current: 0,
+    lastCapturer: null,
+    roundNo: 1,
+    dead: [],
+  };
+  startRound(state, []);
+  return state;
+}
+
+function activePlayers(state: LaistokasinoState): PlayerIndex[] {
+  return state.phase === 'playing' ? [state.current] : [];
+}
+
+function legal(state: LaistokasinoState, player: PlayerIndex): LaistokasinoMove[] {
+  if (state.phase !== 'playing' || player !== state.current) return [];
+  const captures: LaistokasinoMove[] = [];
+  const trails: LaistokasinoMove[] = [];
+  for (const c of sortCards(state.hands[player])) {
+    for (const take of captureOptions(state.table, c, CAPTURE_OPTS)) {
+      captures.push({ type: 'capture', cards: [c], take });
+    }
+    trails.push({ type: 'trail', cards: [c] });
+  }
+  if (state.config.mustCapture && captures.length > 0) return captures;
+  return [...captures, ...trails];
+}
+
+function apply(
+  state: LaistokasinoState,
+  player: PlayerIndex,
+  move: LaistokasinoMove,
+): ApplyResult<LaistokasinoState> {
+  const m = requireLegal<LaistokasinoConfig, LaistokasinoState, LaistokasinoMove>(laistokasino, state, player, move);
+  const s = clone(state);
+  const events: GameEvent[] = [];
+  const card = m.cards[0];
+  s.hands[player] = removeCards(s.hands[player], [card]);
+  if (m.type === 'trail') {
+    s.table.push(card);
+    events.push({ type: 'trail', player, card });
+  } else {
+    const take = m.take ?? [];
+    s.table = removeCards(s.table, take);
+    s.captured[player].push(card, ...take);
+    s.lastCapturer = player;
+    events.push({ type: 'capture', player, card, take: [...take] });
+    if (s.table.length === 0) {
+      const before = s.mokit;
+      // Kasinon oletukset: normaali mökkitila, viimeisessä jaossa (pakka tyhjä) ei mökkejä.
+      s.mokit = mokkiAfterSweep(before, player, { mode: 'normal', blocked: s.deck.length === 0 });
+      if (s.mokit.some((v, i) => v !== before[i])) events.push({ type: 'mokki', player, mokit: [...s.mokit] });
+    }
+  }
+  if (s.hands.every((h) => h.length === 0)) {
+    if (s.deck.length > 0) {
+      dealHands(s, events);
+      events.push({ type: 'dealMore', deckCount: s.deck.length });
+      s.current = nextSeat(s, s.dealer);
+    } else {
+      endRound(s, events);
+    }
+  } else {
+    s.current = nextSeat(s, player);
+  }
+  return { state: s, events };
+}
+
+function view(state: LaistokasinoState, viewer: Viewer): LaistokasinoView {
+  const cfg = state.config;
+  const players: PlayerView[] = state.hands.map((h, p) => {
+    const pv: PlayerView = {
+      handCount: h.length,
+      score: state.scores[p],
+      info: {
+        'Mökit': state.mokit[p],
+        'Otetut kortit': state.captured[p].length,
+        'Padat': state.captured[p].filter((c) => suitOf(c) === 'S').length,
+      },
+    };
+    if (viewer === p) pv.hand = sortCards(h);
+    return pv;
+  });
+  const piles: PileView[] = [
+    { id: 'table', label: 'Pöytä', cards: [...state.table], count: state.table.length },
+    { id: 'deck', label: 'Pakka', cards: [], count: state.deck.length },
+  ];
+  state.captured.forEach((cs, p) => {
+    piles.push({ id: `taken-${p}`, label: `Otetut (paikka ${p + 1})`, cards: [...cs], count: cs.length });
+  });
+  if (state.dead.length > 0) {
+    piles.push({ id: 'dead', label: 'Ottamatta jääneet', cards: [...state.dead], count: state.dead.length });
+  }
+  const status =
+    state.phase === 'finished'
+      ? (state.result?.summary ?? 'Peli päättyi')
+      : `Kierros ${state.roundNo}, vuorossa paikka ${state.current + 1}. Pisteet: ${state.scores.join(' – ')}` +
+        (cfg.endCondition === 'toScore' ? ` (häviöraja ${cfg.loseAtScore})` : '');
+  return {
+    game: state.game,
+    viewer,
+    numPlayers: state.numPlayers,
+    phase: state.phase,
+    result: state.result,
+    activePlayers: activePlayers(state),
+    players,
+    piles,
+    status,
+    roundNo: state.roundNo,
+  };
+}
+
+export const laistokasino: GameModule<LaistokasinoConfig, LaistokasinoState, LaistokasinoMove, LaistokasinoView> = {
+  id: 'laistokasino',
+  name: 'Laistokasino',
+  minPlayers: 2,
+  maxPlayers: 4,
+  configSchema,
+  presets,
+  fullDeck: () => standardDeck(),
+  init,
+  activePlayers,
+  legalMoves: legal,
+  apply,
+  view,
+  allCards: (state) => [
+    ...state.hands.flat(),
+    ...state.table,
+    ...state.deck,
+    ...state.removed,
+    ...state.captured.flat(),
+    ...state.dead,
+  ],
+  moveLabel: (move) =>
+    move.type === 'trail'
+      ? `Pöytää ${cardName(move.cards[0])}`
+      : `${cardName(move.cards[0])} ottaa: ${(move.take ?? []).map(cardName).join(', ')}`,
+};
