@@ -349,12 +349,12 @@ describe('ristikontra: pisteet ja tappiotyypit', () => {
 
   it('puhdistuminen: punainen kuningas (hertta) viimeisessä kahdessa tikissä', () => {
     const r = finalState([...t0Big, trick(1, 'QS', 'KC', 'KS', 'JC'), trick(3, 'KH', '2D', '3D', '4D')], FILL_LAST);
-    expect(r.result!.details).toMatchObject({ loserTeam: 1, kind: null, kusiValue: 0, cleansed: true });
+    expect(r.result!.details).toMatchObject({ loserTeam: 1, kind: null, kusiValue: 0, cleansedTeams: [1] });
   });
 
   it('puhdistuminen: ruutukuningas ja akan tikki itse puhdistaa, jos se on viimeisten joukossa', () => {
     const r = finalState([...t0Big, trick(1, 'QS', 'KD', 'KS', 'JC')], FILL_LAST);
-    expect(r.result!.details).toMatchObject({ kind: null, cleansed: true });
+    expect(r.result!.details).toMatchObject({ kind: null, cleansedTeams: [1] });
   });
 
   it('puhdistaminen liian aikaisin ei riitä', () => {
@@ -362,18 +362,18 @@ describe('ristikontra: pisteet ja tappiotyypit', () => {
       [...t0Big, trick(1, 'QS', 'KC', 'KS', 'JC'), trick(3, 'KH', '2D', '3D', '4D'), trick(0, '5D', '6D', '7D', '8D')],
       FILL_LAST,
     );
-    expect(r.result!.details).toMatchObject({ kind: 'kusi', cleansed: false });
+    expect(r.result!.details).toMatchObject({ kind: 'kusi', cleansedTeams: [] });
   });
 
   it('vastustajan punainen kurkko ei puhdista', () => {
     const r = finalState([...t0Big, trick(1, 'QS', 'KC', 'KS', 'JC'), trick(0, 'KH', '2D', '3D', '4D')], FILL_LAST);
-    expect(r.result!.details).toMatchObject({ kind: 'kusi', cleansed: false });
+    expect(r.result!.details).toMatchObject({ kind: 'kusi', cleansedTeams: [] });
   });
 
   it('cleanseTricks-asetus laajentaa puhdistusikkunaa', () => {
     const hist = [...t0Big, trick(1, 'QS', 'KC', 'KS', 'JC'), trick(3, 'KH', '2D', '3D', '4D'), trick(0, '5D', '6D', '7D', '8D')];
     const r = finalState(hist, FILL_LAST, { cleanseTricks: 3 });
-    expect(r.result!.details).toMatchObject({ kind: null, cleansed: true });
+    expect(r.result!.details).toMatchObject({ kind: null, cleansedTeams: [1] });
   });
 
   it('lappi: häviäjä alle 11 pistettä, ei likainen', () => {
@@ -403,7 +403,7 @@ describe('ristikontra: pisteet ja tappiotyypit', () => {
 
   it('kusilappi ei synny jos likainen puhdistui: pelkkä lappi', () => {
     const r = finalState([...t0Big, trick(1, 'QS', '3C', '4D', '5D'), trick(1, 'KH', '2D', '3D', '4D')], FILL_LAST);
-    expect(r.result!.details).toMatchObject({ kind: 'lappi', kusilappi: false, cleansed: true });
+    expect(r.result!.details).toMatchObject({ kind: 'lappi', kusilappi: false, cleansedTeams: [1] });
   });
 
   it('lappiThreshold ja lappiValueInKusi ovat säädettävissä', () => {
@@ -417,12 +417,63 @@ describe('ristikontra: pisteet ja tappiotyypit', () => {
   it('pisteissä voittanut likainen joukkue ei häviä: häviäjälle ei kusta', () => {
     const r = finalState([trick(0, 'QS', 'AC', 'AD', 'AH'), trick(1, 'KC', 'KS', 'TD', '3D')], FILL_LAST);
     expect(r.result!.winners).toEqual([0, 2]);
-    expect(r.result!.details).toMatchObject({ loserTeam: 1, kind: null, dirtyTeam: 0, cleansed: false });
+    expect(r.result!.details).toMatchObject({ loserTeam: 1, kind: null, dirtyTeams: [0], cleansedTeams: [] });
+  });
+
+  it.each(['QS', 'QH', 'QD', 'QC'] as Card[])('akka = mikä tahansa kuningatar: %s tekee voittajajoukkueesta likaisen ja kusen', (q) => {
+    const r = finalState([...t0Big, trick(1, q, 'KC', 'KS', 'JC')], FILL_LAST);
+    expect(r.result!.details).toMatchObject({
+      loserTeam: 1, kind: 'kusi', kusiValue: 1, dirtyTeams: [1], queens: [0, 1], cleansedTeams: [],
+    });
+    expect(r.result!.summary).toContain('kusi (1 kusi)');
+  });
+
+  it('kuningatar ei-pata: kusilappi ja puhdistus toimivat kuten pataneidillä', () => {
+    const r = finalState([...t0Big, trick(1, 'QH', '3C', '4D', '5D')], FILL_LAST);
+    expect(r.result!.details).toMatchObject({ kind: 'kusilappi', kusiValue: 52 });
+    const c = finalState([...t0Big, trick(1, 'QC', '3C', '4D', '5D'), trick(1, 'KD', '2D', '3D', '4D')], FILL_LAST);
+    expect(c.result!.details).toMatchObject({ kind: 'lappi', cleansedTeams: [1] });
+  });
+
+  it('useampi akka samassa tikissä: kusia akkojen määrä', () => {
+    const r = finalState([...t0Big, trick(1, 'QS', 'QH', 'KS', 'JC')], FILL_LAST);
+    expect(r.result!.details).toMatchObject({ loserTeam: 1, kind: 'kusi', kusiValue: 2, queens: [0, 2] });
+    expect(r.result!.summary).toContain('kusi (2 kusta)');
+  });
+
+  it('akat eri tikeissä summautuvat, yksi punainen kurkko puhdistaa kaikki', () => {
+    const h = [...t0Big, trick(1, 'QS', 'KC', 'KS', 'JC'), trick(3, 'QD', '2D', '3D', '4D'), trick(1, 'QC', '5D', '6D', '7D')];
+    const r = finalState(h, FILL_LAST);
+    expect(r.result!.details).toMatchObject({ kind: 'kusi', kusiValue: 3, queens: [0, 3] });
+    const c = finalState([...h, trick(3, 'KH', '2H', '3H', '4H')], FILL_LAST);
+    expect(c.result!.details).toMatchObject({ kind: null, kusiValue: 0, cleansedTeams: [1] });
+  });
+
+  it('molemmat joukkueet voivat olla likaisia; puhdistus on joukkuekohtainen', () => {
+    const r = finalState([...t0Big, trick(0, 'QS', '2D', '3D', '4D'), trick(1, 'QH', 'KC', 'KS', 'JC')], FILL_LAST);
+    expect(r.result!.details).toMatchObject({
+      loserTeam: 1, kind: 'kusi', kusiValue: 1, dirtyTeams: [0, 1], queens: [1, 1],
+    });
+    const o = finalState(
+      [...t0Big, trick(1, 'QS', 'KC', 'KS', 'JC'), trick(0, 'QD', '2D', '3D', '4D'), trick(0, 'KH', '2H', '3H', '4H')],
+      FILL_LAST,
+    );
+    expect(o.result!.details).toMatchObject({ kind: 'kusi', kusiValue: 1, dirtyTeams: [0, 1], cleansedTeams: [0] });
+  });
+
+  it('näkymä: likaiset joukkueet ja akat kaikista kuningattarista', () => {
+    const s = build({
+      hands: [['2C'], [], [], []],
+      tricks: [{ winner: 1, cards: ['QH', '2D', '3D', '4D'] }, { winner: 2, cards: ['QC', 'QD', '2H', '3H'] }],
+    });
+    const v = G.view(s, 0);
+    expect(v.dirtyTeams).toEqual([0, 1]);
+    expect(v.queens).toEqual([2, 1]);
   });
 
   it('tavallinen tappio ilman akkaa ja yli 10 pisteellä', () => {
     const r = finalState([trick(0, 'AC', 'AD', 'AH', 'AS'), trick(1, 'TC', 'TD', 'TH', 'TS')], FILL_LAST);
-    expect(r.result!.details).toMatchObject({ loserTeam: 1, kind: null, kusiValue: 0, dirtyTeam: null });
+    expect(r.result!.details).toMatchObject({ loserTeam: 1, kind: null, kusiValue: 0, dirtyTeams: [] });
   });
 
   it('tasatilanne tieBreak=cards: enemmän kortteja voittanut voittaa', () => {

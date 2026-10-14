@@ -24,10 +24,13 @@
 //   viimeistä kuningasta ei saa pelata kädestä ennen kuin pakka on tyhjä. Pakasta sokkona tuleva
 //   neljäs kuningas sallitaan (ei voi kieltää paljastamatta pakkaa). Pakan ollessa ei-tyhjä
 //   "pelaa pakasta" on aina laillinen, joten vuorossa olevalla on aina siirto.
-// - Akka = pataneiti (♠Q), kuten perinteisessä ristikontrassa (sääntödokumentti sanoo vain
-//   "kuningatar"). Likainen on joukkue, joka voittaa tikin, jossa akka on. Likainen puhdistuu
-//   vain, jos se voittaa tikin, jossa on punainen kuningas (♥K tai ♦K), jossakin
-//   cleanseTricks viimeisestä tikistä.
+// - Akka = MIKÄ TAHANSA kuningatar (Q, kaikki neljä maata); käyttäjän päätös 14.10.2026
+//   (aiempi tulkinta oli vain pataneiti ♠Q). Likainen on joukkue, joka voittaa vähintään yhden
+//   akan sisältävän tikin; akkoja voi olla yhdessä tikissä useita ja molemmat joukkueet voivat
+//   olla likaisia. Joukkueen likainen tila puhdistuu kokonaan (kaikki sen akat), jos se voittaa
+//   tikin, jossa on punainen kuningas (♥K tai ♦K), jossakin cleanseTricks viimeisestä tikistä.
+//   Kusi lasketaan akoittain: häviäjän puhdistumattomat akat = sama määrä kusia (1–4).
+//   Kusilapin ja lapin arvo on edelleen lappiValueInKusi (ei kerry akoista).
 // - Tulos: enemmän pisteitä voittaa. Tasatilanne: tieBreak "cards" = enemmän kortteja
 //   voittaneet voittaa (sama määrä = tasapeli), "draw" = tasapeli. Tappiotyyppi määräytyy vain
 //   pisteissä hävinneelle joukkueelle: lappi (pisteet < lappiThreshold), kusi (likainen ja
@@ -94,13 +97,14 @@ export type RistikontraMove =
 export interface RistikontraView extends BaseView {
   /** Joukkueiden pisteet [paikat 0+2, paikat 1+3]. */
   teamPoints: [number, number];
-  /** Likainen joukkue (voitti akan) tai null; puhdistunut vasta pelin päätyttyä. */
-  dirtyTeam: number | null;
+  /** Akkoja (kuningattaria) voittaneet joukkueet eli likaiset (0 ja/tai 1); puhdistus ratkeaa vasta pelin lopussa. */
+  dirtyTeams: number[];
+  /** Kunkin joukkueen voittamien akkojen (Q, mikä tahansa maa) määrä. */
+  queens: [number, number];
 }
 
 const NUM_PLAYERS = 4;
 const HAND_SIZE = 6;
-const QUEEN_OF_SPADES: Card = 'QS';
 const RED_KINGS: readonly Card[] = ['KH', 'KD'];
 
 const CONFIG_SCHEMA: ConfigSchema = {
@@ -253,22 +257,33 @@ function teamName(team: number): string {
   return `Joukkue ${team + 1} (${seatsText(team)})`;
 }
 
-/** Likainen joukkue ja onko se puhdistunut; kutsutaan pelin lopussa. */
-function dirtiness(state: RistikontraState): { dirty: number | null; cleansed: boolean } {
-  const idx = state.tricks.findIndex((t) => t.cards.includes(QUEEN_OF_SPADES));
-  if (idx < 0) return { dirty: null, cleansed: false };
-  const dirty = teamOf(state.tricks[idx].winner);
+function isQueen(c: Card): boolean {
+  return rankOf(c) === 12;
+}
+
+/** Joukkueittain voitetut akat (mikä tahansa kuningatar). */
+function queensWon(tricks: readonly WonTrick[]): [number, number] {
+  const q: [number, number] = [0, 0];
+  for (const t of tricks) q[teamOf(t.winner)] += t.cards.filter(isQueen).length;
+  return q;
+}
+
+/** Likaiset joukkueet ja ne niistä, jotka ovat puhdistuneet; kutsutaan pelin lopussa. */
+function dirtiness(state: RistikontraState): { queens: [number, number]; dirty: number[]; cleansed: number[] } {
+  const queens = queensWon(state.tricks);
+  const dirty = [0, 1].filter((t) => queens[t] > 0);
   const from = Math.max(0, state.tricks.length - state.config.cleanseTricks);
-  const cleansed = state.tricks
-    .slice(from)
-    .some((t) => teamOf(t.winner) === dirty && t.cards.some((c) => RED_KINGS.includes(c)));
-  return { dirty, cleansed };
+  const last = state.tricks.slice(from);
+  const cleansed = dirty.filter((t) =>
+    last.some((tr) => teamOf(tr.winner) === t && tr.cards.some((c) => RED_KINGS.includes(c))),
+  );
+  return { queens, dirty, cleansed };
 }
 
 function computeResult(state: RistikontraState): GameResult {
   const { points, cards } = teamTotals(state.tricks);
   const cfg = state.config;
-  const { dirty, cleansed } = dirtiness(state);
+  const { queens, dirty, cleansed } = dirtiness(state);
   let winnerTeam: number | null = null;
   if (points[0] !== points[1]) winnerTeam = points[0] > points[1] ? 0 : 1;
   else if (cfg.tieBreak === 'cards' && cards[0] !== cards[1]) winnerTeam = cards[0] > cards[1] ? 0 : 1;
@@ -279,8 +294,9 @@ function computeResult(state: RistikontraState): GameResult {
     kind: null,
     kusiValue: 0,
     teamPoints,
-    dirtyTeam: dirty,
-    cleansed,
+    dirtyTeams: dirty,
+    cleansedTeams: cleansed,
+    queens,
     kusilappi: false,
   };
   if (winnerTeam === null) {
@@ -294,7 +310,8 @@ function computeResult(state: RistikontraState): GameResult {
   }
   const loserTeam = 1 - winnerTeam;
   const lappi = points[loserTeam] < cfg.lappiThreshold;
-  const kusi = dirty === loserTeam && !cleansed;
+  const loserQueens = dirty.includes(loserTeam) && !cleansed.includes(loserTeam) ? queens[loserTeam] : 0;
+  const kusi = loserQueens > 0;
   let kind: 'kusi' | 'lappi' | 'kusilappi' | null = null;
   let kusiValue = 0;
   if (lappi && kusi) {
@@ -305,7 +322,7 @@ function computeResult(state: RistikontraState): GameResult {
     kusiValue = cfg.lappiValueInKusi;
   } else if (kusi) {
     kind = 'kusi';
-    kusiValue = 1;
+    kusiValue = loserQueens;
   }
   details.loserTeam = loserTeam;
   details.kind = kind;
@@ -315,7 +332,7 @@ function computeResult(state: RistikontraState): GameResult {
   let summary = `${teamName(winnerTeam)} voitti ${points[winnerTeam]}–${points[loserTeam]}.`;
   if (kind === 'kusilappi') summary += ` ${teamName(loserTeam)}: kusilappi (${kusiValue} kusta).`;
   else if (kind === 'lappi') summary += ` ${teamName(loserTeam)}: lappi (${kusiValue} kusta).`;
-  else if (kind === 'kusi') summary += ` ${teamName(loserTeam)}: kusi (1 kusi).`;
+  else if (kind === 'kusi') summary += ` ${teamName(loserTeam)}: kusi (${loserQueens} ${loserQueens === 1 ? 'kusi' : 'kusta'}).`;
   else summary += ` ${teamName(loserTeam)} hävisi.`;
 
   const seats = (t: number): PlayerIndex[] => [t, t + 2];
@@ -431,8 +448,8 @@ function apply(
 
 function view(state: RistikontraState, viewer: Viewer): RistikontraView {
   const { points } = teamTotals(state.tricks);
-  const found = state.tricks.find((t) => t.cards.includes(QUEEN_OF_SPADES));
-  const dirtyTeam = found ? teamOf(found.winner) : null;
+  const queens = queensWon(state.tricks);
+  const dirtyTeams = [0, 1].filter((t) => queens[t] > 0);
   const players = state.hands.map((hand, i) => ({
     handCount: hand.length,
     ...(viewer === i ? { hand: sortCards(hand) } : {}),
@@ -444,7 +461,7 @@ function view(state: RistikontraState, viewer: Viewer): RistikontraView {
   if (state.phase === 'finished') status = state.result?.summary ?? 'Peli päättyi.';
   else {
     status = `Vuorossa paikka ${(state.turn as number) + 1}. Pakassa ${state.deck.length} korttia.`;
-    if (dirtyTeam !== null) status += ` ${teamName(dirtyTeam)} on likainen.`;
+    for (const t of dirtyTeams) status += ` ${teamName(t)} on likainen (${queens[t]} akkaa).`;
   }
   return {
     game: state.game,
@@ -472,7 +489,8 @@ function view(state: RistikontraState, viewer: Viewer): RistikontraView {
     ],
     status,
     teamPoints: points,
-    dirtyTeam,
+    dirtyTeams,
+    queens,
   };
 }
 
