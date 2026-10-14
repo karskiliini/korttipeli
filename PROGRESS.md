@@ -97,10 +97,16 @@ Päivitetty: 2026-10-14
   suomalaisilla indekseillä) + yksi "Lyö"-vahvistus (`MoveSelection.claimChoices`, `claimPicker`), fi/en, yksikkötestit.
   Livetesti `testValepaska` ajettu simulaattorissa läpi; käsikortit luetaan yhdestä snapshotista (kilpatilanne korjattu),
   automaattisen acceptin livetarkistus vain kun odottava kaato osuu omalle vuorolle (palvelimen ajastin: `autoaccept.test.ts`).
+- **ESLint (14.10.):** flat config (typescript-eslint + react-hooks), `npm run lint` ja CI-askel.
+- **Animaatiotarkistus iOS-simulaattorissa (14.10.):** `testAnimTour` (`KP_DEMO`, `KP_TOUR_SECONDS`), ruotsalainen paskahousu
+  2 p. loppuun, n. 560 kuvakaappausta. Korjattu: tulosikkuna peitti voitto/häviöreaktion (nyt viive 1,8 s, `resultHeld`),
+  tilatekstin ristiinhäivytys näytti tekstit päällekkäin.
 - **Testit 14.10. klo 14:** TS 1080 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift-paketti 143 ok, iOS- ja macOS-build ok.
 
 ## Seuraavaksi
-- Animaatioiden silmämääräinen tarkistus iOS-simulaattorissa (simulaattori toimii nyt, livetestit XCUITestillä).
+- Animaatiot, jatko: reaktioiden liike ruutu ruudulta (simctl-videonauhoitus antoi vain muutaman ruudun), muut pelit
+  (ramina, ristiseiska, seiskanvaihto), Reduce Motion, englanti. Reaktiot ovat yleisiä (pomppu/pyörähdys/tärinä), eivät
+  hahmokohtaisia kuten docs/characters.md kuvaa. Peräkkäinen toinen voitto samalle paikalle ei toista reaktiota (sama liipaisinarvo).
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
 - Sign in with Apple -tokenin mitätöinti: verifioi oikeaa Applea vasten kun Apple-tiimi on käytössä (refresh tokenit salattu levossa AES-256-GCM:llä 14.10.).
@@ -124,7 +130,6 @@ Päivitetty: 2026-10-14
 ## Huomiot
 - CI:n Node 24 vs. paikallinen Node 26: palvelin käyttää `node:sqlite`a (vakaa Node 24:ssä); CI:tä ei ole ajettu GitHubissa.
 - Swift-paketti on tehty Swift 6.4 / Xcode 27:llä; GitHubin `macos-latest`-ajurin Xcode voi olla vanhempi.
-- Lint = `tsc --noEmit` toistaiseksi (ei ESLintiä).
 - Ei verkkotunnusvarauksia, ei julkaisuja.
 
 ## Käyttäjän vastaukset 14.10.2026 (kaikki toteutettu 14.10. klo 13 mennessä)
