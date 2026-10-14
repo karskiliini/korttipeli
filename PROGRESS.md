@@ -178,6 +178,8 @@ Päivitetty: 2026-10-14
   (ristikontra, paskahousu). CSS-testi `web/test/felt-layout-css.test.ts`. TS 1231 ok, lint 0 virhettä, web-build ok.
 - **Tilannetarkistukset 14.10. klo 22:30, 22:57, 23:09 ja 23:11:** rules/ ja SPEC ennallaan klo 20:38 jälkeen (punainen kurko toteutettu). TS 1231 ok
   (+25 pg ohitettu), typecheck ok, lint 0 virhettä. Ei uutta ilman käyttäjää tehtävää työtä.
+- **Bottien viive 1–2 s (vaatimus 23.14, 14.10. klo 23:15):** `botDelayMs` oletus 1000 + `botDelayJitterMs` 0–1000 (tasajakauma); testit antavat oman viiveen ilman jitteriä. Server 239 ok.
+- **Kesken (14.10. klo 23:15):** kasinon/laiston ottokombinaationapit + yleinen korttianimaatiokerros kaikille peleille — web ja iOS työn alla rinnakkaisissa worktreissä.
 
 ## Seuraavaksi
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
