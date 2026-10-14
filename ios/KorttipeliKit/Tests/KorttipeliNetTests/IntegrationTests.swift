@@ -42,7 +42,8 @@ struct IntegrationTests {
         // jos on oma vuoro, tehdään ensimmäinen laillinen siirto oikealla seq:llä
         if let move = view.view.legalMoves.first {
             let r = try await client.request(.gameMove(reqId: nil, tableId: tableId, move: move.move, seq: view.seq))
-            #expect(r.tableId == nil)
+            // request heittää error-vastauksesta; ok saa kaiuttaa pöydän id:n.
+            #expect(r.tableId == nil || r.tableId == tableId)
         }
         await client.stop()
     }
