@@ -19,7 +19,12 @@ targets:
     type: application
     supportedDestinations: [iOS, macOS]
     sources:
-      - App
+      - path: App
+        excludes:
+          - PrivacyInfo.xcprivacy
+      # Privacy manifest (App Store -vaatimus) pakataan bundleen resurssina.
+      - path: App/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: KorttipeliKit
         product: KorttipeliUI
@@ -43,6 +48,8 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSApplicationCategoryType: public.app-category.card-games
         UILaunchScreen: {}
+        # Vientisalaisuus: sovellus käyttää vain HTTPS/TLS:n standardikryptausta (ei omaa salausta).
+        ITSAppUsesNonExemptEncryption: false
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations:
