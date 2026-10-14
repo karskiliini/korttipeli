@@ -26,17 +26,27 @@ Päivitetty: 2026-10-14
 - **3.1–3.3 iOS/macOS (`ios/`):** Swift-paketti KorttipeliKit (Core: protokollamallit, kortit, config-yhteenveto;
   Net: REST + WS reqId:llä ja uudelleenyhdistyksellä; UI: AppModel, kirjautuminen, lobby-ruudukko + sääntöpopover,
   sääntöeditori skeemasta), XcodeGen-projekti (multiplatform iOS 17 / macOS 14). 51 Swift-testiä.
+- **3.4 Pöytänäkymä:** yksi geneerinen näkymä kaikille 8 pelille BaseView:n pohjalta: soikea huopapöytä, 2–8 paikkaa
+  (oma alhaalla), avatarit + vuoroaikarengas + botti/autopilot/offline-merkit, pinot ja pöytärivit, oma käsi viuhkana,
+  korttien valinta → lailliset siirrot painikkeina (pikasiirto kaksoisnapautuksella), himmennys, loki/chat, tulosikkuna,
+  katsojatila, suomalaiset indeksit (asetus).
+- **3.5:** pelikohtaiset tapahtumatekstit (`EventText.swift`), String Catalog fi (lähde) + en.
+- **3.6:** push-lupa ensimmäisen pöydän yhteydessä, APNs-rekisteröinti → `POST /push/register`, deep link
+  `korttipeli://table/<id>`, `table.notice`-toastit, istunnon vanheneminen (4401) → kirjautumisnäkymä, 4000 → ei uudelleenyhdistystä.
+- **Testit yhteensä:** TS 590 (engine + palvelin + protokolla), Swift 94 (Core 21, Net 18, UI 55). Swift-integraatiotesti
+  ajettu oikeaa palvelinta vasten (`KORTTIPELI_SERVER`). macOS- ja iOS Simulator -buildit onnistuvat (`CODE_SIGNING_ALLOWED=NO`).
+  CI: Node-testit + Swift-pakettitestit (macOS-ajuri).
 - **Protokolla:** `shared/protocol/src/index.ts` (WS-viestit, lobby/pöytä/vuoro-tyypit, REST-tyypit).
 
-## Käynnissä
-- 3.4 pöytänäkymä (pyöreä huopa, paikat, kortit, siirtojen valinta, animaatiot, chat).
-- 3.6 push-ilmoitukset + deep link asiakkaassa, istunnon vanhenemisen käsittely.
-
 ## Seuraavaksi
-- 3.5 pelikohtaiset toimintopainikkeet/lokalisaatio.
-- Vaihe 4 (grafiikka, hahmot) ja 5 (web-asiakas, hosting) — hosting/domain/TestFlight vaativat käyttäjän päätökset.
-- Web Push (VAPID) palvelimelle.
-- Postgres/Supabase-toteutus `Store`-rajapinnalle, Sign in with Apple / Supabase Auth -verifier (vaatii tilit → käyttäjä).
+- Vaihe 4: 4.1 hahmolista + tyyliopas (avatarit nyt paikkamerkkejä: SF Symbol väripallossa), 4.2 kuvitus ja korttigrafiikka.
+- Vaihe 5.1: web-asiakas (TypeScript + React/PixiJS) samaa protokollaa vasten.
+- Palvelin: Postgres/Supabase-toteutus `Store`-rajapinnalle; Supabase Auth / Sign in with Apple -verifier (stubit valmiina);
+  Web Push (VAPID).
+- iOS: livetestaus simulaattorissa/laitteella (tässä ympäristössä CoreSimulator on vanhentunut → vain buildit), Sign in with Apple,
+  oikeat avatarit, animaatioiden hienosäätö, loput kiinteät tekstit String Catalogiin.
+- Vaatii käyttäjän: Apple Developer -tiimi (allekirjoitus, APNs .p8 -avain, TestFlight), hosting (Fly.io/Railway), verkkotunnus.
+  Näitä ei ole tehty (ohje: ei varauksia eikä julkaisuja).
 
 ## Pois jätetyt muunnelmat (myöhemmin)
 - Paskahousu: `faceDownTableCards`, `bluffMode`.
@@ -49,8 +59,12 @@ Päivitetty: 2026-10-14
 - Marjapussi: mitä `strongLeadForTrump`, `strongAceRule` ja `askingBreaksPairs` tarkoittavat täsmälleen?
 - Paskahousu: täysin satunnainen pelaaja ei saa peliä päättymään (vapaaehtoinen pinon nosto) → botit suosivat
   muita siirtoja. Tarvitaanko sääntöön rajoitus (esim. pinon saa nostaa vapaaehtoisesti vain jos ei voi lyödä)?
+- Hahmot (vaihe 4.1): otetaanko Mannerheim mukaan (SPEC §4 "?")? Nykyiset paikkamerkit: Napoleon, Kleopatra, Sibelius,
+  Einstein, Da Vinci, Mozart.
 - (Ratkaistu 13.10.) Ristikontran tikki- ja tappiosäännöt, ks. rules/ristikontra.md.
 
 ## Huomiot
+- CI:n Node 24 vs. paikallinen Node 26: palvelin käyttää `node:sqlite`a (vakaa Node 24:ssä); CI:tä ei ole ajettu GitHubissa.
+- Swift-paketti on tehty Swift 6.4 / Xcode 27:llä; GitHubin `macos-latest`-ajurin Xcode voi olla vanhempi.
 - Lint = `tsc --noEmit` toistaiseksi (ei ESLintiä).
 - Ei verkkotunnusvarauksia, ei julkaisuja.
