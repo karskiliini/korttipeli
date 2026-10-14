@@ -261,3 +261,6 @@ Päivitetty: 2026-10-14
 
 ## Käyttäjän bugiraportti 2026-10-14 (KORKEA PRIORITEETTI)
 - Casino/laisto: jos lyödyllä kortilla voi ottaa pöydästä, peli pakottaa ottamaan. VÄÄRIN: ottaminen ei ole koskaan pakollista – pelaajan pitää aina voida pöydätä kortti (myös tuplaklikkaus/pöytää-nappi), sekä enginessä että UI:ssa (web + iOS). Lisää testi.
+
+## Käyttäjän vastaus 2026-10-14
+- Paskahousu: Aloittaja: peli alkaa pelaajalta, jolla on punainen kakkonen (♥2 tai ♦2); jos useammalla, ensimmäinen jakajasta myötäpäivään laskien. Jos kenelläkään ei ole punaista kakkosta, sama punaisella kolmosella, sitten nelosella jne. (käyttäjä 14.10.)
