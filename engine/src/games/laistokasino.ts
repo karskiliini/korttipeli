@@ -74,8 +74,9 @@ import type {
   PlayerView,
   Viewer,
 } from '../core/types.ts';
-import type { MokkiMode } from './kasino.ts';
+import type { CasinoResultDetails, DealSummary, MokkiMode } from './kasino.ts';
 import {
+  buildDealSummary,
   captureOptions,
   dealNewDeal,
   HAND_SIZE,
@@ -130,6 +131,8 @@ export interface LaistokasinoState extends BaseState<LaistokasinoConfig> {
   roundNo: number;
   /** Kortit joita kukaan ei saanut (jos kukaan ei ottanut koko kierroksella). */
   dead: Card[];
+  /** Päättyneiden kierrosten pisteyhteenvedot (koko kääntöpakat); paljastetaan kierroksen päätyttyä. */
+  roundSummaries?: DealSummary[];
 }
 
 export interface LaistokasinoView extends BaseView {
@@ -334,7 +337,8 @@ function finish(state: LaistokasinoState, loserUnits: number[], events: GameEven
         : `Eniten pisteitä (${pts}) saanut: ${who.toLowerCase()} hävisi`;
   }
   state.phase = 'finished';
-  state.result = { winners, losers, scores: perSeat, summary };
+  const details: CasinoResultDetails = { lowerIsBetter: true, deals: [...(state.roundSummaries ?? [])] };
+  state.result = { winners, losers, scores: perSeat, summary, details: details as unknown as Record<string, unknown> };
   events.push({ type: 'gameEnd', winners, losers, scores: perSeat });
 }
 
@@ -358,7 +362,19 @@ function endRound(state: LaistokasinoState, events: GameEvent[]): void {
     (p) => p.tenOfDiamonds + p.twoOfSpades + p.aces + p.cards + p.spades + p.mokit + p.bonus,
   );
   state.scores = state.scores.map((v, i) => v + points[i]);
-  events.push({ type: 'roundScore', points, parts: rs.parts, scores: [...state.scores] });
+  const summary = buildDealSummary({
+    dealNo: state.roundNo,
+    piles: state.captured,
+    parts: rs.parts,
+    points,
+    cumulative: state.scores,
+    removed: state.removed,
+    dead: state.dead,
+    config: cfg,
+    numPlayers: state.numPlayers,
+  });
+  state.roundSummaries = [...(state.roundSummaries ?? []), summary];
+  events.push({ type: 'roundScore', points, parts: rs.parts, scores: [...state.scores], summary });
 
   if (cfg.endCondition === 'singleRound') {
     finish(state, singleRoundLosers(state.scores), events);
