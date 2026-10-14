@@ -300,11 +300,11 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
 .cs-note { margin: 6px 0; padding: 6px 10px; border-radius: 8px; background: #ffffff14; font-weight: 600; }
 .cs-piles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; margin: 8px 0; }
 .cs-unit h4 { margin: 4px 0; font-size: 14px; }
-.cs-pile { --card-mini: clamp(30px, 6vw, 42px); display: flex; flex-wrap: wrap; gap: 4px 3px; padding: 14px 4px; background: #0003; border-radius: 10px; }
+.cs-pile { --card-mini: clamp(30px, 6vw, 42px); display: flex; flex-wrap: wrap; gap: 14px 3px; padding: 14px 4px; background: #0003; border-radius: 10px; }
 .cs-card { display: block; transition: transform 0.15s; border-radius: 5px; }
 .cs-card.point { box-shadow: 0 0 0 2px #ffd54f, 0 4px 8px #0008; z-index: 1; }
 .cs-card.spade { outline: 2px solid #4fc3f7; outline-offset: 1px; }
-.cs-card.spade.point { box-shadow: 0 0 0 2px #ffd54f, 0 4px 8px #0008; }
+.cs-card.spade.point { outline-offset: 3px; box-shadow: 0 0 0 2px #ffd54f, 0 4px 8px #0008; }
 .cs-legend { font-size: 12px; margin: 4px 0; }
 .cs-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-left: 8px; }
 .cs-key.point { background: #ffd54f; margin-left: 0; }

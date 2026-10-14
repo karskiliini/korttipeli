@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15
+Päivitetty: 2026-10-15 00:40
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -191,6 +191,10 @@ Päivitetty: 2026-10-15
 - **Paskahousu: aloittaja + piilotettu poistopakka (15.10. klo 00:10):** aloittaja = punainen kakkonen (♥ ennen ♦), sitten punainen kolmonen… (2…K, A), tasatilanteessa jakajasta myötäpäivään (jakaja = viimeinen paikka); ruotsalaisessa vain käsi (vaihtovaiheen jälkeen); jos ei punaisia, mustat (oma lisäys, vain 2 p. mahdollinen). Julkinen `starter { player, card }`, aloituskorttia ei tarvitse lyödä. Poistopakka: näkymä antaa vain määrän kaikille, kaato-tapahtuma vain määrän; web + iOS: selkäpuolin, kaato lentää selkä ylöspäin. Testit: TS 1319 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä, Swift ok.
 
 - **iOS: ottonappien sijainti (15.10. klo 00:20):** "Napauta uudelleen" -vihje korvaa otsikon samalla rivillä, valitsin oman paikan yläpuolella (`TableLayout.captureChooserCenterY`), ei peitä nimeä/avataria; testi kokoluokille SE/iPhone/iPad. `testKasino` ok iPhone 17:llä. Haittapuoli: valitsin peittää keskialueen alimman pinorivin valinnan ajan. SE/iPad vain asettelutestillä. TS 1319 ok, Swift ok.
+- **Web: kasinon tulosnäkymän CSS (15.10. klo 00:40):** agentin worktreehen commitoimatta jäänyt visuaalilöydös otettu talteen:
+  nostettu pistekortti ei enää peitä seuraavan rivin korttia (`.cs-pile` riviväli 14 px ≥ nosto), padan sininen ääriviiva
+  ei peitä pistekortin kultareunaa; `web/test/casino-summary-css.test.ts`. Punaisen kurkon hylätyt demokokeilut (2 worktreetä) jätetty pois
+  (korvattu `KP_DEV_SEEDS`-tarkistuksella). TS 1325 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä.
 
 ## Seuraavaksi
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
