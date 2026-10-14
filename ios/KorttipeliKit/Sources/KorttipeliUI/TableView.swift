@@ -250,20 +250,30 @@ struct TableView: View {
                 } else if myTurn, none && shown.isEmpty && MoveSelection.hasCardMoves(moves) {
                     Text("Valitse kortti tai kortteja.", bundle: .module).font(.caption).foregroundStyle(.secondary)
                 }
-                FlowLayout(spacing: 8) {
-                    ForEach(Array(shown.enumerated()), id: \.offset) { _, move in
-                        Button(move.label) { play(move) }
-                            .buttonStyle(.borderedProminent).tint(Color(hex: 0x1B6B3A))
-                            .lineLimit(2)
-                    }
-                    if !none {
-                        Button { selected = []; selectedTable = [] } label: { Text("Tyhjennä valinta", bundle: .module) }.buttonStyle(.bordered)
-                    }
+                if shown.count > 4 {
+                    // Valepaskassa ilmoitusvaihtoehtoja on jopa 13: vieritettävä lista, ettei pöytä kutistu.
+                    ScrollView(.vertical, showsIndicators: true) { moveButtons(shown, none: none) }
+                        .frame(height: 150)
+                } else {
+                    moveButtons(shown, none: none)
                 }
-                .frame(maxWidth: .infinity)
             }
             if let m = session.message { Text(m).font(.caption).foregroundStyle(.red) }
         }
+    }
+
+    private func moveButtons(_ shown: [LabeledMove], none: Bool) -> some View {
+        FlowLayout(spacing: 8) {
+            ForEach(Array(shown.enumerated()), id: \.offset) { _, move in
+                Button(move.label) { play(move) }
+                    .buttonStyle(.borderedProminent).tint(Color(hex: 0x1B6B3A))
+                    .lineLimit(2)
+            }
+            if !none {
+                Button { selected = []; selectedTable = [] } label: { Text("Tyhjennä valinta", bundle: .module) }.buttonStyle(.bordered)
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func play(_ move: LabeledMove) {
