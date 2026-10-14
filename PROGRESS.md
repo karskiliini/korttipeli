@@ -89,17 +89,21 @@ Päivitetty: 2026-10-14
   (`GameModule.autoMove`-vihje, palvelimen ajastin, accept tallentuu event logiin → replay identtinen; ajastin
   asetetaan myös restoren jälkeen). Käsin tehtävä accept säilyy. Botit epäilevät maltillisesti todennäköisyyden
   perusteella (hypergeometrinen arvio omasta kädestä ja lyöjän käsikoosta, katto 60 %), myös vuoron ulkopuolelta.
-- **Testit 14.10. klo 13.40:** TS 1078 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift 139 (edellinen ajo).
+- **Valepaska livenä iOS-simulaattorissa (14.10.):** XCUITest `testValepaska` (`-demoTable paskahousu:valepaska:3`, `TEST_RUNNER_KP_LIVE=1`):
+  kuvapuoli alas + ilmoitus, Valetta! vuoron ulkopuolella, automaattinen accept 4,0 s. Korjattu: 13 ilmoituspainiketta
+  rikkoi pöytäasettelun → yli 4 siirtoa vieritettävässä listassa. Odotustilaan vihje "Hyväksytään automaattisesti,
+  ellei kukaan epäile" (web + iOS fi/en); iOS:n tilarivi ei enää typisty (sirut omalle rivilleen).
+- **Testit 14.10. klo 14:** TS 1080 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift-paketti ok, iOS-build ok.
 
 ## Seuraavaksi
-- Animaatioiden silmämääräinen tarkistus iOS-simulaattorissa (CoreSimulator vanhentunut tässä ympäristössä).
+- Animaatioiden silmämääräinen tarkistus iOS-simulaattorissa (simulaattori toimii nyt, livetestit XCUITestillä).
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
 - Sign in with Apple -tokenin mitätöinti: verifioi oikeaa Applea vasten kun Apple-tiimi on käytössä (refresh tokenit salattu levossa AES-256-GCM:llä 14.10.).
-- iOS: pöytänäkymän asettelu korjattu simulaattorikuvien perusteella 14.10. (`-demoTable`); valepaskan vuoron ulkopuolinen Valetta! kannattaa kokeilla simulaattorissa.
+- iOS: valepaskan ilmoitusarvon valinta voisi olla kompaktimpi (nyt painike per arvo vieritettävässä listassa).
 - 5.2: varsinainen julkaisu vaatii käyttäjän päätökset (hosting-palvelu, verkkotunnus, salaisuudet). Railway-ohjeen
   build target -kohta (`RAILWAY_DOCKERFILE_TARGET`) on tarkistamatta.
-- iOS: livetestaus simulaattorissa/laitteella (tässä ympäristössä CoreSimulator on vanhentunut → vain buildit), Sign in with Apple,
+- iOS: livetestaus laitteella, Sign in with Apple,
   oikeat avatarit, animaatioiden hienosäätö, loput kiinteät tekstit String Catalogiin.
 - Vaatii käyttäjän: Apple Developer -tiimi (allekirjoitus, APNs .p8 -avain, TestFlight), hosting (Fly.io/Railway), verkkotunnus.
   Näitä ei ole tehty (ohje: ei varauksia eikä julkaisuja).
