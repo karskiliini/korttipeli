@@ -246,17 +246,19 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
 .blocked-list li span { flex: 1; }
 
 /* ---- Ristikontra: punaisen kurkon hylkäys (game/redking.ts) ---- */
-.rk-reject { position: absolute; left: 50%; top: -8px; transform: translateX(-50%); z-index: 15; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.rk-reject { position: absolute; left: 50%; top: -30px; transform: translateX(-50%); z-index: 15; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .rk-banner { background: #b3261e; color: #fff; font-weight: 700; font-size: 13px; padding: 2px 10px; border-radius: 10px; white-space: nowrap; box-shadow: 0 2px 6px #0008; animation: rk-shake 0.5s ease-in-out 2; }
-.rk-ghost { display: block; animation: rk-ghost 0.9s ease-in-out both; }
+.rk-ghost { display: block; position: absolute; left: calc(100% + 6px); top: -6px; animation: rk-ghost 0.9s ease-in-out both; }
 .rk-ghost .card { outline: 2px solid #b3261e; border-radius: 4px; }
-.hand-card.rk-try .card { animation: rk-lift 0.9s ease-in-out both; outline: 2px solid #b3261e; border-radius: 6px; }
+.hand-card.rk-try { position: relative; z-index: 6; }
+/* Lift jää .handin (overflow-x: auto) 22 px:n yläpolsterin sisään, muuten leikkautuu; hylätty kortti ei himmennetä. */
+.hand-card.rk-try .card { animation: rk-lift 0.9s ease-in-out both; outline: 2px solid #b3261e; border-radius: 6px; opacity: 1; }
 .pile.rk-glow .pile-cards { box-shadow: 0 0 14px 4px #ffd54f; border-radius: 6px; }
 .rk-flip { position: absolute; left: 0; top: 0; z-index: 5; box-shadow: 0 0 14px 4px #ffd54f; border-radius: 6px; backface-visibility: hidden; }
 .rk-flip.rk-reveal { animation: rk-flip-show 0.45s ease-out both; }
 .rk-flip.rk-hide { animation: rk-flip-hide 0.45s ease-in both; }
 @keyframes rk-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
-@keyframes rk-lift { 0% { transform: translateY(0); } 25% { transform: translateY(-46px); } 40% { transform: translateY(-46px) translateX(-8px); } 55% { transform: translateY(-46px) translateX(8px); } 70% { transform: translateY(-46px); } 100% { transform: translateY(0); } }
+@keyframes rk-lift { 0% { transform: translateY(0); } 25% { transform: translateY(-18px); } 40% { transform: translateY(-18px) translateX(-8px); } 55% { transform: translateY(-18px) translateX(8px); } 70% { transform: translateY(-18px); } 100% { transform: translateY(0); } }
 @keyframes rk-ghost { 0% { transform: translateY(0); opacity: 0; } 25% { transform: translateY(-20px); opacity: 1; } 70% { transform: translateY(-20px); opacity: 1; } 100% { transform: translateY(0); opacity: 0; } }
 @keyframes rk-flip-show { from { transform: perspective(500px) rotateY(90deg); } to { transform: perspective(500px) rotateY(0); } }
 @keyframes rk-flip-hide { from { transform: perspective(500px) rotateY(0); } to { transform: perspective(500px) rotateY(90deg); } }

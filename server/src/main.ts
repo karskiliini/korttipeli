@@ -2,6 +2,7 @@
 import { createServer } from './app.ts';
 import { appleSignInFromEnv } from './apple-signin.ts';
 import { externalVerifiersFromEnv, generateDevSecret, supabaseAdminFromEnv } from './auth.ts';
+import { devSeedsFromEnv } from './devseeds.ts';
 import { consoleLogger } from './errors.ts';
 import { pushSenderFromEnv } from './push.ts';
 import { PgStore } from './pgstore.ts';
@@ -27,7 +28,9 @@ const dbLabel = databaseUrl ? 'postgres' : dbPath;
 const pushSender = pushSenderFromEnv(process.env, consoleLogger);
 const exchangeVerifiers = externalVerifiersFromEnv(store, process.env);
 console.log(`Ulkoinen kirjautuminen: ${Object.keys(exchangeVerifiers).join(', ') || 'ei käytössä'}`);
-const server = await createServer({ store, port, host, authSecret, pushSender, exchangeVerifiers, supabaseAdmin: supabaseAdminFromEnv(process.env), appleSignIn: appleSignInFromEnv(process.env, consoleLogger), limits: { trustProxy: /^(1|true)$/i.test(process.env.TRUST_PROXY ?? '') } });
+const devSeeds = devSeedsFromEnv(process.env);
+if (devSeeds) console.warn(`KEHITYSTILA: kiinteät siemenet käytössä (${Object.keys(devSeeds).join(', ')}) - älä käytä tuotannossa.`);
+const server = await createServer({ store, devSeeds, port, host, authSecret, pushSender, exchangeVerifiers, supabaseAdmin: supabaseAdminFromEnv(process.env), appleSignIn: appleSignInFromEnv(process.env, consoleLogger), limits: { trustProxy: /^(1|true)$/i.test(process.env.TRUST_PROXY ?? '') } });
 console.log(`Korttipelipalvelin kuuntelee ${server.address.host}:${server.address.port} (DB: ${dbLabel})`);
 
 // Vanhentuneiden sessioiden ja WS-lippujen siivous (kerran tunnissa; ajastin ei pidä prosessia hengissä).

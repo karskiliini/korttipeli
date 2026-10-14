@@ -54,6 +54,8 @@ export interface ServerOptions {
   supabaseAdmin?: SupabaseAdminOptions | null;
   /** Sign in with Apple -tunnuksen mitätöinti tilin poistossa (main.ts: env APPLE_TEAM_ID/APPLE_KEY_ID/APPLE_SIGNIN_PRIVATE_KEY). Puuttuva = pois päältä. */
   appleSignIn?: AppleSignInClient | null;
+  /** VAIN KEHITYS/DEMO: kiinteät siemenet pelityypeittäin (ks. TableManagerOptions.devSeeds). Oletus: pois. */
+  devSeeds?: Record<string, string>;
   /** Käyttö- ja suojarajat (oletukset: ks. limits.ts / README). */
   limits?: Partial<Limits>;
 }
@@ -120,6 +122,7 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
     finishedLingerMs: options.finishedLingerMs ?? 30_000,
     botPicker: options.botPicker ?? createBotPicker(),
     limits,
+    devSeeds: options.devSeeds,
   });
   await tables.restore();
 

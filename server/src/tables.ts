@@ -45,6 +45,12 @@ export interface TableManagerOptions {
   limits?: Limits;
   /** Käyttäjien estot: estetyn lähettäjän chat-viestejä ei jaeta estäjälle. */
   blocks?: BlockList;
+  /**
+   * VAIN KEHITYS/DEMO: kiinteä siemen pelityypeittäin (pelityyppi -> siemen), jotta demotilanteet (esim. ristikontran
+   * hylättävä punainen kurko) toistuvat. Puuttuva = satunnainen siemen (tuotannon oletus). main.ts lukee ympäristöstä
+   * `KP_DEV_SEEDS` ja ohittaa sen, kun NODE_ENV=production.
+   */
+  devSeeds?: Record<string, string>;
 }
 
 interface Slot {
@@ -609,7 +615,7 @@ export class TableManager {
 
   private async startGame(rec: TableRec): Promise<void> {
     const game: GameRow = {
-      id: randomUUID(), tableId: rec.row.id, seed: newSeed(), engineVersion: ENGINE_VERSION,
+      id: randomUUID(), tableId: rec.row.id, seed: this.o.devSeeds?.[rec.row.gameType] ?? newSeed(), engineVersion: ENGINE_VERSION,
       startedAt: new Date(this.o.now()).toISOString(), endedAt: null, result: null,
     };
     const session = GameSession.start(this.makeSession(rec, game));
