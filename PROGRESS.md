@@ -33,7 +33,7 @@ Päivitetty: 2026-10-14
 - **3.5:** pelikohtaiset tapahtumatekstit (`EventText.swift`), String Catalog fi (lähde) + en.
 - **3.6:** push-lupa ensimmäisen pöydän yhteydessä, APNs-rekisteröinti → `POST /push/register`, deep link
   `korttipeli://table/<id>`, `table.notice`-toastit, istunnon vanheneminen (4401) → kirjautumisnäkymä, 4000 → ei uudelleenyhdistystä.
-- **Testit yhteensä:** TS 856 + 15 Postgres-testiä (engine + palvelin + protokolla + web), Swift 120. Swift-integraatiotesti
+- **Testit yhteensä:** TS 864 + 15 Postgres-testiä (engine + palvelin + protokolla + web), Swift 130. Swift-integraatiotesti
   ajettu oikeaa palvelinta vasten (`KORTTIPELI_SERVER`). macOS- ja iOS Simulator -buildit onnistuvat (`CODE_SIGNING_ALLOWED=NO`).
   CI: Node-testit + Swift-pakettitestit (macOS-ajuri).
 - **4.1 Hahmot ja tyyliopas:** `docs/characters.md` — 12 hahmoa (6 uutta: Curie, Canth, Kivi, Shakespeare, Tesla, Elisabet I),
@@ -64,11 +64,12 @@ Päivitetty: 2026-10-14
 - **Bottiavatarit:** palvelin valitsee (`SeatInfo.botAvatarId`, `pickBotAvatar` protokollassa), web ja iOS näyttävät saman.
 - **Tilin poisto (5.1.1(v)):** `DELETE /account` (sqlite + pg `deleteAccount`), web "Poista tili" + iOS-asetukset (vahvistus, String Catalog fi/en); `purgeExpiredSessions` + tuntisiivous; bottiavatar pysyvä (`seats.bot_avatar`, migraatio vanhoille kannoille). Postgres-testit ajamatta tässä ympäristössä.
 - **Chat-moderointi (1.2) + isännän siirto:** palvelimen sanasuodatin (`chatfilter.ts`), `POST /reports` (+ `reports`-taulu, stdout-loki; hyväksytään vain palvelimen välittämä viesti — muistissa 100 viestiä/1 h per pöytä — ja tallennetaan alkuperäinen suodattamaton teksti), `GET/POST/DELETE /blocks` (+ `blocks`-taulu, välimuisti, estäjä ei saa estetyn viestejä); web + iOS: Ilmianna/Estä-valikko ja estettyjen lista asetuksissa; odottavan pöydän isäntä siirtyy poistuessa aiemmin istuneelle. Ks. server/README.md. Avoinna: tukisähköposti ja ilmoitusten käsittelyprosessi (käyttäjä).
+- **Kirjautuminen asiakkaissa (14.10.):** web: sähköpostikoodi Supabase Auth REST:llä ilman supabase-js:ää (`web/src/net/supabase.ts`, `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`); iOS/macOS: Sign in with Apple + sähköpostikoodi (`ExternalAuth.swift`, project.yml-asetukset `KORTTIPELI_APPLE_SIGNIN`, `KORTTIPELI_SUPABASE_*`) → `POST /auth/exchange`. Piilossa ilman asetuksia; entitlement dokumentoitu, ei päällä. Ks. server/README.md "Kirjautumisen konfigurointi". Ei ajettu oikeaa Supabasea/Applea vasten; Supabasen sähköpostipohjaan tarvitaan `{{ .Token }}`.
 - **Web:** DOM-komponenttitestit (jsdom + Testing Library). **iOS:** loput tekstit String Catalogiin.
 
 ## Seuraavaksi
 - Animaatioiden silmämääräinen tarkistus iOS-simulaattorissa (CoreSimulator vanhentunut tässä ympäristössä).
-- Asiakkaat: kirjautumisnäkymiin Sign in with Apple / sähköposti (Supabase) → `POST /auth/exchange` (vaatii Supabase-projektin ja Apple-tiimin).
+- Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL); `findOrCreateExternalUser` Postgres-testi ajamatta (ei Dockeria tässä ympäristössä).
 - iOS: ruotsalaisen paskahousun pöytäkeskus (2 pinoa/paikka) voi olla ahdas — tarkista simulaattorissa.
 - iOS: `EventText.swift` (~100 tekstiä) on vain suomeksi — englanti vaatii muotoilurakenteen muutoksen.

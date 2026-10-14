@@ -105,3 +105,18 @@ describe('moderointi-REST', () => {
     await expect(blockUser('t', 'u2', '/api', rec(500).f)).rejects.toThrow('epäonnistui');
   });
 });
+
+describe('exchangeLogin', () => {
+  it('POST /auth/exchange {provider, token}', async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const fetchFn = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return new Response(JSON.stringify({ token: 't', user: { id: 'u', displayName: 'x', avatarId: 'curie' } }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const { exchangeLogin } = await import('../src/net/rest.ts');
+    const res = await exchangeLogin({ provider: 'supabase', token: 'jwt' }, '/api', fetchFn);
+    expect(res.token).toBe('t');
+    expect(calls[0]!.url).toBe('/api/auth/exchange');
+    expect(JSON.parse(String(calls[0]!.init.body))).toEqual({ provider: 'supabase', token: 'jwt' });
+  });
+});

@@ -3,6 +3,8 @@ import KorttipeliCore
 
 public protocol RestAPI: Sendable {
     func guestLogin(displayName: String, avatarId: String?) async throws -> AuthResponse
+    /// POST /auth/exchange: ulkoinen identiteettitoken (Apple identityToken / Supabase access_token) → oma sessiotoken.
+    func exchange(provider: ExternalProvider, token: String) async throws -> AuthResponse
     func games() async throws -> [GameInfo]
     func tables(gameType: String?) async throws -> [TableSummary]
     /// POST /push/register (Bearer-token). `token` on APNs-laitetoken heksana.
@@ -17,6 +19,11 @@ public protocol RestAPI: Sendable {
     func block(userId: String, bearer: String) async throws
     /// DELETE /blocks/<userId>: poistaa eston.
     func unblock(userId: String, bearer: String) async throws
+}
+
+/// POST /auth/exchange -palvelimen `provider`.
+public enum ExternalProvider: String, Sendable, Equatable {
+    case supabase, apple
 }
 
 /// APNs-ympäristö (palvelimen `environment`).
@@ -74,6 +81,15 @@ public struct URLSessionRestClient: RestAPI {
         var body: [String: String] = ["displayName": displayName]
         if let avatarId { body["avatarId"] = avatarId }
         req.httpBody = try JSONEncoder().encode(body)
+        let data = try await perform(req)
+        do { return try JSONDecoder().decode(AuthResponse.self, from: data) } catch { throw NetError.invalidResponse }
+    }
+
+    public func exchange(provider: ExternalProvider, token: String) async throws -> AuthResponse {
+        var req = URLRequest(url: endpoint.restURL("auth/exchange"))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try JSONEncoder().encode(["provider": provider.rawValue, "token": token])
         let data = try await perform(req)
         do { return try JSONDecoder().decode(AuthResponse.self, from: data) } catch { throw NetError.invalidResponse }
     }

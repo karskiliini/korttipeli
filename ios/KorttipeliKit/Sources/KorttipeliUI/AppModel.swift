@@ -52,6 +52,9 @@ public final class AppModel {
     // MARK: Riippuvuudet
     private let restFactory: @Sendable (ServerEndpoint) -> any RestAPI
     private let connectionFactory: @Sendable (ServerEndpoint) -> any GameConnection
+    /// Käytössä olevat ulkoiset kirjautumistavat (Info.plist); oletus vain vieras.
+    public let authConfig: AuthConfig
+    private let emailAuthFactory: @Sendable (SupabaseConfig) -> any EmailAuthAPI
     private let tokenStore: any TokenStore
     private let defaults: UserDefaults
     private var connectionHandle: (any GameConnection)?
@@ -66,8 +69,12 @@ public final class AppModel {
         connectionFactory: @escaping @Sendable (ServerEndpoint) -> any GameConnection = { WebSocketClient(endpoint: $0) },
         tokenStore: any TokenStore = KeychainTokenStore(),
         defaults: UserDefaults = .standard,
-        push: any PushPlatform = SystemPushPlatform()
+        push: any PushPlatform = SystemPushPlatform(),
+        authConfig: AuthConfig = .current,
+        emailAuthFactory: @escaping @Sendable (SupabaseConfig) -> any EmailAuthAPI = { SupabaseAuthClient(config: $0) }
     ) {
+        self.authConfig = authConfig
+        self.emailAuthFactory = emailAuthFactory
         self.push = push
         self.restFactory = restFactory
         self.connectionFactory = connectionFactory
@@ -111,6 +118,66 @@ public final class AppModel {
             tokenStore.save(auth.token)
             defaults.set(name, forKey: DefaultsKey.displayName)
             defaults.set(avatarId, forKey: DefaultsKey.avatarId)
+            user = auth.user
+            errorMessage = nil
+            phase = .signedIn
+            connect(endpoint: ep, token: auth.token)
+        } catch {
+            errorMessage = Self.describe(error, fallback: "Kirjautuminen epäonnistui.")
+        }
+    }
+
+    /// Sign in with Apple: `identityToken` (JWT UTF-8-tavuina) vaihdetaan omaksi sessioksi.
+    public func signInWithApple(identityToken: Data?) async {
+        guard let identityToken, let token = String(data: identityToken, encoding: .utf8), !token.isEmpty else {
+            errorMessage = String(localized: "Apple-kirjautuminen epäonnistui.", bundle: .module)
+            return
+        }
+        await signInExternal(.apple, token: token)
+    }
+
+    /// Lähettää kertakäyttökoodin sähköpostiin. Palauttaa true kun koodi on lähetetty.
+    public func sendEmailCode(email: String) async -> Bool {
+        guard let cfg = authConfig.supabase else { return false }
+        let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard address.contains("@") else { errorMessage = String(localized: "Anna sähköpostiosoite.", bundle: .module); return false }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            try await emailAuthFactory(cfg).sendCode(email: address)
+            errorMessage = nil
+            return true
+        } catch {
+            errorMessage = Self.describe(error, fallback: "Koodin lähetys epäonnistui.")
+            return false
+        }
+    }
+
+    /// Tarkistaa sähköpostikoodin ja kirjautuu (Supabase access_token → /auth/exchange).
+    public func signInWithEmailCode(email: String, code: String) async {
+        guard let cfg = authConfig.supabase else { return }
+        isBusy = true
+        do {
+            let token = try await emailAuthFactory(cfg).verifyCode(
+                email: email.trimmingCharacters(in: .whitespacesAndNewlines),
+                code: code.trimmingCharacters(in: .whitespacesAndNewlines))
+            isBusy = false
+            await signInExternal(.supabase, token: token)
+        } catch {
+            isBusy = false
+            errorMessage = Self.describe(error, fallback: "Kirjautuminen epäonnistui.")
+        }
+    }
+
+    private func signInExternal(_ provider: ExternalProvider, token: String) async {
+        guard let ep = endpoint() else { errorMessage = NetError.badURL.errorDescription; return }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            let auth = try await restFactory(ep).exchange(provider: provider, token: token)
+            tokenStore.save(auth.token)
+            defaults.set(auth.user.displayName, forKey: DefaultsKey.displayName)
+            defaults.set(auth.user.avatarId, forKey: DefaultsKey.avatarId)
             user = auth.user
             errorMessage = nil
             phase = .signedIn

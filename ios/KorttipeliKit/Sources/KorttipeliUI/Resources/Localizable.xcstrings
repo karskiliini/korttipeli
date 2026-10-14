@@ -91,12 +91,22 @@
         }
       }
     },
-    "Apple-kirjautuminen tulossa myöhemmin.": {
+    "Anna sähköpostiosoite.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in with Apple coming later."
+            "value": "Enter an email address."
+          }
+        }
+      }
+    },
+    "Apple-kirjautuminen epäonnistui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple sign-in failed."
           }
         }
       }
@@ -401,12 +411,12 @@
         }
       }
     },
-    "Kirjaudu Apple-tunnuksella": {
+    "Kirjaudu koodilla": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in with Apple"
+            "value": "Sign in with code"
           }
         }
       }
@@ -427,6 +437,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Continue as guest"
+          }
+        }
+      }
+    },
+    "Koodi sähköpostista": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code from email"
           }
         }
       }
@@ -537,6 +557,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Send"
+          }
+        }
+      }
+    },
+    "Lähetä koodi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send code"
           }
         }
       }
@@ -911,6 +941,16 @@
         }
       }
     },
+    "Sähköposti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email"
+          }
+        }
+      }
+    },
     "Säännöt": {
       "localizations": {
         "en": {
@@ -1007,6 +1047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fill with bots"
+          }
+        }
+      }
+    },
+    "Vaihda osoite": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change address"
           }
         }
       }

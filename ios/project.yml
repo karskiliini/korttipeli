@@ -36,10 +36,17 @@ targets:
         INFOPLIST_FILE: App/Info.plist
         # macOS: sandbox + com.apple.developer.aps-environment; iOS: aps-environment (APNs, "development" → sandbox).
         # Julkaisua varten arvo vaihtuu "production"iksi (Xcode tekee sen archive-allekirjoituksessa).
+        # Sign in with Apple: lisää molempiin entitlements-tiedostoihin (App/Korttipeli.entitlements, App/Korttipeli-iOS.entitlements)
+        #   <key>com.apple.developer.applesignin</key><array><string>Default</string></array>
+        # ja aseta KORTTIPELI_APPLE_SIGNIN: "YES". Vaatii Developer-tiimin allekirjoituksen (capability) -> ei vielä päällä.
         "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": App/Korttipeli.entitlements
         "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": App/Korttipeli-iOS.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"
         ENABLE_APP_SANDBOX: YES
+        # Ulkoinen kirjautuminen (oletuksena pois; ks. ios/README.md "Kirjautumisen konfigurointi").
+        KORTTIPELI_APPLE_SIGNIN: "NO"
+        KORTTIPELI_SUPABASE_URL: ""
+        KORTTIPELI_SUPABASE_ANON_KEY: ""
     info:
       path: App/Info.plist
       properties:
@@ -48,6 +55,9 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSApplicationCategoryType: public.app-category.card-games
         UILaunchScreen: {}
+        KorttipeliAppleSignIn: "$(KORTTIPELI_APPLE_SIGNIN)"
+        KorttipeliSupabaseURL: "$(KORTTIPELI_SUPABASE_URL)"
+        KorttipeliSupabaseAnonKey: "$(KORTTIPELI_SUPABASE_ANON_KEY)"
         # Vientisalaisuus: sovellus käyttää vain HTTPS/TLS:n standardikryptausta (ei omaa salausta).
         ITSAppUsesNonExemptEncryption: false
         UIApplicationSceneManifest:

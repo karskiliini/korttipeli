@@ -2,10 +2,10 @@
 // injektoitavissa, jotta logiikka on testattavissa ilman selainta.
 
 import type { LabeledMove } from '@korttipeli/engine';
-import type { AuthResponse, ClientMessage, GuestAuthRequest, ReportRequest, ServerMessage, UserSummary, Visibility } from '@korttipeli/protocol';
+import type { AuthResponse, ClientMessage, ExchangeAuthRequest, GuestAuthRequest, ReportRequest, ServerMessage, UserSummary, Visibility } from '@korttipeli/protocol';
 import { GameConnection, ServerError, UnauthorizedError, wsUrl } from '../net/connection.ts';
 import type { CloseReason, ConnectionOptions, ConnectionState } from '../net/connection.ts';
-import { blockUser, deleteAccount, fetchBlocks, fetchWsTicket, guestLogin, reportUser, unblockUser } from '../net/rest.ts';
+import { blockUser, deleteAccount, exchangeLogin, fetchBlocks, fetchWsTicket, guestLogin, reportUser, unblockUser } from '../net/rest.ts';
 import type { PushOutcome } from '../net/push.ts';
 import { closeTable, initialState, openTable, reduceConnection, reduceServerMessage, setBlocked } from './reducer.ts';
 import type { AppState } from './reducer.ts';
@@ -22,6 +22,8 @@ export interface ControllerDeps {
   /** Hakee kertakäyttöisen WS-lipun tokenilla (oletus: POST /api/ws-ticket). 401 → UnauthorizedError. */
   fetchTicket?: (token: string) => Promise<string>;
   login?: (req: GuestAuthRequest) => Promise<AuthResponse>;
+  /** Ulkoinen kirjautuminen (oletus: POST /api/auth/exchange). */
+  exchange?: (req: ExchangeAuthRequest) => Promise<AuthResponse>;
   /** Poistaa tilin palvelimelta tokenilla (oletus: DELETE /api/account). */
   deleteAccount?: (token: string) => Promise<void>;
   /** Moderointi-REST (oletus: /api/reports, /api/blocks). */
@@ -113,6 +115,22 @@ export class AppController {
       this.connect(auth.token);
     } catch (e) {
       this.update((s) => ({ ...s, errorMessage: e instanceof Error ? e.message : 'Kirjautuminen epäonnistui.' }));
+    }
+  }
+
+  /** Ulkoinen kirjautuminen (esim. Supabase-sähköposti): vaihtaa tokenin omaksi sessioksi ja jatkaa kuten vieraskirjautuminen. */
+  async signInExternal(req: ExchangeAuthRequest): Promise<boolean> {
+    try {
+      const auth = await (this.deps.exchange ?? ((r) => exchangeLogin(r)))(req);
+      this.deps.storage.setItem(TOKEN_KEY, auth.token);
+      this.deps.storage.setItem(NAME_KEY, auth.user.displayName);
+      this.deps.storage.setItem(AVATAR_KEY, auth.user.avatarId);
+      this.update((s) => ({ ...s, phase: 'signedIn', user: auth.user, errorMessage: null }));
+      this.connect(auth.token);
+      return true;
+    } catch (e) {
+      this.update((s) => ({ ...s, errorMessage: e instanceof Error ? e.message : 'Kirjautuminen epäonnistui.' }));
+      return false;
     }
   }
 

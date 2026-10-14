@@ -48,6 +48,19 @@ KORTTIPELI_SERVER=http://127.0.0.1:18931 swift test --package-path ios/Korttipel
 ```
 Ilman `KORTTIPELI_SERVER`-muuttujaa testi ohitetaan.
 
+## Ulkoinen kirjautuminen (oletuksena pois)
+Kirjautumisnäkymä näyttää vaihtoehdot vain kun ne on otettu käyttöön `project.yml`:n build-asetuksilla (päätyvät Info.plistiin):
+| Build-asetus | Info.plist-avain | Vaikutus |
+|---|---|---|
+| `KORTTIPELI_APPLE_SIGNIN` (`YES`/`NO`) | `KorttipeliAppleSignIn` | Sign in with Apple -painike |
+| `KORTTIPELI_SUPABASE_URL`, `KORTTIPELI_SUPABASE_ANON_KEY` | `KorttipeliSupabaseURL`, `KorttipeliSupabaseAnonKey` | sähköpostikoodikirjautuminen (Supabase Auth REST) |
+
+Sign in with Apple -käyttöönotto (vaatii Developer-tiimin allekirjoituksen): 1) lisää `com.apple.developer.applesignin` = `["Default"]`
+entitlements-tiedostoihin (`App/Korttipeli*.entitlements`; kommentoitu ohje `project.yml`:ssä), 2) ota capability käyttöön App ID:lle,
+3) aseta `KORTTIPELI_APPLE_SIGNIN: "YES"`, 4) palvelimelle `APPLE_BUNDLE_IDS=fi.korttipeli.app`. Sovellus lähettää `identityToken`in
+`POST /auth/exchange {provider:'apple'}`-kutsulla (`AppModel.signInWithApple`); sähköposti: `AppModel.sendEmailCode` / `signInWithEmailCode`
+(`KorttipeliNet/ExternalAuth.swift`).
+
 ## Deep link
 `korttipeli://table/<tableId>` avaa pöydän (push-ilmoituksen `deepLink`). Käsittely: `AppModel.handle(url:)`; jos käyttäjä ei ole
 vielä yhteydessä, linkki muistetaan ja avataan yhteyden muodostuttua (`game.resync`, ei paikkaa → `table.spectate`).

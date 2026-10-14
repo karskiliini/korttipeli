@@ -39,6 +39,14 @@ final class MockRest: RestAPI, @unchecked Sendable {
         case .failure(let e): throw e
         }
     }
+    private var _exchangeCalls: [String] = []
+    var exchangeCalls: [String] { lock.withLock { _exchangeCalls } }
+    nonisolated(unsafe) var exchangeResult: Result<AuthResponse, NetError> = .success(
+        AuthResponse(token: "own-tok", user: UserSummary(id: "u9", displayName: "Maija", avatarId: "curie")))
+    func exchange(provider: ExternalProvider, token: String) async throws -> AuthResponse {
+        lock.withLock { _exchangeCalls.append("\(provider.rawValue):\(token)") }
+        return try exchangeResult.get()
+    }
     func games() async throws -> [GameInfo] { [] }
     func tables(gameType: String?) async throws -> [TableSummary] { [] }
 
@@ -144,14 +152,15 @@ struct Harness {
     let defaults: UserDefaults
     let push = MockPush()
 
-    init(token: String? = nil) {
+    init(token: String? = nil, authConfig: AuthConfig = .disabled, emailAuth: (any EmailAuthAPI)? = nil) {
         let conn = MockConnection(), rest = MockRest()
         let tokens = InMemoryTokenStore(token: token)
         let suite = "korttipeli-test-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
         self.conn = conn; self.rest = rest; self.tokens = tokens; self.defaults = defaults
-        model = AppModel(restFactory: { _ in rest }, connectionFactory: { _ in conn }, tokenStore: tokens, defaults: defaults, push: push)
+        model = AppModel(restFactory: { _ in rest }, connectionFactory: { _ in conn }, tokenStore: tokens, defaults: defaults, push: push,
+                         authConfig: authConfig, emailAuthFactory: { _ in emailAuth ?? MockEmailAuth() })
     }
 
     /// Simuloi onnistunutta yhteyttä: connected + welcome.
@@ -161,4 +170,14 @@ struct Harness {
                                                user: UserSummary(id: "u1", displayName: "Testi", avatarId: "mozart"),
                                                games: makeGames()))))
     }
+}
+
+
+final class MockEmailAuth: EmailAuthAPI, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _sent: [String] = []
+    nonisolated(unsafe) var verifyResult: Result<String, NetError> = .success("sb-jwt")
+    var sent: [String] { lock.withLock { _sent } }
+    func sendCode(email: String) async throws { lock.withLock { _sent.append(email) } }
+    func verifyCode(email: String, code: String) async throws -> String { try verifyResult.get() }
 }

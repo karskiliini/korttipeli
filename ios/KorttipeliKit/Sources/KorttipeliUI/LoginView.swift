@@ -1,4 +1,5 @@
 import SwiftUI
+import AuthenticationServices
 import KorttipeliCore
 
 struct LoginView: View {
@@ -6,6 +7,9 @@ struct LoginView: View {
     @State private var name = ""
     @State private var avatarId = Avatar.defaultAvatar.id
     @State private var showServer = false
+    @State private var email = ""
+    @State private var code = ""
+    @State private var codeSent = false
 
     var body: some View {
         @Bindable var model = model
@@ -45,15 +49,20 @@ struct LoginView: View {
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || model.isBusy)
                     .keyboardShortcut(.defaultAction)
 
-                    // TODO (vaihe 2.1/5): Sign in with Apple (AuthenticationServices) kun palvelimen /auth/apple on valmis.
-                    Button {} label: {
-                        Label { Text("Kirjaudu Apple-tunnuksella", bundle: .module) } icon: { Image(systemName: "apple.logo") }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6)
+                    if model.authConfig.appleSignIn {
+                        // Vaatii Sign in with Apple -capabilityn (ks. ios/README.md); ilman sitä avain `KorttipeliAppleSignIn` on false.
+                        SignInWithAppleButton(.signIn) { request in
+                            request.requestedScopes = []
+                        } onCompletion: { result in
+                            handleApple(result)
+                        }
+                        .frame(height: 44)
+                        .disabled(model.isBusy)
                     }
-                    .buttonStyle(.bordered)
-                    .disabled(true)
-                    Text("Apple-kirjautuminen tulossa myöhemmin.", bundle: .module).font(.caption).foregroundStyle(.secondary)
+                }
+
+                if model.authConfig.supabase != nil {
+                    emailSection
                 }
 
                 DisclosureGroup("Palvelin", isExpanded: $showServer) {
@@ -77,6 +86,66 @@ struct LoginView: View {
         .onAppear {
             if name.isEmpty { name = model.lastDisplayName }
             avatarId = model.lastAvatarId
+        }
+    }
+
+    private var emailSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Sähköposti", bundle: .module).font(.headline)
+            TextField(String(localized: "Sähköposti", bundle: .module), text: $email)
+                .textFieldStyle(.roundedBorder)
+                .autocorrectionDisabled()
+                .disabled(codeSent)
+                #if os(iOS)
+                .textInputAutocapitalization(.never)
+                .keyboardType(.emailAddress)
+                .textContentType(.emailAddress)
+                #endif
+            if codeSent {
+                TextField(String(localized: "Koodi sähköpostista", bundle: .module), text: $code)
+                    .textFieldStyle(.roundedBorder)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                    .keyboardType(.numberPad)
+                    .textContentType(.oneTimeCode)
+                    #endif
+                    .onSubmit(verifyCode)
+                Button(action: verifyCode) {
+                    Text("Kirjaudu koodilla", bundle: .module).frame(maxWidth: .infinity).padding(.vertical, 6)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(code.trimmingCharacters(in: .whitespaces).isEmpty || model.isBusy)
+                Button {
+                    codeSent = false; code = ""
+                } label: { Text("Vaihda osoite", bundle: .module) }
+                .buttonStyle(.borderless)
+            } else {
+                Button(action: sendCode) {
+                    Text("Lähetä koodi", bundle: .module).frame(maxWidth: .infinity).padding(.vertical, 6)
+                }
+                .buttonStyle(.bordered)
+                .disabled(email.trimmingCharacters(in: .whitespaces).isEmpty || model.isBusy)
+            }
+        }
+    }
+
+    private func sendCode() {
+        Task { codeSent = await model.sendEmailCode(email: email) }
+    }
+
+    private func verifyCode() {
+        Task { await model.signInWithEmailCode(email: email, code: code) }
+    }
+
+    private func handleApple(_ result: Result<ASAuthorization, Error>) {
+        switch result {
+        case .success(let auth):
+            let token = (auth.credential as? ASAuthorizationAppleIDCredential)?.identityToken
+            Task { await model.signInWithApple(identityToken: token) }
+        case .failure(let error):
+            // Käyttäjän peruutus ei ole virhe.
+            if (error as? ASAuthorizationError)?.code == .canceled { return }
+            Task { await model.signInWithApple(identityToken: nil) }
         }
     }
 

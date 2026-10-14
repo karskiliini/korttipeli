@@ -190,6 +190,12 @@ export type ErrorCode =
 
 // ---------- REST ----------
 
+/** POST /auth/exchange: ulkoinen identiteettitoken (Supabase access_token / Apple identityToken) → oma sessiotoken (`AuthResponse`). */
+export interface ExchangeAuthRequest {
+  provider: 'supabase' | 'apple';
+  token: string;
+}
+
 export interface AuthResponse {
   token: string;
   user: UserSummary;

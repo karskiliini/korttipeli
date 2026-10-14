@@ -104,3 +104,13 @@ Paikkamäärä on kiinteä; peli alkaa heti kun kaikki paikat on täytetty (ihmi
 - `JwksClient`: välimuisti 10 min, uudelleenhaku tuntemattomalla `kid`:llä enintään kerran 30 s, haun epäonnistuessa vanhat avaimet säilyvät; haku `redirect: 'error'`, 5 s aikaraja, ≤ 64 kB. `fetch` ja `now` ovat injektoitavissa (testeissä ei verkkoa).
 - Käyttäjä haetaan/luodaan `Store.findOrCreateExternalUser`:lla (`auth_provider` + `external_id` = `sub`; uniikki osittaisindeksi `users_external`, atominen). Näyttönimi: sähköpostin alkuosa (Supabase) tai `Pelaaja`; sähköpostia ei tallenneta.
 - Testit: `server/test/auth-external.test.ts`.
+
+### Kirjautumisen konfigurointi
+Vieraskirjautuminen toimii ilman asetuksia. Ulkoiset tavat ovat pois, kunnes sekä palvelin että asiakas on konfiguroitu:
+
+| Kirjautuminen | Palvelin (env) | Web (Vite env, build-aikainen) | iOS/macOS (build-asetus → Info.plist) |
+|---|---|---|---|
+| Sähköposti (Supabase OTP) | `SUPABASE_URL` (ES256/RS256, JWKS) ja/tai `SUPABASE_JWT_SECRET` (HS256) | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | `KORTTIPELI_SUPABASE_URL`, `KORTTIPELI_SUPABASE_ANON_KEY` → `KorttipeliSupabaseURL`, `KorttipeliSupabaseAnonKey` |
+| Sign in with Apple | `APPLE_BUNDLE_IDS` (esim. `fi.korttipeli.app`) | – (ei vielä webissä) | `KORTTIPELI_APPLE_SIGNIN=YES` → `KorttipeliAppleSignIn`; entitlement `com.apple.developer.applesignin` (ks. `ios/README.md`) |
+
+Supabasessa: Authentication > Providers > Email päälle, sähköpostipohjaan `{{ .Token }}` (6-numeroinen koodi; oletuspohjan magic link ei riitä koodikirjautumiseen). Asiakkaat kutsuvat `POST /auth/v1/otp` ja `/auth/v1/verify` ja vaihtavat saadun `access_token`in `POST /auth/exchange`lla; anon-avain on julkinen, JWT-salaisuutta ei koskaan anneta asiakkaalle.

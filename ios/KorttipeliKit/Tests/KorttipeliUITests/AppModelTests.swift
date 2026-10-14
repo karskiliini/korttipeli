@@ -20,6 +20,53 @@ struct AppModelTests {
         #expect(h.conn.token == "tok-123")
     }
 
+    @Test func appleSignInExchangesIdentityToken() async throws {
+        let h = Harness(authConfig: AuthConfig(appleSignIn: true))
+        await h.model.signInWithApple(identityToken: Data("apple.jwt".utf8))
+        #expect(h.rest.exchangeCalls == ["apple:apple.jwt"])
+        #expect(h.model.phase == .signedIn)
+        #expect(h.tokens.load() == "own-tok")
+        #expect(h.model.user?.displayName == "Maija")
+        try await eventually { h.conn.token }
+        #expect(h.conn.token == "own-tok")
+    }
+
+    @Test func appleSignInWithoutTokenOrOnServerErrorStaysSignedOut() async {
+        let h = Harness(authConfig: AuthConfig(appleSignIn: true))
+        await h.model.signInWithApple(identityToken: nil)
+        #expect(h.model.phase == .signedOut && h.model.errorMessage != nil && h.rest.exchangeCalls.isEmpty)
+        h.rest.exchangeResult = .failure(.http(status: 401, message: "Virheellinen token"))
+        await h.model.signInWithApple(identityToken: Data("x".utf8))
+        #expect(h.model.phase == .signedOut)
+        #expect(h.model.errorMessage == "Virheellinen token")
+        #expect(h.tokens.load() == nil)
+    }
+
+    @Test func emailCodeFlowExchangesSupabaseToken() async throws {
+        let cfg = AuthConfig(supabase: SupabaseConfig(url: "https://x.supabase.co", anonKey: "anon"))
+        let mail = MockEmailAuth()
+        let h = Harness(authConfig: cfg, emailAuth: mail)
+        #expect(await h.model.sendEmailCode(email: " a@b.fi ") == true)
+        #expect(mail.sent == ["a@b.fi"])
+        await h.model.signInWithEmailCode(email: "a@b.fi", code: " 123456 ")
+        #expect(h.rest.exchangeCalls == ["supabase:sb-jwt"])
+        #expect(h.model.phase == .signedIn)
+        #expect(h.tokens.load() == "own-tok")
+    }
+
+    @Test func emailFlowErrorsAndDisabledConfig() async {
+        let mail = MockEmailAuth()
+        mail.verifyResult = .failure(.http(status: 403, message: "Koodi on virheellinen tai vanhentunut."))
+        let h = Harness(authConfig: AuthConfig(supabase: SupabaseConfig(url: "https://x.supabase.co", anonKey: "k")), emailAuth: mail)
+        #expect(await h.model.sendEmailCode(email: "ei-osoite") == false)
+        await h.model.signInWithEmailCode(email: "a@b.fi", code: "000000")
+        #expect(h.model.phase == .signedOut)
+        #expect(h.model.errorMessage == "Koodi on virheellinen tai vanhentunut.")
+        #expect(h.rest.exchangeCalls.isEmpty)
+        let off = Harness()
+        #expect(await off.model.sendEmailCode(email: "a@b.fi") == false)
+    }
+
     @Test func signInFailureShowsFinnishError() async {
         let h = Harness()
         h.rest.result = .failure(.http(status: 400, message: "Nimi puuttuu"))

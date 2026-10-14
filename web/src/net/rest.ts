@@ -1,15 +1,16 @@
-import type { AuthResponse, BlockRequest, BlocksResponse, GuestAuthRequest, ReportRequest, UserSummary, WsTicketResponse } from '@korttipeli/protocol';
+import type { AuthResponse, BlockRequest, BlocksResponse, ExchangeAuthRequest, GuestAuthRequest, ReportRequest, UserSummary, WsTicketResponse } from '@korttipeli/protocol';
 import { UnauthorizedError } from './connection.ts';
 
 /** REST-kutsut. `base` on "/api" (dev-proxy poistaa etuliitteen) tai palvelimen osoite. */
-export async function guestLogin(
-  req: GuestAuthRequest,
+async function postAuth(
+  path: string,
+  req: GuestAuthRequest | ExchangeAuthRequest,
   base = '/api',
   fetchFn: typeof fetch = fetch,
 ): Promise<AuthResponse> {
   let res: Response;
   try {
-    res = await fetchFn(`${base}/auth/guest`, {
+    res = await fetchFn(`${base}${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(req),
@@ -28,6 +29,15 @@ export async function guestLogin(
     throw new Error(msg || (res.status === 429 ? 'Liian monta kirjautumista, yritä hetken kuluttua.' : 'Kirjautuminen epäonnistui.'));
   }
   return (await res.json()) as AuthResponse;
+}
+
+export function guestLogin(req: GuestAuthRequest, base = '/api', fetchFn: typeof fetch = fetch): Promise<AuthResponse> {
+  return postAuth('/auth/guest', req, base, fetchFn);
+}
+
+/** Ulkoinen kirjautuminen (POST /auth/exchange): Supabase access_token tai Apple identityToken → oma sessiotoken. */
+export function exchangeLogin(req: ExchangeAuthRequest, base = '/api', fetchFn: typeof fetch = fetch): Promise<AuthResponse> {
+  return postAuth('/auth/exchange', req, base, fetchFn);
 }
 
 /** Hakee lyhytikäisen kertakäyttöisen WS-lipun. 401 → UnauthorizedError; muu virhe tavallinen Error (yritetään uudelleen). */

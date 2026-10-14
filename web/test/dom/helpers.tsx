@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach } from 'vitest';
-import type { ClientMessage, ReportRequest, UserSummary, GameInfo, ServerMessage, TableSummary } from '@korttipeli/protocol';
+import type { AuthResponse, ExchangeAuthRequest, ClientMessage, ReportRequest, UserSummary, GameInfo, ServerMessage, TableSummary } from '@korttipeli/protocol';
 import type { ClientView } from '@korttipeli/engine';
 import { AppController } from '../../src/state/controller.ts';
 import type { StorageLike } from '../../src/state/controller.ts';
@@ -31,6 +31,7 @@ export function memStorage(): StorageLike {
 }
 
 export interface HarnessOptions {
+  exchange?: (req: ExchangeAuthRequest) => Promise<AuthResponse>;
   deleteAccount?: (token: string) => Promise<void>;
   reportUser?: (token: string, req: ReportRequest) => Promise<void>;
   fetchBlocks?: (token: string) => Promise<UserSummary[]>;
@@ -60,6 +61,7 @@ export function makeHarness(opts: HarnessOptions = {}): Harness {
     fetchBlocks: opts.fetchBlocks ?? (async () => []),
     blockUser: opts.blockUser ?? (async () => {}),
     unblockUser: opts.unblockUser ?? (async () => {}),
+    ...(opts.exchange ? { exchange: opts.exchange } : {}),
     login: async (r) => ({ token: 'tok', user: { id: 'me', displayName: r.displayName, avatarId: r.avatarId ?? 'curie' } }),
     makeConnection: (_o, h) => {
       onMessage = h.onMessage;
