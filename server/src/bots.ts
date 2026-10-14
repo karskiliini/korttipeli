@@ -62,7 +62,7 @@ function chooseSwapMove(moves: BaseMove[]): BaseMove | null {
 
 /** Valepaskan botille annettava (julkisesti pääteltävissä oleva) tieto. */
 export interface ValepaskaInfo {
-  /** Epäiltävä lyönti on mahdoton: ilmoitettua arvoa on kädessä + lyödyissä korteissa yli 4. */
+  /** Epäiltävä lyönti on mahdoton: ilmoitettua arvoa on kädessä + lyödyissä korteissa yli 4 (8 kahdella pakalla). */
   impossible?: boolean;
 }
 
@@ -138,10 +138,10 @@ export function createBotPicker(random: () => number = createBotRandom()): BotPi
 
 /** Valepaska: onko viimeisin ilmoitus mahdoton botin oman käden perusteella (ei kurkita pinoon). */
 function valepaskaInfo(state: BaseState<any>, seat: number): ValepaskaInfo {
-  const s = state as unknown as { config: { bluffMode?: string }; hands: string[][]; claims?: number[]; lastPlay?: { count: number } | null };
+  const s = state as unknown as { config: { bluffMode?: string; twoDecks?: boolean }; hands: string[][]; claims?: number[]; lastPlay?: { count: number } | null };
   if (s.config.bluffMode !== 'valepaska' || !s.lastPlay || !s.claims?.length) return {};
   const claim = s.claims[s.claims.length - 1];
   const ch = 'A23456789TJQK'[claim - 1];
   const own = s.hands[seat].filter((c) => c[0] === ch).length;
-  return { impossible: own + s.lastPlay.count > 4 };
+  return { impossible: own + s.lastPlay.count > (s.config.twoDecks ? 8 : 4) };
 }
