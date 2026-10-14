@@ -4,6 +4,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import type { GameResult } from '@korttipeli/engine';
+import { openToken, sealToken, TokenCipher } from './token-crypto.ts';
 
 export interface UserRow {
   id: string;
@@ -109,6 +110,7 @@ export interface Store {
   deleteAccount(userId: string, anonymizedName: string): Promise<void>;
   /** Sign in with Apple -refresh token (tunnuksen mitätöintiä varten tilin poistossa). Yksi per käyttäjä; uusi korvaa vanhan. */
   saveAppleToken(userId: string, clientId: string, refreshToken: string, createdAt: string): Promise<void>;
+  /** Heittää, jos tallennettua tokenia ei voi purkaa (väärä avain / muokattu data); kutsuja kirjaa ja jatkaa. */
   getAppleToken(userId: string): Promise<{ clientId: string; refreshToken: string } | null>;
   // tables & seats
   insertTable(table: TableRow, seats: SeatRow[]): Promise<void>;
@@ -157,8 +159,11 @@ type Params = (string | number | null)[];
 
 export class SqliteStore implements Store {
   private db: DatabaseSync;
+  private cipher?: TokenCipher;
 
-  constructor(path: string = ':memory:') {
+  /** `tokenCipher`: Applen refresh tokenit salataan levossa; ilman sitä ne tallennetaan selväkielisinä (vain testit/kehitys). */
+  constructor(path: string = ':memory:', opts: { tokenCipher?: TokenCipher } = {}) {
+    this.cipher = opts.tokenCipher;
     this.db = new DatabaseSync(path);
     this.db.exec('PRAGMA foreign_keys = ON');
     if (path !== ':memory:') this.db.exec('PRAGMA journal_mode = WAL');
@@ -172,6 +177,14 @@ export class SqliteStore implements Store {
     const seatCols = this.db.prepare('PRAGMA table_info(seats)').all() as { name: string }[];
     if (!seatCols.some((c) => c.name === 'bot_avatar')) {
       this.db.exec('ALTER TABLE seats ADD COLUMN bot_avatar TEXT');
+    }
+    // Vanhat selväkieliset Apple-tokenit salataan heti avattaessa (lukeminen toimii ilman tätäkin).
+    if (this.cipher) {
+      for (const r of this.all('SELECT user_id, refresh_token FROM apple_tokens') as { user_id: string; refresh_token: string }[]) {
+        if (!TokenCipher.isEncrypted(r.refresh_token)) {
+          this.run('UPDATE apple_tokens SET refresh_token = ? WHERE user_id = ? AND refresh_token = ?', sealToken(this.cipher, r.refresh_token, r.user_id), r.user_id, r.refresh_token);
+        }
+      }
     }
   }
 
@@ -243,11 +256,11 @@ export class SqliteStore implements Store {
   }
 
   async saveAppleToken(userId: string, clientId: string, refreshToken: string, createdAt: string): Promise<void> {
-    this.run('INSERT OR REPLACE INTO apple_tokens (user_id, client_id, refresh_token, created_at) VALUES (?,?,?,?)', userId, clientId, refreshToken, createdAt);
+    this.run('INSERT OR REPLACE INTO apple_tokens (user_id, client_id, refresh_token, created_at) VALUES (?,?,?,?)', userId, clientId, sealToken(this.cipher, refreshToken, userId), createdAt);
   }
   async getAppleToken(userId: string): Promise<{ clientId: string; refreshToken: string } | null> {
     const r = this.db.prepare('SELECT client_id, refresh_token FROM apple_tokens WHERE user_id = ?').get(userId) as { client_id: string; refresh_token: string } | undefined;
-    return r ? { clientId: r.client_id, refreshToken: r.refresh_token } : null;
+    return r ? { clientId: r.client_id, refreshToken: openToken(this.cipher, r.refresh_token, userId) } : null;
   }
 
   private tableRow(r: Record<string, any>): TableRow {

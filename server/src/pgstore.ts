@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import pg from 'pg';
 import type { GameResult } from '@korttipeli/engine';
+import { openToken, sealToken, TokenCipher } from './token-crypto.ts';
 import type {
   GameRow, MoveRow, NotificationRow, PushTokenRow, ReportRow, SeatRow, SessionRow, Store, TableRow, UserRow,
 } from './store.ts';
@@ -16,6 +17,8 @@ export interface PgStoreOptions {
   schema?: string;
   dropSchemaOnClose?: boolean;
   max?: number;
+  /** Applen refresh tokenit salataan levossa tällä; ilman sitä selväkielisinä (vain testit/kehitys). */
+  tokenCipher?: TokenCipher;
 }
 
 const MIGRATION_LOCK = 727401;
@@ -26,11 +29,13 @@ export class PgStore implements Store {
   private pool: pg.Pool;
   private schema?: string;
   private dropSchema: boolean;
+  private cipher?: TokenCipher;
 
   private constructor(pool: pg.Pool, opts: PgStoreOptions) {
     this.pool = pool;
     this.schema = opts.schema;
     this.dropSchema = !!opts.dropSchemaOnClose;
+    this.cipher = opts.tokenCipher;
   }
 
   static async open(connectionString: string, opts: PgStoreOptions = {}): Promise<PgStore> {
@@ -48,11 +53,21 @@ export class PgStore implements Store {
     const store = new PgStore(pool, opts);
     try {
       await store.migrate();
+      await store.encryptLegacyAppleTokens();
     } catch (e) {
       await pool.end().catch(() => {});
       throw e;
     }
     return store;
+  }
+
+  /** Salaa vanhat selväkieliset Apple-tokenit (idempotentti; ehdollinen UPDATE kestää rinnakkaiset käynnistykset). */
+  private async encryptLegacyAppleTokens(): Promise<void> {
+    if (!this.cipher) return;
+    const r = await this.pool.query("SELECT user_id, refresh_token FROM apple_tokens WHERE refresh_token NOT LIKE 'v1:%'");
+    for (const row of r.rows) {
+      await this.pool.query('UPDATE apple_tokens SET refresh_token = $1 WHERE user_id = $2 AND refresh_token = $3', [sealToken(this.cipher, row.refresh_token, row.user_id), row.user_id, row.refresh_token]);
+    }
   }
 
   /** Idempotentti migraatio; advisory-lukko estää rinnakkaiset käynnistykset törmäämästä. */
@@ -152,12 +167,12 @@ export class PgStore implements Store {
   async saveAppleToken(userId: string, clientId: string, refreshToken: string, createdAt: string): Promise<void> {
     await this.pool.query(
       'INSERT INTO apple_tokens (user_id, client_id, refresh_token, created_at) VALUES ($1,$2,$3,$4) ON CONFLICT (user_id) DO UPDATE SET client_id = EXCLUDED.client_id, refresh_token = EXCLUDED.refresh_token, created_at = EXCLUDED.created_at',
-      [userId, clientId, refreshToken, createdAt],
+      [userId, clientId, sealToken(this.cipher, refreshToken, userId), createdAt],
     );
   }
   async getAppleToken(userId: string): Promise<{ clientId: string; refreshToken: string } | null> {
     const r = await this.pool.query('SELECT client_id, refresh_token FROM apple_tokens WHERE user_id = $1', [userId]);
-    return r.rows[0] ? { clientId: r.rows[0].client_id, refreshToken: r.rows[0].refresh_token } : null;
+    return r.rows[0] ? { clientId: r.rows[0].client_id, refreshToken: openToken(this.cipher, r.rows[0].refresh_token, userId) } : null;
   }
 
   // tables & seats

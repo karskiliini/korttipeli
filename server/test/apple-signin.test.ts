@@ -5,6 +5,7 @@ import { APPLE_REVOKE_URL, APPLE_TOKEN_URL, AppleSignInClient, appleSignInFromEn
 import type { RunningServer } from '../src/app.ts';
 import { silentLogger, type Logger } from '../src/errors.ts';
 import { SqliteStore } from '../src/store.ts';
+import { TokenCipher } from '../src/token-crypto.ts';
 import { startServer } from './helpers.ts';
 
 const NOW = Date.now();
@@ -165,5 +166,25 @@ describe('Apple-tunnuksen mitätöinti: exchange ja DELETE /account', () => {
       expect((await store.getUser(a.user.id))?.authProvider).toBe('deleted');
       expect(await store.getAppleToken(a.user.id)).toBeNull();
     }
+  });
+
+  it('salattu token ei pura (avain vaihtunut): revoke ohitetaan ja lokitetaan, tilin poisto onnistuu', async () => {
+    const m = mockFetch();
+    const warns: unknown[][] = [];
+    const logger: Logger = { info() {}, error() {}, warn: (...a) => { warns.push(a); } };
+    const store = new SqliteStore(':memory:', { tokenCipher: new TokenCipher(Buffer.alloc(32, 1)) });
+    const { server } = await startServer({
+      store, botDelayMs: 20, appleSignIn: client(m.fn), logger,
+      exchangeVerifiers: { apple: new AppleIdentityVerifier(store, { bundleIds: [BUNDLE], fetch: async () => ({ keys: [jwk] }) }) },
+    });
+    servers.push(server);
+    const a = await login(server);
+    expect(((store as any).db.prepare('SELECT refresh_token FROM apple_tokens').get() as any).refresh_token).toMatch(/^v1:/);
+    (store as any).cipher = new TokenCipher(Buffer.alloc(32, 2)); // simuloi avaimen vaihtumista
+    expect((await del(server, a.token)).status).toBe(200);
+    expect(m.calls.some((c) => c.url === APPLE_REVOKE_URL)).toBe(false);
+    expect(warns.some((w) => String(w[0]).includes('mitätöinti epäonnistui'))).toBe(true);
+    expect((await store.getUser(a.user.id))?.authProvider).toBe('deleted');
+    expect(await store.getAppleToken(a.user.id)).toBeNull();
   });
 });

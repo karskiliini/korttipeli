@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { SqliteStore, type Store, type TableRow, type UserRow } from '../src/store.ts';
 import { PgStore } from '../src/pgstore.ts';
+import { TokenCipher } from '../src/token-crypto.ts';
+import { randomBytes } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { openTestPg } from './helpers.ts';
 
 const user = (id: string): UserRow => ({
@@ -12,14 +17,31 @@ const table = (id: string, by: string): TableRow => ({
 });
 
 // Sama sopimustestisarja SQLitea ja (jos TEST_DATABASE_URL on asetettu) Postgresia vastaan.
-const backends: { name: string; open: () => Promise<Store>; enabled: boolean }[] = [
-  { name: 'SqliteStore', open: async () => new SqliteStore(':memory:'), enabled: true },
-  { name: 'PgStore', open: openTestPg, enabled: !!process.env.TEST_DATABASE_URL },
+const KEY = randomBytes(32);
+const cipher = (key = KEY) => new TokenCipher(key);
+interface Backend {
+  name: string; enabled: boolean;
+  open: (tokenCipher?: TokenCipher) => Promise<Store>;
+  /** Raaka refresh_token-sarake (testaa levossa olevaa muotoa) ja sen ylikirjoitus. */
+  rawGet: (s: Store, userId: string) => Promise<string>;
+  rawSet: (s: Store, userId: string, v: string) => Promise<void>;
+}
+const backends: Backend[] = [
+  {
+    name: 'SqliteStore', enabled: true, open: async (tokenCipher) => new SqliteStore(':memory:', { tokenCipher }),
+    rawGet: async (s, id) => ((s as any).db.prepare('SELECT refresh_token FROM apple_tokens WHERE user_id = ?').get(id) as any).refresh_token,
+    rawSet: async (s, id, v) => { (s as any).db.prepare('UPDATE apple_tokens SET refresh_token = ? WHERE user_id = ?').run(v, id); },
+  },
+  {
+    name: 'PgStore', enabled: !!process.env.TEST_DATABASE_URL, open: (tokenCipher) => openTestPg({ tokenCipher }),
+    rawGet: async (s, id) => (await (s as any).pool.query('SELECT refresh_token FROM apple_tokens WHERE user_id = $1', [id])).rows[0].refresh_token,
+    rawSet: async (s, id, v) => { await (s as any).pool.query('UPDATE apple_tokens SET refresh_token = $1 WHERE user_id = $2', [v, id]); },
+  },
 ];
 
 for (const backend of backends) describe.skipIf(!backend.enabled)(backend.name, () => {
   const opened: Store[] = [];
-  const open = async () => { const s = await backend.open(); opened.push(s); return s; };
+  const open = async (tokenCipher?: TokenCipher) => { const s = await backend.open(tokenCipher); opened.push(s); return s; };
   afterEach(async () => { await Promise.all(opened.splice(0).map((s) => s.close())); });
 
   it('findOrCreateExternalUser on idempotentti', async () => {
@@ -260,6 +282,65 @@ for (const backend of backends) describe.skipIf(!backend.enabled)(backend.name, 
     expect(await s.getAppleToken('u1')).toBeNull();
     expect(await s.getAppleToken('u2')).toEqual({ clientId: 'fi.example.app', refreshToken: 'r-other' });
   });
+
+  describe('Apple-tokenin salaus levossa', () => {
+    it('tallennetaan salattuna (v1:) ja luetaan takaisin; sama token salataan eri tavalla joka kerta', async () => {
+      const s = await open(cipher());
+      await s.createUser(user('u1'));
+      await s.saveAppleToken('u1', 'fi.example.app', 'secret-refresh', 'a');
+      const raw = await backend.rawGet(s, 'u1');
+      expect(raw.startsWith('v1:')).toBe(true);
+      expect(raw).not.toContain('secret-refresh');
+      expect(await s.getAppleToken('u1')).toEqual({ clientId: 'fi.example.app', refreshToken: 'secret-refresh' });
+      await s.saveAppleToken('u1', 'fi.example.app', 'secret-refresh', 'b');
+      expect(await backend.rawGet(s, 'u1')).not.toBe(raw);
+    });
+
+    it('vanha selväkielinen rivi luetaan ja salataan seuraavalla kirjoituksella', async () => {
+      const s = await open(cipher());
+      await s.createUser(user('u1'));
+      await s.saveAppleToken('u1', 'fi.example.app', 'x', 'a');
+      await backend.rawSet(s, 'u1', 'legacy-plain');
+      expect(await s.getAppleToken('u1')).toEqual({ clientId: 'fi.example.app', refreshToken: 'legacy-plain' });
+      await s.saveAppleToken('u1', 'fi.example.app', 'legacy-plain', 'b');
+      expect((await backend.rawGet(s, 'u1')).startsWith('v1:')).toBe(true);
+    });
+
+    it('muokattu data ja toiselle käyttäjälle siirretty rivi heittävät; tilin poisto onnistuu silti', async () => {
+      const s = await open(cipher());
+      await s.createUser(user('u1')); await s.createUser(user('u2'));
+      await s.saveAppleToken('u1', 'fi.example.app', 'r1', 'a');
+      await s.saveAppleToken('u2', 'fi.example.app', 'r2', 'a');
+      const good = await backend.rawGet(s, 'u1');
+      // muokattu data
+      const buf = Buffer.from(good.slice(3), 'base64'); buf[buf.length - 1] ^= 1;
+      await backend.rawSet(s, 'u1', 'v1:' + buf.toString('base64'));
+      await expect(s.getAppleToken('u1')).rejects.toThrow();
+      // rivi siirretty toiselle käyttäjälle (AAD ei täsmää)
+      await backend.rawSet(s, 'u1', await backend.rawGet(s, 'u2'));
+      await expect(s.getAppleToken('u1')).rejects.toThrow();
+      await s.deleteAccount('u1', 'Poistettu pelaaja');
+      expect(await s.getAppleToken('u1')).toBeNull();
+      expect(await s.getAppleToken('u2')).toEqual({ clientId: 'fi.example.app', refreshToken: 'r2' });
+    });
+
+    it('salattu rivi ilman salainta tai väärällä avaimella heittää', async () => {
+      const s = await open(cipher());
+      await s.createUser(user('u1'));
+      await s.saveAppleToken('u1', 'fi.example.app', 'r1', 'a');
+      const enc = await backend.rawGet(s, 'u1');
+      const noKey = await open();
+      await noKey.createUser(user('u1'));
+      await noKey.saveAppleToken('u1', 'fi.example.app', 'x', 'a');
+      await backend.rawSet(noKey, 'u1', enc);
+      await expect(noKey.getAppleToken('u1')).rejects.toThrow();
+      const wrong = await open(cipher(randomBytes(32)));
+      await wrong.createUser(user('u1'));
+      await wrong.saveAppleToken('u1', 'fi.example.app', 'x', 'a');
+      await backend.rawSet(wrong, 'u1', enc);
+      await expect(wrong.getAppleToken('u1')).rejects.toThrow();
+    });
+  });
 });
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)('PgStore-migraatio', () => {
@@ -272,5 +353,44 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('PgStore-migraatio', () => {
     expect((await again.getUser('u1'))?.id).toBe('u1');
     await Promise.all(stores.map((s) => s.close()));
     await again.close();
+  });
+});
+
+describe('SqliteStore: vanhan kannan Apple-tokenit salataan avattaessa', () => {
+  it('selväkielinen rivi salataan migraatiossa, salattu jää koskematta, luku toimii', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kp-tok-'));
+    try {
+      const path = join(dir, 'a.sqlite');
+      const old = new SqliteStore(path); // ei salainta = vanha toimintatapa
+      await old.createUser(user('u1'));
+      await old.saveAppleToken('u1', 'c', 'plain-1', 'a');
+      await old.close();
+      const c = cipher();
+      const s1 = new SqliteStore(path, { tokenCipher: c });
+      const raw1 = ((s1 as any).db.prepare('SELECT refresh_token FROM apple_tokens').get() as any).refresh_token as string;
+      expect(raw1.startsWith('v1:')).toBe(true);
+      expect(raw1).not.toContain('plain-1');
+      expect(await s1.getAppleToken('u1')).toEqual({ clientId: 'c', refreshToken: 'plain-1' });
+      await s1.close();
+      const s2 = new SqliteStore(path, { tokenCipher: c }); // idempotentti
+      expect(((s2 as any).db.prepare('SELECT refresh_token FROM apple_tokens').get() as any).refresh_token).toBe(raw1);
+      await s2.close();
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+});
+
+describe.skipIf(!process.env.TEST_DATABASE_URL)('PgStore: vanhan kannan Apple-tokenit salataan avattaessa', () => {
+  it('selväkielinen rivi salataan migraatiossa', async () => {
+    const schema = `t_tok_${Date.now()}`;
+    const url = process.env.TEST_DATABASE_URL!;
+    const old = await PgStore.open(url, { schema });
+    await old.createUser(user('u1'));
+    await old.saveAppleToken('u1', 'c', 'plain-1', 'a');
+    await old.close();
+    const s = await PgStore.open(url, { schema, dropSchemaOnClose: true, tokenCipher: cipher() });
+    const raw = (await (s as any).pool.query('SELECT refresh_token FROM apple_tokens')).rows[0].refresh_token as string;
+    expect(raw.startsWith('v1:')).toBe(true);
+    expect(await s.getAppleToken('u1')).toEqual({ clientId: 'c', refreshToken: 'plain-1' });
+    await s.close();
   });
 });

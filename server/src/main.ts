@@ -6,6 +6,7 @@ import { consoleLogger } from './errors.ts';
 import { pushSenderFromEnv } from './push.ts';
 import { PgStore } from './pgstore.ts';
 import { SqliteStore, type Store } from './store.ts';
+import { tokenCipherFromEnv } from './token-crypto.ts';
 
 const port = Number(process.env.PORT ?? 8080);
 const host = process.env.HOST ?? '0.0.0.0';
@@ -19,7 +20,9 @@ if (!authSecret) {
 const databaseUrl = process.env.DATABASE_URL;
 const sslEnv = process.env.DATABASE_SSL as 'disable' | 'require' | 'no-verify' | undefined;
 if (sslEnv && !['disable', 'require', 'no-verify'].includes(sslEnv)) throw new Error('DATABASE_SSL: disable | require | no-verify');
-const store: Store = databaseUrl ? await PgStore.open(databaseUrl, { ssl: sslEnv }) : new SqliteStore(dbPath);
+const tokenCipher = tokenCipherFromEnv(process.env, authSecret);
+if (!process.env.TOKEN_ENCRYPTION_KEY && !process.env.TOKEN_ENCRYPTION_KEY_FILE) console.warn('TOKEN_ENCRYPTION_KEY puuttuu: Apple-tokenien salausavain johdetaan AUTH_SECRETistä (AUTH_SECRETin vaihto tekee tallennetuista tokeneista pureamattomia).');
+const store: Store = databaseUrl ? await PgStore.open(databaseUrl, { ssl: sslEnv, tokenCipher }) : new SqliteStore(dbPath, { tokenCipher });
 const dbLabel = databaseUrl ? 'postgres' : dbPath;
 const pushSender = pushSenderFromEnv(process.env, consoleLogger);
 const exchangeVerifiers = externalVerifiersFromEnv(store, process.env);

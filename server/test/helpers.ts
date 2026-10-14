@@ -4,12 +4,12 @@ import { createServer, type RunningServer, type ServerOptions } from '../src/app
 import { consoleLogger, silentLogger } from '../src/errors.ts';
 import { choosePaskahousuMove } from '../src/bots.ts';
 import { SqliteStore, type Store } from '../src/store.ts';
-import { PgStore } from '../src/pgstore.ts';
+import { PgStore, type PgStoreOptions } from '../src/pgstore.ts';
 import { randomUUID } from 'node:crypto';
 
 /** Tuore PgStore omaan skeemaansa (pudotetaan close():ssa). Vaatii TEST_DATABASE_URL. */
-export function openTestPg(): Promise<PgStore> {
-  return PgStore.open(process.env.TEST_DATABASE_URL!, { schema: `t_${randomUUID().replace(/-/g, '')}`, dropSchemaOnClose: true, max: 4 });
+export function openTestPg(opts: PgStoreOptions = {}): Promise<PgStore> {
+  return PgStore.open(process.env.TEST_DATABASE_URL!, { schema: `t_${randomUUID().replace(/-/g, '')}`, dropSchemaOnClose: true, max: 4, ...opts });
 }
 
 /** Palvelintestien oletuskanta: SQLite, tai Postgres kun TEST_STORE=pg ja TEST_DATABASE_URL on asetettu. */
