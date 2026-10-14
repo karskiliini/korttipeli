@@ -1071,6 +1071,26 @@
         }
       }
     },
+    "Napauta valitaksesi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to select"
+          }
+        }
+      }
+    },
+    "Pelaa kortti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play card"
+          }
+        }
+      }
+    },
     "Valitse kortti tai kortteja.": {
       "localizations": {
         "en": {

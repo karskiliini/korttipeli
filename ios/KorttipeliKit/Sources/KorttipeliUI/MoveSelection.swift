@@ -12,17 +12,34 @@ enum MoveSelection {
     /// Sama korttimultijoukko järjestyksestä riippumatta.
     static func sameCards(_ a: [Card], _ b: [Card]) -> Bool { sorted(a) == sorted(b) }
 
-    /// Ei valintaa → siirrot ilman kortteja; muuten siirrot, joiden kortit == valinta.
-    static func matching(_ moves: [LabeledMove], selected: [Card]) -> [LabeledMove] {
-        if selected.isEmpty { return moves.filter { cards(of: $0).isEmpty } }
-        return moves.filter { sameCards(cards(of: $0), selected) }
+    /// Pöytäkorttisiirron (paskahousu `playTable`) kortit: `tableCards` (useampi) tai `card` (yksi). Muilla siirroilla tyhjä.
+    static func tableCards(of move: LabeledMove) -> [Card] {
+        guard move.move["type"]?.stringValue == "playTable" else { return [] }
+        if let arr = move.move["tableCards"]?.arrayValue { return arr.compactMap { $0.stringValue.flatMap(Card.init) } }
+        if let c = move.move["card"]?.stringValue.flatMap(Card.init) { return [c] }
+        return []
     }
 
-    static func hasCardMoves(_ moves: [LabeledMove]) -> Bool { moves.contains { !cards(of: $0).isEmpty } }
+    /// Ei valintaa → siirrot ilman kortteja; muuten siirrot, joiden kädestä ja pöydältä lyötävät kortit == valinta.
+    static func matching(_ moves: [LabeledMove], selected: [Card], selectedTable: [Card] = []) -> [LabeledMove] {
+        if selected.isEmpty && selectedTable.isEmpty {
+            return moves.filter { cards(of: $0).isEmpty && tableCards(of: $0).isEmpty }
+        }
+        return moves.filter { sameCards(cards(of: $0), selected) && sameCards(tableCards(of: $0), selectedTable) }
+    }
+
+    static func hasCardMoves(_ moves: [LabeledMove]) -> Bool {
+        moves.contains { !cards(of: $0).isEmpty || !tableCards(of: $0).isEmpty }
+    }
 
     /// Kortit, jotka esiintyvät jossain laillisessa siirrossa.
     static func playableCards(_ moves: [LabeledMove]) -> Set<Card> {
         Set(moves.flatMap { cards(of: $0) })
+    }
+
+    /// Omat avoimet pöytäkortit, jotka esiintyvät jossain laillisessa pöytäkorttisiirrossa (valittavissa).
+    static func playableTableCards(_ moves: [LabeledMove]) -> Set<Card> {
+        Set(moves.flatMap { tableCards(of: $0) })
     }
 
     /// Himmennetäänkö kortti: vain omalla vuorolla ja kun laillisia siirtoja on.
@@ -35,6 +52,17 @@ enum MoveSelection {
     static func quickMove(for card: Card, in moves: [LabeledMove]) -> LabeledMove? {
         let m = moves.filter { sameCards(cards(of: $0), [card]) }
         return m.count == 1 ? m[0] : nil
+    }
+
+    /// Pöytäkortin kaksoisnapautus: täsmälleen yksi siirto, joka lyö vain tämän pöytäkortin (ei käsikortteja).
+    static func quickTableMove(for card: Card, in moves: [LabeledMove]) -> LabeledMove? {
+        let m = moves.filter { cards(of: $0).isEmpty && sameCards(tableCards(of: $0), [card]) }
+        return m.count == 1 ? m[0] : nil
+    }
+
+    /// Valitut pöytäkortit (indeksit pöytäpinon näkyviin kortteihin); ylimenevät indeksit ohitetaan.
+    static func selectedTableCards(_ selected: Set<Int>, pile: [Card]) -> [Card] {
+        selected.sorted().compactMap { $0 < pile.count ? pile[$0] : nil }
     }
 }
 

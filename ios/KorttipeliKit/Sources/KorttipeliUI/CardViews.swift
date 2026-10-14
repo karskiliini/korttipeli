@@ -121,6 +121,7 @@ struct PileStackView: View {
     let finnishIndex: Bool
     let namespace: Namespace.ID
     var showsLabel = true
+    @Environment(\.tablePick) private var tablePick
 
     var body: some View {
         let visible = pile.visibleCards
@@ -168,13 +169,52 @@ struct PileStackView: View {
         let total = cards.isEmpty ? 0 : cardWidth + step * CGFloat(cards.count - 1)
         return ZStack(alignment: .leading) {
             ForEach(Array(zip(ids, cards).enumerated()), id: \.element.0) { i, pair in
+                let pick = (tablePick?.pileID == pile.id && tablePick?.playable.contains(pair.1) == true) ? tablePick : nil
+                let isSel = pick?.selected.contains(i) == true
                 CardFaceView(card: pair.1, width: cardWidth, finnishIndex: finnishIndex)
                     .cardMatch(id: pair.0, in: namespace)
-                    .offset(x: CGFloat(i) * step)
+                    .offset(x: CGFloat(i) * step, y: isSel ? -cardWidth * 0.25 : 0)
                     .transition(.asymmetric(insertion: .scale(scale: 1.35).combined(with: .opacity), removal: .opacity))
+                    .modifier(TablePickGesture(pick: pick, index: i, card: pair.1))
             }
         }
         .frame(width: total, height: cards.isEmpty ? 0 : cardWidth * 1.4, alignment: .leading)
+    }
+}
+
+/// Oman avoimen pöytäpinon korttien valinta (ruotsalainen paskahousu): napautus valitsee, kaksoisnapautus pelaa pikasiirron.
+struct TablePick: Sendable {
+    var pileID: String
+    var playable: Set<Card>
+    var selected: Set<Int>
+    var toggle: @MainActor @Sendable (Int) -> Void
+    var quickPlay: @MainActor @Sendable (Card) -> Void
+}
+
+private struct TablePickKey: EnvironmentKey { static let defaultValue: TablePick? = nil }
+extension EnvironmentValues {
+    var tablePick: TablePick? {
+        get { self[TablePickKey.self] }
+        set { self[TablePickKey.self] = newValue }
+    }
+}
+
+private struct TablePickGesture: ViewModifier {
+    let pick: TablePick?
+    let index: Int
+    let card: Card
+
+    func body(content: Content) -> some View {
+        if let pick {
+            content
+                .onTapGesture { pick.toggle(index) }
+                .simultaneousGesture(TapGesture(count: 2).onEnded { pick.quickPlay(card) })
+                .accessibilityAddTraits(pick.selected.contains(index) ? .isSelected : [])
+                .accessibilityHint(Text("Napauta valitaksesi", bundle: .module))
+                .accessibilityAction(named: Text("Pelaa kortti", bundle: .module)) { pick.quickPlay(card) }
+        } else {
+            content
+        }
     }
 }
 

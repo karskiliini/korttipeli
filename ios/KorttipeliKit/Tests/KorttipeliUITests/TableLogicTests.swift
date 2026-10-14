@@ -186,8 +186,13 @@ struct MoveSelectionTests {
         """#
         let tm = try JSONDecoder().decode([LabeledMove].self, from: Data(json.utf8))
         #expect(MoveSelection.cards(of: tm[0]).isEmpty)
-        #expect(MoveSelection.matching(tm, selected: []).map(\.label) == ["Lyö pöytäkortti ♥7", "Lyö pöytäkortti ♦K"])
-        #expect(!MoveSelection.hasCardMoves(tm))
+        #expect(MoveSelection.tableCards(of: tm[0]) == [h("7H")])
+        // ilman valintaa pöytäkorttisiirrot eivät näy painikkeina; valinta suodattaa
+        #expect(MoveSelection.matching(tm, selected: []).isEmpty)
+        #expect(MoveSelection.hasCardMoves(tm))
+        #expect(MoveSelection.matching(tm, selected: [], selectedTable: [h("KD")]).map(\.label) == ["Lyö pöytäkortti ♦K"])
+        #expect(MoveSelection.playableTableCards(tm) == [h("7H"), h("KD")])
+        #expect(MoveSelection.quickTableMove(for: h("KD"), in: tm)?.label == "Lyö pöytäkortti ♦K")
         let hidden = [move("playHidden", extra: ["slot": 0], label: "Käännä piilokortti 1"),
                       move("playHidden", extra: ["slot": 2], label: "Käännä piilokortti 3")]
         #expect(MoveSelection.matching(hidden, selected: []).map(\.label) == ["Käännä piilokortti 1", "Käännä piilokortti 3"])
@@ -201,9 +206,15 @@ struct MoveSelectionTests {
          {"move":{"type":"playTable","tableCards":["9H","9S"]},"label":"Lyö pöytäkortit ♥9, ♠9"}]
         """#
         let tm = try JSONDecoder().decode([LabeledMove].self, from: Data(json.utf8))
-        #expect(MoveSelection.matching(tm, selected: []).map(\.label) == ["Lyö pöytäkortti ♥9", "Lyö pöytäkortit ♥9, ♠9"])
-        #expect(!MoveSelection.hasCardMoves(tm))
+        #expect(MoveSelection.matching(tm, selected: []).isEmpty)
+        #expect(MoveSelection.matching(tm, selected: [], selectedTable: [h("9S"), h("9H")]).map(\.label) == ["Lyö pöytäkortit ♥9, ♠9"])
+        #expect(MoveSelection.matching(tm, selected: [], selectedTable: [h("9H")]).map(\.label) == ["Lyö pöytäkortti ♥9"])
+        #expect(MoveSelection.matching(tm, selected: [], selectedTable: [h("9S")]).isEmpty)   // ei laillinen yksin
+        #expect(MoveSelection.matching(tm, selected: [h("9H")], selectedTable: [h("9H")]).isEmpty)   // käsi + pöytä ei sekoitu
         #expect(MoveSelection.quickMove(for: h("9H"), in: tm) == nil)
+        #expect(MoveSelection.quickTableMove(for: h("9H"), in: tm)?.label == "Lyö pöytäkortti ♥9")
+        #expect(MoveSelection.quickTableMove(for: h("9S"), in: tm) == nil)
+        #expect(MoveSelection.selectedTableCards([2, 0, 5], pile: [h("9H"), h("3C"), h("9S")]) == [h("9H"), h("9S")])
     }
 
     @Test func offTurnChallengerCanActButIsNotOnTurn() {

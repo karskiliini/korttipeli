@@ -78,7 +78,7 @@ Päivitetty: 2026-10-14
 - **Rakennuskasino piilotettu (14.10.):** `hidden`-avain, esiasetus pois käyttäjiltä.
 - **Paskahousu ruotsalainen = espanjalainen (käyttäjän säännöt 14.10.):** avoimia pöytäkortteja saa lyödä useita
   samanarvoisia (`playTable { tableCards }`), kovat/nollaavat kakkoset ja kaatokortit yksitellen, piilokortit yksitellen,
-  tyhjään pöytään lyöty kaatokortti nostetaan (seuraava menettää vuoron). Web valitsee pöytäkortit, iOS näyttää painikkeina.
+  tyhjään pöytään lyöty kaatokortti nostetaan (seuraava menettää vuoron). Web ja iOS valitsevat pöytäkortit napauttamalla (iOS: `MoveSelection.matching(selectedTable:)`, kaksoisnapautus-pikasiirto).
 - **Valepaska: kaikki voivat epäillä (14.10.):** `GameModule.turnPlayers` + `turnSeats()`; `activePlayers` sisältää
   vuoron ulkopuoliset epäilijät. Palvelin: vuoroaika, push, aikakatkaisu, autopilot ja botit vain vuoropaikoille;
   protokollassa `TurnInfo.turnSeats` (valinnainen, yhteensopiva). Vuoron ulkopuolinen botti epäilee vain oman käden
@@ -107,7 +107,6 @@ Päivitetty: 2026-10-14
 ## Avoimet kysymykset
 - Hahmot: Sibelius (k. 1957), Einstein (nimen kaupalliset oikeudet) ja Mannerheimin sävy kannattaa tarkistaa ennen julkaisua.
 - Paskahousu ruotsalainen: piilokortit vasta kun kaikki pöytäkortit pelattu — ok? Vaihtovaihe on vuorottainen — riittääkö, vai samanaikainen?
-- Paskahousu ruotsalainen, iOS: pöytäkorttien moniliikkeet näkyvät painikkeina (3 samaa → 6–7 painiketta) — tehdäänkö korttivalinta kuten webissä?
 - Valepaska: ilmoitettu kaato vaatii vuorossa olevalta `accept`-siirron (lisäsiirto per kaato) — ok? Pitäisikö bottien epäillä myös epävarmoissa tilanteissa (nyt vain varmasti mahdoton ilmoitus)?
 - Laistokasino: onko `noMokkiAfter10` tarpeellinen laistossa?
 - Marjapussi: perussäännöt riittävän varmat (rules/marjapussi.md)? Jos eivät, peli voidaan piilottaa kuten rakennuskasino.

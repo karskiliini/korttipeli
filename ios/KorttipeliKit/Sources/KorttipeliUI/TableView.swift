@@ -21,6 +21,8 @@ struct TableView: View {
 
     @AppStorage(CardIndex.storageKey) private var finnishIndex = false
     @State private var selected: Set<Int> = []
+    /// Valitut omat avoimet pöytäkortit (indeksit pöytäpinon näkyviin kortteihin).
+    @State private var selectedTable: Set<Int> = []
     @State private var showResult = true
     @State private var panelOpen = false
     @State private var chatText = ""
@@ -45,6 +47,20 @@ struct TableView: View {
     /// Oma vuoro tai vuoron ulkopuolinen epäily (Valetta!): siirtopainikkeet näkyvät.
     private var canAct: Bool { !isSpectator && session.canAct && base?.phase != "finished" }
     private var selectedCards: [Card] { selected.sorted().compactMap { $0 < hand.count ? hand[$0] : nil } }
+    private var myTablePile: PileView? {
+        guard let s = mySeat else { return nil }
+        return base?.piles.first { $0.id == "table-\(s)" }
+    }
+    private var selectedTableCards: [Card] { MoveSelection.selectedTableCards(selectedTable, pile: myTablePile?.visibleCards ?? []) }
+    /// Pöytäkortit ovat valittavissa omalla vuorolla, kun jokin pöytäkorttisiirto on laillinen.
+    private var tablePick: TablePick? {
+        guard myTurn, let pile = myTablePile else { return nil }
+        let playable = MoveSelection.playableTableCards(moves)
+        guard !playable.isEmpty else { return nil }
+        return TablePick(pileID: pile.id, playable: playable, selected: selectedTable,
+                         toggle: { i in if selectedTable.contains(i) { selectedTable.remove(i) } else { selectedTable.insert(i) } },
+                         quickPlay: { card in if let m = MoveSelection.quickTableMove(for: card, in: moves) { play(m) } })
+    }
     private var seats: [SeatDisplay] {
         SeatDisplay.make(table: session.table, base: base, activeSeats: session.turn.activeSeats.isEmpty ? (base?.activePlayers ?? []) : session.turn.effectiveTurnSeats,
                          mySeat: mySeat, playing: base?.phase != "finished" && session.table?.status != .waiting)
@@ -63,7 +79,9 @@ struct TableView: View {
         .padding(.horizontal, 8).padding(.bottom, 6)
         .animation(.snappy(duration: 0.35), value: session.seq)
         .animation(.snappy(duration: 0.25), value: selected)
-        .onChange(of: session.seq) { _, _ in selected = [] }
+        .animation(.snappy(duration: 0.25), value: selectedTable)
+        .environment(\.tablePick, tablePick)
+        .onChange(of: session.seq) { _, _ in selected = []; selectedTable = [] }
         .onChange(of: session.eventCount) { old, new in
             let n = min(max(new - old, 0), session.events.count)
             react(ReactionMapper.reactions(game: session.table?.gameType ?? "", events: Array(session.events.suffix(n))))
@@ -218,13 +236,14 @@ struct TableView: View {
     // MARK: Siirtopalkki
 
     private var moveBar: some View {
-        let sel = selectedCards
-        let shown = MoveSelection.matching(moves, selected: sel)
+        let sel = selectedCards, selTable = selectedTableCards
+        let none = sel.isEmpty && selTable.isEmpty
+        let shown = MoveSelection.matching(moves, selected: sel, selectedTable: selTable)
         return VStack(spacing: 4) {
             if canAct {
-                if myTurn, !sel.isEmpty && shown.isEmpty {
+                if myTurn, !none && shown.isEmpty {
                     Text("Ei laillista siirtoa valituilla korteilla.", bundle: .module).font(.caption).foregroundStyle(.secondary)
-                } else if myTurn, sel.isEmpty && shown.isEmpty && MoveSelection.hasCardMoves(moves) {
+                } else if myTurn, none && shown.isEmpty && MoveSelection.hasCardMoves(moves) {
                     Text("Valitse kortti tai kortteja.", bundle: .module).font(.caption).foregroundStyle(.secondary)
                 }
                 FlowLayout(spacing: 8) {
@@ -233,8 +252,8 @@ struct TableView: View {
                             .buttonStyle(.borderedProminent).tint(Color(hex: 0x1B6B3A))
                             .lineLimit(2)
                     }
-                    if !sel.isEmpty {
-                        Button { selected = [] } label: { Text("Tyhjennä valinta", bundle: .module) }.buttonStyle(.bordered)
+                    if !none {
+                        Button { selected = []; selectedTable = [] } label: { Text("Tyhjennä valinta", bundle: .module) }.buttonStyle(.bordered)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -245,6 +264,7 @@ struct TableView: View {
 
     private func play(_ move: LabeledMove) {
         selected = []
+        selectedTable = []
         actions.move(move)
     }
 
