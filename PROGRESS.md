@@ -158,11 +158,10 @@ Päivitetty: 2026-10-14
 - Chat-ilmoitukset (`reports`, alkuperäinen suodattamaton teksti) säilyvät toistaiseksi eikä niitä poisteta tilin poistossa.
   Säilytysaika (esim. 6 kk) ja poisto/anonymisointi tilin poistossa? Tietosuojaselosteessa `[KÄYTTÄJÄ]`-kohta.
 - Tietosuojaselosteen paikkamerkit: rekisterinpitäjä, tukisähköposti, URL, hosting/tietokannan sijainti (EU-siirrot), ikäraja.
-- Katsojat voivat chatata pelaajille kesken pelin (mahdollinen kuppaus/vihjailu, ei engine-vuoto). Rajoitetaanko katsojien chat
-  pelin ajaksi vain katsojien kesken? Ei muutettu ilman päätöstä.
 - Englanninkieliset tapahtumaverbit (`ev.verb.*`, esim. "dead pile", "sweep") ovat kömpelöitä, mutta sidottu iOS:n String Catalogiin;
   korjaus vaatii molempien muuttamisen yhtä aikaa.
 - Hahmot: Sibelius (k. 1957), Einstein (nimen kaupalliset oikeudet) ja Mannerheimin sävy kannattaa tarkistaa ennen julkaisua.
+- (Ratkaistu 14.10. klo 17.24) Katsojien chat yhteinen kaikille ilman rajoitusta; tilalle hiljennys/bannaus.
 - (Ratkaistu 14.10.) Ristikontran kusi aina 1; valepaskassa kaikki voivat epäillä ja kortit samanarvoisia; ulkoinen JWT vain exchangen kautta; marjapussin vaikeat muunnelmat pois; rakennuskasino piiloon.
 - (Ratkaistu 13.11, toteutettu) Ruotsalaisen piilokortit/vaihtovaihe ok; valepaskan automaattinen accept + todennäköisyysepäily; laistokasinon noMokkiAfter10 pois; marjapussi perussäännöillä mukana.
 
@@ -197,3 +196,5 @@ Päivitetty: 2026-10-14
 - (17.26) VAATIMUS: kasinon ja laistokasinon oletuspaikkamäärä on 2 (min 2). Muuta engine-config, esiasetukset, web ja iOS + testit.
 - (17.27) VAATIMUS: kasino ja laistokasino: otetut kortit menevät pelaajan omaan kääntöpakkaan kuvapuoli alaspäin; pakkaa ei saa katsoa pelin aikana (ei pelaaja itse eikä muut; pisteet lasketaan pakan lopussa). Toteuta engine (piilotieto), web, iOS + testit.
 - (17.27) VAATIMUS: kasino JA laistokasino: ottaminen EI ole pakollista; pelaaja saa aina laittaa kortin pöytään, vaikka sillä voisi ottaa. Laistokasinon mustCapture oletus pois (false). Engine + botit + testit.
+- (17.28) VAATIMUS: kasino ja laistokasino, konfiguroitava (removeEightCards, kaksinpelissä): pelin alussa 8 korttia syrjään kuvapuoli alas; ne paljastetaan kaikille vasta pelin päätyttyä (tulosnäkymässä). Piilotieto enginessä + testit.
+- (17.28) UI: pelikortit liian pieniä ja vaikea nähdä. Suurenna kortteja selvästi (käsi ja pöytä) webissä ja iOS:ssä, tarkista eri näyttökoot.
