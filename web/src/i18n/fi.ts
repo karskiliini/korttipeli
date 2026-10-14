@@ -149,6 +149,7 @@ export const fi = {
   'table.messageAria': 'Viesti',
   'seat.name': 'Paikka {n}',
   'seat.bot': 'Botti',
+  'seat.botN': 'Botti {n}',
   'seat.free': 'Vapaa',
   'seat.badge.bot': 'botti',
   'seat.badge.autopilot': 'autopilotti',

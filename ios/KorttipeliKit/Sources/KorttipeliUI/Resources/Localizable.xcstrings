@@ -161,6 +161,16 @@
         }
       }
     },
+    "Botti %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bot %lld"
+          }
+        }
+      }
+    },
     "Botti": {
       "localizations": {
         "en": {

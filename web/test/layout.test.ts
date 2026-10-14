@@ -42,6 +42,20 @@ describe('pöytäasettelu', () => {
   });
 });
 
+describe('bottien nimet', () => {
+  it('useampi botti numeroidaan paikkajärjestyksessä, yksittäinen ei', () => {
+    const mk = (bots: number[]) => makeSeatDisplays({
+      table: { seats: [0, 1, 2, 3].map((index) => bots.includes(index)
+        ? { index, user: null, isBot: true, connected: true }
+        : { index, user: { id: `u${index}`, displayName: `P${index}`, avatarId: 'curie' }, isBot: false, connected: true }) } as never,
+      base: { numPlayers: 4, players: [] } as never,
+      activeSeats: [], mySeat: 0,
+    }).map((s) => s.name);
+    expect(mk([1, 3])).toEqual(['P0', 'Botti 1', 'P2', 'Botti 2']);
+    expect(mk([2])).toEqual(['P0', 'P1', 'Botti', 'P3']);
+  });
+});
+
 describe('pelin tilarivi', () => {
   const seats = makeSeatDisplays({
     table: { seats: [

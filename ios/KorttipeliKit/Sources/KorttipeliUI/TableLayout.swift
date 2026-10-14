@@ -164,12 +164,17 @@ struct SeatDisplay: Identifiable, Equatable {
     static func make(table: TableSummary?, base: BaseView?, activeSeats: [Int], mySeat: Int?,
                      playing: Bool = true) -> [SeatDisplay] {
         let count = base?.numPlayers ?? table?.seats.count ?? 0
+        // Useampi botti samassa pöydässä numeroidaan paikkajärjestyksessä ("Botti 1", "Botti 2"), jotta nimet erottuvat.
+        let botSeats = (table?.seats ?? []).filter { $0.isBot && $0.user == nil }.map(\.index).sorted()
         return (0..<count).map { i in
             let seat = table?.seats.first { $0.index == i }
             let pv = base.flatMap { i < $0.players.count ? $0.players[i] : nil }
             var d = SeatDisplay(index: i, name: "", avatarId: seat?.user?.avatarId ?? (seat?.isBot == true ? seat?.botAvatarId : nil))
             if let user = seat?.user { d.name = user.displayName }
-            else if seat?.isBot == true { d.name = String(localized: "Botti", bundle: .module) }
+            else if seat?.isBot == true {
+                if botSeats.count > 1, let n = botSeats.firstIndex(of: i) { d.name = String(localized: "Botti \(n + 1)", bundle: .module) }
+                else { d.name = String(localized: "Botti", bundle: .module) }
+            }
             else if seat != nil { d.name = String(localized: "Vapaa", bundle: .module); d.isFree = true }
             else { d.name = String(localized: "Paikka \(i + 1)", bundle: .module) }
             d.isBot = seat?.isBot ?? false

@@ -147,7 +147,8 @@ struct TableLayoutTests {
                                  status: .playing, createdAt: "2026-10-14T00:00:00Z")
         let s = SeatDisplay.make(table: table, base: nil, activeSeats: [], mySeat: 0)
         #expect(s[0].avatarId == "mozart")
-        #expect(s[1].avatarId == "tesla" && s[1].name == EventLoc.current.string("Botti"))
+        #expect(s[1].avatarId == "tesla" && s[1].name == EventLoc.current.string("Botti \(1)"))
+        #expect(s[2].name == EventLoc.current.string("Botti \(2)"))   // kaksi bottia: nimet numeroidaan
         #expect(s[2].avatarId == nil)               // vanha palvelin: varakuvake
         #expect(Avatar.find("tesla") != nil)
     }

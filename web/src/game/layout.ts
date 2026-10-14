@@ -70,13 +70,15 @@ export function makeSeatDisplays(args: {
   const { table, base, activeSeats, mySeat } = args;
   const playing = args.playing ?? true;
   const count = base?.numPlayers ?? table?.seats.length ?? 0;
+  // Useampi botti samassa pöydässä numeroidaan paikkajärjestyksessä ("Botti 1", "Botti 2"), jotta nimet erottuvat.
+  const botSeats = (table?.seats ?? []).filter((s) => s.isBot && !s.user).map((s) => s.index).sort((a, b) => a - b);
   return Array.from({ length: count }, (_, i) => {
     const seat: SeatInfo | undefined = table?.seats.find((s) => s.index === i);
     const pv = base && i < base.players.length ? base.players[i] : undefined;
     let name = t('seat.name', { n: i + 1 });
     let isFree = false;
     if (seat?.user) name = seat.user.displayName;
-    else if (seat?.isBot) name = t('seat.bot');
+    else if (seat?.isBot) name = botSeats.length > 1 ? t('seat.botN', { n: botSeats.indexOf(i) + 1 }) : t('seat.bot');
     else if (seat) {
       name = t('seat.free');
       isFree = true;

@@ -150,6 +150,7 @@ export const en: Record<FiKey, string> = {
   'table.messageAria': 'Message',
   'seat.name': 'Seat {n}',
   'seat.bot': 'Bot',
+  'seat.botN': 'Bot {n}',
   'seat.free': 'Free',
   'seat.badge.bot': 'bot',
   'seat.badge.autopilot': 'autopilot',
