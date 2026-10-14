@@ -4,6 +4,8 @@
 import type { Card } from './cards.ts';
 import { sameMultiset } from './cards.ts';
 import { canonicalJson, turnSeats } from './moves.ts';
+import type { Msg } from './msg.ts';
+import { renderMsg } from './msg.ts';
 import { randomInt, seedRng } from './rng.ts';
 import type { BaseMove, BaseState, BaseView, GameEvent, GameModule, PlayerIndex } from './types.ts';
 
@@ -36,6 +38,21 @@ function viewCards(view: BaseView): { own: Card[]; visible: Card[] } {
   return { own, visible };
 }
 
+/** Kaikki Msg-avaimet, jotka näkymissä/tapahtumissa on nähty testien aikana (katalogitestejä varten). */
+export const seenMsgKeys = new Set<string>();
+
+/** Msg: fi-renderöinti == vanha suomenkielinen teksti; en-malli olemassa eikä jätä paikkamerkkejä. */
+function checkMsg(what: string, text: string, m: Msg | undefined): void {
+  if (!m) fail(`${what}: Msg puuttuu (teksti "${text}")`);
+  const fi = renderMsg(m, 'fi');
+  if (fi !== text) fail(`${what}: fi-renderöinti "${fi}" != teksti "${text}"`);
+  seenMsgKeys.add(m.key);
+  const en = renderMsg(m, 'en');
+  if (en === fi && /[äö]/i.test(fi)) fail(`${what}: englanninkielinen malli puuttuu ("${m.key}")`);
+  if (/[{}]|eng\./.test(en)) fail(`${what}: englanninkielisessä tekstissä on käyttämätön paikkamerkki tai avain: "${en}"`);
+  if (/[äö]/i.test(en)) fail(`${what}: englanninkielisessä tekstissä on suomea: "${en}"`);
+}
+
 /** Tarkistaa tilan invariantit; heittää virheen ensimmäisestä rikkeestä. */
 export function checkInvariants<C extends object, S extends BaseState<C>>(module: GameModule<C, S>, state: S): void {
   const deck = module.fullDeck(state.config, state.numPlayers);
@@ -60,6 +77,8 @@ export function checkInvariants<C extends object, S extends BaseState<C>>(module
     for (const p of active) {
       const moves = module.legalMoves(state, p);
       if (moves.length === 0) fail(`vuorossa olevalla paikalla ${p} ei ole laillisia siirtoja`);
+      if (!module.moveMsg) fail('moveMsg puuttuu');
+      for (const m of moves.slice(0, 40)) checkMsg(`siirto ${canonicalJson(m)}`, module.moveLabel(m), module.moveMsg(m));
       const keys = new Set(moves.map(canonicalJson));
       if (keys.size !== moves.length) fail(`paikan ${p} laillisissa siirroissa on kaksoiskappaleita`);
     }
@@ -86,7 +105,19 @@ export function checkInvariants<C extends object, S extends BaseState<C>>(module
     if (viewer === 'spectator' && own.length !== 0) fail('katsojalla on omia kortteja');
     for (const pile of view.piles) {
       if (pile.cards.length > pile.count) fail(`pinossa ${pile.id} näkyy enemmän kortteja kuin count`);
+      checkMsg(`pino ${pile.id} label`, pile.label, pile.labelMsg);
     }
+    if (view.status !== undefined) checkMsg('status', view.status, view.statusMsg);
+    else if (view.statusMsg) fail('statusMsg ilman statusta');
+    view.players.forEach((pv, i) => {
+      for (const [k, v] of Object.entries(pv.info ?? {})) {
+        checkMsg(`pelaaja ${i} info "${k}"`, k, pv.infoMsg?.[k]);
+        const vm = pv.infoValueMsg?.[k];
+        if (vm) checkMsg(`pelaaja ${i} info "${k}" arvo`, String(v), vm);
+        else if (typeof v === 'string' && !/^[0-9+]*$/.test(v)) fail(`pelaaja ${i} info "${k}": merkkijonoarvo "${v}" ilman infoValueMsg:tä`);
+      }
+    });
+    if (view.result) checkMsg('result.summary', view.result.summary, view.result.summaryMsg);
   }
 }
 
@@ -127,6 +158,10 @@ export function playRandomGame<C extends object, S extends BaseState<C>>(
     state = result.state;
     moves.push({ player, move });
     events.push(...result.events);
+    for (const ev of result.events) {
+      if (ev.reasonMsg) checkMsg('tapahtuma reason', String(ev.reason), ev.reasonMsg as Msg);
+      if (ev.summaryMsg) checkMsg('tapahtuma summary', String(ev.summary), ev.summaryMsg as Msg);
+    }
     checkInvariants(module, state);
   }
   return { state, moves, events };

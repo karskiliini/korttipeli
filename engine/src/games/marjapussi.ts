@@ -33,7 +33,9 @@
 //   varmistamiseksi; rajan täyttyessä eniten pisteitä saanut voittaa.
 
 import type { Card, Suit } from '../core/cards.ts';
-import { cardName, deckOfRanks, rankOf, removeCards, SUITS, sortCards, suitOf } from '../core/cards.ts';
+import type { Msg } from '../core/msg.ts';
+import { finishedStatus, labelOf, msg, renderMsg, statusOf, summaryOf } from '../core/msg.ts';
+import { deckOfRanks, rankOf, removeCards, SUITS, sortCards, suitOf } from '../core/cards.ts';
 import { checkPlayerCount, resolveConfig } from '../core/config.ts';
 import { requireLegal } from '../core/moves.ts';
 import { seedRng, shuffle } from '../core/rng.ts';
@@ -107,33 +109,37 @@ export interface MarjapussiView extends BaseView {
   leader: PlayerIndex;
 }
 
-const SUIT_FI: Record<Suit, string> = { C: 'risti', D: 'ruutu', H: 'hertta', S: 'pata' };
-
 export const marjapussiConfigSchema: ConfigSchema = {
   type: 'object',
   properties: {
     deck: {
       type: 'integer',
       title: 'Pakan koko',
+      titleEn: 'Deck size',
       default: 36,
       enum: [36, 32],
       enumTitles: ['36 korttia (6–A)', '32 korttia (7–A)'],
+      enumTitlesEn: ['36 cards (6–A)', '32 cards (7–A)'],
     },
     mustLeadTrump: {
       type: 'boolean',
       title: 'Valtin ilmoittaja aloittaa valtilla',
+      titleEn: 'Trump declarer leads trump',
       default: true,
     },
     winBy: {
       type: 'string',
       title: 'Voittopisteen peruste',
+      titleEn: 'Winning points basis',
       default: 'mats',
       enum: ['mats', 'eyes'],
       enumTitles: ['Matit (ässät ja kympit), tasan silmät', 'Pelkät silmät'],
+      enumTitlesEn: ['Matit (aces and tens), ties by eyes', 'Eyes only'],
     },
     maxDeals: {
       type: 'integer',
       title: 'Jakojen enimmäismäärä (0 = ei rajaa)',
+      titleEn: 'Maximum number of deals (0 = no limit)',
       default: 0,
       minimum: 0,
       maximum: 100,
@@ -142,9 +148,9 @@ export const marjapussiConfigSchema: ConfigSchema = {
 };
 
 export const marjapussiPresets: ConfigPreset<MarjapussiConfig>[] = [
-  { id: 'traditional', name: 'Perinteinen', config: {} },
-  { id: 'deck32', name: '32 kortin pakka', config: { deck: 32 } },
-  { id: 'eyes', name: 'Silmäpisteet', config: { winBy: 'eyes' } },
+  { id: 'traditional', name: 'Perinteinen', nameEn: 'Traditional', config: {} },
+  { id: 'deck32', name: '32 kortin pakka', nameEn: '32-card deck', config: { deck: 32 } },
+  { id: 'eyes', name: 'Silmäpisteet', nameEn: 'Eye points', config: { winBy: 'eyes' } },
 ];
 
 // ---------- Apufunktiot ----------
@@ -356,10 +362,12 @@ function endDeal(s: MarjapussiState, events: GameEvent[]): void {
       winners: winPlayers,
       losers: losePlayers,
       scores: Array.from({ length: s.numPlayers }, (_, p) => s.scores[teamOf(s, p)]),
-      summary:
-        s.numPlayers === 4
-          ? `Pari ${winners.map((t) => `${t === 0 ? '1+3' : '2+4'}`).join(' ja ')} voitti pisteillä ${s.scores[winners[0]]}`
-          : `Paikka ${winners.map((t) => t + 1).join(' ja ')} voitti pisteillä ${s.scores[winners[0]]}`,
+      ...summaryOf(`eng.marjapussi.result.${s.numPlayers === 4 ? 'pair' : 'seat'}.${winners.length}`, {
+        ...Object.fromEntries(
+          winners.map((t, i) => [String.fromCharCode(97 + i), s.numPlayers === 4 ? (t === 0 ? '1+3' : '2+4') : t + 1]),
+        ),
+        points: s.scores[winners[0]],
+      }),
       details: { deals: s.dealNo, teamScores: [...s.scores] },
     };
     s.stage = 'lead';
@@ -370,9 +378,23 @@ function endDeal(s: MarjapussiState, events: GameEvent[]): void {
 
 // ---------- Moduuli ----------
 
+function moveMsg(m: MarjapussiMove): Msg {
+  switch (m.type) {
+    case 'play':
+      return msg('eng.marjapussi.move.play', { moveCard: m.cards![0] });
+    case 'declare':
+      return msg('eng.marjapussi.move.declare', { declareSuit: m.suit as Suit });
+    case 'ask':
+      return m.kind === 'whole' ? msg('eng.marjapussi.move.askWhole') : msg('eng.marjapussi.move.askHalf', { askSuit: m.suit as Suit });
+    default:
+      return m.suit ? msg('eng.marjapussi.move.answerYes', { answerSuit: m.suit }) : msg('eng.marjapussi.move.answerNo');
+  }
+}
+
 export const marjapussi: GameModule<MarjapussiConfig, MarjapussiState, MarjapussiMove, MarjapussiView> = {
   id: 'marjapussi',
   name: 'Marjapussi',
+  nameEn: 'Marjapussi',
   minPlayers: 3,
   maxPlayers: 4,
   configSchema: marjapussiConfigSchema,
@@ -512,17 +534,24 @@ export const marjapussi: GameModule<MarjapussiConfig, MarjapussiState, Marjapuss
         joukkue: s.numPlayers === 4 ? (teamOf(s, p) === 0 ? '1+3' : '2+4') : p + 1,
         tikit: s.tricksWon[teamOf(s, p)],
       },
+      infoMsg: { joukkue: msg('eng.marjapussi.info.team'), tikit: msg('eng.marjapussi.info.tricks') },
     }));
     const piles = [
-      { id: 'trick', label: 'Pöytä', cards: s.plays.map((p) => p.card), count: s.plays.length },
-      { id: 'devil', label: 'Pirunpakka', cards: [], count: s.devil.length },
-      ...s.taken.map((cs, t) => ({ id: `taken${t}`, label: `Voitetut tikit ${t + 1}`, cards: [], count: cs.length })),
+      { id: 'trick', ...labelOf('eng.common.pile.table'), cards: s.plays.map((p) => p.card), count: s.plays.length },
+      { id: 'devil', ...labelOf('eng.marjapussi.pile.devil'), cards: [], count: s.devil.length },
+      ...s.taken.map((cs, t) => ({ id: `taken${t}`, ...labelOf('eng.marjapussi.pile.taken', { n: t + 1 }), cards: [], count: cs.length })),
     ];
+    const suffix = s.stage === 'answer' ? 'answer' : s.mustLead ? 'lead' : 'plain';
     const status =
       s.phase === 'finished'
-        ? (s.result?.summary ?? '')
-        : `Jako ${s.dealNo}. Valtti: ${s.trump ? SUIT_FI[s.trump] : 'ei vielä'}.` +
-          (s.stage === 'answer' ? ` Paikka ${s.turn + 1} vastaa kyselyyn.` : s.mustLead ? ` Aloitettava maalla ${SUIT_FI[s.mustLead]}.` : '');
+        ? s.result
+          ? finishedStatus(s.result)
+          : { status: '' }
+        : statusOf(`eng.marjapussi.status.${s.trump ? 'trump' : 'none'}.${suffix}`, {
+            deal: s.dealNo,
+            ...(s.trump ? { trumpSuit: s.trump } : {}),
+            ...(s.stage === 'answer' ? { seat: s.turn + 1 } : s.mustLead ? { leadSuit: s.mustLead } : {}),
+          });
     return {
       game: s.game,
       viewer,
@@ -532,7 +561,7 @@ export const marjapussi: GameModule<MarjapussiConfig, MarjapussiState, Marjapuss
       activePlayers: s.phase === 'finished' ? [] : [s.turn],
       players,
       piles,
-      status,
+      ...status,
       trump: s.trump,
       stage: s.stage,
       dealNo: s.dealNo,
@@ -547,16 +576,7 @@ export const marjapussi: GameModule<MarjapussiConfig, MarjapussiState, Marjapuss
     return [...s.hands.flat(), ...s.devil, ...s.plays.map((p) => p.card), ...s.taken.flat()];
   },
 
-  moveLabel(m) {
-    switch (m.type) {
-      case 'play':
-        return cardName(m.cards![0]);
-      case 'declare':
-        return `Ilmoita avioliitto: ${SUIT_FI[m.suit as Suit]}`;
-      case 'ask':
-        return m.kind === 'whole' ? 'Kysy: kokonainen?' : `Kysy: puolikas (${SUIT_FI[m.suit as Suit]})?`;
-      default:
-        return m.suit ? `Vastaa: kyllä (${SUIT_FI[m.suit]})` : 'Vastaa: ei';
-    }
-  },
+  moveLabel: (m) => renderMsg(moveMsg(m)),
+  moveMsg,
+
 };

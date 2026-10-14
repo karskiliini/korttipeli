@@ -96,6 +96,8 @@ export interface SpectatorInfo {
 export interface GameInfo {
   id: string;
   name: string;
+  /** Englanninkielinen näyttönimi (puuttuessa name). */
+  nameEn?: string;
   minPlayers: number;
   maxPlayers: number;
   /** (valinnainen) Uuden pöydän oletuspaikkamäärä. */

@@ -54,8 +54,10 @@
 //   on enemmän, ottopakko ei näe yli 30. kortin ottoja.
 
 import type { Card } from '../core/cards.ts';
-import { cardName, removeCards, sortCards, standardDeck, suitOf } from '../core/cards.ts';
+import { removeCards, sortCards, standardDeck, suitOf } from '../core/cards.ts';
 import { checkPlayerCount, resolveConfig } from '../core/config.ts';
+import type { Msg } from '../core/msg.ts';
+import { finishedStatus, labelOf, msg, renderMsg, statusOf, summaryOf } from '../core/msg.ts';
 import { requireLegal } from '../core/moves.ts';
 import type { Seed } from '../core/rng.ts';
 import { seedRng } from '../core/rng.ts';
@@ -192,21 +194,28 @@ const configSchema: ConfigSchema = {
     removeEightCards: {
       type: 'boolean',
       title: 'Poista 8 korttia',
+      titleEn: 'Remove 8 cards',
       description: 'Kierroksen alussa 8 korttia pannaan syrjään kuvapuoli alas; ne paljastetaan pelin päätyttyä.',
+      descriptionEn: 'At the start of the round 8 cards are set aside face down; they are revealed when the game ends.',
       default: false,
     },
     endCondition: {
       type: 'string',
       title: 'Lopetus',
+      titleEn: 'Game end',
       description: 'Yksi kierros (koko pakka) tai pelataan pisteisiin asti.',
+      descriptionEn: 'A single round (the whole deck) or play until a score is reached.',
       default: 'singleRound',
       enum: ['singleRound', 'toScore'],
       enumTitles: ['Yksi kierros', 'Pisteisiin asti'],
+      enumTitlesEn: ['Single round', 'Until score reached'],
     },
     loseAtScore: {
       type: 'integer',
       title: 'Häviörajapisteet',
+      titleEn: 'Losing score',
       description: 'Pisteisiin asti -tilassa tämän pistemäärän saavuttanut kärkipelaaja häviää.',
+      descriptionEn: 'In play-to-score mode the leading player who reaches this score loses.',
       default: 16,
       minimum: 1,
       maximum: 99,
@@ -214,57 +223,72 @@ const configSchema: ConfigSchema = {
     mustCapture: {
       type: 'boolean',
       title: 'Ottopakko',
+      titleEn: 'Forced capture',
       description: 'Jos voi ottaa, on otettava. Oletuksena pois: kortin saa aina pelata pöytään.',
+      descriptionEn: 'If you can capture, you must. Off by default: a card can always be trailed to the table.',
       default: false,
     },
     mokkiMode: {
       type: 'string',
       title: 'Mökit',
+      titleEn: 'Sweeps',
       description: 'Pöydän tyhjennys antaa mökin, joka on laistossa +1 piste (haitta).',
+      descriptionEn: 'Clearing the table gives a sweep, which is +1 point (a penalty) in laisto.',
       default: 'normal',
       enum: ['normal', 'none', 'onlyOne'],
       enumTitles: ['Normaali', 'Ei mökkejä', 'Enintään yksi kierroksessa'],
+      enumTitlesEn: ['Normal', 'No sweeps', 'At most one per round'],
     },
     mokkiInLastDeal: {
       type: 'boolean',
       title: 'Mökit viimeisessä jaossa',
+      titleEn: 'Sweeps in the last deal',
       description: 'Pöydän tyhjennys lasketaan mökiksi (pisteeksi) myös viimeisessä kortinjaossa.',
+      descriptionEn: 'Clearing the table counts as a sweep (a point) in the last deal of cards too.',
       default: false,
     },
     partnership: {
       type: 'boolean',
       title: 'Pareittain',
+      titleEn: 'Partnership',
       description: 'Vain 4 pelaajalla: paikat 1+3 ja 2+4 ovat pareja. Pisteet lasketaan pareittain ja häviäjä on pari.',
+      descriptionEn: '4 players only: seats 1+3 and 2+4 are partners. Points are counted per pair and the loser is a pair.',
       default: false,
     },
     spadesTie: {
       type: 'string',
       title: 'Patatasapeli',
+      titleEn: 'Spades tie',
       description: 'Padat tasan: kumpikin tasapelaaja saa 1 pisteen.',
+      descriptionEn: 'Spades tied: each tied player gets 1 point.',
       default: 'split1each',
       enum: ['split1each'],
       enumTitles: ['Jaetaan, 1 p kullekin'],
+      enumTitlesEn: ['Split, 1 pt each'],
       readOnly: true,
     },
     cardsTie: {
       type: 'string',
       title: 'Korttitasapeli',
+      titleEn: 'Cards tie',
       description: 'Kortit tasan: korttipistettä ei anneta kenellekään.',
+      descriptionEn: 'Cards tied: nobody gets the card point.',
       default: 'noPoint',
       enum: ['noPoint'],
       enumTitles: ['Ei pistettä'],
+      enumTitlesEn: ['No point'],
       readOnly: true,
     },
   },
 };
 
 const presets: ConfigPreset<LaistokasinoConfig>[] = [
-  { id: 'traditional', name: 'Perinteinen', config: {} },
-  { id: 'toScore16', name: 'Pisteisiin 16', config: { endCondition: 'toScore' } },
-  { id: 'eight', name: 'Kahdeksan pois', config: { removeEightCards: true } },
-  { id: 'noMokki', name: 'Ei mökkejä', config: { mokkiMode: 'none' } },
-  { id: 'mustCapture', name: 'Ottopakko', config: { mustCapture: true } },
-  { id: 'partnership', name: 'Pareittain (4 pelaajaa)', config: { partnership: true }, players: 4 },
+  { id: 'traditional', name: 'Perinteinen', nameEn: 'Traditional', config: {} },
+  { id: 'toScore16', name: 'Pisteisiin 16', nameEn: 'To 16 points', config: { endCondition: 'toScore' } },
+  { id: 'eight', name: 'Kahdeksan pois', nameEn: 'Eight removed', config: { removeEightCards: true } },
+  { id: 'noMokki', name: 'Ei mökkejä', nameEn: 'No sweeps', config: { mokkiMode: 'none' } },
+  { id: 'mustCapture', name: 'Ottopakko', nameEn: 'Forced capture', config: { mustCapture: true } },
+  { id: 'partnership', name: 'Pareittain (4 pelaajaa)', nameEn: 'Partnership (4 players)', config: { partnership: true }, players: 4 },
 ];
 
 // ---------- Kierros ja tilanmuutokset ----------
@@ -325,20 +349,20 @@ function finish(state: LaistokasinoState, loserUnits: number[], events: GameEven
   const losers = loserUnits.flatMap((u) => unitSeats(cfg, n, u)).sort((a, b) => a - b);
   const winners = seats(n).filter((p) => !losers.includes(p));
   const perSeat = seats(n).map((p) => state.scores[unitOf(cfg, p)]);
-  let summary: string;
+  let sum: { summary: string; summaryMsg: Msg };
   if (losers.length === 0) {
-    summary = 'Tasapeli: kaikilla sama pistemäärä';
+    sum = summaryOf('eng.laistokasino.result.tie');
   } else {
-    const who = cfg.partnership ? `Joukkue ${losers.map((p) => p + 1).join('+')}` : `Paikka ${losers.map((p) => p + 1).join(', ')}`;
+    const seatsText = cfg.partnership ? losers.map((p) => p + 1).join('+') : losers.map((p) => p + 1).join(', ');
     const pts = perSeat[losers[0]];
-    summary =
-      cfg.endCondition === 'toScore'
-        ? `${who} saavutti ${pts} pistettä ja hävisi`
-        : `Eniten pisteitä (${pts}) saanut: ${who.toLowerCase()} hävisi`;
+    sum = summaryOf(
+      `eng.laistokasino.result.${cfg.endCondition === 'toScore' ? 'reached' : 'most'}.${cfg.partnership ? 'team' : 'seat'}`,
+      { seats: seatsText, points: pts },
+    );
   }
   state.phase = 'finished';
   const details: CasinoResultDetails = { lowerIsBetter: true, deals: [...(state.roundSummaries ?? [])] };
-  state.result = { winners, losers, scores: perSeat, summary, details: details as unknown as Record<string, unknown> };
+  state.result = { winners, losers, scores: perSeat, ...sum, details: details as unknown as Record<string, unknown> };
   events.push({ type: 'gameEnd', winners, losers, scores: perSeat });
 }
 
@@ -495,13 +519,14 @@ function view(state: LaistokasinoState, viewer: Viewer): LaistokasinoView {
       info: {
         'Mökit': state.mokit[u],
       },
+      infoMsg: { 'Mökit': msg('eng.casino.info.sweeps') },
     };
     if (viewer === p) pv.hand = sortCards(h);
     return pv;
   });
   const piles: PileView[] = [
-    { id: 'table', label: 'Pöytä', cards: [...state.table], count: state.table.length },
-    { id: 'deck', label: 'Pakka', cards: [], count: state.deck.length },
+    { id: 'table', ...labelOf('eng.common.pile.table'), cards: [...state.table], count: state.table.length },
+    { id: 'deck', ...labelOf('eng.common.pile.deck'), cards: [], count: state.deck.length },
   ];
   state.captured.forEach((cs, p) => {
     piles.push(takenPileView(p, cs, cfg.partnership, state.phase === 'finished'));
@@ -509,13 +534,17 @@ function view(state: LaistokasinoState, viewer: Viewer): LaistokasinoView {
   const removedPile = removedPileView(state.removed, state.phase === 'finished');
   if (removedPile) piles.push(removedPile);
   if (state.dead.length > 0) {
-    piles.push({ id: 'dead', label: 'Ottamatta jääneet', cards: [...state.dead], count: state.dead.length });
+    piles.push({ id: 'dead', ...labelOf('eng.casino.pile.dead'), cards: [...state.dead], count: state.dead.length });
   }
   const status =
     state.phase === 'finished'
-      ? (state.result?.summary ?? 'Peli päättyi')
-      : `Kierros ${state.roundNo}, vuorossa paikka ${state.current + 1}. Pisteet: ${state.scores.join(' – ')}` +
-        (cfg.endCondition === 'toScore' ? ` (häviöraja ${cfg.loseAtScore})` : '');
+      ? finishedStatus(state.result)
+      : statusOf(cfg.endCondition === 'toScore' ? 'eng.laistokasino.statusLimit' : 'eng.laistokasino.status', {
+          round: state.roundNo,
+          seat: state.current + 1,
+          scores: state.scores.join(' – '),
+          ...(cfg.endCondition === 'toScore' ? { limit: cfg.loseAtScore } : {}),
+        });
   return {
     game: state.game,
     viewer,
@@ -525,15 +554,22 @@ function view(state: LaistokasinoState, viewer: Viewer): LaistokasinoView {
     activePlayers: activePlayers(state),
     players,
     piles,
-    status,
+    ...status,
     roundNo: state.roundNo,
     unitScores: [...state.scores],
   };
 }
 
+function moveMsg(move: LaistokasinoMove): Msg {
+  return move.type === 'trail'
+    ? msg('eng.casino.move.trail', { moveCard: move.cards[0] })
+    : msg('eng.casino.move.capture', { moveCard: move.cards[0], takeCards: (move.take ?? []).join(',') });
+}
+
 export const laistokasino: GameModule<LaistokasinoConfig, LaistokasinoState, LaistokasinoMove, LaistokasinoView> = {
   id: 'laistokasino',
   name: 'Laistokasino',
+  nameEn: 'Laistocasino',
   minPlayers: 2,
   maxPlayers: 4,
   defaultPlayers: 2,
@@ -553,8 +589,6 @@ export const laistokasino: GameModule<LaistokasinoConfig, LaistokasinoState, Lai
     ...state.captured.flat(),
     ...state.dead,
   ],
-  moveLabel: (move) =>
-    move.type === 'trail'
-      ? `Pöytää ${cardName(move.cards[0])}`
-      : `${cardName(move.cards[0])} ottaa: ${(move.take ?? []).map(cardName).join(', ')}`,
+  moveLabel: (move) => renderMsg(moveMsg(move)),
+  moveMsg,
 };

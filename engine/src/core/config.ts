@@ -50,21 +50,51 @@ export function resolveConfig<C extends object>(schema: ConfigSchema, partial: o
   return out as C;
 }
 
-function formatValue(prop: ConfigProperty, value: unknown): string {
-  if (prop.type === 'boolean') return value ? 'kyllä' : 'ei';
+type ConfigLang = 'fi' | 'en';
+
+/** Kentän nimi kielellä (en: titleEn, puuttuessa title). */
+export function propTitle(prop: ConfigProperty, lang: ConfigLang = 'fi'): string {
+  return lang === 'en' ? (prop.titleEn ?? prop.title) : prop.title;
+}
+
+export function propDescription(prop: ConfigProperty, lang: ConfigLang = 'fi'): string | undefined {
+  return lang === 'en' ? (prop.descriptionEn ?? prop.description) : prop.description;
+}
+
+/** enum-arvon näyttönimi kielellä; puuttuessa arvo sellaisenaan. */
+export function enumTitle(prop: ConfigProperty, index: number, lang: ConfigLang = 'fi'): string | undefined {
+  const titles = lang === 'en' ? (prop.enumTitlesEn ?? prop.enumTitles) : prop.enumTitles;
+  return titles?.[index];
+}
+
+/** Esiasetuksen näyttönimi kielellä. */
+export function presetName(preset: { name: string; nameEn?: string }, lang: ConfigLang = 'fi'): string {
+  return lang === 'en' ? (preset.nameEn ?? preset.name) : preset.name;
+}
+
+/** Pelin näyttönimi kielellä. */
+export function gameName(game: { name: string; nameEn?: string }, lang: ConfigLang = 'fi'): string {
+  return lang === 'en' ? (game.nameEn ?? game.name) : game.name;
+}
+
+function formatValue(prop: ConfigProperty, value: unknown, lang: ConfigLang): string {
+  if (prop.type === 'boolean') return value ? (lang === 'en' ? 'yes' : 'kyllä') : lang === 'en' ? 'no' : 'ei';
   if (prop.enum && prop.enumTitles) {
     const i = prop.enum.indexOf(value as number | string);
-    if (i >= 0 && prop.enumTitles[i] !== undefined) return prop.enumTitles[i];
+    if (i >= 0) {
+      const title = enumTitle(prop, i, lang);
+      if (title !== undefined) return title;
+    }
   }
   return String(value);
 }
 
-/** Rivit muotoa "Kova kakkonen: kyllä" lobbyn popoveriin. Piilotetut avaimet (hidden) ohitetaan. */
-export function summarizeConfig(schema: ConfigSchema, config: object): string[] {
+/** Rivit muotoa "Kova kakkonen: kyllä" (en: "Hard two: yes") lobbyn popoveriin. Piilotetut avaimet (hidden) ohitetaan. */
+export function summarizeConfig(schema: ConfigSchema, config: object, lang: ConfigLang = 'fi'): string[] {
   const values = config as Record<string, unknown>;
   return Object.entries(schema.properties)
     .filter(([, prop]) => !prop.hidden)
-    .map(([key, prop]) => `${prop.title}: ${formatValue(prop, values[key] ?? prop.default)}`);
+    .map(([key, prop]) => `${propTitle(prop, lang)}: ${formatValue(prop, values[key] ?? prop.default, lang)}`);
 }
 
 export function checkPlayerCount(module: Pick<GameModule, 'name' | 'minPlayers' | 'maxPlayers'>, n: number): void {

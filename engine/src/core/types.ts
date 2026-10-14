@@ -4,6 +4,7 @@
 // joilla on merkitystä), jotta palvelin voi tallentaa ja toistaa sen.
 
 import type { Card } from './cards.ts';
+import type { Msg } from './msg.ts';
 import type { RngState, Seed } from './rng.ts';
 
 export type PlayerIndex = number;
@@ -15,12 +16,18 @@ export interface ConfigProperty {
   type: 'boolean' | 'integer' | 'string';
   /** Lyhyt suomenkielinen nimi sääntöeditoriin ja hover-yhteenvetoon. */
   title: string;
+  /** Englanninkielinen title (web/iOS käyttävät kun kieli on en; moottorin testi vaatii sen kaikille kentille). */
+  titleEn?: string;
   description?: string;
+  /** Englanninkielinen description (pakollinen kun description on annettu). */
+  descriptionEn?: string;
   default: boolean | number | string;
   /** Sallitut arvot (integer/string). */
   enum?: readonly (number | string)[];
   /** enum-arvojen näyttönimet, sama järjestys kuin enum. */
   enumTitles?: readonly string[];
+  /** Englanninkieliset enumTitles (sama järjestys). */
+  enumTitlesEn?: readonly string[];
   minimum?: number;
   maximum?: number;
   /** true = näytetään editorissa mutta ei muokattavissa (esim. laistokasinon mustCapture). */
@@ -41,6 +48,8 @@ export interface ConfigPreset<C> {
   id: string;
   /** Näyttönimi, esim. "Perinteinen". */
   name: string;
+  /** Englanninkielinen näyttönimi. */
+  nameEn: string;
   config: Partial<C>;
   /** Pöydän oletuspaikkamäärä tällä esiasetuksella (puuttuu = pelin defaultPlayers). */
   players?: number;
@@ -57,6 +66,8 @@ export interface GameResult {
   scores?: number[];
   /** Suomenkielinen yhden rivin kuvaus, esim. "Paikka 2 on paskahousu". */
   summary: string;
+  /** Sama rakenteisena viestinä (asiakas kääntää; summary säilyy suomenkielisenä). */
+  summaryMsg?: Msg;
   /** Pelikohtaiset lisätiedot (esim. ristikontran "kusilappi"). */
   details?: Record<string, unknown>;
 }
@@ -101,12 +112,18 @@ export interface PlayerView {
   score?: number;
   /** Pelikohtaiset näytettävät tiedot, esim. { mökit: 2, tikit: 3 }. */
   info?: Record<string, string | number | boolean>;
+  /** info-avainten (suomenkielisten) rakenteiset nimet asiakkaan kääntämiseksi; avain = info-avain. */
+  infoMsg?: Record<string, Msg>;
+  /** Merkkijonomuotoisten info-arvojen rakenteiset vastineet (avain = info-avain), jos arvo on näyttöteksti. */
+  infoValueMsg?: Record<string, Msg>;
 }
 
 export interface PileView {
   id: string;
   /** Suomenkielinen nimi, esim. "Pakka", "Pino", "Pöytä". */
   label: string;
+  /** Sama rakenteisena viestinä (asiakas kääntää; label säilyy suomenkielisenä). */
+  labelMsg?: Msg;
   /** Tälle katsojalle näkyvät kortit (järjestys pelikohtainen, viimeinen = päällimmäinen). */
   cards: Card[];
   /** Korttien kokonaismäärä pinossa, myös piilossa olevat. */
@@ -125,6 +142,8 @@ export interface BaseView {
   piles: PileView[];
   /** Suomenkielinen tilarivi, esim. "Valtti: hertta". */
   status?: string;
+  /** status rakenteisena viestinä (asiakas kääntää; status säilyy suomenkielisenä). */
+  statusMsg?: Msg;
 }
 
 // ---------- Pelimoduuli ----------
@@ -138,6 +157,8 @@ export interface GameModule<
   id: string;
   /** Näyttönimi, esim. "Paskahousu". */
   name: string;
+  /** Englanninkielinen näyttönimi. */
+  nameEn: string;
   minPlayers: number;
   maxPlayers: number;
   /** Uuden pöydän oletuspaikkamäärä (puuttuu = vanha käytäntö: min(4, maxPlayers)). */
@@ -177,6 +198,8 @@ export interface GameModule<
   allCards(state: S): Card[];
   /** Suomenkielinen painikkeen teksti siirrolle, esim. "Nosta pino". */
   moveLabel(move: M): string;
+  /** Sama rakenteisena viestinä (asiakas kääntää); moveLabel = renderMsg(moveMsg(move)). */
+  moveMsg?(move: M): Msg;
 }
 
 export class IllegalMoveError extends Error {

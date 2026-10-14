@@ -34,8 +34,10 @@
 // - Kaksi pakkaa (twoDecks): sallii 7–10 pelaajaa; ilman sitä pelaajia on 2–6.
 
 import type { Card, Suit } from '../core/cards.ts';
-import { cardName, groupByRank, rankOf, removeCards, sortCards, standardDeck, suitOf } from '../core/cards.ts';
+import { groupByRank, rankOf, removeCards, sortCards, standardDeck, suitOf } from '../core/cards.ts';
 import { checkPlayerCount, resolveConfig } from '../core/config.ts';
+import type { Msg } from '../core/msg.ts';
+import { finishedStatus, labelOf, renderMsg, msg, statusOf, summaryOf } from '../core/msg.ts';
 import { canonicalJson, requireLegal } from '../core/moves.ts';
 import { seedRng, shuffle } from '../core/rng.ts';
 import type { RngState, Seed } from '../core/rng.ts';
@@ -91,7 +93,6 @@ export interface SeiskanvaihtoView extends BaseView {
 }
 
 const HAND_SIZE = 7;
-const SUIT_FI: Record<Suit, string> = { C: 'risti', D: 'ruutu', H: 'hertta', S: 'pata' };
 const SUIT_LIST: Suit[] = ['C', 'D', 'H', 'S'];
 
 const configSchema: ConfigSchema = {
@@ -100,58 +101,72 @@ const configSchema: ConfigSchema = {
     maxDraws: {
       type: 'string',
       title: 'Nostoja vuorolla',
+      titleEn: 'Draws per turn',
       description: 'Montako korttia saa nostaa vuorolla ennen ohi-siirtoa.',
+      descriptionEn: 'How many cards may be drawn per turn before passing.',
       default: '3',
       enum: ['3', '5', 'untilPlayable'],
       enumTitles: ['Enintään 3', 'Enintään 5', 'Kunnes sopiva löytyy'],
+      enumTitlesEn: ['Up to 3', 'Up to 5', 'Until a playable card is found'],
     },
     aceEffect: {
       type: 'string',
       title: 'Ässän vaikutus',
+      titleEn: 'Ace effect',
       default: 'allDraw1',
       enum: ['none', 'allDraw1', 'nextDraws1', 'nextDraws3'],
       enumTitles: ['Ei vaikutusta', 'Muut nostavat 1', 'Seuraava nostaa 1', 'Seuraava nostaa 3'],
+      enumTitlesEn: ['No effect', 'Others draw 1', 'Next player draws 1', 'Next player draws 3'],
     },
     lappuPenalty: {
       type: 'integer',
       title: 'Lapun unohtamisen sakko',
+      titleEn: 'Penalty for forgetting the slip',
       description: 'Montako korttia nostetaan, jos yhden kortin jäädessä ei sano "Lappu".',
+      descriptionEn: 'How many cards are drawn if you do not say "Slip" when left with one card.',
       default: 5,
       enum: [3, 5],
     },
     mustEndWithSingle: {
       type: 'boolean',
       title: 'Viimeinen kortti yksin',
+      titleEn: 'Last card alone',
       description: 'Viimeinen kortti on lyötävä yksittäin, ei usean kortin lyönnillä.',
+      descriptionEn: 'The last card must be played on its own, not as part of a multi-card play.',
       default: false,
     },
     canEndWithSeven: {
       type: 'boolean',
       title: 'Seiskalla saa lopettaa',
+      titleEn: 'May finish on a seven',
       default: false,
     },
     queenReverses: {
       type: 'boolean',
       title: 'Rouva kääntää suunnan',
+      titleEn: 'Queen reverses direction',
       default: false,
     },
     twoDecks: {
       type: 'boolean',
       title: 'Kaksi pakkaa',
+      titleEn: 'Two decks',
       description: 'Kaksi korttipakkaa; pakollinen 7–10 pelaajalla.',
+      descriptionEn: 'Two decks; required with 7–10 players.',
       default: false,
     },
   },
 };
 
 const presets: ConfigPreset<SeiskanvaihtoConfig>[] = [
-  { id: 'perinteinen', name: 'Perinteinen', config: {} },
+  { id: 'perinteinen', name: 'Perinteinen', nameEn: 'Traditional', config: {} },
   {
     id: 'ankara',
     name: 'Ankara',
+    nameEn: 'Strict',
     config: { aceEffect: 'nextDraws3', maxDraws: '5', mustEndWithSingle: true, queenReverses: true },
   },
-  { id: 'rento', name: 'Rento', config: { maxDraws: 'untilPlayable', aceEffect: 'none', lappuPenalty: 3 } },
+  { id: 'rento', name: 'Rento', nameEn: 'Relaxed', config: { maxDraws: 'untilPlayable', aceEffect: 'none', lappuPenalty: 3 } },
 ];
 
 function maxDrawsOf(config: SeiskanvaihtoConfig): number {
@@ -289,9 +304,9 @@ function drawFor(state: SeiskanvaihtoState, player: PlayerIndex, n: number, even
   events.push({ type: 'drawn', player, cards: drawn, visibleTo: [player] });
 }
 
-function finish(state: SeiskanvaihtoState, winners: PlayerIndex[], summary: string): void {
+function finish(state: SeiskanvaihtoState, winners: PlayerIndex[], summary: { summary: string; summaryMsg: Msg }): void {
   state.phase = 'finished';
-  state.result = { winners, losers: [], summary };
+  state.result = { winners, losers: [], ...summary };
 }
 
 function apply(
@@ -320,7 +335,7 @@ function apply(
       finish(
         s,
         winners,
-        `Peli pysähtyi: ${winners.map((w) => `paikka ${w + 1}`).join(', ')} voitti vähiten kortteja (${fewest})`,
+        summaryOf('eng.seiskanvaihto.result.stalled', { winnerSeats: winners.map((w) => w + 1).join(','), fewest }),
       );
       events.push({ type: 'finish', winners });
       return { state: s, events };
@@ -339,7 +354,7 @@ function apply(
   events.push({ type: m.type, player, cards: m.cards, suit: s.suit });
 
   if (s.hands[player].length === 0) {
-    finish(s, [player], `Paikka ${player + 1} voitti`);
+    finish(s, [player], summaryOf('eng.seiskanvaihto.result.win', { seat: player + 1 }));
     events.push({ type: 'finish', winners: [player] });
     return { state: s, events };
   }
@@ -421,13 +436,14 @@ function view(state: SeiskanvaihtoState, viewer: Viewer): SeiskanvaihtoView {
       ...(viewer === i ? { hand: [...h] } : {}),
     })),
     piles: [
-      { id: 'stock', label: 'Nostopakka', cards: [], count: state.stock.length },
-      { id: 'discard', label: 'Pöytä', cards: [top(state)], count: state.discard.length },
+      { id: 'stock', ...labelOf('eng.seiskanvaihto.pile.stock'), cards: [], count: state.stock.length },
+      { id: 'discard', ...labelOf('eng.common.pile.table'), cards: [top(state)], count: state.discard.length },
     ],
-    status:
-      state.phase === 'finished'
-        ? state.result?.summary
-        : `Vuorossa paikka ${state.current + 1}, maa: ${SUIT_FI[state.suit]}`,
+    ...(state.phase === 'finished'
+      ? state.result
+        ? finishedStatus(state.result)
+        : {}
+      : statusOf('eng.seiskanvaihto.status', { seat: state.current + 1, currentSuit: state.suit })),
     currentSuit: state.suit,
     direction: state.direction,
     drawsThisTurn: state.draws,
@@ -438,26 +454,29 @@ function activePlayers(state: SeiskanvaihtoState): PlayerIndex[] {
   return state.phase === 'playing' ? [state.current] : [];
 }
 
-function moveLabel(move: SeiskanvaihtoMove): string {
+function moveMsg(move: SeiskanvaihtoMove): Msg {
   switch (move.type) {
     case 'draw':
-      return 'Nosta kortti';
+      return msg('eng.seiskanvaihto.move.draw');
     case 'pass':
-      return 'Ohi';
+      return msg('eng.seiskanvaihto.move.pass');
     case 'seven': {
-      const base = `${cardName(move.cards[0])}: vaihda maaksi ${SUIT_FI[move.suit]}`;
-      return move.lappu === undefined ? base : move.lappu ? `${base} (Lappu!)` : `${base} (unohda lappu)`;
+      const suffix = move.lappu === undefined ? '' : move.lappu ? '.lappu' : '.forgot';
+      return msg(`eng.seiskanvaihto.move.seven${suffix}`, { moveCard: move.cards[0], newSuit: move.suit });
     }
-    case 'play': {
-      const base = move.cards.map(cardName).join(' + ');
-      return move.lappu === undefined ? base : move.lappu ? `${base} (Lappu!)` : `${base} (unohda lappu)`;
+    default: {
+      const suffix = move.lappu === undefined ? '' : move.lappu ? '.lappu' : '.forgot';
+      return msg(`eng.seiskanvaihto.move.play${suffix}`, { playCardsSum: move.cards.join(',') });
     }
   }
 }
 
+const moveLabel = (move: SeiskanvaihtoMove): string => renderMsg(moveMsg(move));
+
 const module_: GameModule<SeiskanvaihtoConfig, SeiskanvaihtoState, SeiskanvaihtoMove, SeiskanvaihtoView> = {
   id: 'seiskanvaihto',
   name: 'Seiskanvaihto',
+  nameEn: 'Seiskanvaihto',
   minPlayers: 2,
   maxPlayers: 10,
   configSchema,
@@ -470,6 +489,7 @@ const module_: GameModule<SeiskanvaihtoConfig, SeiskanvaihtoState, Seiskanvaihto
   view,
   allCards: (state) => [...state.hands.flat(), ...state.stock, ...state.discard],
   moveLabel,
+  moveMsg,
 };
 
 export const seiskanvaihto = module_;

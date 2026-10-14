@@ -27,8 +27,10 @@
 //   korkeimman pistemäärän pelaajat (tasatilanteessa kaikki) voittavat; pot jaetaan tasan.
 
 import type { Card, Suit } from '../core/cards.ts';
-import { removeCards, rankOf, sortCards, standardDeck, suitOf, cardName } from '../core/cards.ts';
+import { removeCards, rankOf, sortCards, standardDeck, suitOf } from '../core/cards.ts';
 import { checkPlayerCount, resolveConfig } from '../core/config.ts';
+import type { Msg } from '../core/msg.ts';
+import { finishedStatus, labelOf, msg, renderMsg, statusOf, summaryOf } from '../core/msg.ts';
 import { requireLegal } from '../core/moves.ts';
 import { seedRng, shuffle } from '../core/rng.ts';
 import type { Seed } from '../core/rng.ts';
@@ -109,21 +111,28 @@ const configSchema: ConfigSchema = {
     maxExchange: {
       type: 'integer',
       title: 'Suurin vaihto',
+      titleEn: 'Maximum exchange',
       description: 'Montako korttia enintään saa vaihtaa.',
+      descriptionEn: 'The maximum number of cards that can be exchanged.',
       default: 4,
       enum: [4, 5],
       enumTitles: ['4 korttia', '5 korttia'],
+      enumTitlesEn: ['4 cards', '5 cards'],
     },
     noRestAt9: {
       type: 'boolean',
       title: 'Ei huilausta 9 pisteessä',
+      titleEn: 'No resting at 9 points',
       description: '9 pistettä saanut on pakko pelata.',
+      descriptionEn: 'A player on 9 points must play.',
       default: true,
     },
     maxConsecutiveRests: {
       type: 'integer',
       title: 'Huilauksia peräkkäin enintään',
+      titleEn: 'Maximum consecutive rests',
       description: 'Näin monen huilatun jaon jälkeen on pakko pelata.',
+      descriptionEn: 'After this many rested deals in a row you must play.',
       default: 2,
       minimum: 1,
       maximum: 8,
@@ -131,27 +140,36 @@ const configSchema: ConfigSchema = {
     mustOvertake: {
       type: 'boolean',
       title: 'Ylimenopakko',
+      titleEn: 'Forced overtake',
       description: 'Jos voit ylittää tikin korkeimman kortin, sinun on ylitettävä.',
+      descriptionEn: 'If you can beat the highest card of the trick, you must.',
       default: false,
     },
     dealerKeepsTrumpCard: {
       type: 'boolean',
       title: 'Jakaja saa pitää valttikortin',
+      titleEn: 'Dealer may keep the trump card',
       description: 'Pelaava jakaja ottaa valttikortin käteensä ja hylkää tilalle vähintään yhden kortin.',
+      descriptionEn: 'A playing dealer takes the trump card into their hand and discards at least one card in its place.',
       default: true,
     },
     chipsMode: {
       type: 'string',
       title: 'Pelimerkit',
+      titleEn: 'Chips',
       description: 'Vain pistelaskua varten, ei oikeaa rahaa.',
+      descriptionEn: 'For score keeping only, no real money.',
       default: 'pot',
       enum: ['pot', 'none'],
       enumTitles: ['Osallistuminen pottiin', 'Ei pelimerkkejä'],
+      enumTitlesEn: ['Ante into the pot', 'No chips'],
     },
     startChips: {
       type: 'integer',
       title: 'Alkumerkit',
+      titleEn: 'Starting chips',
       description: 'Pelimerkkien alkusaldo kullekin pelaajalle.',
+      descriptionEn: 'Starting chip balance for each player.',
       default: 20,
       minimum: 0,
       maximum: 1000,
@@ -160,9 +178,9 @@ const configSchema: ConfigSchema = {
 };
 
 const presets: ConfigPreset<RaminaConfig>[] = [
-  { id: 'traditional', name: 'Perinteinen', config: {} },
-  { id: 'overtake', name: 'Ylimenopakolla', config: { mustOvertake: true } },
-  { id: 'big-exchange', name: 'Vaihto 5, ei jakajan etua', config: { maxExchange: 5, dealerKeepsTrumpCard: false } },
+  { id: 'traditional', name: 'Perinteinen', nameEn: 'Traditional', config: {} },
+  { id: 'overtake', name: 'Ylimenopakolla', nameEn: 'Forced overtake', config: { mustOvertake: true } },
+  { id: 'big-exchange', name: 'Vaihto 5, ei jakajan etua', nameEn: 'Exchange 5, no dealer advantage', config: { maxExchange: 5, dealerKeepsTrumpCard: false } },
 ];
 
 // ---------- Apufunktiot ----------
@@ -286,14 +304,15 @@ function nextDeal(s: RaminaState, events: GameEvent[]): void {
   startDeal(s, events);
 }
 
-function payPot(s: RaminaState, p: PlayerIndex, events: GameEvent[], why: string): void {
+function payPot(s: RaminaState, p: PlayerIndex, events: GameEvent[], why: 'burn' | 'ante'): void {
   if (s.config.chipsMode !== 'pot') return;
   s.chips[p] -= 1;
   s.pot += 1;
-  events.push({ type: 'chip', player: p, amount: -1, reason: why, pot: s.pot });
+  const reasonMsg = msg(`eng.ramina.reason.${why}`);
+  events.push({ type: 'chip', player: p, amount: -1, reason: renderMsg(reasonMsg), reasonMsg, pot: s.pot });
 }
 
-function finish(s: RaminaState, winners: PlayerIndex[], summary: string): void {
+function finish(s: RaminaState, winners: PlayerIndex[], summary: { summary: string; summaryMsg: Msg }): void {
   if (s.config.chipsMode === 'pot' && s.pot > 0 && winners.length > 0) {
     const share = Math.floor(s.pot / winners.length);
     for (const w of winners) s.chips[w] += share;
@@ -304,21 +323,27 @@ function finish(s: RaminaState, winners: PlayerIndex[], summary: string): void {
     winners,
     losers: [],
     scores: [...s.scores],
-    summary,
+    ...summary,
     details: { chips: [...s.chips], pot: s.pot, deals: s.deal },
   };
 }
 
 function winByScore(s: RaminaState, p: PlayerIndex, events: GameEvent[]): void {
   const pot = s.pot;
-  finish(s, [p], `Paikka ${p + 1} sai ${WIN_SCORE} pistettä ja voitti pelin${s.config.chipsMode === 'pot' ? ` (potti ${pot})` : ''}`);
+  finish(
+    s,
+    [p],
+    s.config.chipsMode === 'pot'
+      ? summaryOf('eng.ramina.result.winPot', { seat: p + 1, score: WIN_SCORE, pot })
+      : summaryOf('eng.ramina.result.win', { seat: p + 1, score: WIN_SCORE }),
+  );
   events.push({ type: 'win', player: p, pot });
 }
 
 function finishByCap(s: RaminaState, events: GameEvent[]): void {
   const best = Math.max(...s.scores);
   const winners = s.scores.map((v, i) => (v === best ? i : -1)).filter((i) => i >= 0);
-  finish(s, winners, `Peli päätettiin ${MAX_DEALS} jaon jälkeen, korkein pistemäärä ${best}`);
+  finish(s, winners, summaryOf('eng.ramina.result.capped', { deals: MAX_DEALS, best }));
   events.push({ type: 'win', player: winners[0], capped: true });
 }
 
@@ -361,7 +386,7 @@ function endDeal(s: RaminaState, events: GameEvent[]): void {
     if (s.tricksWon[p] === 0) {
       events.push({ type: 'burn', player: p, lostScore: s.scores[p] });
       s.scores[p] = 0;
-      payPot(s, p, events, 'palaminen');
+      payPot(s, p, events, 'burn');
     }
   }
   nextDeal(s, events);
@@ -397,7 +422,7 @@ function applyMove(state: RaminaState, player: PlayerIndex, move: RaminaMove): A
     if (move.type === 'play') {
       s.decisions[player] = 'play';
       s.restStreak[player] = 0;
-      payPot(s, player, events, 'osallistuminen');
+      payPot(s, player, events, 'ante');
     } else {
       s.decisions[player] = 'rest';
       s.restStreak[player] += 1;
@@ -451,16 +476,13 @@ function applyMove(state: RaminaState, player: PlayerIndex, move: RaminaMove): A
   return { state: s, events };
 }
 
-function stageText(s: RaminaState): string {
-  const trump = `Valtti: ${SUIT_FI[trumpSuit(s)]}`;
-  if (s.phase === 'finished') return s.result?.summary ?? 'Peli päättyi';
-  const who = `Paikka ${s.turn + 1}`;
-  if (s.stage === 'participation') return `${trump}. ${who} päättää: pelaako vai huilaako`;
-  if (s.stage === 'exchange') return `${trump}. ${who} vaihtaa kortteja`;
-  return `${trump}. ${who} pelaa tikkiin`;
+function stageText(s: RaminaState): { status: string; statusMsg?: Msg } {
+  if (s.phase === 'finished') return finishedStatus(s.result);
+  return statusOf(`eng.ramina.status.${s.stage === 'participation' ? 'participation' : s.stage === 'exchange' ? 'exchange' : 'trick'}`, {
+    trumpSuit: trumpSuit(s),
+    seat: s.turn + 1,
+  });
 }
-
-const SUIT_FI: Record<Suit, string> = { C: 'risti', D: 'ruutu', H: 'hertta', S: 'pata' };
 
 function allCards(s: RaminaState): Card[] {
   return [
@@ -472,9 +494,25 @@ function allCards(s: RaminaState): Card[] {
   ];
 }
 
+function moveMsg(move: RaminaMove): Msg {
+  switch (move.type) {
+    case 'play':
+      return msg('eng.ramina.move.play');
+    case 'rest':
+      return msg('eng.ramina.move.rest');
+    case 'exchange':
+      return move.cards.length === 0
+        ? msg('eng.ramina.move.noExchange')
+        : msg('eng.ramina.move.exchange', { count: move.cards.length, exchangeCards: move.cards.join(',') });
+    default:
+      return msg('eng.ramina.move.playCard', { moveCard: move.cards[0] });
+  }
+}
+
 export const ramina: GameModule<RaminaConfig, RaminaState, RaminaMove, RaminaView> = {
   id: 'ramina',
   name: 'Ramina',
+  nameEn: 'Ramina',
   minPlayers: 2,
   maxPlayers: 8,
   configSchema,
@@ -536,8 +574,14 @@ export const ramina: GameModule<RaminaConfig, RaminaState, RaminaMove, RaminaVie
         Tikit: s.tricksWon[p],
         Tila: d === 'play' ? 'pelaa' : d === 'rest' ? 'huilaa' : 'ei päättänyt',
       };
-      if (s.config.chipsMode === 'pot') info.Merkit = s.chips[p];
-      const pv: PlayerView = { handCount: hand.length, score: s.scores[p], info };
+      const infoMsg: Record<string, Msg> = { Tikit: msg('eng.ramina.info.tricks'), Tila: msg('eng.ramina.info.state') };
+      const stateKey = d === 'play' ? 'play' : d === 'rest' ? 'rest' : 'undecided';
+      const infoValueMsg: Record<string, Msg> = { Tila: msg(`eng.ramina.info.state.${stateKey}`) };
+      if (s.config.chipsMode === 'pot') {
+        info.Merkit = s.chips[p];
+        infoMsg.Merkit = msg('eng.ramina.info.chips');
+      }
+      const pv: PlayerView = { handCount: hand.length, score: s.scores[p], info, infoMsg, infoValueMsg };
       if (viewer === p) pv.hand = [...hand];
       return pv;
     });
@@ -550,12 +594,12 @@ export const ramina: GameModule<RaminaConfig, RaminaState, RaminaMove, RaminaVie
       activePlayers: s.phase === 'playing' ? [s.turn] : [],
       players,
       piles: [
-        { id: 'stock', label: 'Pakka', cards: s.trumpInStock ? [s.trumpCard] : [], count: s.stock.length },
-        { id: 'trick', label: 'Tikki', cards: s.trick.map((t) => t.card), count: s.trick.length },
-        { id: 'won', label: 'Voitetut tikit', cards: [], count: s.won.length },
-        { id: 'discards', label: 'Hylätyt', cards: [], count: s.discards.length },
+        { id: 'stock', ...labelOf('eng.common.pile.deck'), cards: s.trumpInStock ? [s.trumpCard] : [], count: s.stock.length },
+        { id: 'trick', ...labelOf('eng.common.pile.trick'), cards: s.trick.map((t) => t.card), count: s.trick.length },
+        { id: 'won', ...labelOf('eng.ramina.pile.won'), cards: [], count: s.won.length },
+        { id: 'discards', ...labelOf('eng.ramina.pile.discards'), cards: [], count: s.discards.length },
       ],
-      status: stageText(s),
+      ...stageText(s),
       stage: s.stage,
       deal: s.deal,
       dealer: s.dealer,
@@ -569,20 +613,8 @@ export const ramina: GameModule<RaminaConfig, RaminaState, RaminaMove, RaminaVie
 
   allCards,
 
-  moveLabel(move) {
-    switch (move.type) {
-      case 'play':
-        return 'Pelaa';
-      case 'rest':
-        return 'Huilaa';
-      case 'exchange':
-        return move.cards.length === 0
-          ? 'Ei vaihtoa'
-          : `Vaihda ${move.cards.length} korttia (${move.cards.map(cardName).join(', ')})`;
-      default:
-        return `Pelaa ${cardName(move.cards[0])}`;
-    }
-  },
+  moveLabel: (move) => renderMsg(moveMsg(move)),
+  moveMsg,
 };
 
 export type { BaseMove };

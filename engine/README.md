@@ -14,13 +14,20 @@ Jokainen peli on `src/games/<id>.ts`, joka vie `GameModule`-olion ja rekisteröi
 - **Siirrot:** `legalMoves` palauttaa kaikki lailliset siirrot kanonisessa muodossa (korttilistat
   järjestettynä `sortCards`illa, ellei järjestyksellä ole merkitystä pelissä). `apply` kutsuu ensin
   `requireLegal(module, state, player, move)`. Vuorossa olevalla on aina vähintään yksi siirto.
-- **Config:** `configSchema` (title suomeksi, default joka avaimelle). `init` saa valmiiksi
+- **Config:** `configSchema` (title suomeksi + `titleEn`, `description`/`descriptionEn`, `enumTitles`/`enumTitlesEn`,
+  esiasetuksille `nameEn`, moduulille `nameEn`; default joka avaimelle; `summarizeConfig(schema, config, 'fi'|'en')`). `init` saa valmiiksi
   `resolveConfig`illa täydennetyn configin; `init` kutsuu `checkPlayerCount`.
 - **Näkymä:** `view` palauttaa `BaseView`n (+ pelikohtaiset lisäkentät). Muiden käsikortit, pakan
   järjestys ja muu piilotieto eivät saa näkyä. `PileView.cards` = vain näkyvät kortit, `count` = kaikki.
 - **Tapahtumat:** `GameEvent`; piilotieto (esim. nostettu kortti) merkitään `visibleTo`-kentällä.
 - **Moninkertaiset jaot** (pistepelit) hoidetaan moduulin sisällä: uusi jako sekoitetaan `state.rng`:llä.
-- Tekstit (nimet, `moveLabel`, `summary`, `status`) suomeksi.
+- Tekstit (nimet, `moveLabel`, `summary`, `status`) suomeksi. Asiakkaan kielivalintaa varten näyttötekstien rinnalla on
+  rakenteinen `Msg` (`core/msg.ts`): `PileView.labelMsg`, `BaseView.statusMsg`, `GameResult.summaryMsg`,
+  `PlayerView.infoMsg`/`infoValueMsg`, tapahtumissa `reasonMsg`/`summaryMsg`. Käytä apureita `labelOf`/`statusOf`/`summaryOf`:
+  ne muodostavat suomenkielisen tekstin samasta mallista (`i18n/msg-fi.ts`) kuin Msg-avaimen, joten ne eivät voi erkaantua.
+  Uusi teksti = uusi avain `eng.<peli|common>.<nimi>` sekä fi- että en-katalogiin (`i18n/msg-fi.ts`, `msg-en.ts`);
+  `checkInvariants` (core/testing.ts) varmistaa jokaisessa satunnaispelin tilassa, että Msg on olemassa, fi-renderöinti
+  täsmää vanhaan tekstiin ja englanninkielinen malli löytyy. Parametrisopimus: ks. `core/msg.ts`.
 
 ## Testit (`test/games/<id>.test.ts`, vitest)
 1. `runStandardPlayouts(module, config, pelaajamäärät)` (`src/core/testing.ts`) oletuksilla ja

@@ -1,5 +1,6 @@
 // Siirtojen vertailu ja yleinen "onko laillinen" -tarkistus.
 
+import type { Msg } from './msg.ts';
 import type { BaseMove, BaseState, BaseView, GameModule, PlayerIndex, Viewer } from './types.ts';
 import { IllegalMoveError } from './types.ts';
 
@@ -55,6 +56,8 @@ export function turnSeats<C extends object, S extends BaseState<C>>(module: Pick
 export interface LabeledMove<M extends BaseMove = BaseMove> {
   move: M;
   label: string;
+  /** label rakenteisena viestinä (asiakas kääntää; label säilyy suomenkielisenä). */
+  labelMsg?: Msg;
 }
 
 export type ClientView<V extends BaseView = BaseView, M extends BaseMove = BaseMove> = V & {
@@ -74,6 +77,10 @@ export function clientView<C extends object, S extends BaseState<C>, M extends B
       : [];
   return {
     ...module.view(state, viewer),
-    legalMoves: moves.map((move) => ({ move, label: module.moveLabel(move) })),
+    legalMoves: moves.map((move) => ({
+      move,
+      label: module.moveLabel(move),
+      ...(module.moveMsg ? { labelMsg: module.moveMsg(move) } : {}),
+    })),
   };
 }

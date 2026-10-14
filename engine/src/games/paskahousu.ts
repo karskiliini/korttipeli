@@ -137,8 +137,10 @@
 // - Pois jätetty: Paha Risti (kusihousun/valepaskan erikoissääntö, avoin kysymys).
 
 import type { Card } from '../core/cards.ts';
-import { RANK_CHARS, cardName, groupByRank, rankOf, removeCards, sortCards, standardDeck, suitOf } from '../core/cards.ts';
+import { RANK_CHARS, groupByRank, rankOf, removeCards, sortCards, standardDeck, suitOf } from '../core/cards.ts';
 import { checkPlayerCount, resolveConfig } from '../core/config.ts';
+import type { Msg } from '../core/msg.ts';
+import { finishedStatus, labelOf, msg, renderMsg, statusOf, summaryOf } from '../core/msg.ts';
 import { requireLegal } from '../core/moves.ts';
 import { ConfigError } from '../core/types.ts';
 import type { Seed } from '../core/rng.ts';
@@ -242,33 +244,44 @@ export const configSchema: ConfigSchema = {
     handSize: {
       type: 'integer',
       title: 'Kädessä kortteja',
+      titleEn: 'Cards in hand',
       description: 'Käsi täydennetään tähän määrään niin kauan kuin pakkaa riittää.',
+      descriptionEn: 'The hand is refilled to this number as long as the deck lasts.',
       default: 5,
       enum: [5, 6],
       enumTitles: ['5 korttia', '6 korttia'],
+      enumTitlesEn: ['5 cards', '6 cards'],
     },
     aceIsHigh14: {
       type: 'boolean',
       title: 'Ässä ylin (ei kaada)',
+      titleEn: 'Ace high (does not burn)',
       description: 'Ässä on tavallinen ylin kortti; 10 kaataa minkä tahansa kortin.',
+      descriptionEn: 'The ace is an ordinary top card; a 10 burns any card.',
       default: false,
     },
     hardTwo: {
       type: 'boolean',
       title: 'Kova kakkonen',
+      titleEn: 'Hard two',
       description: 'Kakkonen käy minkä päälle tahansa; sen päälle vain toinen kakkonen. Muuten kakkonen on pienin kortti.',
+      descriptionEn: 'A two can be played on anything; only another two goes on top of it. Otherwise the two is the lowest card.',
       default: true,
     },
     anyOnTwo: {
       type: 'boolean',
       title: 'Kakkosen päälle mikä tahansa',
+      titleEn: 'Anything on a two',
       description: 'Kova kakkonen ei estä muita kortteja: sen päälle saa lyödä mitä tahansa.',
+      descriptionEn: 'The hard two does not block other cards: anything can be played on it.',
       default: false,
     },
     multiCardMaxRank: {
       type: 'integer',
       title: 'Useat kortit enintään arvoon',
+      titleEn: 'Multiple cards up to rank',
       description: 'Samanarvoisia kortteja saa lyödä kerralla, jos arvo on enintään tämä (J=11, Q=12, K=13, A=14, 15 = ei rajaa).',
+      descriptionEn: 'Cards of equal rank can be played together if the rank is at most this (J=11, Q=12, K=13, A=14, 15 = no limit).',
       default: 7,
       minimum: 3,
       maximum: 15,
@@ -276,7 +289,9 @@ export const configSchema: ConfigSchema = {
     minRankForFaceCards: {
       type: 'integer',
       title: 'Kuvakortin vähimmäispohja',
+      titleEn: 'Minimum base for face cards',
       description: 'Kuvakortin saa lyödä vain vähintään tämänarvoisen kortin päälle (3 = ei rajoitusta).',
+      descriptionEn: 'A face card can only be played on a card of at least this rank (3 = no restriction).',
       default: 3,
       minimum: 3,
       maximum: 10,
@@ -284,45 +299,56 @@ export const configSchema: ConfigSchema = {
     fourOfKindBurns: {
       type: 'boolean',
       title: 'Neljä samaa kaataa',
+      titleEn: 'Four of a kind burns',
       description: 'Neljä samanarvoista korttia peräkkäin pinon päällä poistaa pinon.',
+      descriptionEn: 'Four cards of the same rank in a row on top of the pile remove the pile.',
       default: false,
     },
     faceDownTableCards: {
       type: 'boolean',
       title: 'Pöytä- ja piilokortit',
+      titleEn: 'Table and hidden cards',
       description: 'Ruotsalainen tapa: jaossa kolme piilokorttia ja kolme avointa pöytäkorttia; ne pelataan käden ja pakan jälkeen (piilokortit sokkona yksitellen; avoimia pöytäkortteja saa lyödä useita samanarvoisia, kaatokortit ja kakkoset yksitellen). Enintään 4 pelaajaa, yli sen tarvitaan kaksi pakkaa.',
+      descriptionEn: 'Swedish style: each player is dealt three hidden cards and three face-up table cards; they are played after the hand and the deck (hidden cards blind, one at a time; several face-up table cards of equal rank may be played together, burning cards and twos one at a time). Up to 4 players; more requires two decks.',
       default: false,
     },
     tableCardSwap: {
       type: 'boolean',
       title: 'Pöytäkorttien vaihto ennen alkua',
+      titleEn: 'Swap table cards before start',
       description: 'Ruotsalaisen tavan vakiosääntö: jaon jälkeen kukin pelaaja saa vaihtaa käsikortteja avoimiin pöytäkortteihinsa ennen kuin peli alkaa. Vaikuttaa vain, kun pöytä- ja piilokortit ovat päällä.',
+      descriptionEn: 'Standard rule of the Swedish style: after the deal each player may swap hand cards with their face-up table cards before the game starts. Only applies when table and hidden cards are on.',
       default: true,
     },
     bluffMode: {
       type: 'string',
       title: 'Valepaska',
+      titleEn: 'Bluff mode',
       description: 'Kortit lyödään kuvapuoli alas ja arvo ilmoitetaan; kuka tahansa muu pelaaja saa epäillä ("Valetta!") kunnes seuraava on siirtänyt. Valehtelija tai väärin epäillyt nostaa pinon. Ei yhdisty pöytä- ja piilokortteihin.',
+      descriptionEn: 'Cards are played face down and the rank is announced; any other player may call bluff ("Bluff!") until the next player has moved. The liar or a wrongly accused player picks up the pile. Cannot be combined with table and hidden cards.',
       default: 'none',
       enum: ['none', 'valepaska'],
       enumTitles: ['Ei', 'Valepaska'],
+      enumTitlesEn: ['No', 'Bluff'],
     },
     twoDecks: {
       type: 'boolean',
       title: 'Kaksi pakkaa',
+      titleEn: 'Two decks',
       description: 'Kaksi korttipakkaa (104 korttia); tarvitaan ruotsalaiseen tapaan yli 4 pelaajalla.',
+      descriptionEn: 'Two decks (104 cards); needed for the Swedish style with more than 4 players.',
       default: false,
     },
   },
 };
 
 export const presets: ConfigPreset<PaskahousuConfig>[] = [
-  { id: 'perinteinen', name: 'Perinteinen', config: {} },
-  { id: 'kuusi-korttia', name: 'Kuusi korttia, ässä ylin', config: { handSize: 6, aceIsHigh14: true } },
-  { id: 'neloset', name: 'Neljä samaa kaataa', config: { fourOfKindBurns: true, multiCardMaxRank: 15 } },
-  { id: 'ruotsalainen', name: 'Ruotsalainen', config: { faceDownTableCards: true } },
-  { id: 'ruotsalainen-2-pakkaa', name: 'Ruotsalainen (2 pakkaa)', config: { faceDownTableCards: true, twoDecks: true } },
-  { id: 'valepaska', name: 'Valepaska', config: { bluffMode: 'valepaska' } },
+  { id: 'perinteinen', name: 'Perinteinen', nameEn: 'Traditional', config: {} },
+  { id: 'kuusi-korttia', name: 'Kuusi korttia, ässä ylin', nameEn: 'Six cards, ace high', config: { handSize: 6, aceIsHigh14: true } },
+  { id: 'neloset', name: 'Neljä samaa kaataa', nameEn: 'Four of a kind burns', config: { fourOfKindBurns: true, multiCardMaxRank: 15 } },
+  { id: 'ruotsalainen', name: 'Ruotsalainen', nameEn: 'Swedish', config: { faceDownTableCards: true } },
+  { id: 'ruotsalainen-2-pakkaa', name: 'Ruotsalainen (2 pakkaa)', nameEn: 'Swedish (2 decks)', config: { faceDownTableCards: true, twoDecks: true } },
+  { id: 'valepaska', name: 'Valepaska', nameEn: 'Bluff', config: { bluffMode: 'valepaska' } },
 ];
 
 // ---------- Apufunktiot ----------
@@ -519,7 +545,7 @@ function finishGame(s: PaskahousuState): void {
   s.result = {
     winners: [...s.finishOrder],
     losers: left,
-    summary: left.length === 1 ? `Paikka ${loser + 1} on paskahousu` : 'Peli päättyi',
+    ...(left.length === 1 ? summaryOf('eng.paskahousu.result.loser', { seat: loser + 1 }) : summaryOf('eng.common.gameEnded')),
     details: { finishOrder: [...s.finishOrder] },
   };
 }
@@ -581,8 +607,6 @@ function pickUpPile(s: PaskahousuState, player: PlayerIndex, extra: Card[], even
 /** Vihje palvelimelle: ilmoitettu kaato hyväksytään automaattisesti, ellei kukaan epäile tässä ajassa (ms). */
 export const BURN_AUTO_ACCEPT_MS = 4000;
 
-const RANK_NAMES_FI = ['ässä', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'jätkä', 'rouva', 'kuningas'];
-const rankName = (rank: number): string => RANK_NAMES_FI[rank - 1];
 const claimChar = (rank: number): string => RANK_CHARS[rank - 1];
 
 function isBluff(s: Pick<PaskahousuState, 'config'>): boolean {
@@ -730,9 +754,27 @@ function applyBluff(s: PaskahousuState, player: PlayerIndex, m: PaskahousuMove, 
   }
 }
 
+function moveMsg(move: PaskahousuMove): Msg {
+  if (move.type === 'pickUp') return msg('eng.paskahousu.move.pickUp');
+  if (move.type === 'tryDeck') return msg('eng.paskahousu.move.tryDeck');
+  if (move.type === 'swap') return msg('eng.paskahousu.move.swap', { handCard: move.cards[0], tableCard: move.table });
+  if (move.type === 'ready') return msg('eng.paskahousu.move.ready');
+  if (move.type === 'playTable') {
+    return 'tableCards' in move
+      ? msg('eng.paskahousu.move.playTableMany', { tableCards: move.tableCards.join(',') })
+      : msg('eng.paskahousu.move.playTable', { tableCard: move.card });
+  }
+  if (move.type === 'playHidden') return msg('eng.paskahousu.move.playHidden', { slot: move.slot + 1 });
+  if (move.type === 'challenge') return msg('eng.paskahousu.move.challenge');
+  if (move.type === 'accept') return msg('eng.paskahousu.move.accept');
+  if (move.claim !== undefined) return msg('eng.paskahousu.move.playClaim', { playCards: move.cards.join(','), claimRank: move.claim });
+  return msg('eng.paskahousu.move.play', { playCards: move.cards.join(',') });
+}
+
 export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, PaskahousuMove, PaskahousuView> = {
   id: 'paskahousu',
   name: 'Paskahousu',
+  nameEn: 'Paskahousu',
   minPlayers: 2,
   maxPlayers: 8,
   configSchema,
@@ -910,9 +952,18 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
 
   view(state: PaskahousuState, viewer: Viewer): PaskahousuView {
     const players: PlayerView[] = state.hands.map((h, i) => {
-      const pv: PlayerView = { handCount: h.length, info: { ulkona: state.out[i] } };
+      const pv: PlayerView = {
+        handCount: h.length,
+        info: { ulkona: state.out[i] },
+        infoMsg: { ulkona: msg('eng.paskahousu.info.out') },
+      };
       if (state.config.faceDownTableCards) {
         pv.info = { ...pv.info, pöytäkortteja: liveCards(state.tableUp[i]).length, piilokortteja: liveCards(state.hidden[i]).length };
+        pv.infoMsg = {
+          ...pv.infoMsg,
+          pöytäkortteja: msg('eng.paskahousu.info.tableCards'),
+          piilokortteja: msg('eng.paskahousu.info.hiddenCards'),
+        };
       }
       if (viewer === i) pv.hand = [...h];
       return pv;
@@ -920,29 +971,31 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     const bluff = isBluff(state);
     // Poistetut ovat aina kuvapuoli alas (ei katsottavissa): vain määrä. Valepaskassa myös pino on kuvapuoli alas.
     const piles: PileView[] = [
-      { id: 'deck', label: 'Pakka', cards: [], count: state.deck.length },
-      { id: 'pile', label: 'Pino', cards: bluff ? [] : [...state.pile], count: state.pile.length },
-      { id: 'removed', label: 'Poistetut', cards: [], count: state.removed.length },
+      { id: 'deck', ...labelOf('eng.common.pile.deck'), cards: [], count: state.deck.length },
+      { id: 'pile', ...labelOf('eng.paskahousu.pile.pile'), cards: bluff ? [] : [...state.pile], count: state.pile.length },
+      { id: 'removed', ...labelOf('eng.paskahousu.pile.removed'), cards: [], count: state.removed.length },
     ];
     const top = topRank(state);
-    const claimedName = top === null ? '' : rankName(top);
+    const claimRank = top === null ? '' : claimChar(top);
     if (state.config.faceDownTableCards) {
       // Pöytäkortit näkyvät kaikille; piilokorteista vain lukumäärä (cards on tyhjä → asiakas piirtää selät).
       state.tableUp.forEach((_, i) => {
         const up = liveCards(state.tableUp[i]);
-        piles.push({ id: `table-${i}`, label: `Pöytä · paikka ${i + 1}`, cards: up, count: up.length });
-        piles.push({ id: `hidden-${i}`, label: `Piilo · paikka ${i + 1}`, cards: [], count: liveCards(state.hidden[i]).length });
+        piles.push({ id: `table-${i}`, ...labelOf('eng.paskahousu.pile.table', { seat: i + 1 }), cards: up, count: up.length });
+        piles.push({ id: `hidden-${i}`, ...labelOf('eng.paskahousu.pile.hidden', { seat: i + 1 }), cards: [], count: liveCards(state.hidden[i]).length });
       });
     }
-    let status: string;
-    if (state.phase === 'finished') status = state.result?.summary ?? 'Peli päättyi';
-    else if (state.swapping) status = `Paikan ${state.current + 1} vuoro: vaihda käsikortteja pöytäkortteihin tai ilmoittaudu valmiiksi`;
-    else if (bluff && state.burnPending) status = `Paikan ${state.current + 1} vuoro: pinon päälle ilmoitettiin kaataja (${claimedName}) – epäile vai hyväksy (muut voivat epäillä)`;
-    else if (bluff && state.dead) status = `Paikan ${state.current + 1} vuoro: pinon päälle ilmoitettiin kaatamaton kaataja (${claimedName}); nosta pino tai epäile (muutkin voivat epäillä)`;
-    else if (bluff && state.pile.length > 0) status = `Paikan ${state.current + 1} vuoro: ilmoitettu ${claimedName} (${state.lastPlay?.count ?? 0} korttia kuvapuoli alas, kuka tahansa muu voi epäillä)`;
-    else if (state.dead) status = `Paikan ${state.current + 1} vuoro: pinon päällä kaatamaton kaataja, pino on nostettava`;
-    else if (state.pile.length === 0) status = `Paikan ${state.current + 1} vuoro: pöytä tyhjä`;
-    else status = `Paikan ${state.current + 1} vuoro: päällä ${cardName(state.pile[state.pile.length - 1])}`;
+    const turn = state.current + 1;
+    let status: { status: string; statusMsg?: Msg };
+    if (state.phase === 'finished') status = finishedStatus(state.result);
+    else if (state.swapping) status = statusOf('eng.paskahousu.status.swapping', { turn });
+    else if (bluff && state.burnPending) status = statusOf('eng.paskahousu.status.claimedBurner', { turn, claimRank });
+    else if (bluff && state.dead) status = statusOf('eng.paskahousu.status.claimedDeadBurner', { turn, claimRank });
+    else if (bluff && state.pile.length > 0) {
+      status = statusOf('eng.paskahousu.status.claimed', { turn, claimRank, count: state.lastPlay?.count ?? 0 });
+    } else if (state.dead) status = statusOf('eng.paskahousu.status.dead', { turn });
+    else if (state.pile.length === 0) status = statusOf('eng.paskahousu.status.empty', { turn });
+    else status = statusOf('eng.paskahousu.status.onTop', { turn, topCard: state.pile[state.pile.length - 1] });
     return {
       game: state.game,
       viewer,
@@ -952,7 +1005,7 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       activePlayers: paskahousu.activePlayers(state),
       players,
       piles,
-      status,
+      ...status,
       current: state.current,
       dead: state.dead,
       swapping: state.swapping,
@@ -974,18 +1027,6 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     ];
   },
 
-  moveLabel(move: PaskahousuMove): string {
-    if (move.type === 'pickUp') return 'Nosta pino';
-    if (move.type === 'tryDeck') return 'Kokeile pakasta';
-    if (move.type === 'swap') return `Vaihda ${cardName(move.cards[0])} pöytäkorttiin ${cardName(move.table)}`;
-    if (move.type === 'ready') return 'Valmis (ei enempää vaihtoja)';
-    if (move.type === 'playTable') {
-      return 'tableCards' in move ? `Lyö pöytäkortit ${move.tableCards.map(cardName).join(', ')}` : `Lyö pöytäkortti ${cardName(move.card)}`;
-    }
-    if (move.type === 'playHidden') return `Käännä piilokortti ${move.slot + 1}`;
-    if (move.type === 'challenge') return 'Valetta! (epäile)';
-    if (move.type === 'accept') return 'Hyväksy (ei epäilyä)';
-    if (move.claim !== undefined) return `Lyö ${move.cards.map(cardName).join(', ')} kuvapuoli alas, ilmoita ${rankName(RANK_CHARS.indexOf(move.claim) + 1)}`;
-    return `Lyö ${move.cards.map(cardName).join(', ')}`;
-  },
+  moveLabel: (move: PaskahousuMove) => renderMsg(moveMsg(move)),
+  moveMsg,
 };

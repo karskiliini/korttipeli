@@ -55,8 +55,10 @@
 // - Kaikki rules-dokumentin muunnelma-avaimet ovat skeemassa; mitään ei ole jätetty pois.
 
 import type { Card } from '../core/cards.ts';
-import { cardName, rankOf, removeCards, sortCards, standardDeck } from '../core/cards.ts';
+import { rankOf, removeCards, sortCards, standardDeck } from '../core/cards.ts';
 import { checkPlayerCount, resolveConfig } from '../core/config.ts';
+import type { Msg, MsgParams } from '../core/msg.ts';
+import { finishedStatus, labelOf, msg, renderMsg, statusOf, summaryOf } from '../core/msg.ts';
 import { requireLegal } from '../core/moves.ts';
 import { seedRng, shuffle } from '../core/rng.ts';
 import type { Seed } from '../core/rng.ts';
@@ -132,15 +134,20 @@ const CONFIG_SCHEMA: ConfigSchema = {
     tieBreak: {
       type: 'string',
       title: 'Pistetasapelin ratkaisu',
+      titleEn: 'Tie-break on equal points',
       description: 'Mitä tehdään, kun joukkueilla on yhtä monta pistettä.',
+      descriptionEn: 'What happens when the teams have the same number of points.',
       default: 'cards',
       enum: ['cards', 'draw'],
       enumTitles: ['Enemmän kortteja voittaa', 'Tasapeli'],
+      enumTitlesEn: ['More cards wins', 'Draw'],
     },
     maxSameRankLeads: {
       type: 'integer',
       title: 'Saman numeron aloituksia peräkkäin',
+      titleEn: 'Consecutive leads of the same rank',
       description: 'Montako kertaa peräkkäin sama numero saa aloittaa uuden tikin.',
+      descriptionEn: 'How many times in a row the same rank may lead a new trick.',
       default: 3,
       minimum: 1,
       maximum: 13,
@@ -148,13 +155,17 @@ const CONFIG_SCHEMA: ConfigSchema = {
     forbidFourthKingBeforeDeckEmpty: {
       type: 'boolean',
       title: 'Neljättä kuningasta ei ennen pakan loppua',
+      titleEn: 'No fourth king before the deck runs out',
       description: 'Viimeistä kuningasta ei saa pelata kädestä ennen kuin pakka on tyhjä.',
+      descriptionEn: 'The last king may not be played from the hand until the deck is empty.',
       default: true,
     },
     lappiThreshold: {
       type: 'integer',
       title: 'Lapin pisterajan alapuolella',
+      titleEn: 'Lappi below point limit',
       description: 'Joukkue, jolla on vähemmän pisteitä kuin tämä, saa lapin.',
+      descriptionEn: 'A team with fewer points than this gets a lappi.',
       default: 11,
       minimum: 1,
       maximum: 120,
@@ -162,7 +173,9 @@ const CONFIG_SCHEMA: ConfigSchema = {
     lappiValueInKusi: {
       type: 'integer',
       title: 'Lapin arvo kuteina',
+      titleEn: 'Lappi value in kus',
       description: 'Lappi ja kusilappi vastaavat tätä määrää kusia.',
+      descriptionEn: 'Lappi and kusilappi are worth this many kus.',
       default: 52,
       minimum: 1,
       maximum: 1000,
@@ -170,7 +183,9 @@ const CONFIG_SCHEMA: ConfigSchema = {
     cleanseTricks: {
       type: 'integer',
       title: 'Puhdistavat viimeiset tikit',
+      titleEn: 'Cleansing last tricks',
       description: 'Likainen joukkue puhdistuu voittamalla punaisen kuninkaan näistä viimeisistä tikeistä.',
+      descriptionEn: 'A dirty team gets clean by winning a red king in one of these last tricks.',
       default: 2,
       minimum: 1,
       maximum: 13,
@@ -298,12 +313,9 @@ function trickWinner(plays: readonly TrickPlay[]): PlayerIndex {
   return winner;
 }
 
-function seatsText(team: number): string {
-  return team === 0 ? 'paikat 1 ja 3' : 'paikat 2 ja 4';
-}
-
-function teamName(team: number): string {
-  return `Joukkue ${team + 1} (${seatsText(team)})`;
+/** Joukkueen tunnistusparametrit viestiin: {prefix} = joukkueen numero, {prefix}1 ja {prefix}2 = sen paikat. */
+function teamParams(prefix: string, team: number): MsgParams {
+  return { [prefix]: team + 1, [`${prefix}1`]: team + 1, [`${prefix}2`]: team + 3 };
 }
 
 function isQueen(c: Card): boolean {
@@ -353,7 +365,7 @@ function computeResult(state: RistikontraState): GameResult {
       winners: [],
       losers: [],
       scores: [points[0], points[1], points[0], points[1]],
-      summary: `Tasapeli ${points[0]}–${points[1]}.`,
+      ...summaryOf('eng.ristikontra.result.draw', { p0: points[0], p1: points[1] }),
       details,
     };
   }
@@ -377,18 +389,20 @@ function computeResult(state: RistikontraState): GameResult {
   details.kusiValue = kusiValue;
   details.kusilappi = kind === 'kusilappi';
 
-  let summary = `${teamName(winnerTeam)} voitti ${points[winnerTeam]}–${points[loserTeam]}.`;
-  if (kind === 'kusilappi') summary += ` ${teamName(loserTeam)}: kusilappi (${kusiValue} kusta).`;
-  else if (kind === 'lappi') summary += ` ${teamName(loserTeam)}: lappi (${kusiValue} kusta).`;
-  else if (kind === 'kusi') summary += ` ${teamName(loserTeam)}: kusi (1 kusi).`;
-  else summary += ` ${teamName(loserTeam)} hävisi.`;
+  const summary = summaryOf(`eng.ristikontra.result.${kind ?? 'lost'}`, {
+    ...teamParams('w', winnerTeam),
+    ...teamParams('l', loserTeam),
+    wp: points[winnerTeam],
+    lp: points[loserTeam],
+    kusi: kusiValue,
+  });
 
   const seats = (t: number): PlayerIndex[] => [t, t + 2];
   return {
     winners: seats(winnerTeam),
     losers: seats(loserTeam),
     scores: [points[0], points[1], points[0], points[1]],
-    summary,
+    ...summary,
     details,
   };
 }
@@ -509,7 +523,7 @@ function apply(
     s.phase = 'finished';
     s.turn = null;
     s.result = computeResult(s);
-    events.push({ type: 'gameOver', summary: s.result.summary });
+    events.push({ type: 'gameOver', summary: s.result.summary, summaryMsg: s.result.summaryMsg });
   } else {
     s.turn = lead;
   }
@@ -525,13 +539,15 @@ function view(state: RistikontraState, viewer: Viewer): RistikontraView {
     ...(viewer === i ? { hand: sortCards(hand) } : {}),
     score: points[teamOf(i)],
     info: { joukkue: teamOf(i) + 1 },
+    infoMsg: { joukkue: msg('eng.ristikontra.info.team') },
   }));
   const active = state.turn === null ? [] : [state.turn];
-  let status: string;
-  if (state.phase === 'finished') status = state.result?.summary ?? 'Peli päättyi.';
+  let status: { status: string; statusMsg?: Msg };
+  if (state.phase === 'finished') status = finishedStatus(state.result, 'eng.ristikontra.gameEnded');
   else {
-    status = `Vuorossa paikka ${(state.turn as number) + 1}. Pakassa ${state.deck.length} korttia.`;
-    for (const t of dirtyTeams) status += ` ${teamName(t)} on likainen (${queens[t]} akkaa).`;
+    const params: MsgParams = { seat: (state.turn as number) + 1, deck: state.deck.length };
+    dirtyTeams.forEach((t, i) => Object.assign(params, teamParams(`d${i + 1}`, t), { [`q${i + 1}`]: queens[t] }));
+    status = statusOf(`eng.ristikontra.status.dirty${dirtyTeams.length}`, params);
   }
   return {
     game: state.game,
@@ -542,22 +558,22 @@ function view(state: RistikontraState, viewer: Viewer): RistikontraView {
     activePlayers: active,
     players,
     piles: [
-      { id: 'deck', label: 'Pakka', cards: [], count: state.deck.length },
-      { id: 'trick', label: 'Tikki', cards: state.trick.map((p) => p.card), count: state.trick.length },
+      { id: 'deck', ...labelOf('eng.common.pile.deck'), cards: [], count: state.deck.length },
+      { id: 'trick', ...labelOf('eng.common.pile.trick'), cards: state.trick.map((p) => p.card), count: state.trick.length },
       {
         id: 'won0',
-        label: 'Joukkueen 1 tikit',
+        ...labelOf('eng.ristikontra.pile.won', { team: 1 }),
         cards: [],
         count: state.tricks.filter((t) => teamOf(t.winner) === 0).reduce((n, t) => n + t.cards.length, 0),
       },
       {
         id: 'won1',
-        label: 'Joukkueen 2 tikit',
+        ...labelOf('eng.ristikontra.pile.won', { team: 2 }),
         cards: [],
         count: state.tricks.filter((t) => teamOf(t.winner) === 1).reduce((n, t) => n + t.cards.length, 0),
       },
     ],
-    status,
+    ...status,
     teamPoints: points,
     dirtyTeams,
     queens,
@@ -573,24 +589,28 @@ function allCards(state: RistikontraState): Card[] {
   ];
 }
 
-function moveLabel(move: RistikontraMove): string {
-  if (move.type === 'playFromDeck') return 'Pelaa pakan päällimmäinen';
-  if (move.type === 'tryRedKing') return `Yritä pelata ${cardName(move.cards[0])}`;
-  return `Pelaa ${cardName(move.cards[0])}`;
+function moveMsg(move: RistikontraMove): Msg {
+  if (move.type === 'playFromDeck') return msg('eng.ristikontra.move.playFromDeck');
+  if (move.type === 'tryRedKing') return msg('eng.ristikontra.move.tryRedKing', { moveCard: move.cards[0] });
+  return msg('eng.ristikontra.move.play', { moveCard: move.cards[0] });
 }
+
+const moveLabel = (move: RistikontraMove): string => renderMsg(moveMsg(move));
 
 export const ristikontra: GameModule<RistikontraConfig, RistikontraState, RistikontraMove, RistikontraView> = {
   id: 'ristikontra',
   name: 'Ristikontra',
+  nameEn: 'Ristikontra',
   minPlayers: NUM_PLAYERS,
   maxPlayers: NUM_PLAYERS,
   configSchema: CONFIG_SCHEMA,
   presets: [
-    { id: 'perinteinen', name: 'Perinteinen', config: {} },
-    { id: 'tasapeli', name: 'Tasapeli sallittu', config: { tieBreak: 'draw' } },
+    { id: 'perinteinen', name: 'Perinteinen', nameEn: 'Traditional', config: {} },
+    { id: 'tasapeli', name: 'Tasapeli sallittu', nameEn: 'Draw allowed', config: { tieBreak: 'draw' } },
     {
       id: 'vapaa',
       name: 'Vapaa (ei kuningaskieltoa, 4 aloitusta)',
+      nameEn: 'Free (no king restriction, 4 leads)',
       config: { forbidFourthKingBeforeDeckEmpty: false, maxSameRankLeads: 4 },
     },
   ],
@@ -602,4 +622,5 @@ export const ristikontra: GameModule<RistikontraConfig, RistikontraState, Ristik
   view,
   allCards,
   moveLabel,
+  moveMsg,
 };

@@ -45,6 +45,7 @@ export function gameInfos(): GameInfo[] {
   return GAMES.map((g) => ({
     id: g.id,
     name: g.name,
+    nameEn: g.nameEn,
     minPlayers: g.minPlayers,
     maxPlayers: g.maxPlayers,
     ...(g.defaultPlayers !== undefined ? { defaultPlayers: g.defaultPlayers } : {}),
