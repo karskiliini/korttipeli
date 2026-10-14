@@ -525,7 +525,7 @@ struct TableView: View {
                             .offset(x: CGFloat(i) * st.step, y: (isSel ? 0 : 16) + CGFloat(abs(a)) * 0.35)
                             .opacity(hiddenHand.contains(card) ? 0 : 1)
                             .onTapGesture {
-                                if selected.contains(i) { selected.remove(i) } else { selected.insert(i) }
+                                selected = MoveSelection.toggledSelection(selected, index: i, singleSelect: CaptureChoice.supports(game: gameType))
                             }
                             .simultaneousGesture(TapGesture(count: 2).onEnded {
                                 if myTurn, let m = doubleTapMove(for: card) { play(m) }

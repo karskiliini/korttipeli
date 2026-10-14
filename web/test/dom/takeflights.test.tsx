@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TableScreen } from '../../src/components/TableScreen.tsx';
 import { setLocale } from '../../src/i18n/index.ts';
@@ -132,6 +132,34 @@ describe('Kasino: ottokombinaatiot pöydän päällä', () => {
     await userEvent.setup().dblClick(handCard('8H'));
     expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: TRAIL.move, seq: 4 });
     expect(h.requests.some((r) => r.type === 'game.move' && (r.move as { type: string }).type === 'capture')).toBe(false);
+  });
+
+  it('vain yksi otto: siirtopalkissa sekä otto että "Lyö pöytään"; tuplaklikkaus lähettää trailin', async () => {
+    const h = makeHarness();
+    await open(h, kasinoView({ legalMoves: [CAP_B, TRAIL, OTHER] }));
+    const user = userEvent.setup();
+    await user.click(handCard('8H'));
+    expect(document.querySelector('.take-options')).toBeNull();
+    const bar = document.querySelector('.move-bar') as HTMLElement;
+    expect(within(bar).getByRole('button', { name: 'Ota 8♣' })).toBeInTheDocument();
+    expect(within(bar).getByRole('button', { name: 'Lyö pöytään 8♥' })).toBeInTheDocument();
+    await user.click(within(bar).getByRole('button', { name: 'Tyhjennä valinta' }));
+    await user.dblClick(handCard('8H'));
+    expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: TRAIL.move, seq: 4 });
+    expect(h.requests.some((r) => r.type === 'game.move' && (r.move as { type: string }).type === 'capture')).toBe(false);
+  });
+
+  it('kädestä valitaan vain yksi kortti kerrallaan: toinen klikkaus korvaa aiemman', async () => {
+    const h = makeHarness();
+    await open(h);
+    const user = userEvent.setup();
+    await user.click(handCard('8H'));
+    expect(handCard('8H')).toHaveAttribute('aria-pressed', 'true');
+    await user.click(handCard('KD'));
+    expect(handCard('8H')).toHaveAttribute('aria-pressed', 'false');
+    expect(handCard('KD')).toHaveAttribute('aria-pressed', 'true');
+    await user.click(handCard('KD'));
+    expect(handCard('KD')).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('kohdekortti piilotetaan pinossa kunnes lento laskeutuu', async () => {

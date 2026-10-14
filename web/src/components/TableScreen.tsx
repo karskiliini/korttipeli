@@ -4,7 +4,7 @@ import type { ChatLine, TableSession } from '../state/reducer.ts';
 import { eventLines } from '../game/eventText.ts';
 import { autoAcceptHint, showAutoAcceptHint, displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, timerProgress, timerText, turnStatusText } from '../game/layout.ts';
 import type { SeatDisplay } from '../game/layout.ts';
-import { hasCardMoves, isDimmed, moveButtons, playableTableCards, quickMove, takeOptions, trailMove, tryRedKingMove, uniqueIds } from '../game/moves.ts';
+import { toggleHandSelection, hasCardMoves, isDimmed, moveButtons, playableTableCards, quickMove, takeOptions, trailMove, tryRedKingMove, uniqueIds } from '../game/moves.ts';
 import { useFlights } from '../game/useFlights.ts';
 import { FlightLayer } from './FlightLayer.tsx';
 import { TakeOptions } from './TakeOptions.tsx';
@@ -389,7 +389,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
     if (tryMove) play(tryMove);
     else toggle(i);
   };
-  const toggle = (i: number): void => setSelected((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i].sort((a, b) => a - b)));
+  const toggle = (i: number): void => setSelected((cur) => toggleHandSelection(cur, i, isKasino));
   const toggleTable = (i: number): void => setSelectedTable((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i].sort((a, b) => a - b)));
   const play = (m: LabeledMove): void => {
     setSelected([]);

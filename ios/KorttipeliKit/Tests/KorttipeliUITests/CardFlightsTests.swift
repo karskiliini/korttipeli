@@ -61,6 +61,23 @@ struct CaptureChoiceTests {
         #expect(CaptureChoice.doubleTapMove(for: card, preview: nil, in: onlyCapture) == nil)
     }
 
+    @Test func singleCaptureStillAllowsTrail() {
+        let card = Card("7H")!
+        let one = [capture("7H", ["7S"]), trailMove("7H")]
+        #expect(!CaptureChoice.isActive(CaptureChoice.options(for: card, in: one)))
+        // Siirtopalkissa sekä otto että lyönti pöytään; tuplanapautus lyö pöytään.
+        let shown = MoveSelection.matching(one, selected: [card])
+        #expect(shown.count == 2 && shown.contains { $0.move["type"]?.stringValue == "trail" })
+        #expect(CaptureChoice.doubleTapMove(for: card, preview: nil, in: one)?.move["type"]?.stringValue == "trail")
+    }
+
+    @Test func handSelectionIsSingleInCasino() {
+        #expect(MoveSelection.toggledSelection([], index: 1, singleSelect: true) == [1])
+        #expect(MoveSelection.toggledSelection([1], index: 3, singleSelect: true) == [3])
+        #expect(MoveSelection.toggledSelection([3], index: 3, singleSelect: true) == [])
+        #expect(MoveSelection.toggledSelection([1], index: 3, singleSelect: false) == [1, 3])
+    }
+
     @Test func hoverShowsOptionsWithoutSelection() {
         let a = Card("7H")!, b = Card("9H")!
         #expect(CaptureChoice.optionCard(selected: [], hovered: a) == a)
