@@ -167,9 +167,15 @@ Päivitetty: 2026-10-14
   tryRedKingin, hylkäys "Ei sallittu" + ravistus, ottopakan kurko flipataan näkyviin ~1,8 s ja takaisin, kortti palaa käteen;
   reduced motion staattisena; tekstit fi/en. Testit: TS 1221 ok (+25 pg ohitettu), lint 0 virhettä, Swift 173 ok, iOS Simulator -build ok.
   Animaatioita ei ole vielä katsottu selaimessa eikä simulaattorissa (ristikontralle ei demo-argumenttia).
+- **Punaisen kurkon animaation visuaalitarkistus (14.10. klo 21):** dev-hook `KP_DEV_SEEDS=peli:<64 hex>` (`server/src/devseeds.ts`,
+  oletuksena pois, `NODE_ENV=production` ohittaa aina — Dockerfile asettaa sen); ristikontran siemen `0…045` antaa paikalle 0 ♦K + ♥K.
+  Web (Playwright 1280/390 px + reduced motion) ja iOS (iPhone 17 Pro, XCUITest `testRedKingRejection`, myös Reduce Motion) kuvattu.
+  Korjattu: webissä nostettu kortti leikkautui käsialueen yläreunaan, oli himmeä ja naapurien alla, banneri peitti avatarin;
+  iOS:ssä hylätty kortti peitti avatarin ja ottopakan paljastuksen (`TableLayout.redKingAttemptPosition`). Testit: TS 1227 ok
+  (+25 pg ohitettu), lint 0 virhettä, Swift 174 ok, iOS Simulator -build ok.
 
 ## Seuraavaksi
-- Ristikontran punaisen kurkon animaation visuaalinen tarkistus (web Playwright + iOS-simulaattori, tarvitsee demotilan).
+- Mobiiliweb (390 px, 4 pelaajaa): oman paikan avatar peittää osan tilarivin tekstistä (havaittu kurkotarkistuksessa, korjaamatta).
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
