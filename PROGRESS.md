@@ -137,6 +137,8 @@ Päivitetty: 2026-10-14
 
 - **Katsojan hiljennys ja bannaus (14.10. klo 17:35):** hiljennys palvelimella pöytäkohtaisesti (muistissa, kuten blocks: hiljennetyn katsojan viestejä ei välitetä hiljentäjälle); bannaus vain istuvalta ihmispelaajalta katsojaan → `table.banned`, uudelleenliittyminen estetty (`table_bans` sqlite + pg, säilyy uudelleenkäynnistyksessä). Protokolla: `table.mute/unmute/ban`, `table.state.spectators`. Web `SpectatorList.tsx`, iOS vastaava, fi/en. Testit: TS 1140 (+22 pg ohitettu), Swift 161.
 
+- **Isommat kortit (14.10. klo 17:45):** web: korttikoot CSS-muuttujina näkymän mukaan (käsi 72–140 px, pöytä 60–108 px), viuhkan limitys suhteessa kokoon, mobiilissa pöytä ei kutistu; iOS: keskialueen kortti 44–104 pt ja käsi 64–120 pt (`TableLayout.handCardWidth/handHeight`). Tarkistettu Playwrightilla 390/768/1280/1920 px ja simulaattorissa iPhone 17 + iPad Air (paskahousu 4, ristiseiska 8, kasino 2); 4 päällekkäisyyttä korjattu. macOS-ikkunaa ei kuvattu (build ok). Testit: TS 1140, Swift 162.
+
 ## Seuraavaksi
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
