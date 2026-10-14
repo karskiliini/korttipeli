@@ -111,6 +111,10 @@ Päivitetty: 2026-10-14
   Web headless-Chromella (1280 + 390 px, reduced motion): yläpaikan kupla leikkautui mobiilissa (`.stage` padding-top), React-avaimen
   duplikaatti monisti avatarit jokaisella reaktiolla (korjattu `av-`/`prop-`-avaimilla, regressiotesti). Mobiilin yläpalkki rivittyy
   (levensi sivua → tulosikkuna leikkautui oikealta).
+- **Seiskanvaihto + Reduce Motion iOS-simulaattorissa (14.10.):** seiskanvaihto 3 ja 4 p. (iPhone 17 Pro, pysty): kortit/rivit eivät mene paikkojen päälle,
+  tilarivi ei typisty, tulosikkuna ei peitä reaktiota. Löytö: yläpaikan kupla avatarin alla peitti nimen -> kupla nyt avatarin viereen
+  keskustaa kohti (`PropPlacement.left/.right`). Reduce Motion: `MotionPreference` (järjestelmä TAI DEBUG `-kpReduceMotion`/`KP_REDUCE_MOTION=1`),
+  kortti-/valinta-/vuoroanimaatiot pois; reaktiot staattisina. DEBUG `-kpDemoReactions` laukaisee reaktiot kaikille paikoille (KP_DEMO_REACTIONS=1).
 - **Testit 14.10. klo 14:** TS 1080 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift-paketti 143 ok, iOS- ja macOS-build ok.
 
 ## Seuraavaksi

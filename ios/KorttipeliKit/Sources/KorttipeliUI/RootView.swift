@@ -17,6 +17,7 @@ public struct RootView: View {
             }
         }
         .environment(model)
+        .modifier(ReduceMotionInjector())
         .onOpenURL { _ = model.handle(url: $0) }
         .task {
             PushRouter.shared.attach(model)

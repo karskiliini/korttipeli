@@ -36,7 +36,7 @@ public struct AvatarBadge: View {
     let reactionToken: Int
     var propPlacement: PropPlacement = .above
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.kpReduceMotion) private var reduceMotion
 
     public init(avatarId: String, name: String = "", size: CGFloat = 40, reaction: AvatarReaction = .none) {
         self.init(avatarId: avatarId, name: name, size: size, reaction: reaction, reactionToken: 0)
@@ -53,7 +53,7 @@ public struct AvatarBadge: View {
             .overlay { reactionOverlay }
             .modifier(ReactionMotion(reaction: reaction, token: reactionToken, reduceMotion: reduceMotion,
                                      style: characterReaction.motion))
-            .overlay(alignment: propPlacement == .above ? .top : .bottom) { propBubble }
+            .overlay(alignment: propPlacement.overlayAlignment) { propBubble }
     }
 
     private var characterReaction: CharacterReaction {
@@ -67,10 +67,10 @@ public struct AvatarBadge: View {
             ReactionPropView(prop: prop, size: size, rises: characterReaction.motion == .rise,
                              reduceMotion: reduceMotion)
                 .id(reactionToken)
-                // Yläpuolella: kupla kokonaan avatarin yllä (ei peitä kasvoja). Alapuolella (yläpaikat): avatarin alla,
-                // jotta kupla ei leikkaudu ruudun yläreunaan tai mene tilarivin alle.
-                .frame(height: 0, alignment: propPlacement == .above ? .bottom : .top)
-                .offset(y: propPlacement == .above ? -2 : 2)
+                // Yläpuolella: kupla kokonaan avatarin yllä (ei peitä kasvoja). Yläpaikoilla (ei tilaa ylhäällä) kupla on
+                // avatarin vieressä huovan keskustaa kohti: ei leikkaudu ruudun yläreunaan eikä peitä nimeä.
+                .frame(width: propPlacement == .above ? nil : 0, height: 0, alignment: propPlacement.frameAlignment)
+                .offset(x: propPlacement == .right ? 4 : (propPlacement == .left ? -4 : 0), y: propPlacement == .above ? -2 : 0)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
@@ -115,6 +115,11 @@ public struct AvatarBadge: View {
         .saturation(reaction == .lose ? 0.35 : 1)
         .accessibilityLabel(avatar?.name ?? name)
     }
+}
+
+extension PropPlacement {
+    var overlayAlignment: Alignment { switch self { case .above: .top; case .left: .leading; case .right: .trailing } }
+    var frameAlignment: Alignment { switch self { case .above: .bottom; case .left: .trailing; case .right: .leading } }
 }
 
 /// Liike-animaatiot SwiftUI-transformeina. Reduce Motion: ei liikettä (vain väri/kehä).

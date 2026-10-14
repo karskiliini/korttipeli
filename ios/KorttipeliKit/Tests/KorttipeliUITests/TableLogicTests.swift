@@ -19,21 +19,36 @@ struct TableLayoutTests {
         #expect(TableLayout.centerSize(table: table, seatBox: box, seatCount: 2).width == table.width * 0.62)
     }
 
-    @Test func topSeatBubbleGoesBelowAvatar() {
+    @Test func topSeatBubbleGoesBesideAvatar() {
         let size = CGSize(width: 390, height: 450), seat = CGSize(width: 92, height: 114)
         for n in 2...8 {
             for slot in 0..<n {
                 let p = TableLayout.position(slot: slot, count: n, in: size, seatSize: seat)
-                let placement = TableLayout.propPlacement(seatCenterY: p.y, seatHeight: seat.height, needed: 26)
+                let placement = TableLayout.propPlacement(seatCenter: p, seatHeight: seat.height, needed: 26, tableWidth: size.width)
                 // Paikan yläreuna huovassa: kupla ylös vain jos sen yläpuolella on tilaa.
                 #expect((placement == .above) == (p.y - seat.height / 2 >= 26))
+                // Sivulle siirretty kupla osoittaa keskustaa kohti (ei ruudun reunaa kohti).
+                if placement == .left { #expect(p.x > size.width / 2) }
+                if placement == .right { #expect(p.x <= size.width / 2 + 1) }
             }
         }
-        // Ylin paikka (2 pelaajaa) on huovan reunassa -> kupla alle; oma paikka alhaalla -> kupla ylös.
+        // Ylin paikka (2 pelaajaa) on huovan reunassa -> kupla viereen; oma paikka alhaalla -> kupla ylös.
         let top = TableLayout.position(slot: 1, count: 2, in: size, seatSize: seat)
-        #expect(TableLayout.propPlacement(seatCenterY: top.y, seatHeight: seat.height, needed: 26) == .below)
+        #expect(TableLayout.propPlacement(seatCenter: top, seatHeight: seat.height, needed: 26, tableWidth: size.width) == .right)
         let me = TableLayout.position(slot: 0, count: 2, in: size, seatSize: seat)
-        #expect(TableLayout.propPlacement(seatCenterY: me.y, seatHeight: seat.height, needed: 26) == .above)
+        #expect(TableLayout.propPlacement(seatCenter: me, seatHeight: seat.height, needed: 26, tableWidth: size.width) == .above)
+        // Oikean puoleinen yläpaikka (5 pelaajaa, slotti 2) -> kupla vasemmalle.
+        let r5 = TableLayout.position(slot: 3, count: 5, in: size, seatSize: seat)
+        if r5.y - seat.height / 2 < 26 {
+            #expect(TableLayout.propPlacement(seatCenter: r5, seatHeight: seat.height, needed: 26, tableWidth: size.width) == .left)
+        }
+    }
+
+    @Test func reduceMotionOverride() {
+        #expect(MotionPreference.resolve(system: true, arguments: [], environment: [:]))
+        #expect(MotionPreference.resolve(system: false, arguments: ["-kpReduceMotion"], environment: [:]))
+        #expect(MotionPreference.resolve(system: false, arguments: [], environment: ["KP_REDUCE_MOTION": "1"]))
+        #expect(!MotionPreference.resolve(system: false, arguments: [], environment: ["KP_REDUCE_MOTION": "0"]))
     }
 
     @Test func rotationPutsMySeatFirst() {

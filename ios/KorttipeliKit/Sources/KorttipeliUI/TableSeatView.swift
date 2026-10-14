@@ -29,6 +29,7 @@ struct TurnRing: View {
 
 /// Yksi pelaajapaikka pöydän kehällä.
 struct TableSeatView: View {
+    @Environment(\.kpReduceMotion) private var reduceMotion
     let seat: SeatDisplay
     let deadline: String?
     let turnTotal: TimeInterval
@@ -89,7 +90,7 @@ struct TableSeatView: View {
         )
         .shadow(color: seat.isActive ? Color.yellow.opacity(0.7) : .clear, radius: 8)
         .opacity(seat.isFree ? 0.55 : (seat.connected ? 1 : 0.7))
-        .animation(.easeInOut(duration: 0.35), value: seat.isActive)
+        .animation(.easeInOut(duration: 0.35).unless(reduceMotion), value: seat.isActive)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
     }
