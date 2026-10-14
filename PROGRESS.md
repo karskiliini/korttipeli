@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 01:40
+Päivitetty: 2026-10-15 02:55
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -213,8 +213,23 @@ Päivitetty: 2026-10-15 01:40
   17 + 27 + 8 = 52; Pareittain 4 p. — otsikko "Botti 1 + Botti 3 hävisivät 9 pisteellä", botit numeroitu 1–3, korttisumma 52.
   Ei virheitä, sovelluskoodia ei muutettu. Katsomatta: `dead`-rivi (tilannetta ei syntynyt; yksikkötestit kattavat), useamman jaon
   välilehdet, englanti, tavallinen kasino, iPad/macOS. KorttipeliKit `swift test` ok.
+- **iPad + englanti (15.10. klo 02:10):** `testKasinoSummary` iPad Air 11" (M4), tavallinen kasino 2 p., fi ja en (`TEST_RUNNER_KP_LANG=en`):
+  tulospaneeli ok (52 korttia, nostot/kultareunat, erittely, otsikko nimellä, ei leikkautumista). Testi korjattu iPadille (rajat
+  näytön korkeuden mukaan) ja englannille (d7e0eb9). Löydös: englanninkielisessä pöytänäkymässä näkyi enginen suomea → alla.
+- **Enginen näyttötekstit käännettäviksi (15.10. klo 02:50):** `Msg = { key, params }` (`engine/src/core/msg.ts`), mallit
+  `engine/src/i18n/msg-fi.ts`/`msg-en.ts` (~165 avainta `eng.<peli|common|casino>.*`); suomenkielinen teksti muodostetaan samasta
+  mallista (tavulleen ennallaan, verrattu dumpilla). Uudet valinnaiset kentät: `PileView.labelMsg`, `BaseView.statusMsg`,
+  `PlayerView.infoMsg/infoValueMsg`, `LabeledMove.labelMsg`, `GameResult.summaryMsg`, tapahtumien `reasonMsg`/`summaryMsg`;
+  skeemassa `titleEn`, `descriptionEn`, `enumTitlesEn`, esiasetuksilla `nameEn`, `GameInfo.nameEn` (Casino, Laistocasino).
+  Lobbyn sääntöyhteenveto lasketaan asiakkaalla valitulla kielellä (palvelimen fi `configSummary` varalla). Web (208fcba) ja
+  iOS (`MsgRenderer`, String Catalog 169 `eng.*`-avainta, 0b1ae22) renderöivät; fallback palvelimen tekstiin. Testit: invarianttivaljastus
+  tarkistaa Msg-kentät kaikissa satunnaispeleissä, fi/en-pariteetti, webin ja iOS-katalogin pariteetti. Livenä englanniksi: web
+  (kasino, ristikontra: luonti, pöytä, lobby) ja iPhone 17 (kasinon pöytä + jaon yhteenveto) — ei suomea.
+  Testit: TS 1376 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä, Swift 223 ok, iOS Simulator -build ok.
 
 ## Seuraavaksi
+- Englanti: palvelimen omat tekstit ovat yhä suomeksi (virheilmoitukset `session.message`, push-ilmoitukset, palvelimen `gameName`);
+  push vaatisi käyttäjän kielen tallentamisen palvelimelle. Ristikontra/ramina englanniksi katsomatta iOS-simulaattorissa.
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
