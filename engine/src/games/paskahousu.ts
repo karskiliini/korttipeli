@@ -36,9 +36,26 @@
 //   ennen lyöntiä). Sopimaton piilokortti paljastetaan ja nostetaan käteen yhdessä pinon kanssa.
 //   Pinon nosto (pickUp) tuo kortit käteen, jolloin käsi pelataan tyhjäksi ennen pöytä-/piilokortteja.
 //   Pelaaja on "ulkona" vasta kun käsi, pakka, pöytä- ja piilokortit ovat kaikki loppu.
-//   Rajaukset: pöytäkortit lyödään yksi kerrallaan (ei useita samanarvoisia); piilokortit ovat
-//   pelattavissa vasta kun kaikki pöytäkortit on pelattu (ei paikkakohtaista peittoa); pöytäkorttien
-//   aloittaja valitaan vain jaetuista käsikorteista (ilman vaihtovaihetta) tai vaihdon jälkeisistä käsistä.
+//   Käyttäjän säännöt 14.10. (ruotsalainen = espanjalainen):
+//   1) Piilokortit pelataan aina yksitellen (playHidden { slot }).
+//   2) Avoimia pöytäkortteja saa lyödä useita samanarvoisia kerralla kuten kädestä (multiCardMaxRank-raja).
+//      Moniliike on playTable { tableCards: [..] } (k >= 2, sortCards-järjestyksessä); yhden kortin
+//      muoto playTable { card } säilyy ennallaan (tallennetut pelit toistuvat). Kovat kakkoset (hardTwo)
+//      ja nollaavat kakkoset (anyOnTwo) lyödään pöydältä vain yksi kerrallaan. Ilman hardTwo/anyOnTwo
+//      kakkonen on tavallinen kortti eikä rajoitusta ole. Kädestä kakkosia koskee vain multiCardMaxRank.
+//   3) Kaatokortit lyödään yksi kerrallaan. TULKINTA: koskee ruotsalaisessa tilassa sekä kättä että
+//      pöytäkortteja. "Kaatokortti" = 10 tai ässä SILLÄ HETKELLÄ kun se kaataa pinon (burnKind 'burn':
+//      10 päällä 3–9 [hardTwo: ei 2:n päällä], aceIsHigh14: 10 kaikkea; ässä päällä J/Q/K) tai kun se on
+//      tyhjään pöytään lyötynä kuollut kaatokortti (burnKind 'dead', ks. 4). 10 tavallisena lyöntinä
+//      (esim. 10:n päälle, tai ässä 3–9:n päälle jossa ässä ei kaada) ei ole kaato, joten niitä saa
+//      lyödä useita multiCardMaxRank-rajan mukaan. Peruspelissä (ei faceDownTableCards) rajoitusta ei ole.
+//      Neljän samaa -kaato (fourOfKindBurns) ei ole "kaatokortti" tässä mielessä.
+//   4) Tyhjään pöytään lyöty kaatokortti on kuollut pino (state.dead): seuraava pelaaja nostaa sen
+//      (ainoa siirto pickUp) ja menettää vuoronsa. Pätee kaikille lähteille: käsi, pöytäkortti ja
+//      sokkona käännetty piilokortti (reveal + deadPile).
+//   Muut rajaukset: piilokortit ovat pelattavissa vasta kun kaikki pöytäkortit on pelattu (ei
+//   paikkakohtaista peittoa); pöytäkorttien aloittaja valitaan vain jaetuista käsikorteista (ilman
+//   vaihtovaihetta) tai vaihdon jälkeisistä käsistä.
 //   Jako vie 6+handSize korttia/pelaaja, joten pelaajia saa olla enintään 4 (52 kortin pakka).
 // - tableCardSwap (oletus päällä, vaikuttaa vain faceDownTableCards-tilassa): jaon jälkeen on vaihtovaihe
 //   ennen pelin alkua. Engine tukee vain yhtä vuorossa olevaa pelaajaa, joten vaihtovaihe on vuorotellen:
@@ -57,18 +74,32 @@
 //   Jokainen hyväksytty muu sääntö (kova kakkonen, kuvakorttien pohja, 10/A:n kaato ja kuollut pino,
 //   neljä samaa) lasketaan ilmoitetuista arvoista. tryDeck-siirtoa ei ole (ilmoituksella saa aina lyödä
 //   minkä tahansa kortin, joten "kokeile pakasta" on tarpeeton); pickUp säilyy.
-//   Epäily: seuraava pelaaja (engine tukee vain yhtä vuorossa olevaa; muut eivät voi epäillä) voi vuorollaan
-//   valita challenge ("Valetta!") ennen muuta siirtoa. Viimeisin lyönti paljastetaan (julkinen tapahtuma
-//   reveal { cards, claim, lie }): jos jokin kortti poikkeaa ilmoitetusta arvosta, valehtelija nostaa koko
-//   pinon ja epäilijä aloittaa tyhjään pöytään; muuten epäilijä nostaa pinon ja vuoro siirtyy hänen
-//   jälkeensä (kuten pickUp). Epäilemättä jättäminen = mikä tahansa muu siirto (lyönti tai nosto), jolloin
-//   edellisen lyönnin ilmoitus jää voimaan eikä sitä voi enää epäillä.
+//   Epäily (käyttäjän sääntö 14.10.: KAIKKI pelaajat voivat epäillä, ei vain seuraava). MALLI "vuoron
+//   ulkopuolinen epäily": kun kuvapuoli alas -lyönti on tehty, epäilyikkuna on auki (state.lastPlay !== null)
+//   kunnes seuraava pelaaja tekee oman siirtonsa (lyönti, nosto tai kaatoilmoituksen hyväksyntä). Ikkunan
+//   aikana jokainen muu kortillinen pelaaja (ei ulkona olevat, ei lyöjä itse) voi tehdä challenge-siirron
+//   ("Valetta!"); ensimmäinen epäily ratkaisee. activePlayers = [vuorossa oleva, ...muut epäilyoikeutetut]
+//   (vuorossa oleva ensin, sitten paikkajärjestyksessä); turnPlayers = [vuorossa oleva] (vuoroaika, push ja
+//   pakotettu aikakatkaisusiirto koskevat vain häntä). Vuoron ulkopuolisen pelaajan ainoa siirto on
+//   challenge (epäilemättä jättäminen = ei tee mitään; accept ja pickUp ovat vain vuorossa olevan siirtoja).
+//   Rinnakkaiset siirrot sarjallistaa palvelimen jono: myöhässä tullut epäily kohtaa jo muuttuneen tilan
+//   (seq vanhentunut / ikkuna sulkeutunut) ja hylätään laittomana siirtona. Valinnan perustelu: engine ja
+//   palvelin tukivat jo useaa aktiivista paikkaa (GameModule.activePlayers on lista, requireLegal ja
+//   clientView tarkistavat jäsenyyden listassa, jono sarjallistaa), joten varamallia (epäilykierros) ei tarvittu.
+//   Viimeisin lyönti paljastetaan (julkinen tapahtuma reveal { cards, claim, lie }, challenge-tapahtuman
+//   outOfTurn kertoo, epäilikö vuoron ulkopuolinen): jos jokin kortti poikkeaa ilmoitetusta arvosta,
+//   valehtelija nostaa koko pinon ja EPÄILIJÄ (kuka tahansa) aloittaa tyhjään pöytään. Muuten epäilijä nostaa
+//   pinon; jos epäilijä oli vuorossa oleva, vuoro siirtyy hänen jälkeensä (kuten pickUp), mutta jos hän
+//   epäili vuoron ulkopuolelta, vuoro säilyy alkuperäisellä seuraavalla pelaajalla (väärä epäily ei kuluta
+//   hänen vuoroaan). Epäilemättä jättäminen = seuraava tekee mikä tahansa muu siirto (lyönti tai nosto),
+//   jolloin edellisen lyönnin ilmoitus jää voimaan eikä sitä voi enää epäillä (kenelläkään).
 //   Kaato ja epäily: ilmoitettu kaataja (10, ässä, neljä samaa) ei kaada heti, koska kaatajan jatkaessa
 //   kukaan ei ehtisi epäillä. Pino jää paikalleen (state.burnPending) ja seuraavalla pelaajalla on vain kaksi
 //   siirtoa: challenge tai accept. accept: pino poistetaan ("Poistetut", edelleen kuvapuoli alaspäin ja
 //   piilossa) ja kaataja jatkaa; challenge: epäily ratkeaa kuten yllä (kaato ei toteudu, pino nostetaan).
-//   Tyhjään pöytään ilmoitettu 10/ässä on edelleen kuollut pino (julkinen ilmoitus), jonka seuraava voi myös
-//   epäillä. Viimeisen kortin lyönti ei vielä vie ulos (state.pendingOut): pelaaja merkitään ulos vasta kun
+//   Kaatoilmoituksen voi epäillä myös vuoron ulkopuolelta, mutta accept on vain seuraavan pelaajan siirto.
+//   Tyhjään pöytään ilmoitettu 10/ässä on edelleen kuollut pino (julkinen ilmoitus), jonka kuka tahansa
+//   muu (ikkunan aikana) voi epäillä. Viimeisen kortin lyönti ei vielä vie ulos (state.pendingOut): pelaaja merkitään ulos vasta kun
 //   seuraava pelaaja ei epäile (tai epäily epäonnistuu); näin ulospääsy ei paljasta lyönnin todenperäisyyttä.
 //   Jos lyöjä jää kiinni valheesta, hän nostaa pinon ja jatkaa pelaajana.
 //   Piilotieto: view ei näytä pinon eikä poistettujen kortteja (cards [] ja count); play-tapahtuma kertoo vain
@@ -157,6 +188,7 @@ export interface PaskahousuState extends BaseState<PaskahousuConfig> {
 export type PaskahousuMove =
   | { type: 'play'; cards: Card[]; claim?: string }
   | { type: 'playTable'; card: Card }
+  | { type: 'playTable'; tableCards: Card[] }
   | { type: 'playHidden'; slot: number }
   | { type: 'swap'; cards: [Card]; table: Card }
   | { type: 'ready' }
@@ -233,7 +265,7 @@ export const configSchema: ConfigSchema = {
     faceDownTableCards: {
       type: 'boolean',
       title: 'Pöytä- ja piilokortit',
-      description: 'Ruotsalainen tapa: jaossa kolme piilokorttia ja kolme avointa pöytäkorttia; ne pelataan käden ja pakan jälkeen (piilokortit sokkona). Enintään 4 pelaajaa, yli sen tarvitaan kaksi pakkaa.',
+      description: 'Ruotsalainen tapa: jaossa kolme piilokorttia ja kolme avointa pöytäkorttia; ne pelataan käden ja pakan jälkeen (piilokortit sokkona yksitellen; avoimia pöytäkortteja saa lyödä useita samanarvoisia, kaatokortit ja kakkoset yksitellen). Enintään 4 pelaajaa, yli sen tarvitaan kaksi pakkaa.',
       default: false,
     },
     tableCardSwap: {
@@ -245,7 +277,7 @@ export const configSchema: ConfigSchema = {
     bluffMode: {
       type: 'string',
       title: 'Valepaska',
-      description: 'Kortit lyödään kuvapuoli alas ja arvo ilmoitetaan; seuraava saa epäillä ("Valetta!"). Valehtelija tai väärin epäillyt nostaa pinon. Ei yhdisty pöytä- ja piilokortteihin.',
+      description: 'Kortit lyödään kuvapuoli alas ja arvo ilmoitetaan; kuka tahansa muu pelaaja saa epäillä ("Valetta!") kunnes seuraava on siirtänyt. Valehtelija tai väärin epäillyt nostaa pinon. Ei yhdisty pöytä- ja piilokortteihin.',
       default: 'none',
       enum: ['none', 'valepaska'],
       enumTitles: ['Ei', 'Valepaska'],
@@ -406,9 +438,36 @@ function playableFromHand(s: PaskahousuState, player: PlayerIndex): PaskahousuMo
   for (const rank of ranks) {
     if (!canPlayRank(s.config, topRank(s), s.dead, rank)) continue;
     const cards = sortCards(groups.get(rank)!);
-    const maxK = multiAllowed(s.config, rank) ? cards.length : 1;
+    const maxK = multiAllowed(s.config, rank) && !burnerSingleOnly(s, rank) ? cards.length : 1;
     for (let k = 1; k <= maxK; k++) {
       for (const combo of combinations(cards, k)) moves.push({ type: 'play', cards: combo });
+    }
+  }
+  return moves;
+}
+
+/**
+ * Ruotsalainen tila (faceDownTableCards): kaatokortti (10/ässä, kun se kaataa tai on tyhjään pöytään
+ * lyötynä kuollut kaatokortti) lyödään aina yksin. Peruspelissä rajoitusta ei ole.
+ */
+function burnerSingleOnly(s: Pick<PaskahousuState, 'config' | 'pile' | 'claims' | 'dead'>, rank: number): boolean {
+  return s.config.faceDownTableCards && burnKind(s.config, topRank(s), rank) !== null;
+}
+
+/** Avoimet pöytäkortit: samanarvoisia saa lyödä useita (multiCardMaxRank), mutta ei kakkosia eikä kaatokortteja. */
+function playableFromTable(s: PaskahousuState, player: PlayerIndex): PaskahousuMove[] {
+  const moves: PaskahousuMove[] = [];
+  const groups = groupByRank(liveCards(s.tableUp[player]));
+  const ranks = [...groups.keys()].sort((a, b) => rankHandValue(a) - rankHandValue(b));
+  for (const rank of ranks) {
+    if (!canPlayRank(s.config, topRank(s), s.dead, rank)) continue;
+    const cards = sortCards(groups.get(rank)!);
+    const twoSingle = rank === 2 && (s.config.hardTwo || s.config.anyOnTwo);
+    const maxK = multiAllowed(s.config, rank) && !twoSingle && !burnerSingleOnly(s, rank) ? cards.length : 1;
+    for (let k = 1; k <= maxK; k++) {
+      for (const combo of combinations(cards, k)) {
+        moves.push(k === 1 ? { type: 'playTable', card: combo[0] } : { type: 'playTable', tableCards: combo });
+      }
     }
   }
   return moves;
@@ -505,6 +564,22 @@ function isBluff(s: Pick<PaskahousuState, 'config'>): boolean {
   return s.config.bluffMode === 'valepaska';
 }
 
+/**
+ * Voiko pelaaja epäillä viimeisintä lyöntiä juuri nyt: epäilyikkuna on auki (viimeisin kuvapuoli alas -lyönti
+ * on epäilemättä, eli seuraava pelaaja ei ole vielä siirtänyt), pelaaja on kortillinen eikä itse lyöjä.
+ * Ikkuna on auki kaikille kortillisille, ei vain seuraavalle pelaajalle.
+ */
+function canChallenge(s: PaskahousuState, p: PlayerIndex): boolean {
+  return (
+    isBluff(s) &&
+    s.phase === 'playing' &&
+    s.lastPlay !== null &&
+    s.lastPlay.player !== p &&
+    !s.out[p] &&
+    s.hands[p].length > 0
+  );
+}
+
 /** Lailliset ilmoitettavat arvot (1–13) nykyisen pinon päälle, arvojärjestyksessä. */
 function legalClaims(s: PaskahousuState): number[] {
   const top = topRank(s);
@@ -513,6 +588,8 @@ function legalClaims(s: PaskahousuState): number[] {
 }
 
 function bluffMoves(s: PaskahousuState, player: PlayerIndex): PaskahousuMove[] {
+  // Vuoron ulkopuolinen pelaaja voi vain epäillä (kun ikkuna on auki).
+  if (player !== s.current) return canChallenge(s, player) ? [{ type: 'challenge' }] : [];
   if (s.burnPending) return [{ type: 'challenge' }, { type: 'accept' }];
   const moves: PaskahousuMove[] = [];
   if (!s.dead) {
@@ -529,7 +606,7 @@ function bluffMoves(s: PaskahousuState, player: PlayerIndex): PaskahousuMove[] {
       }
     }
   }
-  if (s.lastPlay !== null && s.lastPlay.player !== player) moves.push({ type: 'challenge' });
+  if (canChallenge(s, player)) moves.push({ type: 'challenge' });
   if (s.pile.length > 0) moves.push({ type: 'pickUp' });
   return moves;
 }
@@ -578,7 +655,9 @@ function applyBluff(s: PaskahousuState, player: PlayerIndex, m: PaskahousuMove, 
     const cards = s.pile.slice(-lp.count);
     const claim = s.claims[s.claims.length - 1];
     const lie = cards.some((c) => rankOf(c) !== claim);
-    events.push({ type: 'challenge', player, target: lp.player });
+    const outOfTurn = player !== s.current;
+    const resumeAt = s.current; // vuoro palaa tähän, jos vuoron ulkopuolinen epäily epäonnistuu
+    events.push({ type: 'challenge', player, target: lp.player, outOfTurn });
     events.push({ type: 'reveal', player: lp.player, cards: [...cards], claim: claimChar(claim), lie });
     const taken = s.pile.length;
     const taker = lie ? lp.player : player;
@@ -595,7 +674,9 @@ function applyBluff(s: PaskahousuState, player: PlayerIndex, m: PaskahousuMove, 
     } else {
       finalizePendingOut(s, events);
       if (endIfDone(s)) return;
-      s.current = nextActive(s, player);
+      // Vuoron ulkopuolinen väärä epäily ei kuluta seuraavan pelaajan vuoroa; vuorossa olevan oma
+      // väärä epäily on hänen siirtonsa, ja vuoro siirtyy hänen jälkeensä.
+      s.current = outOfTurn ? resumeAt : nextActive(s, player);
     }
     return;
   }
@@ -686,11 +767,24 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
   },
 
   activePlayers(state: PaskahousuState): PlayerIndex[] {
+    if (state.phase === 'finished') return [];
+    if (!isBluff(state) || state.swapping || state.lastPlay === null) return [state.current];
+    // Valepaska: vuorossa olevan lisäksi kaikki muut kortilliset (paitsi lyöjä) voivat epäillä.
+    const out = [state.current];
+    for (let i = 1; i < state.numPlayers; i++) {
+      const p = (state.current + i) % state.numPlayers;
+      if (canChallenge(state, p)) out.push(p);
+    }
+    return out;
+  },
+
+  turnPlayers(state: PaskahousuState): PlayerIndex[] {
     return state.phase === 'finished' ? [] : [state.current];
   },
 
   legalMoves(state: PaskahousuState, player: PlayerIndex): PaskahousuMove[] {
-    if (state.phase === 'finished' || player !== state.current) return [];
+    if (state.phase === 'finished') return [];
+    if (player !== state.current) return isBluff(state) ? bluffMoves(state, player) : [];
     if (state.swapping) {
       const swaps: PaskahousuMove[] = [];
       for (const h of uniqueCards(sortHand(state.hands[player]))) {
@@ -702,11 +796,8 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     if (isBluff(state)) return bluffMoves(state, player);
     const moves = playableFromHand(state, player);
     if (state.config.faceDownTableCards && tablePhase(state, player) && !state.dead) {
-      const up = uniqueCards(sortHand(liveCards(state.tableUp[player])));
-      if (up.length > 0) {
-        for (const card of up) {
-          if (canPlayRank(state.config, topRank(state), state.dead, rankOf(card))) moves.push({ type: 'playTable', card });
-        }
+      if (liveCards(state.tableUp[player]).length > 0) {
+        moves.push(...playableFromTable(state, player));
       } else {
         state.hidden[player].forEach((c, slot) => {
           if (c !== null) moves.push({ type: 'playHidden', slot });
@@ -755,8 +846,9 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       s.hands[player] = removeCards(s.hands[player], m.cards);
       resolvePlay(s, player, [...m.cards], events);
     } else if (m.type === 'playTable') {
-      s.tableUp[player] = replaceSlot(s.tableUp[player], m.card, null);
-      resolvePlay(s, player, [m.card], events);
+      const played = 'tableCards' in m ? [...m.tableCards] : [m.card];
+      for (const c of played) s.tableUp[player] = replaceSlot(s.tableUp[player], c, null);
+      resolvePlay(s, player, played, events);
     } else if (m.type === 'playHidden') {
       const c = s.hidden[player][m.slot]!;
       s.hidden[player][m.slot] = null;
@@ -806,9 +898,9 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     let status: string;
     if (state.phase === 'finished') status = state.result?.summary ?? 'Peli päättyi';
     else if (state.swapping) status = `Paikan ${state.current + 1} vuoro: vaihda käsikortteja pöytäkortteihin tai ilmoittaudu valmiiksi`;
-    else if (bluff && state.burnPending) status = `Paikan ${state.current + 1} vuoro: pinon päälle ilmoitettiin kaataja (${claimedName}) – epäile vai hyväksy`;
-    else if (bluff && state.dead) status = `Paikan ${state.current + 1} vuoro: pinon päälle ilmoitettiin kaatamaton kaataja (${claimedName}); nosta pino tai epäile`;
-    else if (bluff && state.pile.length > 0) status = `Paikan ${state.current + 1} vuoro: ilmoitettu ${claimedName} (${state.lastPlay?.count ?? 0} korttia kuvapuoli alas)`;
+    else if (bluff && state.burnPending) status = `Paikan ${state.current + 1} vuoro: pinon päälle ilmoitettiin kaataja (${claimedName}) – epäile vai hyväksy (muut voivat epäillä)`;
+    else if (bluff && state.dead) status = `Paikan ${state.current + 1} vuoro: pinon päälle ilmoitettiin kaatamaton kaataja (${claimedName}); nosta pino tai epäile (muutkin voivat epäillä)`;
+    else if (bluff && state.pile.length > 0) status = `Paikan ${state.current + 1} vuoro: ilmoitettu ${claimedName} (${state.lastPlay?.count ?? 0} korttia kuvapuoli alas, kuka tahansa muu voi epäillä)`;
     else if (state.dead) status = `Paikan ${state.current + 1} vuoro: pinon päällä kaatamaton kaataja, pino on nostettava`;
     else if (state.pile.length === 0) status = `Paikan ${state.current + 1} vuoro: pöytä tyhjä`;
     else status = `Paikan ${state.current + 1} vuoro: päällä ${cardName(state.pile[state.pile.length - 1])}`;
@@ -818,7 +910,7 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       numPlayers: state.numPlayers,
       phase: state.phase,
       result: state.result,
-      activePlayers: state.phase === 'finished' ? [] : [state.current],
+      activePlayers: paskahousu.activePlayers(state),
       players,
       piles,
       status,
@@ -847,7 +939,9 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     if (move.type === 'tryDeck') return 'Kokeile pakasta';
     if (move.type === 'swap') return `Vaihda ${cardName(move.cards[0])} pöytäkorttiin ${cardName(move.table)}`;
     if (move.type === 'ready') return 'Valmis (ei enempää vaihtoja)';
-    if (move.type === 'playTable') return `Lyö pöytäkortti ${cardName(move.card)}`;
+    if (move.type === 'playTable') {
+      return 'tableCards' in move ? `Lyö pöytäkortit ${move.tableCards.map(cardName).join(', ')}` : `Lyö pöytäkortti ${cardName(move.card)}`;
+    }
     if (move.type === 'playHidden') return `Käännä piilokortti ${move.slot + 1}`;
     if (move.type === 'challenge') return 'Valetta! (epäile)';
     if (move.type === 'accept') return 'Hyväksy (ei epäilyä)';

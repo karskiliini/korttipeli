@@ -3,7 +3,7 @@
 
 import type { Card } from './cards.ts';
 import { sameMultiset } from './cards.ts';
-import { canonicalJson } from './moves.ts';
+import { canonicalJson, turnSeats } from './moves.ts';
 import { randomInt, seedRng } from './rng.ts';
 import type { BaseMove, BaseState, BaseView, GameEvent, GameModule, PlayerIndex } from './types.ts';
 
@@ -54,6 +54,9 @@ export function checkInvariants<C extends object, S extends BaseState<C>>(module
   } else {
     if (state.result) fail('keskeneräisellä pelillä on tulos');
     if (active.length === 0) fail('kukaan ei ole vuorossa');
+    for (const p of turnSeats(module, state)) {
+      if (!active.includes(p)) fail(`vuoropaikka ${p} ei ole aktiivinen`);
+    }
     for (const p of active) {
       const moves = module.legalMoves(state, p);
       if (moves.length === 0) fail(`vuorossa olevalla paikalla ${p} ei ole laillisia siirtoja`);
@@ -112,7 +115,10 @@ export function playRandomGame<C extends object, S extends BaseState<C>>(
   while (state.phase !== 'finished') {
     if (moves.length >= maxMoves) fail(`peli ei päättynyt ${maxMoves} siirrossa`);
     const active = module.activePlayers(state);
-    const player = active[pick(active.length)];
+    // Vuoron ulkopuoliset (esim. valepaskan epäilijät) toimivat harvoin: epäily on valinnaista.
+    const turn = turnSeats(module, state);
+    const offTurn = active.filter((p) => !turn.includes(p));
+    const player = offTurn.length > 0 && pick(20) === 0 ? offTurn[pick(offTurn.length)] : turn[pick(turn.length)];
     const legal = module.legalMoves(state, player);
     const move = options.choose ? options.choose(legal, pick) : legal[pick(legal.length)];
     const before = canonicalJson(state);

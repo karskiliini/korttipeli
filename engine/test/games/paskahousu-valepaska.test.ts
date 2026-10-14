@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { standardDeck, sortCards } from '../../src/core/cards.ts';
 import type { Card } from '../../src/core/cards.ts';
 import { resolveConfig } from '../../src/core/config.ts';
+import { clientView } from '../../src/core/moves.ts';
 import { checkInvariants, runStandardPlayouts as runPlayouts } from '../../src/core/testing.ts';
 import { ConfigError, IllegalMoveError } from '../../src/core/types.ts';
 import { configSchema, paskahousu, presets } from '../../src/games/paskahousu.ts';
@@ -177,6 +178,190 @@ describe('paskahousu valepaska: epäily', () => {
     const before = JSON.stringify(s);
     paskahousu.apply(s, 1, challenge);
     expect(JSON.stringify(s)).toBe(before);
+  });
+});
+
+describe('paskahousu valepaska: vuoron ulkopuolinen epäily (kaikki voivat epäillä)', () => {
+  const four = (): Card[][] => [['7H', '9D', 'KS'], ['8C', 'QD', '3S'], ['4H', '5C', 'JD'], ['6S', '6D', 'AC']];
+  const turn = (s: PaskahousuState) => paskahousu.turnPlayers!(s);
+  const act = (s: PaskahousuState) => paskahousu.activePlayers(s);
+
+  it('lyönnin jälkeen kaikki muut kortilliset paitsi lyöjä ovat aktiivisia; vuoroa odotetaan vain seuraavalta', () => {
+    const s = ok(bs({ hands: four() }), 0, claimMove('K', '7H')).state;
+    expect(turn(s)).toEqual([1]);
+    expect(act(s)).toEqual([1, 2, 3]);
+    expect(paskahousu.legalMoves(s, 2)).toEqual([challenge]);
+    expect(paskahousu.legalMoves(s, 3)).toEqual([challenge]);
+    expect(paskahousu.legalMoves(s, 0)).toEqual([]);
+    expect(paskahousu.view(s, 2).activePlayers).toEqual([1, 2, 3]);
+  });
+  it('ennen ensimmäistä lyöntiä tai nostoa ei epäilyikkunaa: vain vuorossa oleva', () => {
+    const s = bs({ hands: four() });
+    expect(act(s)).toEqual([0]);
+    const r = ok(ok(s, 0, claimMove('K', '7H')).state, 1, pickUp);
+    expect(act(r.state)).toEqual([2]);
+    expect(paskahousu.legalMoves(r.state, 3)).toEqual([]);
+  });
+  it('kaksi pelaajaa: ei ketään vuoron ulkopuolista', () => {
+    const s = ok(bs({ hands: [['7H', 'KS'], ['8C', 'QD']] }), 0, claimMove('K', '7H')).state;
+    expect(act(s)).toEqual([1]);
+  });
+  it('vuoron ulkopuolinen epäily, valhe: valehtelija nostaa pinon ja epäilijä aloittaa tyhjään pöytään', () => {
+    const s = ok(bs({ hands: four() }), 0, claimMove('K', '7H')).state;
+    const r = ok(s, 2, challenge);
+    expect(events(r, 'challenge')[0]).toMatchObject({ player: 2, target: 0, outOfTurn: true });
+    expect(events(r, 'reveal')[0]).toMatchObject({ player: 0, cards: ['7H'], claim: 'K', lie: true });
+    expect(r.state.hands[0]).toEqual(sortCards(['7H', '9D', 'KS']));
+    expect(r.state.pile).toEqual([]);
+    expect(r.state.current).toBe(2);
+    expect(r.state.lastPlay).toBeNull();
+    expect(act(r.state)).toEqual([2]);
+  });
+  it('vuoron ulkopuolinen väärä epäily: epäilijä nostaa pinon, seuraavan pelaajan vuoro säilyy', () => {
+    const s = ok(bs({ hands: four() }), 0, claimMove('7', '7H')).state;
+    const r = ok(s, 3, challenge);
+    expect(events(r, 'reveal')[0]).toMatchObject({ player: 0, lie: false });
+    expect([...r.state.hands[3]].sort()).toEqual(['6D', '6S', '7H', 'AC']);
+    expect(r.state.pile).toEqual([]);
+    expect(r.state.current).toBe(1);
+    expect(r.state.hands[1]).toHaveLength(3);
+    expect(act(r.state)).toEqual([1]);
+  });
+  it('vuorossa olevan oma väärä epäily toimii kuten ennen: vuoro siirtyy hänen jälkeensä', () => {
+    const s = ok(bs({ hands: four() }), 0, claimMove('7', '7H')).state;
+    const r = ok(s, 1, challenge);
+    expect(events(r, 'challenge')[0]).toMatchObject({ player: 1, outOfTurn: false });
+    expect(r.state.current).toBe(2);
+  });
+  it('seuraavan pelaajan siirto sulkee ikkunan: vanhaa lyöntiä ei voi enää epäillä, uutta voi', () => {
+    const a = ok(bs({ hands: four() }), 0, claimMove('K', '7H')).state;
+    const b = ok(a, 1, claimMove('A', '8C')).state;
+    expect(act(b)).toEqual([2, 3, 0]);
+    // pelaajan 3 epäily kohdistuu nyt vain pelaajan 1 lyöntiin
+    const r = ok(b, 3, challenge);
+    expect(events(r, 'reveal')[0]).toMatchObject({ player: 1, cards: ['8C'], claim: 'A', lie: true });
+    expect(r.state.hands[0]).toHaveLength(2);
+  });
+  it('seuraavan nosto sulkee ikkunan', () => {
+    const a = ok(bs({ hands: four() }), 0, claimMove('K', '7H')).state;
+    const b = ok(a, 1, pickUp).state;
+    expect(paskahousu.legalMoves(b, 2)).not.toContainEqual(challenge);
+    bad(b, 3, challenge);
+    bad(b, 0, challenge);
+  });
+  it('myöhässä tullut epäily hylätään laittomana: ensimmäinen epäily ratkaisee', () => {
+    const a = ok(bs({ hands: four() }), 0, claimMove('K', '7H')).state;
+    const first = ok(a, 2, challenge).state;
+    bad(first, 3, challenge); // ikkuna on sulkeutunut
+    bad(first, 1, challenge);
+    expect(paskahousu.legalMoves(first, 3)).toEqual([]);
+  });
+  it('lyöjä ei voi epäillä omaa lyöntiään; ulkona olevat ja kortittomat eivät voi epäillä', () => {
+    const a = ok(bs({ hands: four() }), 0, claimMove('K', '7H')).state;
+    bad(a, 0, challenge);
+    const outS: PaskahousuState = { ...a, out: [false, false, true, false], hands: [a.hands[0], a.hands[1], [], a.hands[3]] };
+    expect(act(outS)).toEqual([1, 3]);
+    bad(outS, 2, challenge);
+  });
+  it('viimeisen kortin lyöjä ei voi epäillä, mutta muut voivat; ulos vasta kun epäily on ohi', () => {
+    const hands = [['7H'], ['8C', 'QD', '3S'], ['4H', '5C', 'JD'], ['6S', '6D', 'AC']];
+    const s = ok(bs({ hands }), 0, claimMove('K', '7H')).state;
+    expect(s.pendingOut).toBe(0);
+    expect(act(s)).toEqual([1, 2, 3]);
+    // vuoron ulkopuolinen oikea epäily: lyöjä palaa peliin
+    const c = ok(s, 2, challenge);
+    expect(c.state.out[0]).toBe(false);
+    expect(c.state.pendingOut).toBeNull();
+    expect(c.state.hands[0]).toEqual(['7H']);
+    expect(c.state.current).toBe(2);
+    // vuoron ulkopuolinen väärä epäily: lyöjä ulos
+    const t = ok(bs({ hands }), 0, claimMove('7', '7H')).state;
+    const w = ok(t, 3, challenge);
+    expect(w.state.out[0]).toBe(true);
+    expect(w.state.finishOrder).toEqual([0]);
+    expect(w.state.current).toBe(1);
+    expect(w.state.hands[3]).toHaveLength(4);
+  });
+  it('kaatoilmoitus: kaikki voivat epäillä, mutta vain seuraava voi hyväksyä', () => {
+    const hands = [['7H', 'TD', 'KS'], ['8C', 'QD', '3S'], ['4H', '5C', 'JD'], ['6S', '6D', 'AC']];
+    const mk = () => bs({ pile: ['5D'], hands, lastPlay: { player: 3, count: 1 } });
+    const s = ok(mk(), 0, claimMove('T', 'TD')).state;
+    expect(s.burnPending).toBe(true);
+    expect(paskahousu.legalMoves(s, 1)).toEqual([challenge, accept]);
+    expect(paskahousu.legalMoves(s, 2)).toEqual([challenge]);
+    expect(paskahousu.legalMoves(s, 3)).toEqual([challenge]);
+    bad(s, 2, accept);
+    // vuoron ulkopuolinen oikea epäily: kaato ei toteudu, epäilijä nostaa pinon kaatajan kanssa
+    const r = ok(s, 2, challenge);
+    expect(events(r, 'burn')).toHaveLength(0);
+    expect(r.state.hands[2]).toEqual(sortCards(['4H', '5C', 'JD', '5D', 'TD']));
+    expect(r.state.burnPending).toBe(false);
+    expect(r.state.current).toBe(1);
+    // vuoron ulkopuolinen epäily valekaatajaan
+    const lie = ok(ok(mk(), 0, claimMove('T', '7H')).state, 3, challenge);
+    expect(lie.state.hands[0]).toEqual(sortCards(['7H', '5D', 'TD', 'KS']));
+    expect(lie.state.current).toBe(3);
+    // hyväksyntä sulkee ikkunan
+    const acc = ok(s, 1, accept);
+    expect(act(acc.state)).toEqual([0]);
+    expect(events(acc, 'burn')).toHaveLength(1);
+  });
+  it('kuollut pino (ilmoitettu 10 tyhjään pöytään) on epäiltävissä vuoron ulkopuolelta', () => {
+    const s = ok(bs({ hands: four() }), 0, claimMove('T', '7H')).state;
+    expect(s.dead).toBe(true);
+    expect(act(s)).toEqual([1, 2, 3]);
+    const r = ok(s, 3, challenge);
+    expect(r.state.dead).toBe(false);
+    expect(r.state.hands[0]).toContain('7H');
+    expect(r.state.current).toBe(3);
+  });
+  it('clientView: epäilypainike näkyy kaikille oikeutetuille, ei lyöjälle eikä katsojalle; ei piilotietoa', () => {
+    const s = ok(bs({ hands: four() }), 0, claimMove('K', '7H')).state;
+    const lm = (v: 0 | 1 | 2 | 3 | 'spectator') => clientView(paskahousu, s, v).legalMoves.map((m) => m.move.type);
+    expect(lm(1)).toContain('challenge');
+    expect(lm(2)).toEqual(['challenge']);
+    expect(lm(3)).toEqual(['challenge']);
+    expect(lm(0)).toEqual([]);
+    expect(lm('spectator')).toEqual([]);
+    expect(clientView(paskahousu, s, 2).legalMoves[0].label).toContain('Valetta');
+    for (const v of [1, 2, 3, 'spectator'] as const) {
+      const view = clientView(paskahousu, s, v);
+      expect(JSON.stringify(view)).not.toContain('7H'); // lyödyn kortin arvo ei näy kenellekään ennen paljastusta
+      expect(view.status).toContain('epäillä');
+    }
+  });
+  it('epäilyn mahdollisuus ei paljasta mitään: sama näkymä rehelliselle lyönnille ja valheelle', () => {
+    const t = ok(bs({ hands: four() }), 0, claimMove('7', '7H')).state;
+    const l = ok(bs({ hands: four() }), 0, claimMove('K', '7H')).state;
+    for (const v of [2, 3] as const) {
+      const a = clientView(paskahousu, t, v);
+      const b = clientView(paskahousu, l, v);
+      expect(a.legalMoves).toEqual(b.legalMoves);
+      expect(a.piles).toEqual(b.piles);
+      expect(a.players).toEqual(b.players);
+    }
+  });
+  it('korttien säilyvyys vuoron ulkopuolisissa epäilyissä satunnaisesti (kaikki aktiiviset pelaajat arvotaan)', () => {
+    for (let seed = 1; seed <= 15; seed++) {
+      let s = paskahousu.init(cfg(), 4, seed);
+      let x = seed * 104729;
+      const pick = (n: number): number => {
+        x = (Math.imul(x, 1103515245) + 12345) >>> 0;
+        return (x >>> 8) % n;
+      };
+      let guard = 0;
+      let offTurnMoves = 0;
+      while (s.phase !== 'finished' && guard++ < 8000) {
+        const off = paskahousu.activePlayers(s).filter((p) => p !== s.current);
+        const p = off.length > 0 && pick(3) === 0 ? off[pick(off.length)] : s.current;
+        const ms = paskahousu.legalMoves(s, p);
+        const m = p === s.current ? bluffChoose(ms, pick) : ms[0];
+        if (p !== s.current) offTurnMoves++;
+        s = ok(s, p, m).state;
+      }
+      expect(s.phase).toBe('finished');
+      expect(offTurnMoves).toBeGreaterThan(0);
+    }
   });
 });
 
