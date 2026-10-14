@@ -33,7 +33,7 @@ final class LiveUITests: XCTestCase {
 
     func wait(_ s: Double) { Thread.sleep(forTimeInterval: s) }
 
-    static let nonMove: Set<String> = ["Lobby", "Valinnat", "Loki ja chat", "Tyhjennä valinta", "Back", "Takaisin"]
+    static let nonMove: Set<String> = ["Log and chat", "Options", "Clear selection", "Lobby", "Valinnat", "Loki ja chat", "Tyhjennä valinta", "Back", "Takaisin"]
 
     /// Omat käsikortit napautuskoordinaatteina. Luetaan yhdestä snapshotista: elementtikohtainen kysely kilpailee
     /// päivittyvän näkymän kanssa ("No matches found for Element at index …").
@@ -42,7 +42,7 @@ final class LiveUITests: XCTestCase {
         var frames: [CGRect] = []
         func walk(_ s: XCUIElementSnapshot) {
             let f = s.frame
-            if s.elementType == .other, s.label.contains("-"), f.minY > 650, f.width > 20, f.width < 90 { frames.append(f) }
+            if s.elementType == .other, (s.label.contains("-") || s.label.contains(" of ")), f.minY > app.frame.height * 0.7, f.width > 20, f.width < 160 { frames.append(f) }
             s.children.forEach(walk)
         }
         walk(root)
@@ -51,7 +51,7 @@ final class LiveUITests: XCTestCase {
     }
 
     func moveButtons() -> [XCUIElement] {
-        app.buttons.allElementsBoundByIndex.filter { !Self.nonMove.contains($0.label) && $0.frame.minY > 350 && $0.frame.minY < 700 }
+        app.buttons.allElementsBoundByIndex.filter { !Self.nonMove.contains($0.label) && $0.frame.minY > app.frame.height * 0.3 && $0.frame.minY < app.frame.height * 0.85 }
     }
 
     /// Pelaa omat vuorot (käsikortti + ensimmäinen siirtopainike) kunnes käsi on tyhjä. Palauttaa true jos pöytäkorttivaihe saavutettiin.
@@ -146,21 +146,22 @@ final class LiveUITests: XCTestCase {
     func testKasinoSummary() {
         let demo = ProcessInfo.processInfo.environment["KP_DEMO"] ?? "laistokasino:eight:2"
         let tag = demo.replacingOccurrences(of: ":", with: "-")
-        launch(demo)
+        let en = ProcessInfo.processInfo.environment["KP_LANG"] == "en"
+        launch(demo, lang: ProcessInfo.processInfo.environment["KP_LANG"] ?? "fi")
         wait(4); shot("sum-\(tag)-start")
         let end = Date().addingTimeInterval(Double(ProcessInfo.processInfo.environment["KP_TOUR_SECONDS"] ?? "") ?? 300)
         var shots = 0
         while Date() < end {
-            if app.staticTexts["Yhteensä"].exists {
+            if app.staticTexts[en ? "Total" : "Yhteensä"].exists {
                 shots += 1; wait(0.8); shot("sum-\(tag)-\(shots)")
                 // vieritä paneelia alas ja kuvaa uudelleen
                 app.swipeUp(); wait(0.5); shot("sum-\(tag)-\(shots)-b")
                 app.swipeUp(); wait(0.5); shot("sum-\(tag)-\(shots)-c")
-                if app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'pisteellä' OR label CONTAINS 'points'")).count > 0 { break }
+                if app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'pisteellä' OR label CONTAINS ' with ' OR label CONTAINS ' by '")).count > 0 { break }
                 app.swipeDown(); app.swipeDown()
-                if app.buttons["Sulje"].exists { app.buttons["Sulje"].tap() }
+                if app.buttons[en ? "Close" : "Sulje"].exists { app.buttons[en ? "Close" : "Sulje"].tap() }
             }
-            guard app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 3) else { continue }
+            guard app.staticTexts[en ? "Your turn" : "Sinun vuorosi"].waitForExistence(timeout: 3) else { continue }
             wait(0.8)
             let hand = handCards()
             if hand.isEmpty { wait(0.5); continue }
