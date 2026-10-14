@@ -48,6 +48,21 @@ enum MoveSelection {
         return has("accept") && has("challenge")
     }
 
+    /// Valepaska: ilmoitetun arvon (1–13) koodaus siirron `claim`-kentästä (A,2..9,T,J,Q,K); muilla siirroilla nil.
+    static func claimRank(of move: LabeledMove) -> Int? {
+        guard move.move["type"]?.stringValue == "play", let ch = move.move["claim"]?.stringValue,
+              ch.count == 1, let card = Card(ch + "S") else { return nil }
+        return card.rank
+    }
+
+    /// Jakaa näytettävät siirrot ilmoitusvalinnaksi (vain ilmoitettavan arvon mukaan eroavat lyönnit, arvojärjestyksessä)
+    /// ja muiksi siirroiksi. Ilmoitusvalinta tehdään vain, kun vaihtoehtoja on yli `minClaims`; muuten kaikki jäävät `others`iin.
+    static func claimChoices(_ shown: [LabeledMove], minClaims: Int = 4) -> (claims: [ClaimChoice], others: [LabeledMove]) {
+        let claims = shown.compactMap { m in claimRank(of: m).map { ClaimChoice(rank: $0, move: m) } }
+        guard claims.count > minClaims else { return ([], shown) }
+        return (claims.sorted { $0.rank < $1.rank }, shown.filter { claimRank(of: $0) == nil })
+    }
+
     /// Himmennetäänkö kortti: vain omalla vuorolla ja kun laillisia siirtoja on.
     static func isDimmed(_ card: Card, moves: [LabeledMove], myTurn: Bool) -> Bool {
         guard myTurn, !moves.isEmpty else { return false }
@@ -72,6 +87,12 @@ enum MoveSelection {
     }
 }
 
+/// Yksi ilmoitettava arvo ja sen lyöntisiirto (valepaskan ilmoitusvalinta).
+struct ClaimChoice: Equatable {
+    let rank: Int
+    let move: LabeledMove
+}
+
 /// Korttien indeksiteksti (asetus: suomalaiset indeksit ässä 1, J 11, Q 12, K 13).
 enum CardIndex {
     static let storageKey = "finnishCardIndex"
@@ -92,6 +113,11 @@ enum CardIndex {
 
     static func rankText(_ card: Card, finnish: Bool) -> String {
         finnish ? String(card.rank) : card.rankLabel
+    }
+
+    /// Ilmoitetun arvon teksti (rank 1–13): A,2…10,J,Q,K tai suomalaisella indeksillä 1…13.
+    static func rankText(rank: Int, finnish: Bool) -> String {
+        rankText(Card(rank: rank, suit: .spades), finnish: finnish)
     }
 
     /// Kuvakortit saavat keskelle ison kirjaimen.

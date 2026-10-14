@@ -93,14 +93,17 @@ Päivitetty: 2026-10-14
   kuvapuoli alas + ilmoitus, Valetta! vuoron ulkopuolella, automaattinen accept 4,0 s. Korjattu: 13 ilmoituspainiketta
   rikkoi pöytäasettelun → yli 4 siirtoa vieritettävässä listassa. Odotustilaan vihje "Hyväksytään automaattisesti,
   ellei kukaan epäile" (web + iOS fi/en); iOS:n tilarivi ei enää typisty (sirut omalle rivilleen).
-- **Testit 14.10. klo 14:** TS 1080 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift-paketti ok, iOS-build ok.
+- **iOS: kompakti valepaskan ilmoitusvalitsin (14.10.):** 13 lyöntipainikkeen sijaan arvolaatat (A…K tai 1…13
+  suomalaisilla indekseillä) + yksi "Lyö"-vahvistus (`MoveSelection.claimChoices`, `claimPicker`), fi/en, yksikkötestit.
+  Livetesti `testValepaska` ajettu simulaattorissa läpi; käsikortit luetaan yhdestä snapshotista (kilpatilanne korjattu),
+  automaattisen acceptin livetarkistus vain kun odottava kaato osuu omalle vuorolle (palvelimen ajastin: `autoaccept.test.ts`).
+- **Testit 14.10. klo 14:** TS 1080 (+21 Postgres-testiä ohitettu ilman `TEST_DATABASE_URL`), typecheck ok; Swift-paketti 143 ok, iOS- ja macOS-build ok.
 
 ## Seuraavaksi
 - Animaatioiden silmämääräinen tarkistus iOS-simulaattorissa (simulaattori toimii nyt, livetestit XCUITestillä).
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
 - Sign in with Apple -tokenin mitätöinti: verifioi oikeaa Applea vasten kun Apple-tiimi on käytössä (refresh tokenit salattu levossa AES-256-GCM:llä 14.10.).
-- iOS: valepaskan ilmoitusarvon valinta voisi olla kompaktimpi (nyt painike per arvo vieritettävässä listassa).
 - 5.2: varsinainen julkaisu vaatii käyttäjän päätökset (hosting-palvelu, verkkotunnus, salaisuudet). Railway-ohjeen
   build target -kohta (`RAILWAY_DOCKERFILE_TARGET`) on tarkistamatta.
 - iOS: livetestaus laitteella, Sign in with Apple,

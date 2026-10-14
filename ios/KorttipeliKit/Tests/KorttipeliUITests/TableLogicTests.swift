@@ -243,6 +243,30 @@ struct MoveSelectionTests {
         #expect(MoveSelection.matching(kasino, selected: [h("TD")]).count == 2)
     }
 
+    @Test func claimChoicesGroupBluffPlaysByRank() {
+        let chars = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "T", "J", "Q", "K"]
+        var moves = chars.reversed().map { move("play", cards: ["5H"], extra: ["claim": .string($0)], label: "Lyö ilmoita \($0)") }
+        let pick = move("pickUp", label: "Nosta pino")
+        moves.append(pick)
+        let g = MoveSelection.claimChoices(moves)
+        #expect(g.claims.map(\.rank) == Array(1...13))
+        #expect(g.claims[9].move.label == "Lyö ilmoita T" && MoveSelection.claimRank(of: g.claims[0].move) == 1)
+        #expect(g.others == [pick])
+    }
+
+    @Test func claimChoicesLeaveFewOrPlainMovesAlone() {
+        let few = ["A", "5", "K"].map { move("play", cards: ["5H"], extra: ["claim": .string($0)]) }
+        #expect(MoveSelection.claimChoices(few).claims.isEmpty && MoveSelection.claimChoices(few).others == few)
+        let plain = (0..<6).map { move("play", cards: ["\($0 + 2)H"]) }       // ei claim-kenttää: tavallinen paskahousu
+        #expect(MoveSelection.claimChoices(plain).claims.isEmpty && MoveSelection.claimChoices(plain).others == plain)
+        #expect(MoveSelection.claimRank(of: move("challenge")) == nil)
+    }
+
+    @Test func claimRankText() {
+        #expect(CardIndex.rankText(rank: 1, finnish: false) == "A" && CardIndex.rankText(rank: 1, finnish: true) == "1")
+        #expect(CardIndex.rankText(rank: 10, finnish: false) == "10" && CardIndex.rankText(rank: 13, finnish: false) == "K")
+    }
+
     @Test func cardIndexText() {
         #expect(CardIndex.rankText(h("AS"), finnish: true) == "1" && CardIndex.rankText(h("AS"), finnish: false) == "A")
         #expect(CardIndex.rankText(h("KS"), finnish: true) == "13" && CardIndex.rankText(h("QH"), finnish: true) == "12")

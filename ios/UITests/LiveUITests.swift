@@ -29,8 +29,19 @@ final class LiveUITests: XCTestCase {
 
     static let nonMove: Set<String> = ["Lobby", "Valinnat", "Loki ja chat", "Tyhjennä valinta", "Back", "Takaisin"]
 
-    func handCards() -> [XCUIElement] {
-        app.otherElements.allElementsBoundByIndex.filter { $0.label.contains("-") && $0.frame.minY > 650 && $0.frame.width > 20 && $0.frame.width < 90 }
+    /// Omat käsikortit napautuskoordinaatteina. Luetaan yhdestä snapshotista: elementtikohtainen kysely kilpailee
+    /// päivittyvän näkymän kanssa ("No matches found for Element at index …").
+    func handCards() -> [XCUICoordinate] {
+        guard let root = try? app.snapshot() else { return [] }
+        var frames: [CGRect] = []
+        func walk(_ s: XCUIElementSnapshot) {
+            let f = s.frame
+            if s.elementType == .other, s.label.contains("-"), f.minY > 650, f.width > 20, f.width < 90 { frames.append(f) }
+            s.children.forEach(walk)
+        }
+        walk(root)
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        return frames.map { origin.withOffset(CGVector(dx: $0.midX, dy: $0.midY)) }
     }
 
     func moveButtons() -> [XCUIElement] {
@@ -81,7 +92,7 @@ final class LiveUITests: XCTestCase {
         let accept = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Hyväksy'")).element(boundBy: 0)
         let myTurnLabel = app.staticTexts["Sinun vuorosi"]
         var playedFaceDown = false, sawBluffButton = false, bluffTapped = false
-        var burnClaimed = false, autoAccepted = false
+        var burnClaimed = false, autoAccepted = false, burnPendingForMe = false
         let end = Date().addingTimeInterval(150)
         var turn = 0
         while Date() < end, !(playedFaceDown && bluffTapped && autoAccepted) {
@@ -98,7 +109,7 @@ final class LiveUITests: XCTestCase {
             turn += 1
             if accept.exists {
                 // (c) ilmoitettu kaato odottaa: ei kosketa mihinkään, palvelimen pitää hyväksyä 4 s kuluttua
-                shot("vp-burn-pending")
+                shot("vp-burn-pending"); burnPendingForMe = true
                 let t0 = Date()
                 var gone = false
                 while Date().timeIntervalSince(t0) < 9 { if !accept.exists { gone = true; break }; wait(0.25) }
@@ -112,10 +123,13 @@ final class LiveUITests: XCTestCase {
             if hand.isEmpty { wait(0.5); continue }
             hand[0].tap(); wait(0.4)
             if turn <= 2 { shot("vp-selected-\(turn)") }
+            // Ilmoitus: valitaan arvolaatta (claim-<arvo>) ja vahvistetaan "Lyö …" -painikkeella.
+            // Kolmannella vuorolla ilmoitetaan kaataja (10), jos mahdollista.
+            let chips = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'claim-' AND identifier != 'claim-confirm'"))
+            let wanted = app.buttons["claim-10"]
+            if chips.count > 0 { (turn == 3 && wanted.exists ? wanted : chips.element(boundBy: 0)).tap(); wait(0.2) }
             let plays = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lyö'")).allElementsBoundByIndex
-            // Kolmannella vuorolla ilmoitetaan kaataja (10), jos mahdollista
-            let pick = (turn == 3 ? plays.first { $0.label.hasSuffix("ilmoita 10") } : nil) ?? plays.first
-            if let b = pick {
+            if let b = plays.first {
                 XCTAssertTrue(b.label.contains("kuvapuoli alas, ilmoita"), "Siirron teksti: \(b.label)")
                 if b.label.hasSuffix("ilmoita 10") { burnClaimed = true }
                 b.tap(); playedFaceDown = true; wait(0.3); shot("vp-played-\(turn)")
@@ -124,11 +138,14 @@ final class LiveUITests: XCTestCase {
             }
             wait(0.6)
         }
-        print("VP playedFaceDown=\(playedFaceDown) sawBluff=\(sawBluffButton) tapped=\(bluffTapped) burnClaimed=\(burnClaimed) autoAccepted=\(autoAccepted)")
+        print("VP playedFaceDown=\(playedFaceDown) sawBluff=\(sawBluffButton) tapped=\(bluffTapped) burnClaimed=\(burnClaimed) burnPendingForMe=\(burnPendingForMe) autoAccepted=\(autoAccepted)")
         XCTAssertTrue(playedFaceDown, "Oma kuvapuoli alas -lyönti")
         XCTAssertTrue(sawBluffButton, "Valetta!-painike vuoron ulkopuolella")
         XCTAssertTrue(bluffTapped, "Valetta! painettu")
-        XCTAssertTrue(autoAccepted, "Ilmoitetun kaadon automaattinen accept")
+        // Odottava kaato osuu omalle päätökselle vain, jos botti ilmoittaa kaadon juuri ennen omaa vuoroa (satunnainen jako).
+        // Palvelimen ajastin testataan deterministisesti: server/test/autoaccept.test.ts.
+        if burnPendingForMe { XCTAssertTrue(autoAccepted, "Ilmoitetun kaadon automaattinen accept") }
+        else { print("VP: odottavaa kaatoa ei osunut omalle vuorolle tässä jaossa") }
         try? app.debugDescription.write(toFile: "/tmp/kp-vp-tree.txt", atomically: true, encoding: .utf8)
     }
 }

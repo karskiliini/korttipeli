@@ -23,6 +23,8 @@ struct TableView: View {
     @State private var selected: Set<Int> = []
     /// Valitut omat avoimet pöytäkortit (indeksit pöytäpinon näkyviin kortteihin).
     @State private var selectedTable: Set<Int> = []
+    /// Valepaska: valittu ilmoitettava arvo (1–13), jota "Lyö"-painike käyttää.
+    @State private var chosenClaim: Int?
     @State private var showResult = true
     @State private var panelOpen = false
     @State private var chatText = ""
@@ -259,8 +261,13 @@ struct TableView: View {
                 } else if myTurn, none && shown.isEmpty && MoveSelection.hasCardMoves(moves) {
                     Text("Valitse kortti tai kortteja.", bundle: .module).font(.caption).foregroundStyle(.secondary)
                 }
-                if shown.count > 4 {
-                    // Valepaskassa ilmoitusvaihtoehtoja on jopa 13: vieritettävä lista, ettei pöytä kutistu.
+                let choice = MoveSelection.claimChoices(shown)
+                if !choice.claims.isEmpty {
+                    // Valepaskassa ilmoitusvaihtoehtoja on jopa 13: pieniä arvolaattoja ja yksi vahvistuspainike.
+                    claimPicker(choice.claims)
+                    if !choice.others.isEmpty || !none { moveButtons(choice.others, none: none) }
+                } else if shown.count > 4 {
+                    // Muut pelit: vieritettävä lista, ettei pöytä kutistu.
                     ScrollView(.vertical, showsIndicators: true) { moveButtons(shown, none: none) }
                         .frame(height: 150)
                 } else {
@@ -269,6 +276,39 @@ struct TableView: View {
             }
             if let m = session.message { Text(m).font(.caption).foregroundStyle(.red) }
         }
+    }
+
+    /// Valepaska: ilmoitettavan arvon laatat (2…A tai 1…13) ja "Lyö"-vahvistus valitulla arvolla.
+    private func claimPicker(_ claims: [ClaimChoice]) -> some View {
+        let chosen = claims.first { $0.rank == chosenClaim }
+        return VStack(spacing: 6) {
+            Text("Ilmoita arvo:", bundle: .module).font(.caption).foregroundStyle(.secondary)
+            FlowLayout(spacing: 6) {
+                ForEach(claims, id: \.rank) { c in
+                    let on = c.rank == chosen?.rank
+                    let text = CardIndex.rankText(rank: c.rank, finnish: finnishIndex)
+                    Button { chosenClaim = c.rank } label: {
+                        Text(text).font(.callout.bold()).frame(minWidth: 26)
+                    }
+                    .buttonStyle(.borderedProminent).tint(on ? Color(hex: 0x1B6B3A) : Color.gray.opacity(0.55))
+                    .controlSize(.small)
+                    .accessibilityIdentifier("claim-\(c.rank)")
+                    .accessibilityLabel(Text("Ilmoita \(text)", bundle: .module))
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            if let chosen {
+                Button(chosen.move.label) { chosenClaim = nil; play(chosen.move) }
+                    .buttonStyle(.borderedProminent).tint(Color(hex: 0x1B6B3A))
+                    .lineLimit(2)
+                    .accessibilityIdentifier("claim-confirm")
+            } else {
+                Button { } label: { Text("Valitse ilmoitettava arvo", bundle: .module) }
+                    .buttonStyle(.bordered).disabled(true)
+                    .accessibilityIdentifier("claim-confirm")
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func moveButtons(_ shown: [LabeledMove], none: Bool) -> some View {

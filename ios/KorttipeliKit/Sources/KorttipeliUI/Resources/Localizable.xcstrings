@@ -1041,6 +1041,36 @@
         }
       }
     },
+    "Ilmoita %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Announce %@"
+          }
+        }
+      }
+    },
+    "Ilmoita arvo:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Announce rank:"
+          }
+        }
+      }
+    },
+    "Valitse ilmoitettava arvo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a rank to announce"
+          }
+        }
+      }
+    },
     "Tyhjennä valinta": {
       "localizations": {
         "en": {
