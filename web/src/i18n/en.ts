@@ -106,6 +106,17 @@ export const en: Record<FiKey, string> = {
   'block.title': 'Block {name}?',
   'block.body': '{name} can no longer send you messages, and their messages are hidden. You can unblock them under Blocked users in the lobby.',
   'block.confirm': 'Block user',
+  'spectators.title': 'Spectators',
+  'spectators.mute': 'Mute',
+  'spectators.unmute': 'Unmute',
+  'spectators.muteAria': 'Mute spectator {name}',
+  'spectators.unmuteAria': 'Unmute spectator {name}',
+  'spectators.muted': 'muted',
+  'spectators.ban': 'Ban',
+  'spectators.banAria': 'Ban spectator {name}',
+  'spectators.banTitle': 'Ban {name}?',
+  'spectators.banBody': '{name} will be removed from the table and cannot rejoin it, neither as a spectator nor as a player.',
+  'spectators.banConfirm': 'Ban spectator',
 
   // ---- Table view ----
   'table.back': '← Lobby',
@@ -121,6 +132,7 @@ export const en: Record<FiKey, string> = {
   'table.waitingPlayersCount': 'Waiting for players… {filled}/{total}',
   'table.addBot': 'Add bot',
   'table.startFill': 'Start (fill with bots)',
+  'table.bannedNotice': 'You were removed from the table and cannot rejoin it.',
   'table.spectatorNote': 'You are watching the table. Hand cards are hidden.',
   'table.moves': 'Moves',
   'table.noMoveForSelection': 'No legal move with the selected cards.',
@@ -199,6 +211,8 @@ export const en: Record<FiKey, string> = {
   'err.startFailed': 'Starting the game failed.',
   'err.addBotFailed': 'Adding the bot failed.',
   'err.chatFailed': 'Sending the message failed.',
+  'err.muteFailed': 'Muting failed.',
+  'err.banFailed': 'Banning failed.',
   'err.moveFailed': 'The move failed.',
 
   // ---- Character reaction bubbles ----

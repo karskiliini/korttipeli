@@ -11,6 +11,8 @@ struct TableActions {
     var selfId: String?
     var report: (ChatMessage, ReportReason) -> Void = { _, _ in }
     var block: (UserSummary) -> Void = { _ in }
+    var muteSpectator: (_ userId: String, _ muted: Bool) -> Void = { _, _ in }
+    var banSpectator: (_ userId: String) -> Void = { _ in }
 }
 
 /// Geneerinen pöytänäkymä kaikille peleille: soikea huopa, paikat kehällä, pinot keskellä,
@@ -33,6 +35,7 @@ struct TableView: View {
     @State private var chatText = ""
     @State private var reportTarget: ChatMessage?
     @State private var blockTarget: UserSummary?
+    @State private var banTarget: UserSummary?
     @State private var reactions: [Int: AvatarReaction] = [:]
     @State private var reactionTokens = ReactionTokens()
     @State private var reactionTask: Task<Void, Never>?
@@ -417,6 +420,26 @@ struct TableView: View {
                 ForEach(Array(log.enumerated()), id: \.offset) { _, l in
                     Text(l).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 }
+                if !session.spectators.isEmpty {
+                    Text("Katsojat", bundle: .module).font(.caption.bold())
+                    ForEach(session.spectators) { s in
+                        HStack {
+                            Group {
+                                if s.muted { Text("\(s.user.displayName) (hiljennetty)", bundle: .module) } else { Text(verbatim: s.user.displayName) }
+                            }.font(.caption)
+                            Spacer()
+                            Button { actions.muteSpectator(s.user.id, !s.muted) } label: {
+                                if s.muted { Text("Poista hiljennys", bundle: .module) } else { Text("Hiljennä", bundle: .module) }
+                            }
+                            .accessibilityLabel(s.muted ? String(localized: "Poista katsojan \(s.user.displayName) hiljennys", bundle: .module) : String(localized: "Hiljennä katsoja \(s.user.displayName)", bundle: .module))
+                            if session.canBanSpectators {
+                                Button(role: .destructive) { banTarget = s.user } label: { Text("Bannaa", bundle: .module) }
+                                    .accessibilityLabel(String(localized: "Bannaa katsoja \(s.user.displayName)", bundle: .module))
+                            }
+                        }
+                        .buttonStyle(.bordered).controlSize(.mini)
+                    }
+                }
                 if !session.chat.isEmpty { Divider() }
                 ForEach(Array(session.chat.suffix(20).enumerated()), id: \.offset) { _, m in
                     let line = (Text(m.from.displayName + ": ").bold() + Text(m.text)).font(.caption)
@@ -459,6 +482,14 @@ struct TableView: View {
             Button(String(localized: "Peruuta", bundle: .module), role: .cancel) {}
         } message: { u in
             Text("\(u.displayName) ei voi enää lähettää sinulle viestejä, ja hänen viestinsä piilotetaan. Eston voi poistaa asetuksista.", bundle: .module)
+        }
+        .alert(String(localized: "Bannataanko katsoja?", bundle: .module),
+               isPresented: Binding(get: { banTarget != nil }, set: { if !$0 { banTarget = nil } }),
+               presenting: banTarget) { u in
+            Button(String(localized: "Bannaa katsoja", bundle: .module), role: .destructive) { actions.banSpectator(u.id) }
+            Button(String(localized: "Peruuta", bundle: .module), role: .cancel) {}
+        } message: { u in
+            Text("\(u.displayName) poistetaan pöydästä, eikä hän voi liittyä tähän pöytään uudelleen katsojaksi eikä pelaajaksi.", bundle: .module)
         }
     }
 

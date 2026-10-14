@@ -12,6 +12,7 @@ import { Avatar } from './Avatar.tsx';
 import { LanguageSwitch } from './LanguageSwitch.tsx';
 import { CardView } from './CardView.tsx';
 import { ChatMessageMenu } from './ChatMessageMenu.tsx';
+import { SpectatorList } from './SpectatorList.tsx';
 import { PushToggle } from './PushToggle.tsx';
 import { bubbleContent, characterReaction, eventsAfter, reactionClass, reactionsForEvents, reactionsForResult } from '../game/reactions.ts';
 import type { Reaction, ReactionKind } from '../game/reactions.ts';
@@ -179,6 +180,7 @@ function SidePanel({ session, game, name, tableId }: { session: TableSession; ga
           <li key={i}>{l}</li>
         ))}
       </ul>
+      <SpectatorList tableId={tableId} spectators={session.spectators} canBan={session.mySeat !== null && !session.spectating} />
       <h3>{t('table.chat')}</h3>
       <ul className="chat" aria-label={t('table.chat')}>
         {session.chat

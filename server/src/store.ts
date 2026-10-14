@@ -150,6 +150,11 @@ export interface Store {
   addReport(report: ReportRow): Promise<void>;
   /** Ilmoitukset vanhimmasta (operaattorin tarkistukseen ja testeihin). */
   getReports(): Promise<ReportRow[]>;
+  // pöytäkohtaiset bannit (katsojan poisto pöydästä); säilyvät uudelleenkäynnistyksessä, poistuvat pöydän mukana
+  /** Idempotentti. */
+  addTableBan(tableId: string, userId: string, bannedBy: string, createdAt: string): Promise<void>;
+  /** Pöydästä bannatut käyttäjät (vanhin ensin). */
+  getTableBans(tableId: string): Promise<string[]>;
   /** Isännän vaihto odottavassa pöydässä (`tables.created_by`). */
   setTableCreator(tableId: string, userId: string): Promise<void>;
   close(): Promise<void>;
@@ -392,6 +397,12 @@ export class SqliteStore implements Store {
   }
   async getBlockedIds(blockerId: string): Promise<string[]> {
     return this.all('SELECT blocked_id FROM blocks WHERE blocker_id = ? ORDER BY created_at, blocked_id', blockerId).map((r) => r.blocked_id);
+  }
+  async addTableBan(tableId: string, userId: string, bannedBy: string, createdAt: string): Promise<void> {
+    this.run('INSERT OR IGNORE INTO table_bans (table_id, user_id, banned_by, created_at) VALUES (?,?,?,?)', tableId, userId, bannedBy, createdAt);
+  }
+  async getTableBans(tableId: string): Promise<string[]> {
+    return this.all('SELECT user_id FROM table_bans WHERE table_id = ? ORDER BY created_at, user_id', tableId).map((r) => r.user_id);
   }
   async addReport(r: ReportRow): Promise<void> {
     this.run(

@@ -152,6 +152,55 @@ struct AppModelTests {
         #expect(h.model.blockedUsers.isEmpty)
     }
 
+    // MARK: Katsojan hiljennys ja bannaus
+
+    @Test func spectatorListMuteAndBanFlow() async throws {
+        let h = Harness(token: "saved")
+        h.model.restoreSession()
+        try await eventually { h.conn.token }
+        h.connect()
+        let kati = UserSummary(id: "k1", displayName: "Kati", avatarId: "curie")
+        h.model.handle(.message(.tableState(TableState(table: makeTable("t1"), mySeat: 0, spectating: false,
+                                                        spectators: [SpectatorInfo(user: kati, muted: false)]))))
+        #expect(h.model.sessions["t1"]?.spectators == [SpectatorInfo(user: kati, muted: false)])
+        #expect(h.model.sessions["t1"]?.canBanSpectators == true)
+
+        await h.model.muteSpectator("k1", muted: true, tableId: "t1")
+        #expect(h.conn.sent.contains(.tableMute(reqId: nil, tableId: "t1", userId: "k1")))
+        await h.model.muteSpectator("k1", muted: false, tableId: "t1")
+        #expect(h.conn.sent.contains(.tableUnmute(reqId: nil, tableId: "t1", userId: "k1")))
+        #expect(await h.model.banSpectator("k1", tableId: "t1"))
+        #expect(h.conn.sent.contains(.tableBan(reqId: nil, tableId: "t1", userId: "k1")))
+
+        // katsoja ei voi bannata
+        h.model.handle(.message(.tableState(TableState(table: makeTable("t1"), mySeat: nil, spectating: true))))
+        #expect(h.model.sessions["t1"]?.canBanSpectators == false)
+        #expect(h.model.sessions["t1"]?.spectators.isEmpty == true)
+    }
+
+    @Test func banFailureShowsServerError() async throws {
+        let h = Harness(token: "saved")
+        h.model.restoreSession()
+        try await eventually { h.conn.token }
+        h.conn.responder = { _ in throw NetError.server(code: .forbidden, message: "Pelaajaa ei voi bannata") }
+        #expect(!(await h.model.banSpectator("p1", tableId: "t1")))
+        #expect(h.model.errorMessage == "Pelaajaa ei voi bannata")
+    }
+
+    @Test func bannedClosesTableAndShowsNotice() async throws {
+        let h = Harness(token: "saved")
+        h.model.restoreSession()
+        try await eventually { h.conn.token }
+        h.connect()
+        h.model.handle(.message(.tableState(TableState(table: makeTable("t1"), mySeat: nil, spectating: true))))
+        h.model.openTable("t1")
+        #expect(h.model.navigationPath == ["t1"])
+        h.model.handle(.message(.tableBanned(tableId: "t1", message: "x")))
+        #expect(h.model.navigationPath.isEmpty)
+        #expect(h.model.sessions["t1"] == nil)
+        #expect(h.model.errorMessage?.isEmpty == false)  // paikallistettu ilmoitus (kieli riippuu ympäristöstä)
+    }
+
     @Test func connectLoadsBlocksAndFiltersStale() async throws {
         let h = Harness(token: "saved")
         h.rest.setBlockList([UserSummary(id: "p1", displayName: "N-p1", avatarId: "default")])

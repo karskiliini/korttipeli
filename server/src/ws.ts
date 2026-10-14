@@ -114,6 +114,10 @@ export function parseClientMessage(text: string): ClientMessage {
     }
     case 'chat.send':
       return { type, ...base, tableId: str(o, 'tableId', 64), text: str(o, 'text', 1000) };
+    case 'table.mute':
+    case 'table.unmute':
+    case 'table.ban':
+      return { type, ...base, tableId: str(o, 'tableId', 64), userId: str(o, 'userId', 64) };
     default:
       return bad(`Tuntematon viestityyppi "${String(type).slice(0, 40)}"`);
   }
@@ -286,6 +290,15 @@ export function attachWebSocket(opts: WsOptions): WsHandle {
         return msg.tableId;
       case 'chat.send':
         await opts.tables.chat(client, msg.tableId, msg.text);
+        return msg.tableId;
+      case 'table.mute':
+        await opts.tables.mute(client, msg.tableId, msg.userId, true);
+        return msg.tableId;
+      case 'table.unmute':
+        await opts.tables.mute(client, msg.tableId, msg.userId, false);
+        return msg.tableId;
+      case 'table.ban':
+        await opts.tables.ban(client, msg.tableId, msg.userId);
         return msg.tableId;
     }
   }

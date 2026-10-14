@@ -7,6 +7,8 @@ public struct TableSession: Equatable, Sendable {
     public var table: TableSummary?
     public var mySeat: Int?
     public var spectating = false
+    /// Pöydän katsojat (hiljennystila oman näkymän mukaan).
+    public var spectators: [SpectatorInfo] = []
     public var view: ClientView?
     /// Viimeisimmän game.view'n seq; seuraava game.move lähetetään tällä.
     public var seq = 0
@@ -21,6 +23,9 @@ public struct TableSession: Equatable, Sendable {
     public var message: String?
 
     public init(tableId: String) { self.tableId = tableId }
+
+    /// Pöydässä istuva pelaaja (ei katsoja) saa bannata katsojia.
+    public var canBanSpectators: Bool { mySeat != nil && !spectating }
 
     /// Oma vuoro (vuoropaikka): korostus, "Sinun vuorosi", korttien himmennys.
     public var isMyTurn: Bool {

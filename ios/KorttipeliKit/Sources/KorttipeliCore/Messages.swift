@@ -25,6 +25,11 @@ public enum ClientMessage: Hashable, Sendable {
     case gameMove(reqId: String?, tableId: String, move: JSONValue, seq: Int)
     case gameResync(reqId: String?, tableId: String)
     case chatSend(reqId: String?, tableId: String, text: String)
+    /// Hiljentää katsojan vain omassa näkymässä (palvelin ei jaa hänen chat-viestejään).
+    case tableMute(reqId: String?, tableId: String, userId: String)
+    case tableUnmute(reqId: String?, tableId: String, userId: String)
+    /// Bannaa katsojan pöydästä pysyvästi (vain pöydässä istuva pelaaja).
+    case tableBan(reqId: String?, tableId: String, userId: String)
     case ping(reqId: String?)
 
     public var type: String {
@@ -41,6 +46,9 @@ public enum ClientMessage: Hashable, Sendable {
         case .gameMove: return "game.move"
         case .gameResync: return "game.resync"
         case .chatSend: return "chat.send"
+        case .tableMute: return "table.mute"
+        case .tableUnmute: return "table.unmute"
+        case .tableBan: return "table.ban"
         case .ping: return "ping"
         }
     }
@@ -49,7 +57,8 @@ public enum ClientMessage: Hashable, Sendable {
         switch self {
         case .hello(let r, _), .lobbySubscribe(let r, _), .lobbyUnsubscribe(let r), .tableCreate(let r, _),
              .tableJoin(let r, _, _), .tableLeave(let r, _), .tableSpectate(let r, _), .tableAddBot(let r, _, _),
-             .tableStart(let r, _), .gameMove(let r, _, _, _), .gameResync(let r, _), .chatSend(let r, _, _), .ping(let r):
+             .tableStart(let r, _), .gameMove(let r, _, _, _), .gameResync(let r, _), .chatSend(let r, _, _), .tableMute(let r, _, _), .tableUnmute(let r, _, _),
+             .tableBan(let r, _, _), .ping(let r):
             return r
         }
     }
@@ -69,6 +78,9 @@ public enum ClientMessage: Hashable, Sendable {
         case .gameMove(_, let t, let m, let q): return .gameMove(reqId: id, tableId: t, move: m, seq: q)
         case .gameResync(_, let t): return .gameResync(reqId: id, tableId: t)
         case .chatSend(_, let t, let x): return .chatSend(reqId: id, tableId: t, text: x)
+        case .tableMute(_, let t, let u): return .tableMute(reqId: id, tableId: t, userId: u)
+        case .tableUnmute(_, let t, let u): return .tableUnmute(reqId: id, tableId: t, userId: u)
+        case .tableBan(_, let t, let u): return .tableBan(reqId: id, tableId: t, userId: u)
         case .ping: return .ping(reqId: id)
         }
     }
@@ -122,6 +134,9 @@ extension ClientMessage: Codable {
                              seq: try c.decode(Int.self, forKey: DynKey("seq")))
         case "game.resync": self = .gameResync(reqId: r, tableId: try s("tableId"))
         case "chat.send": self = .chatSend(reqId: r, tableId: try s("tableId"), text: try s("text"))
+        case "table.mute": self = .tableMute(reqId: r, tableId: try s("tableId"), userId: try s("userId"))
+        case "table.unmute": self = .tableUnmute(reqId: r, tableId: try s("tableId"), userId: try s("userId"))
+        case "table.ban": self = .tableBan(reqId: r, tableId: try s("tableId"), userId: try s("userId"))
         case "ping": self = .ping(reqId: r)
         case let other:
             throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Tuntematon viesti \(other)"))
@@ -156,6 +171,9 @@ extension ClientMessage: Codable {
         case .chatSend(_, let t, let x):
             try c.encode(t, forKey: DynKey("tableId"))
             try c.encode(x, forKey: DynKey("text"))
+        case .tableMute(_, let t, let u), .tableUnmute(_, let t, let u), .tableBan(_, let t, let u):
+            try c.encode(t, forKey: DynKey("tableId"))
+            try c.encode(u, forKey: DynKey("userId"))
         }
     }
 }
@@ -171,12 +189,22 @@ public struct Welcome: Codable, Hashable, Sendable {
     }
 }
 
+/// Katsoja pöydän katsojalistassa; `muted` = vastaanottaja on hiljentänyt hänet.
+public struct SpectatorInfo: Codable, Hashable, Sendable, Identifiable {
+    public var user: UserSummary
+    public var muted: Bool
+    public var id: String { user.id }
+    public init(user: UserSummary, muted: Bool) { self.user = user; self.muted = muted }
+}
+
 public struct TableState: Hashable, Sendable {
     public var table: TableSummary
     public var mySeat: Int?
     public var spectating: Bool
-    public init(table: TableSummary, mySeat: Int?, spectating: Bool) {
-        self.table = table; self.mySeat = mySeat; self.spectating = spectating
+    /// (valinnainen palvelimelta) pöydän katsojat; puuttuessa tyhjä.
+    public var spectators: [SpectatorInfo]
+    public init(table: TableSummary, mySeat: Int?, spectating: Bool, spectators: [SpectatorInfo] = []) {
+        self.table = table; self.mySeat = mySeat; self.spectating = spectating; self.spectators = spectators
     }
 }
 
@@ -223,6 +251,8 @@ public enum ServerMessage: Hashable, Sendable {
     case gameOver(tableId: String, result: GameResult)
     case chatMessage(ChatMessage)
     case tableNotice(TableNotice)
+    /// Sinut on bannattu pöydästä: poistu lobbyyn ilmoituksella.
+    case tableBanned(tableId: String, message: String)
     case pong
     /// Tuntematon viestityyppi (uusi palvelinversio): ohitetaan.
     case unknown(type: String)
@@ -256,7 +286,8 @@ extension ServerMessage: Codable {
         case "table.state":
             self = .tableState(TableState(table: try get("table"),
                                           mySeat: try? c.decodeIfPresent(Int.self, forKey: DynKey("mySeat")),
-                                          spectating: (try? c.decodeIfPresent(Bool.self, forKey: DynKey("spectating"))) ?? false))
+                                          spectating: (try? c.decodeIfPresent(Bool.self, forKey: DynKey("spectating"))) ?? false,
+                                          spectators: (try? c.decodeIfPresent([SpectatorInfo].self, forKey: DynKey("spectators"))) ?? []))
         case "game.view":
             self = .gameView(GameViewMessage(tableId: try get("tableId"), seq: try get("seq"),
                                              view: try get("view"), turn: (try? get("turn")) ?? TurnInfo()))
@@ -271,6 +302,8 @@ extension ServerMessage: Codable {
                                             kind: (try? get("kind")) ?? .unknown,
                                             seat: (try? get("seat")) ?? -1,
                                             message: (try? get("message")) ?? ""))
+        case "table.banned":
+            self = .tableBanned(tableId: try get("tableId"), message: (try? get("message")) ?? "")
         case "pong": self = .pong
         default: self = .unknown(type: type)
         }
@@ -294,6 +327,7 @@ extension ServerMessage: Codable {
         case .tableState(let s):
             try put("type", "table.state"); try put("table", s.table)
             try put("mySeat", s.mySeat); try put("spectating", s.spectating)
+            try put("spectators", s.spectators)
         case .gameView(let g):
             try put("type", "game.view"); try put("tableId", g.tableId); try put("seq", g.seq)
             try put("view", g.view); try put("turn", g.turn)
@@ -306,6 +340,8 @@ extension ServerMessage: Codable {
         case .tableNotice(let n):
             try put("type", "table.notice"); try put("tableId", n.tableId)
             try put("kind", n.kind); try put("seat", n.seat); try put("message", n.message)
+        case .tableBanned(let t, let m):
+            try put("type", "table.banned"); try put("tableId", t); try put("message", m)
         case .pong: try put("type", "pong")
         case .unknown(let t): try put("type", t)
         }

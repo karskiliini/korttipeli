@@ -105,6 +105,17 @@ export const fi = {
   'block.title': 'Estetäänkö {name}?',
   'block.body': 'Käyttäjän {name} viestit piilotetaan sinulta. Eston voi poistaa lobbyn kohdasta Estetyt käyttäjät.',
   'block.confirm': 'Estä käyttäjä',
+  'spectators.title': 'Katsojat',
+  'spectators.mute': 'Hiljennä',
+  'spectators.unmute': 'Poista hiljennys',
+  'spectators.muteAria': 'Hiljennä katsoja {name}',
+  'spectators.unmuteAria': 'Poista katsojan {name} hiljennys',
+  'spectators.muted': 'hiljennetty',
+  'spectators.ban': 'Bannaa',
+  'spectators.banAria': 'Bannaa katsoja {name}',
+  'spectators.banTitle': 'Bannataanko {name}?',
+  'spectators.banBody': 'Katsoja {name} poistetaan pöydästä, eikä hän voi liittyä tähän pöytään uudelleen katsojaksi eikä pelaajaksi.',
+  'spectators.banConfirm': 'Bannaa katsoja',
 
   // ---- Pöytänäkymä ----
   'table.back': '← Lobbyyn',
@@ -120,6 +131,7 @@ export const fi = {
   'table.waitingPlayersCount': 'Odotetaan pelaajia… {filled}/{total}',
   'table.addBot': 'Lisää botti',
   'table.startFill': 'Aloita (botit täyttävät)',
+  'table.bannedNotice': 'Sinut on poistettu pöydästä, etkä voi liittyä siihen uudelleen.',
   'table.spectatorNote': 'Katsot pöytää. Käsikortit eivät näy.',
   'table.moves': 'Siirrot',
   'table.noMoveForSelection': 'Valitulle yhdistelmälle ei ole siirtoa.',
@@ -198,6 +210,8 @@ export const fi = {
   'err.startFailed': 'Pelin aloitus epäonnistui.',
   'err.addBotFailed': 'Botin lisäys epäonnistui.',
   'err.chatFailed': 'Viestin lähetys epäonnistui.',
+  'err.muteFailed': 'Hiljennys epäonnistui.',
+  'err.banFailed': 'Bannaus epäonnistui.',
   'err.moveFailed': 'Siirto epäonnistui.',
 
   // ---- Hahmojen kuplatekstit ----

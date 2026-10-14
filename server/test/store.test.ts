@@ -238,6 +238,20 @@ for (const backend of backends) describe.skipIf(!backend.enabled)(backend.name, 
     expect(await s.getBlockedIds('u2')).toEqual(['u1']);
   });
 
+  it('pöytäbannit: idempotentti lisäys, järjestys, erillisyys pöydittäin ja poistuvat pöydän mukana', async () => {
+    const s = await open();
+    for (const id of ['u1', 'u2', 'u3']) await s.createUser(user(id));
+    await s.insertTable(table('t1', 'u1'), [{ tableId: 't1', index: 0, userId: 'u1', isBot: false }]);
+    await s.insertTable(table('t2', 'u1'), [{ tableId: 't2', index: 0, userId: 'u1', isBot: false }]);
+    await s.addTableBan('t1', 'u3', 'u1', '2026-01-01T00:00:02.000Z');
+    await s.addTableBan('t1', 'u2', 'u1', '2026-01-01T00:00:01.000Z');
+    await s.addTableBan('t1', 'u2', 'u1', '2026-01-01T00:00:09.000Z');
+    expect(await s.getTableBans('t1')).toEqual(['u2', 'u3']);
+    expect(await s.getTableBans('t2')).toEqual([]);
+    await s.deleteTable('t1');
+    expect(await s.getTableBans('t1')).toEqual([]);
+  });
+
   it('ilmoitukset tallentuvat järjestyksessä ja säilyvät pöydän ja tilin poiston jälkeen', async () => {
     const s = await open();
     await s.createUser(user('u1')); await s.createUser(user('u2'));

@@ -311,6 +311,12 @@ export class PgStore implements Store {
   async getBlockedIds(blockerId: string): Promise<string[]> {
     return (await this.rows(`SELECT blocked_id FROM blocks WHERE blocker_id = $1 ORDER BY created_at ${C}, blocked_id ${C}`, [blockerId])).map((r) => r.blocked_id);
   }
+  async addTableBan(tableId: string, userId: string, bannedBy: string, createdAt: string): Promise<void> {
+    await this.exec('INSERT INTO table_bans (table_id, user_id, banned_by, created_at) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING', [tableId, userId, bannedBy, createdAt]);
+  }
+  async getTableBans(tableId: string): Promise<string[]> {
+    return (await this.rows(`SELECT user_id FROM table_bans WHERE table_id = $1 ORDER BY created_at ${C}, user_id ${C}`, [tableId])).map((r) => r.user_id);
+  }
   async addReport(r: ReportRow): Promise<void> {
     await this.exec(
       'INSERT INTO reports (id, reporter_id, reported_user_id, table_id, message_text, reason, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)',

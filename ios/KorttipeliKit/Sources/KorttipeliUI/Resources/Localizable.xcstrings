@@ -3854,6 +3854,146 @@
           }
         }
       }
+    },
+    "Katsojat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spectators"
+          }
+        }
+      }
+    },
+    "Hiljennä": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mute"
+          }
+        }
+      }
+    },
+    "Poista hiljennys": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unmute"
+          }
+        }
+      }
+    },
+    "Hiljennä katsoja %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mute spectator %@"
+          }
+        }
+      }
+    },
+    "Poista katsojan %@ hiljennys": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unmute spectator %@"
+          }
+        }
+      }
+    },
+    "%@ (hiljennetty)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (muted)"
+          }
+        }
+      }
+    },
+    "Bannaa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ban"
+          }
+        }
+      }
+    },
+    "Bannaa katsoja": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ban spectator"
+          }
+        }
+      }
+    },
+    "Bannaa katsoja %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ban spectator %@"
+          }
+        }
+      }
+    },
+    "Bannataanko katsoja?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ban this spectator?"
+          }
+        }
+      }
+    },
+    "%@ poistetaan pöydästä, eikä hän voi liittyä tähän pöytään uudelleen katsojaksi eikä pelaajaksi.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ will be removed from the table and cannot rejoin it, neither as a spectator nor as a player."
+          }
+        }
+      }
+    },
+    "Hiljennys epäonnistui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muting failed."
+          }
+        }
+      }
+    },
+    "Bannaus epäonnistui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banning failed."
+          }
+        }
+      }
+    },
+    "Sinut on poistettu pöydästä, etkä voi liittyä siihen uudelleen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You were removed from the table and cannot rejoin it."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
