@@ -370,7 +370,7 @@ Päivitetty: 2026-10-15 15:20
   + regressiotesti `FlightAnchorTests` (kaatuu ilman korjausta). Swift 200 + 31 + 36 ok.
 
 ## Seuraavaksi
-- **Työn alla (15.10. klo 16:25, aliagentit):** liukuvalinta usean kortin lyöntiin — web; kääntöanimaation livetarkistus — web ja iOS-simulaattori.
+- **Työn alla (15.10. klo 16:25, aliagentit):** kääntöanimaation livetarkistus — web ja iOS-simulaattori.
 - **Paskahousu: kuvakortit vasta 7:n päälle + lyönti pakasta aina (15.10. klo 16:40, ed823b6):** `minRankForFaceCards` oletus 7
   (punainen 2 ja 3–6 estävät J/Q/K:n; legacy 3), `tryDeckAlways` (oletus päällä, legacy false): tryDeck aina kun pakkaa on, myös mustan
   kakkosen jälkeen ja tyhjällä pöydällä; ei kuolleen pinon (tyhjään pöytään lyöty 10/A) jälkeen, vaihtovaiheessa, neljä samaa -valinnassa
@@ -379,6 +379,10 @@ Päivitetty: 2026-10-15 15:20
 - **Botti: voittava lyönti ensin (15.10. klo 16:40, Codex):** paskahousubotti pelaa ulos vievän lyönnin ennen heuristiikkoja/satunnaisuutta/nostoa
   (`winningPaskahousuMove`, server/src/bots.ts); musta 2 mustan 2:n päälle oli jo laillinen (regressiotesti); 200 satunnaistilanteen testi.
   Mergen jälkeen: TS 1638 ok (+26 pg ohitettu), typecheck ok, lint 0 virhettä.
+- **Web: liukuvalinta (15.10. klo 16:50, 669b231):** `web/src/game/swipe.ts` + pointer-käsittely `.hand`:ssa (`touch-action: pan-y`), kortti lisätään
+  jos samanarvoinen ja jokin laillinen siirto sisältää joukon, irrotus lyö jos täsmälleen laillinen (muuten valinta jää, ei toastia), pelkkä klikkaus/
+  tuplaklikkaus ennallaan, pois kasinossa/laistossa. Livenä headless-Chromiumilla: hiiri 1280 px ja kosketus 390 px ok. Web 430 ok, typecheck + lint ok.
+  Huom: iOS näyttää laittomalla joukolla sääntö-toastin, web ei — yhtenäistettävissä.
 - **iOS/macOS: liukuvalinta usean kortin lyöntiin (15.10. klo 16:30, 2932ecd, merge f679722):** `SwipeSelection.swift` (puhdas logiikka),
   `DragGesture(minimumDistance: 8)` käsiviuhkalla simultaneousGesturena (napautus/tuplanapautus/hover/VoiceOver ennallaan), korostus nosto + keltainen
   kehys, irrotus lyö jos täsmälleen laillinen (`quickPlayMove`), muuten sääntö-toast; pois kasinossa/laistossa ja iOS:n vieritettävässä viuhkassa.
