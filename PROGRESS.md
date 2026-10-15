@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 03:35
+Päivitetty: 2026-10-15 03:30
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -235,7 +235,9 @@ Päivitetty: 2026-10-15 03:35
 - **Ristikontra + ramina englanniksi iOS-simulaattorissa (15.10. klo 03:35):** iPhone 17, `TEST_RUNNER_KP_LANG=en`: tilarivi, pinot,
   siirtonapit, pelaajatiedot ja loki englanniksi, ei suomea; palvelimen `table.notice` (vuoromuistutus) englanniksi toastina.
   Uudet XCUITestit `testI18nTour` (kuvat + tekstidumppi) ja `testNotice`, DEBUG `-demoTurnTimeout` (9f602d6). Sovelluskoodia ei muutettu.
-  Kosmeettinen: ristikontran yläpaikalla "34 p" rivittyy. Katsomatta: näiden pelien tulospaneeli englanniksi (peli ei päättynyt ~7 min), palvelimen virheviesti livenä.
+  Kosmeettinen: ristikontran yläpaikalla "34 p" rivittyi (korjattu 03:30). Katsomatta: näiden pelien tulospaneeli englanniksi (peli ei päättynyt ~7 min), palvelimen virheviesti livenä.
+- **iOS: paikan pistetieto ei rivity (15.10. klo 03:30):** ristikontran yläpaikan "34 p" `lineLimit(1)` + `minimumScaleFactor(0.7)` + `layoutPriority(1)` (`TableSeatView.swift`, 5e24852). Swift 229 ok (162 + 31 + 36), iOS Simulator -build ok. Livenä katsomatta.
+  rules/ ja SPEC ennallaan 14.10. klo 23:52 jälkeen; ilman käyttäjää tehtävää SPEC-työtä ei ole jäljellä.
 
 ## Seuraavaksi
 - Englanti: ristikontran/raminan tulospaneeli ja palvelimen virheviesti englanniksi livenä katsomatta (yksikkötestit kattavat).
