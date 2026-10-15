@@ -155,6 +155,80 @@ describe('TableScreen', () => {
     expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: { type: 'playTable', tableCards: ['9H', '9S'] }, seq: 4 });
   });
 
+  it('ruotsalainen: piilokortti lentää omasta piilopinosta pinoon, kääntyy eikä tuplaannu', async () => {
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const id = this.closest?.('[data-pile]')?.getAttribute('data-pile');
+      const [left, top, width, height] = id === 'hidden-0' ? [40, 200, 60, 84] : id === 'pile' ? [300, 90, 60, 84] : [0, 0, 0, 0];
+      return { x: left, y: top, left, top, width, height, right: left + width, bottom: top + height, toJSON: () => ({}) } as DOMRect;
+    });
+    try {
+      const h = makeHarness();
+      const before = view({
+        players: [{ handCount: 0, hand: [] }, { handCount: 0 }, { handCount: 0 }],
+        piles: [
+          { id: 'deck', label: 'Pakka', cards: [], count: 0 },
+          { id: 'pile', label: 'Pino', cards: ['5C'], count: 1 },
+          { id: 'table-0', label: 'Pöytä · paikka 1', cards: [], count: 0 },
+          { id: 'hidden-0', label: 'Piilo · paikka 1', cards: [], count: 3 },
+        ],
+        legalMoves: [{ move: { type: 'playHidden', slot: 0 }, label: 'Käännä piilokortti 1' }] as never,
+      });
+      await open(h, { mySeat: 0, v: before });
+      h.push({
+        type: 'game.event', tableId: 't1', seq: 5,
+        events: [{ type: 'reveal', player: 0, card: '4S', hidden: true }, { type: 'play', player: 0, cards: ['4S'] }],
+      } as never);
+      h.push({
+        type: 'game.view', tableId: 't1', seq: 5,
+        view: view({ ...before, piles: before.piles.map((pile) => pile.id === 'pile' ? { ...pile, cards: ['5C', '4S'], count: 2 } : pile.id === 'hidden-0' ? { ...pile, count: 2 } : pile), legalMoves: [] }),
+        turn: { activeSeats: [1], deadline: null },
+      } as never);
+
+      const flights = [...document.querySelectorAll('[data-testid="flight"]')] as HTMLElement[];
+      expect(flights).toHaveLength(1);
+      expect(flights[0]).toHaveClass('flip');
+      expect(flights[0]).toHaveAttribute('data-card', '4S');
+      expect(flights[0].style.transform).toBe('translate(47px, 209.8px)');
+      expect([...flights[0].querySelectorAll('img')].map((img) => img.getAttribute('src'))).toEqual([
+        '/cards/standard/4S.svg', '/cards/standard/back.svg',
+      ]);
+      expect((document.querySelector('[data-pcard="4S"]') as HTMLElement).style.visibility).toBe('hidden');
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
+  it('ruotsalainen reduced-motion: piilokortti päivittyy staattisena ilman lento- tai kääntö-DOMia', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce'), media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+    try {
+      const h = makeHarness();
+      const before = view({
+        players: [{ handCount: 0, hand: [] }, { handCount: 0 }, { handCount: 0 }],
+        piles: [
+          { id: 'deck', label: 'Pakka', cards: [], count: 0 },
+          { id: 'pile', label: 'Pino', cards: ['5C'], count: 1 },
+          { id: 'table-0', label: 'Pöytä · paikka 1', cards: [], count: 0 },
+          { id: 'hidden-0', label: 'Piilo · paikka 1', cards: [], count: 3 },
+        ],
+        legalMoves: [{ move: { type: 'playHidden', slot: 0 }, label: 'Käännä piilokortti 1' }] as never,
+      });
+      await open(h, { mySeat: 0, v: before });
+      h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'reveal', player: 0, card: '4S', hidden: true }, { type: 'play', player: 0, cards: ['4S'] }] } as never);
+      h.push({
+        type: 'game.view', tableId: 't1', seq: 5,
+        view: view({ ...before, piles: before.piles.map((pile) => pile.id === 'pile' ? { ...pile, cards: ['5C', '4S'], count: 2 } : pile.id === 'hidden-0' ? { ...pile, count: 2 } : pile), legalMoves: [] }),
+        turn: { activeSeats: [1], deadline: null },
+      } as never);
+
+      expect(document.querySelectorAll('[data-testid="flight"]')).toHaveLength(0);
+      expect(document.querySelector('[data-pile="hidden-0"] .pile-label')).toHaveTextContent('Piilo · paikka 1 · 2');
+      expect(document.querySelector('[data-pcard="4S"]')).not.toBeNull();
+      expect((document.querySelector('[data-pcard="4S"]') as HTMLElement).style.visibility).toBe('');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('katsojatila: ei kättä eikä siirtoja', async () => {
     const h = makeHarness();
     const v = view({ viewer: 'spectator', players: [{ handCount: 3 }, { handCount: 5 }, { handCount: 4 }], legalMoves: [] });
