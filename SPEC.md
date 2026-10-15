@@ -108,6 +108,8 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - Sääntöopas, sääntö-popupit ja Options (yleinen, kaikki pelit ja UI:t, käyttäjä 15.10.): (1) jokaisessa pelipöydässä on sääntöopas, joka näyttää pöydän sen hetken säännöt ja asetukset. (2) Laiton siirto estetään, ja näytölle nousee kauniisti animoitu popup, jossa lukee juuri se sääntö, joka siirron estää (engine palauttaa hylkäyssyyn sääntökoodina, joka lokalisoidaan). Hylkäysanimaatio säilyy. (3) Sääntö-popupit voi kytkeä pois päältä kesken pelin, pelaajakohtaisesti, ja asetus tallentuu. (4) Pöydässä on Options-nappi, joka avaa sivulaatikon (side drawer). Siinä säädetään kaikki pelaajan asetukset, mukaan lukien sääntö-popupien kytkin, ja sieltä avataan sääntöopas.
 
+- Pelaamattomat kortit tummennettuina (yleinen, kaikki pelit ja UI:t, käyttäjä 15.10.): pelaajan omassa kädessä kortit, joita ei sillä hetkellä voi sääntöjen mukaan lyödä, näytetään tummennettuina. Oletuksena päällä, ja pelaaja voi kytkeä sen pois Options-paneelista. Lyötävät kortit näkyvät normaalisti. Tummennus päivittyy aina pöydän tilan ja vuoron mukaan, eikä se paljasta mitään, mitä pelaaja ei saisi tietää (esim. valepaskassa kaikki kortit ovat lyötäviä).
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
