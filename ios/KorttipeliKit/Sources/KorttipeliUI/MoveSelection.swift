@@ -70,6 +70,40 @@ enum MoveSelection {
         return singleSelect ? [index] : current.union([index])
     }
 
+    /// Monivalinta laillisten siirtojen rajaamana: uusi kortti lisätään valintaan vain, jos jokin laillinen siirto sisältää
+    /// koko valinnan + uuden kortin (käytännössä samanarvoiset kortit, pelin rajoitukset huomioiden). Muuten aiemmat
+    /// valinnat poistuvat ja valituksi jää vain uusi kortti. `moves == nil` (ei omaa vuoroa) = vapaa monivalinta.
+    static func toggledSelection(_ current: Set<Int>, index: Int, hand: [Card], moves: [LabeledMove]?) -> Set<Int> {
+        if current.contains(index) { return current.subtracting([index]) }
+        let next = current.union([index])
+        guard let moves, !current.isEmpty, hasCardMoves(moves) else { return next }
+        let chosen = next.sorted().compactMap { $0 < hand.count ? hand[$0] : nil }
+        return moves.contains { isSubMultiset(chosen, of: cards(of: $0)) } ? next : [index]
+    }
+
+    private static func isSubMultiset(_ sub: [Card], of all: [Card]) -> Bool {
+        var left = all.map(\.code)
+        for c in sub {
+            guard let i = left.firstIndex(of: c.code) else { return false }
+            left.remove(at: i)
+        }
+        return true
+    }
+
+    /// Pikalyönti: valitut kortit (+ tuplanapautettu) lyödään kerralla, jos täsmälleen yksi laillinen siirto vastaa
+    /// tätä korttijoukkoa (ei pöytäkortteja). Yhdelle kortille sama kuin `quickMove`.
+    static func quickPlayMove(cards chosen: [Card], in moves: [LabeledMove]) -> LabeledMove? {
+        if chosen.isEmpty { return nil }
+        if chosen.count == 1 { return quickMove(for: chosen[0], in: moves) }
+        let m = moves.filter { tableCards(of: $0).isEmpty && sameCards(cards(of: $0), chosen) }
+        return m.count == 1 ? m[0] : nil
+    }
+
+    /// Pinon nosto (paskahousun `pickUp`), jos laillinen.
+    static func pickUpMove(in moves: [LabeledMove]) -> LabeledMove? {
+        moves.first { $0.move["type"]?.stringValue == "pickUp" }
+    }
+
     /// Himmennetäänkö kortti: vain omalla vuorolla ja kun laillisia siirtoja on.
     static func isDimmed(_ card: Card, moves: [LabeledMove], myTurn: Bool) -> Bool {
         guard myTurn, !moves.isEmpty else { return false }

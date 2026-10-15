@@ -56,6 +56,12 @@ struct TableView: View {
     /// Hiiren alla oleva käsikortti (macOS/iPad-osoitin): näyttää ottovaihtoehdot heti ilman valintaa.
     @State private var hoverIndex: Int?
     @State private var hoverClearTask: Task<Void, Never>?
+    /// Paskahousun kaato: kaatokortit näkyvissä pinon päällä `BurnLogic.holdTime` ajan.
+    @State private var burnHold: BurnHold?
+    @State private var burnCounter = 0
+    @State private var burnTask: Task<Void, Never>?
+    /// Viimeksi nähty ei-tyhjä ottopino (kaadettavien korttien selvitykseen).
+    @State private var knownPile: [Card] = []
 
     private var base: BaseView? { session.view?.base }
     private var moves: [LabeledMove] { session.view?.legalMoves ?? [] }
@@ -71,6 +77,7 @@ struct TableView: View {
     private var myTurn: Bool { !isSpectator && session.isMyTurn && base?.phase != "finished" }
     /// Oma vuoro tai vuoron ulkopuolinen epäily (Valetta!): siirtopainikkeet näkyvät.
     private var canAct: Bool { !isSpectator && session.canAct && base?.phase != "finished" }
+    private var mainPileCards: [Card] { base?.piles.first { $0.id == "pile" }?.visibleCards ?? [] }
     private var selectedCards: [Card] { selected.sorted().compactMap { $0 < hand.count ? hand[$0] : nil } }
     private var myTablePile: PileView? {
         guard let s = mySeat else { return nil }
@@ -129,6 +136,9 @@ struct TableView: View {
         .animation(.snappy(duration: 0.25).unless(reduceMotion), value: selected)
         .animation(.snappy(duration: 0.25).unless(reduceMotion), value: selectedTable)
         .environment(\.tablePick, tablePick)
+        .environment(\.pileTap, pileTap)
+        .onChange(of: mainPileCards) { _, new in if !new.isEmpty { knownPile = new } }
+        .onAppear { knownPile = mainPileCards }
         .environment(\.redKingReveal, redKingReveal)
         .onChange(of: session.seq) { _, _ in selected = []; selectedTable = []; previewIndex = nil }
         .onChange(of: selected) { _, _ in previewIndex = nil }
@@ -143,6 +153,7 @@ struct TableView: View {
             let fresh = Array(session.events.suffix(n))
             react(ReactionMapper.reactions(game: session.table?.gameType ?? "", events: fresh))
             if let r = RedKingRejection.latest(in: fresh) { showRejection(r) }
+            startBurnHold(fresh)
             startFlights(fresh)
             if CaptureChoice.supports(game: gameType) {
                 let r = DealSummaryLogic.apply(events: fresh, to: dealHistory, showing: showDealSummary, mySeat: mySeat)
@@ -181,6 +192,28 @@ struct TableView: View {
         .environment(\.cardMatchEnabled, false)
         .environment(\.hiddenArrivals, HiddenArrivals.make(batches: flightBatches, landed: landedFlights, mySeat: mySeat))
         .environment(\.captureHighlight, previewOption.map { CaptureHighlight(preview: $0) })
+    }
+
+    /// Pinon nosto napauttamalla pinoa, kun nosto on laillinen siirto (oma vuoro).
+    private var pileTap: PileTap? {
+        guard myTurn, gameType == "paskahousu", let m = MoveSelection.pickUpMove(in: moves) else { return nil }
+        return PileTap(pileID: "pile") { play(m) }
+    }
+
+    /// Kaato: pidä kaatokortit pinon päällä, soita ääni ja näytä "Kaato!".
+    private func startBurnHold(_ fresh: [JSONValue]) {
+        guard gameType == "paskahousu" else { return }
+        let types = fresh.compactMap { $0["type"]?.stringValue }
+        defer { if types.contains("burn") || types.contains("pickUp") { knownPile = [] } }
+        burnCounter += 1
+        guard let hold = BurnLogic.hold(events: fresh, knownPile: knownPile, n: burnCounter) else { return }
+        burnHold = hold
+        BurnSound.play()
+        burnTask?.cancel()
+        burnTask = Task {
+            try? await Task.sleep(for: .seconds(BurnLogic.holdTime))
+            if !Task.isCancelled { withAnimation(.easeOut(duration: 0.2).unless(reduceMotion)) { burnHold = nil } }
+        }
     }
 
     /// Käynnistää tapahtumista johdetun lentoerän; poistaa sen kun animaatio on päättynyt. Reduce Motion: ei liikettä.
@@ -314,6 +347,9 @@ struct TableView: View {
                     .frame(width: center.width, height: center.height)
                     .flightAnchor("center")
                     .position(x: size.width / 2, y: size.height / 2)
+                if let hold = burnHold {
+                    BurnBanner().id(hold.n).position(x: size.width / 2, y: size.height / 2)
+                }
                 if !captureOptions.isEmpty {
                     // Oman paikan yläpuolelle (ei peitä nimeä/avataria eikä "Napauta uudelleen" -vihjettä sen päälle).
                     CaptureChooserView(options: captureOptions, preview: $previewIndex, finnishIndex: finnishIndex,
@@ -382,7 +418,8 @@ struct TableView: View {
             ScaledToFit(available: size) {
             VStack(spacing: 6) {
                 FlowLayout(spacing: 12) {
-                    ForEach(others) { pile in
+                    ForEach(others) { rawPile in
+                        let pile = BurnLogic.displayed(rawPile, hold: burnHold)
                         PileStackView(pile: pile, cardWidth: rows.isEmpty ? regularCW : rowCW, maxWidth: size.width,
                                       finnishIndex: finnishIndex, namespace: cardNS,
                                       spread: (gameType == "kasino" || gameType == "laistokasino") && pile.id == "table")
@@ -490,9 +527,13 @@ struct TableView: View {
 
     /// Kortin tuplanapautus: kasinossa lyönti pöytään (tai valittu ottoyhdistelmä) – ottoa ei koskaan pakoteta;
     /// muissa peleissä pikasiirto, jos yksiselitteinen.
-    private func doubleTapMove(for card: Card) -> LabeledMove? {
+    private func doubleTapMove(for card: Card, index: Int? = nil) -> LabeledMove? {
         if CaptureChoice.supports(game: gameType) { return CaptureChoice.doubleTapMove(for: card, preview: previewOption, in: moves) }
-        return MoveSelection.quickMove(for: card, in: moves)
+        // Pikalyönti: valitut samanarvoiset kortit + tuplanapautettu kortti kerralla (tuplanapautus ehtii vaihtaa valinnan kahdesti).
+        guard let index else { return MoveSelection.quickMove(for: card, in: moves) }
+        let idxs = selected.contains(index) ? selected : selected.union([index])
+        let cards = idxs.sorted().compactMap { $0 < hand.count ? hand[$0] : nil }
+        return MoveSelection.quickPlayMove(cards: cards, in: moves)
     }
 
     private var hiddenHand: Set<Card> {
@@ -530,10 +571,12 @@ struct TableView: View {
                             .offset(x: CGFloat(i) * st.step, y: (isSel ? 0 : 16) + CGFloat(abs(a)) * 0.35)
                             .opacity(hiddenHand.contains(card) ? 0 : 1)
                             .onTapGesture {
-                                selected = MoveSelection.toggledSelection(selected, index: i, singleSelect: CaptureChoice.supports(game: gameType))
+                                selected = CaptureChoice.supports(game: gameType)
+                                    ? MoveSelection.toggledSelection(selected, index: i, singleSelect: true)
+                                    : MoveSelection.toggledSelection(selected, index: i, hand: hand, moves: myTurn ? moves : nil)
                             }
                             .simultaneousGesture(TapGesture(count: 2).onEnded {
-                                if myTurn, let m = doubleTapMove(for: card) { play(m) }
+                                if myTurn, let m = doubleTapMove(for: card, index: i) { play(m) }
                             })
                             .onHover { inside in if myTurn { holdHover(card: i, on: inside) } }
                             .accessibilityAddTraits(isSel ? .isSelected : [])

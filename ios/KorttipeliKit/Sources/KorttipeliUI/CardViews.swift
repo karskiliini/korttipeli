@@ -127,6 +127,8 @@ struct PileStackView: View {
     @Environment(\.redKingReveal) private var redKingReveal
     @Environment(\.captureHighlight) private var captureHighlight
     @Environment(\.hiddenArrivals) private var hiddenArrivals
+    @Environment(\.pileTap) private var pileTap
+    @State private var hovering = false
 
     var body: some View {
         let visible = pile.visibleCards
@@ -158,6 +160,7 @@ struct PileStackView: View {
             }
         }
         .flightAnchor("pile:\(pile.id)")
+        .modifier(PileTapModifier(tap: pileTap?.pileID == pile.id ? pileTap : nil, hovering: $hovering))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("\(EngineText.label(pile)), \(pile.count) korttia", bundle: .module))
     }
@@ -418,4 +421,41 @@ private struct CardMatch: ViewModifier {
 
 extension View {
     func cardMatch(id: String, in namespace: Namespace.ID) -> some View { modifier(CardMatch(id: id, namespace: namespace)) }
+}
+
+/// Pinon nosto napauttamalla pinoa (paskahousu): kun nosto on laillinen, pino korostuu osoittimen alla ja napautus nostaa.
+struct PileTap: Sendable {
+    var pileID: String
+    var action: @MainActor @Sendable () -> Void
+}
+
+private struct PileTapKey: EnvironmentKey { static let defaultValue: PileTap? = nil }
+extension EnvironmentValues {
+    var pileTap: PileTap? {
+        get { self[PileTapKey.self] }
+        set { self[PileTapKey.self] = newValue }
+    }
+}
+
+private struct PileTapModifier: ViewModifier {
+    let tap: PileTap?
+    @Binding var hovering: Bool
+
+    func body(content: Content) -> some View {
+        if let tap {
+            content
+                .padding(4)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.yellow.opacity(hovering ? 0.25 : 0.08)))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.yellow.opacity(hovering ? 0.95 : 0.35), lineWidth: hovering ? 2.5 : 1))
+                .scaleEffect(hovering ? 1.04 : 1)
+                .animation(.snappy(duration: 0.15), value: hovering)
+                .contentShape(Rectangle())
+                .onHover { hovering = $0 }
+                .onTapGesture { tap.action() }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction(named: Text("Nosta pino", bundle: .module)) { tap.action() }
+        } else {
+            content
+        }
+    }
 }

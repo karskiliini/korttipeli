@@ -8942,6 +8942,36 @@
           }
         }
       }
+    },
+    "Kaato!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Burn!"
+          }
+        }
+      }
+    },
+    "Äänet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sounds"
+          }
+        }
+      }
+    },
+    "Nosta pino": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick up the pile"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

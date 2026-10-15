@@ -57,7 +57,7 @@ struct TableSeatView: View {
                 .foregroundStyle(.white)
             HStack(spacing: 4) {
                 if showFan && seat.handCount > 0 {
-                    CardBackFan(count: seat.handCount, width: 12)
+                    OpponentHandView(count: seat.handCount, cardWidth: 11)
                     Text("\(seat.handCount)").font(.caption2.weight(.bold)).foregroundStyle(.white)
                 }
                 badges
