@@ -370,9 +370,15 @@ Päivitetty: 2026-10-15 15:20
   + regressiotesti `FlightAnchorTests` (kaatuu ilman korjausta). Swift 200 + 31 + 36 ok.
 
 ## Seuraavaksi
-- **Työn alla (15.10. klo 16:25, aliagentit):** paskahousu `minRankForFaceCards` = 7 (myös punaisen kakkosen päälle kielletty, KORKEA)
-  + lyönti pakasta aina kun saa lyödä (myös mustan kakkosen jälkeen; ei pakollisessa 10/A-nostossa) — engine; liukuvalinta usean
-  kortin lyöntiin — web; kääntöanimaation livetarkistus — web ja iOS-simulaattori; botti: voittava siirto ensin (Codex).
+- **Työn alla (15.10. klo 16:25, aliagentit):** liukuvalinta usean kortin lyöntiin — web; kääntöanimaation livetarkistus — web ja iOS-simulaattori.
+- **Paskahousu: kuvakortit vasta 7:n päälle + lyönti pakasta aina (15.10. klo 16:40, ed823b6):** `minRankForFaceCards` oletus 7
+  (punainen 2 ja 3–6 estävät J/Q/K:n; legacy 3), `tryDeckAlways` (oletus päällä, legacy false): tryDeck aina kun pakkaa on, myös mustan
+  kakkosen jälkeen ja tyhjällä pöydällä; ei kuolleen pinon (tyhjään pöytään lyöty 10/A) jälkeen, vaihtovaiheessa, neljä samaa -valinnassa
+  eikä valepaskassa. TULKINTA: tyhjään pöytään pakasta käännetty kuvakortti nostetaan, jos pakkaa jää (noFaceOnEmptyWhileDeck).
+  Mustan kakkosen jälkeistä bugia ei saatu toistettua enginessä (vanhakin salli, jos kädessä ei lyötävää) — jos näkyy yhä, vika asiakkaassa.
+- **Botti: voittava lyönti ensin (15.10. klo 16:40, Codex):** paskahousubotti pelaa ulos vievän lyönnin ennen heuristiikkoja/satunnaisuutta/nostoa
+  (`winningPaskahousuMove`, server/src/bots.ts); musta 2 mustan 2:n päälle oli jo laillinen (regressiotesti); 200 satunnaistilanteen testi.
+  Mergen jälkeen: TS 1638 ok (+26 pg ohitettu), typecheck ok, lint 0 virhettä.
 - **iOS/macOS: liukuvalinta usean kortin lyöntiin (15.10. klo 16:30, 2932ecd, merge f679722):** `SwipeSelection.swift` (puhdas logiikka),
   `DragGesture(minimumDistance: 8)` käsiviuhkalla simultaneousGesturena (napautus/tuplanapautus/hover/VoiceOver ennallaan), korostus nosto + keltainen
   kehys, irrotus lyö jos täsmälleen laillinen (`quickPlayMove`), muuten sääntö-toast; pois kasinossa/laistossa ja iOS:n vieritettävässä viuhkassa.
