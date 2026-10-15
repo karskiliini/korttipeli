@@ -112,6 +112,8 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - Ottopakka (yleinen, kaikki pelit ja UI:t, käyttäjä 15.10.): pakka näytetään korttipinona selkäpuoli ylöspäin. Pinon paksuuden pitää näkyä selvästi (kerrostetut kortinreunat), niin että pelaaja voi arvioida silmämääräisesti, onko jäljellä muutama kortti vai enää yksi (esim. paksuus kerroksina 1, 2, 3, 4–5, 6–10, 11+; yksi kortti näkyy selvästi yksittäisenä korttina), mutta korttimäärää ei näytetä numerona tai muuna tarkkana tietona. Kun pakka loppuu, pino katoaa animoidusti.
 
+- Sääntö-popupin sijainti ja kesto (tarkennus, käyttäjä 15.10.): popup ei saa peittää pöytää eikä pelaajan kättä. Se näytetään pöydän reunan ulkopuolella, esimerkiksi ylä- tai sivureunassa toastina, myös mobiilissa. Popup katoaa itsestään animoidusti 5 sekunnin kuluttua, ja sen voi sulkea aiemmin napauttamalla.
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
