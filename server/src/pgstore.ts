@@ -83,6 +83,7 @@ export class PgStore implements Store {
       // Migraatiot (vanhoille kannoille): ALTER TABLE ... ADD COLUMN IF NOT EXISTS.
       await client.query('ALTER TABLE seats ADD COLUMN IF NOT EXISTS bot_avatar TEXT');
       await client.query('ALTER TABLE push_tokens ADD COLUMN IF NOT EXISTS lang TEXT');
+      await client.query('ALTER TABLE games ADD COLUMN IF NOT EXISTS dealer INTEGER');
       await client.query('COMMIT');
     } catch (e) {
       await client.query('ROLLBACK').catch(() => {});
@@ -242,12 +243,13 @@ export class PgStore implements Store {
     return {
       id: r.id, tableId: r.table_id, seed: r.seed, engineVersion: r.engine_version,
       startedAt: r.started_at, endedAt: r.ended_at, result: (r.result ?? null) as GameResult | null,
+      ...(r.dealer === null || r.dealer === undefined ? {} : { dealer: Number(r.dealer) }),
     };
   }
   async createGame(g: GameRow): Promise<void> {
     await this.exec(
-      'INSERT INTO games (id, table_id, seed, engine_version, started_at, ended_at, result) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb)',
-      [g.id, g.tableId, g.seed, g.engineVersion, g.startedAt, g.endedAt, g.result ? JSON.stringify(g.result) : null],
+      'INSERT INTO games (id, table_id, seed, engine_version, started_at, ended_at, result, dealer) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8)',
+      [g.id, g.tableId, g.seed, g.engineVersion, g.startedAt, g.endedAt, g.result ? JSON.stringify(g.result) : null, g.dealer ?? null],
     );
   }
   async finishGame(gameId: string, endedAt: string, result: GameResult): Promise<void> {

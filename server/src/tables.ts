@@ -94,6 +94,14 @@ interface TableRec {
   autoTimer: TimerHandle | null;
   autoSeq: number;
   removed: boolean;
+  /** Paikat, joilta ihminen poistui kesken pelin (botti jatkaa); vapautuvat uudelle pelaajalle uudessa pelissä (`table.rematch`). */
+  vacated: Set<number>;
+  /** Päättynyt pöytä on poistettu lobbystä (linger kului), mutta pysyy muistissa niin kauan kuin joku istuja on paikalla (uusi peli). */
+  hidden: boolean;
+  /** Käynnissä olevan / viimeisen pelin ensimmäinen jakaja (puuttuu = pelin oletus). */
+  currentDealer?: number;
+  /** Seuraavan pelin jakaja (asetetaan uudessa pelissä; puuttuu = pelin oletus). */
+  nextDealer?: number;
 }
 
 interface TurnRec {
@@ -205,7 +213,7 @@ export class TableManager {
   /** Julkiset pöydät (lobby ja GET /tables). */
   publicTables(gameType: string | null = null): TableSummary[] {
     return [...this.tables.values()]
-      .filter((r) => r.row.visibility === 'public' && (gameType === null || r.row.gameType === gameType))
+            .filter((r) => !r.hidden && r.row.visibility === 'public' && (gameType === null || r.row.gameType === gameType))
       .map((r) => this.summary(r));
   }
 
@@ -334,7 +342,7 @@ export class TableManager {
     return {
       row, module, slots, seatOrder: slots.flatMap((s) => (s.user ? [s.user.id] : [])), spectators: new Set(), spectatorUsers: new Map(), mutes: new Map(), bans: new Set(), session: null, lock: new Serial(),
       botTimers: new Set(), botPending: new Set(), number: this.nextNumber++, botAvatars: new Map(),
-      turns: new Map(), timeouts: new Map(), autopilot: new Set(), removeTimer: null, idleTimer: null, autoTimer: null, autoSeq: -1, removed: false,
+      turns: new Map(), timeouts: new Map(), autopilot: new Set(), removeTimer: null, idleTimer: null, autoTimer: null, autoSeq: -1, removed: false, vacated: new Set(), hidden: false,
     };
   }
 
@@ -413,6 +421,7 @@ export class TableManager {
         await this.o.store.setSeat({ tableId: rec.row.id, index, userId: null, isBot: true, botAvatarId });
         rec.slots[index] = { user: null, isBot: true };
         rec.botAvatars.set(index, botAvatarId);
+        rec.vacated.add(index);
         this.clearTurn(rec, index);
         rec.timeouts.delete(index);
         rec.autopilot.delete(index);
@@ -425,13 +434,18 @@ export class TableManager {
         if (rec.session && !rec.session.finished) this.scheduleBots(rec);
         return;
       }
-      this.requireWaiting(rec);
+      // Odottavassa ja päättyneessä pöydässä paikka vapautuu; päättyneessä pöydässä event log säilyy.
+      const finished = rec.row.status === 'finished';
+      if (!finished) this.requireWaiting(rec);
       await this.o.store.setSeat({ tableId: rec.row.id, index, userId: null, isBot: false });
       rec.slots[index] = { user: null, isBot: false };
+      rec.vacated.delete(index);
       rec.seatOrder = rec.seatOrder.filter((id) => id !== uid);
       client.send({ type: 'table.state', table: this.summary(rec), mySeat: null, spectating: false });
-      if (rec.slots.every((s) => s.user === null)) await this.deleteWaiting(rec);
-      else {
+      if (rec.slots.every((s) => s.user === null)) {
+        if (finished) this.removeFinished(rec);
+        else await this.deleteWaiting(rec);
+      } else {
         // Isäntä lähti: isännyys siirtyy aiemmin istuneelle jäljellä olevalle ihmiselle (createdBy päivittyy lobbyyn ja pöytätilaan).
         if (rec.row.createdBy === uid) {
           const next = rec.seatOrder.find((id) => this.seatOf(rec, id) >= 0) ?? rec.slots.find((s) => s.user)?.user?.id;
@@ -515,6 +529,59 @@ export class TableManager {
       await this.fillBots(rec);
       await this.startGame(rec);
     });
+  }
+
+  /**
+   * Uusi peli (`table.rematch`): päättyneessä pöydässä kuka tahansa istuva ihminen aloittaa saman pelin samoilla
+   * säännöillä ja paikoilla. Kesken pelin lähteneiden ihmisten bottikorvikkeet vapautuvat uusille pelaajille; jos kaikki
+   * paikat ovat täynnä peli alkaa heti, muuten pöytä palaa odotustilaan (liittyminen, isännän `table.start`).
+   * Jakaja siirtyy seuraavalle paikalle, siemen on uusi ja peli on uusi `games`-rivi samassa pöydässä.
+   */
+  rematch(client: Client, tableId: string): Promise<void> {
+    const rec = this.get(tableId);
+    return rec.lock.run(async () => {
+      if (rec.removed) throw new ServerError('not_found', srv('table.notFound'));
+      if (this.seatOf(rec, client.user.id) < 0) throw new ServerError('forbidden', srv('table.rematchSeatedOnly'));
+      if (rec.row.status !== 'finished') throw new ServerError('conflict', srv('table.rematchNotFinished'));
+      const n = rec.slots.length;
+      for (const index of [...rec.vacated]) {
+        if (!rec.slots[index]?.isBot) continue;
+        await this.o.store.setSeat({ tableId: rec.row.id, index, userId: null, isBot: false });
+        rec.slots[index] = { user: null, isBot: false };
+        rec.botAvatars.delete(index);
+      }
+      rec.vacated.clear();
+      await this.o.store.updateTableStatus(rec.row.id, 'waiting');
+      if (rec.removeTimer) clearTimeout(rec.removeTimer);
+      rec.removeTimer = null;
+      rec.hidden = false;
+      rec.row.status = 'waiting';
+      for (const seat of [...rec.turns.keys()]) this.clearTurn(rec, seat);
+      rec.timeouts.clear();
+      rec.autopilot.clear();
+      const last = rec.currentDealer ?? rec.module.initialDealer?.(n) ?? n - 1;
+      rec.nextDealer = (last + 1) % n;
+      if (this.isFull(rec)) await this.startGame(rec);
+      else {
+        this.changed(rec);
+        this.updateIdle(rec);
+      }
+    });
+  }
+
+  /** Päättyneen pöydän poisto muistista ja lobbystä (DB:ssä pöytä, paikat ja event logit säilyvät). */
+  private removeFinished(rec: TableRec): void {
+    if (rec.removed) return;
+    rec.removed = true;
+    if (rec.removeTimer) clearTimeout(rec.removeTimer);
+    rec.removeTimer = null;
+    this.tables.delete(rec.row.id);
+    this.recentChats.delete(rec.row.id);
+    this.o.lobby.publishRemoved(rec.row.id);
+    for (const uid of rec.spectators) {
+      this.o.hub.sendToUser(uid, { type: 'error', code: 'not_found', ...srvFields('table.removed') });
+      void this.o.store.removeSpectator(rec.row.id, uid).catch(() => undefined);
+    }
   }
 
   private async dropSpectator(rec: TableRec, userId: string): Promise<void> {
@@ -616,14 +683,20 @@ export class TableManager {
   }
 
   private async startGame(rec: TableRec): Promise<void> {
+    // Uusinnassa (nextDealer asetettu) jakaja kiertää ja siemen on aina uusi; ensimmäisessä pelissä pelin oletusjakaja.
+    const dealer = rec.nextDealer;
     const game: GameRow = {
-      id: randomUUID(), tableId: rec.row.id, seed: this.o.devSeeds?.[rec.row.gameType] ?? newSeed(), engineVersion: ENGINE_VERSION,
+      id: randomUUID(), tableId: rec.row.id,
+      seed: (dealer === undefined ? this.o.devSeeds?.[rec.row.gameType] : undefined) ?? newSeed(), engineVersion: ENGINE_VERSION,
       startedAt: new Date(this.o.now()).toISOString(), endedAt: null, result: null,
+      ...(dealer === undefined ? {} : { dealer }),
     };
     const session = GameSession.start(this.makeSession(rec, game));
     await this.o.store.updateTableStatus(rec.row.id, 'playing');
     await this.o.store.createGame(game);
     rec.row.status = 'playing';
+    rec.currentDealer = dealer;
+    rec.nextDealer = undefined;
     this.clearIdle(rec);
     rec.session = session;
     this.changed(rec);
@@ -674,11 +747,17 @@ export class TableManager {
   private scheduleRemoval(rec: TableRec): void {
     if (this.closed || rec.removeTimer) return;
     rec.removeTimer = setTimeout(() => {
-      rec.removed = true;
-      this.tables.delete(rec.row.id);
-      this.recentChats.delete(rec.row.id);
-      this.o.lobby.publishRemoved(rec.row.id);
-      void this.o.store.clearSpectators().catch(() => undefined);
+      rec.removeTimer = null;
+      void rec.lock
+        .run(async () => {
+          if (this.closed || rec.removed || rec.row.status !== 'finished') return;
+          if (this.hasConnectedHuman(rec)) {
+            // Istuja on vielä paikalla: pöytä poistuu lobbystä mutta pysyy muistissa uutta peliä varten.
+            rec.hidden = true;
+            this.o.lobby.publishRemoved(rec.row.id);
+          } else this.removeFinished(rec);
+        })
+        .catch((e) => this.o.logger.error('Päättyneen pöydän poisto epäonnistui', e));
     }, this.o.finishedLingerMs);
     rec.removeTimer.unref?.();
   }
@@ -978,6 +1057,14 @@ export class TableManager {
           .catch((e) => this.o.logger.error('Katsojan poisto epäonnistui', e));
       } else if (this.seatOf(rec, uid) >= 0) {
         this.updateIdle(rec);
+        if (rec.hidden && rec.row.status === 'finished' && !this.hasConnectedHuman(rec)) {
+          void rec.lock
+            .run(async () => {
+              if (rec.hidden && rec.row.status === 'finished' && !this.hasConnectedHuman(rec)) this.removeFinished(rec);
+            })
+            .catch((e) => this.o.logger.error('Päättyneen pöydän poisto epäonnistui', e));
+          continue;
+        }
         this.broadcastExcept(rec, uid);
       }
     }
@@ -1035,6 +1122,7 @@ export class TableManager {
           const games = await store.getGamesByTable(row.id);
           const game = games.filter((g) => g.endedAt === null).at(-1);
           if (!game) throw new Error('keskeneräistä peliä ei löydy');
+          rec.currentDealer = game.dealer;
           rec.session = await GameSession.restore(this.makeSession(rec, game));
           if (rec.session.finished) {
             await store.finishGame(game.id, new Date(this.o.now()).toISOString(), rec.session.state.result!);

@@ -101,7 +101,7 @@ export class GameSession {
   }
 
   static start(init: Omit<SessionInit, 'state' | 'seq'> & { numPlayers: number }): GameSession {
-    const state = init.module.init(init.config, init.numPlayers, init.game.seed);
+    const state = init.module.init(init.config, init.numPlayers, init.game.seed, init.game.dealer);
     return new GameSession({ ...init, state, seq: 0 });
   }
 
@@ -111,7 +111,7 @@ export class GameSession {
     if (game.engineVersion !== ENGINE_VERSION) {
       throw new Error(`Pelin ${game.id} engineVersion ${game.engineVersion} != ${ENGINE_VERSION}`);
     }
-    let state = module.init(init.config, init.numPlayers, game.seed);
+    let state = module.init(init.config, init.numPlayers, game.seed, game.dealer);
     const delay = Math.max(0, init.spectatorDelay ?? 0);
     const hist: HistEntry[] = [{ seq: 0, state, events: [] }];
     const moves = await store.getMoves(game.id);

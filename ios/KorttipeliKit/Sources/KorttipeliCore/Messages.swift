@@ -22,6 +22,8 @@ public enum ClientMessage: Hashable, Sendable {
     case tableSpectate(reqId: String?, tableId: String)
     case tableAddBot(reqId: String?, tableId: String, seat: Int?)
     case tableStart(reqId: String?, tableId: String)
+    /// Uusi peli päättyneessä pöydässä (sama porukka ja säännöt, jakaja vaihtuu).
+    case tableRematch(reqId: String?, tableId: String)
     case gameMove(reqId: String?, tableId: String, move: JSONValue, seq: Int)
     case gameResync(reqId: String?, tableId: String)
     case chatSend(reqId: String?, tableId: String, text: String)
@@ -43,6 +45,7 @@ public enum ClientMessage: Hashable, Sendable {
         case .tableSpectate: return "table.spectate"
         case .tableAddBot: return "table.addBot"
         case .tableStart: return "table.start"
+        case .tableRematch: return "table.rematch"
         case .gameMove: return "game.move"
         case .gameResync: return "game.resync"
         case .chatSend: return "chat.send"
@@ -57,7 +60,7 @@ public enum ClientMessage: Hashable, Sendable {
         switch self {
         case .hello(let r, _), .lobbySubscribe(let r, _), .lobbyUnsubscribe(let r), .tableCreate(let r, _),
              .tableJoin(let r, _, _), .tableLeave(let r, _), .tableSpectate(let r, _), .tableAddBot(let r, _, _),
-             .tableStart(let r, _), .gameMove(let r, _, _, _), .gameResync(let r, _), .chatSend(let r, _, _), .tableMute(let r, _, _), .tableUnmute(let r, _, _),
+             .tableStart(let r, _), .tableRematch(let r, _), .gameMove(let r, _, _, _), .gameResync(let r, _), .chatSend(let r, _, _), .tableMute(let r, _, _), .tableUnmute(let r, _, _),
              .tableBan(let r, _, _), .ping(let r):
             return r
         }
@@ -75,6 +78,7 @@ public enum ClientMessage: Hashable, Sendable {
         case .tableSpectate(_, let t): return .tableSpectate(reqId: id, tableId: t)
         case .tableAddBot(_, let t, let s): return .tableAddBot(reqId: id, tableId: t, seat: s)
         case .tableStart(_, let t): return .tableStart(reqId: id, tableId: t)
+        case .tableRematch(_, let t): return .tableRematch(reqId: id, tableId: t)
         case .gameMove(_, let t, let m, let q): return .gameMove(reqId: id, tableId: t, move: m, seq: q)
         case .gameResync(_, let t): return .gameResync(reqId: id, tableId: t)
         case .chatSend(_, let t, let x): return .chatSend(reqId: id, tableId: t, text: x)
@@ -128,6 +132,7 @@ extension ClientMessage: Codable {
         case "table.spectate": self = .tableSpectate(reqId: r, tableId: try s("tableId"))
         case "table.addBot": self = .tableAddBot(reqId: r, tableId: try s("tableId"), seat: oi("seat"))
         case "table.start": self = .tableStart(reqId: r, tableId: try s("tableId"))
+        case "table.rematch": self = .tableRematch(reqId: r, tableId: try s("tableId"))
         case "game.move":
             self = .gameMove(reqId: r, tableId: try s("tableId"),
                              move: try c.decode(JSONValue.self, forKey: DynKey("move")),
@@ -162,7 +167,7 @@ extension ClientMessage: Codable {
         case .tableJoin(_, let t, let seat), .tableAddBot(_, let t, let seat):
             try c.encode(t, forKey: DynKey("tableId"))
             try c.encodeIfPresent(seat, forKey: DynKey("seat"))
-        case .tableLeave(_, let t), .tableSpectate(_, let t), .tableStart(_, let t), .gameResync(_, let t):
+        case .tableLeave(_, let t), .tableSpectate(_, let t), .tableStart(_, let t), .tableRematch(_, let t), .gameResync(_, let t):
             try c.encode(t, forKey: DynKey("tableId"))
         case .gameMove(_, let t, let m, let q):
             try c.encode(t, forKey: DynKey("tableId"))

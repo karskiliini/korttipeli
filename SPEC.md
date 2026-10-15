@@ -78,6 +78,7 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 - Pöydässä yksi yhteinen chat kaikille (pelaajat ja katsojat), ei rajoitusta pelin aikana.
 - Pelaaja voi hiljentää katsojan omasta näkymästään tai poistaa häiritsevän katsojan pöydästä (ei pääse takaisin samaan pöytään).
 - Vieraskirjautuminen (pelkkä nimi) riittää pelaamiseen.
+- Uusi peli ja Poistu (15.10.): pelin päätyttyä Uusi peli -nappi (`table.rematch`) aloittaa saman pelin samoilla säännöillä ja paikoilla, jakaja vaihtuu. Poistu on aina käytettävissä; kesken pelin botti ottaa paikan ja paikka vapautuu uudelle pelaajalle seuraavaan peliin.
 
 **Kasino ja laistokasino:**
 - Oletuksena 2 pelaajaa.

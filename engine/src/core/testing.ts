@@ -14,6 +14,8 @@ export interface PlayoutOptions {
   maxMoves?: number;
   /** Siirron valinta; oletus tasajakauma laillisista siirroista. */
   choose?: (moves: BaseMove[], pick: (n: number) => number) => BaseMove;
+  /** Ensimmäisen jaon jakaja (init:n 4. parametri); oletus = pelin oletusjakaja. */
+  dealer?: PlayerIndex;
 }
 
 export interface PlayoutResult<S> {
@@ -139,7 +141,7 @@ export function playRandomGame<C extends object, S extends BaseState<C>>(
     rng = r.state;
     return r.value;
   };
-  let state = module.init(config, numPlayers, seed);
+  let state = module.init(config, numPlayers, seed, options.dealer);
   checkInvariants(module, state);
   const moves: PlayoutResult<S>['moves'] = [];
   const events: GameEvent[] = [];

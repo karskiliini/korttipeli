@@ -522,7 +522,9 @@ export const ramina: GameModule<RaminaConfig, RaminaState, RaminaMove, RaminaVie
     return standardDeck();
   },
 
-  init(partialConfig, numPlayers, seed: Seed) {
+  initialDealer: () => 0,
+
+  init(partialConfig, numPlayers, seed: Seed, dealer?: PlayerIndex) {
     checkPlayerCount(ramina, numPlayers);
     const config = resolveConfig<RaminaConfig>(configSchema, partialConfig);
     const n = numPlayers;
@@ -536,7 +538,7 @@ export const ramina: GameModule<RaminaConfig, RaminaState, RaminaMove, RaminaVie
       result: null,
       stage: 'participation',
       deal: 0,
-      dealer: 0,
+      dealer: dealer ?? 0,
       turn: 0,
       hands: [],
       stock: [],

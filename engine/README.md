@@ -39,3 +39,5 @@ Jokainen peli on `src/games/<id>.ts`, joka vie `GameModule`-olion ja rekisteröi
 
 Aja vain oma testitiedosto: `npx vitest run engine/test/games/<id>.test.ts --maxWorkers=2`
 ja tyypit: `npx tsc -p engine`.
+
+`GameModule.init(config, numPlayers, seed, dealer?)`: valinnainen `dealer` = ensimmäisen jaon jakaja (uusi peli samassa pöydässä); puuttuessa pelin oletusjakaja (`initialDealer`), joten vanhat replayt eivät muutu. Aloittaja on jakajan vasemmalla puolella.

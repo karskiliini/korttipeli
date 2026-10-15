@@ -55,6 +55,8 @@ export const SRV_EN: Readonly<Record<string, string>> = {
   'srv.table.seatTaken': 'That seat is taken',
   'srv.table.full': 'The table is full',
   'srv.table.alreadyStarted': 'The game has already started',
+  'srv.table.rematchNotFinished': 'A new game can only be started after the game has ended',
+  'srv.table.rematchSeatedOnly': 'Only a player seated at the table can start a new game',
   'srv.table.alreadyJoined': 'You are already at this table',
   'srv.table.notSeated': 'You are not at this table',
   'srv.table.alreadySeated': 'You are already seated at the table',

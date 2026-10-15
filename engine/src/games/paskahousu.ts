@@ -238,6 +238,8 @@ export interface PaskahousuState extends BaseState<PaskahousuConfig> {
   starter: { player: PlayerIndex; card: Card } | null;
   /** Starter-tapahtuma on jo lähetetty. */
   starterAnnounced: boolean;
+  /** Jakaja (paikka); tasatilanteessa aloittaja on ensimmäinen jakajasta myötäpäivään. Puuttuu vanhoista tiloista = viimeinen paikka. */
+  dealer?: PlayerIndex;
 }
 
 export type PaskahousuMove =
@@ -531,11 +533,12 @@ function combinations(items: readonly Card[], k: number): Card[][] {
  * Aloittaja: punaisen kakkosen haltija (paikkajärjestys), muuten punainen kolmonen, nelonen jne.
  * (arvojärjestys 2, 3 … K, A). Ilman punaisia kortteja samalla tavalla mustilla.
  */
-export function findStarter(hands: readonly (readonly Card[])[]): { player: PlayerIndex; card: Card } {
+export function findStarter(hands: readonly (readonly Card[])[], dealer: PlayerIndex = hands.length - 1): { player: PlayerIndex; card: Card } {
   const order = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 1];
   for (const suits of [['H', 'D'], ['C', 'S']]) {
     for (const rank of order) {
-      for (let p = 0; p < hands.length; p++) {
+      for (let i = 1; i <= hands.length; i++) {
+        const p = (dealer + i) % hands.length;
         for (const suit of suits) {
           const card = hands[p].find((c) => rankOf(c) === rank && suitOf(c) === suit);
           if (card !== undefined) return { player: p, card };
@@ -890,7 +893,7 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     return config.twoDecks ? [...standardDeck(), ...standardDeck()] : standardDeck();
   },
 
-  init(config: PaskahousuConfig, numPlayers: number, seed: Seed): PaskahousuState {
+  init(config: PaskahousuConfig, numPlayers: number, seed: Seed, dealer?: PlayerIndex): PaskahousuState {
     checkPlayerCount(paskahousu, numPlayers);
     const cfg = resolveConfig<PaskahousuConfig>(configSchema, config);
     const shuffled = shuffle(paskahousu.fullDeck(cfg, numPlayers), seedRng(seed));
@@ -912,7 +915,8 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       hands.push(sortHand(deck.splice(0, cfg.handSize)));
     }
     const swapping = cfg.faceDownTableCards && cfg.tableCardSwap;
-    const starter = swapping ? null : findStarter(hands);
+    const dealerSeat = dealer ?? numPlayers - 1;
+    const starter = swapping ? null : findStarter(hands, dealerSeat);
     return {
       game: 'paskahousu',
       config: cfg,
@@ -938,6 +942,7 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       pendingOut: null,
       starter,
       starterAnnounced: false,
+      dealer: dealerSeat,
     };
   },
 
@@ -1015,7 +1020,7 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       const next = s.swapReady.findIndex((r) => !r);
       if (next < 0) {
         s.swapping = false;
-        s.starter = findStarter(s.hands);
+        s.starter = findStarter(s.hands, s.dealer ?? s.numPlayers - 1);
         s.current = s.starter.player;
         s.starterAnnounced = true;
         events.push({ type: 'starter', player: s.starter.player, card: s.starter.card });

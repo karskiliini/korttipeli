@@ -104,6 +104,7 @@ export function parseClientMessage(text: string): ClientMessage {
     case 'table.leave':
     case 'table.spectate':
     case 'table.start':
+    case 'table.rematch':
     case 'game.resync':
       return { type, ...base, tableId: str(o, 'tableId', 64) };
     case 'game.move': {
@@ -281,6 +282,9 @@ export function attachWebSocket(opts: WsOptions): WsHandle {
         return msg.tableId;
       case 'table.start':
         await opts.tables.start(client, msg.tableId);
+        return msg.tableId;
+      case 'table.rematch':
+        await opts.tables.rematch(client, msg.tableId);
         return msg.tableId;
       case 'game.move':
         await opts.tables.move(client, msg.tableId, msg.move, msg.seq);

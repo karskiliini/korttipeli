@@ -11,7 +11,7 @@ struct LocalizationCatalogTests {
         "Ei rajaa", "30 sekuntia", "1 minuutti", "2 minuuttia", "5 minuuttia", "15 minuuttia", "1 tunti", "24 tuntia",
         "Julkinen pöytä", "Yksityinen pöytä", "Palvelinvirhe.", "Botin lisäys epäonnistui.", "Eston poisto epäonnistui.",
         "Estäminen epäonnistui.", "Ilmiannon lähetys epäonnistui.", "Kirjautuminen epäonnistui.", "Koodin lähetys epäonnistui.",
-        "Liittyminen epäonnistui.", "Pelin aloitus epäonnistui.", "Poistuminen epäonnistui.", "Pöydän perustaminen epäonnistui.",
+        "Liittyminen epäonnistui.", "Pelin aloitus epäonnistui.", "Poistuminen epäonnistui.", "Uuden pelin aloitus epäonnistui.", "Uusi peli", "Poistu", "Poistutaanko pöydästä?", "Pöydän perustaminen epäonnistui.",
         "Seuraaminen epäonnistui.", "Siirto epäonnistui.", "Tilin poisto epäonnistui.", "Viestin lähetys epäonnistui.",
         "Katsojat", "Hiljennä", "Poista hiljennys", "Bannaa", "Bannaa katsoja", "Bannataanko katsoja?", "Hiljennys epäonnistui.",
         "Bannaus epäonnistui.", "Sinut on poistettu pöydästä, etkä voi liittyä siihen uudelleen.",

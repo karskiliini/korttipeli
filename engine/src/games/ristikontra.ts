@@ -409,7 +409,7 @@ function computeResult(state: RistikontraState): GameResult {
 
 // ---------- Moduuli ----------
 
-function init(config: RistikontraConfig, numPlayers: number, seed: Seed): RistikontraState {
+function init(config: RistikontraConfig, numPlayers: number, seed: Seed, dealer?: PlayerIndex): RistikontraState {
   checkPlayerCount(ristikontra, numPlayers);
   const cfg = resolveConfig<RistikontraConfig>(CONFIG_SCHEMA, config);
   const sh = shuffle(standardDeck(), seedRng(seed));
@@ -426,7 +426,7 @@ function init(config: RistikontraConfig, numPlayers: number, seed: Seed): Ristik
     hands,
     deck,
     trick: [],
-    turn: 0,
+    turn: ((dealer ?? numPlayers - 1) + 1) % numPlayers,
     streak: { rank: 0, count: 0 },
     tricks: [],
     redKingTried: false,

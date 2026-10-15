@@ -259,6 +259,7 @@ struct ProtocolRoundTripTests {
             .tableSpectate(reqId: "f", tableId: "t"),
             .tableAddBot(reqId: "g", tableId: "t", seat: nil),
             .tableStart(reqId: "h", tableId: "t"),
+            .tableRematch(reqId: "r", tableId: "t"),
             .gameMove(reqId: "i", tableId: "t", move: .object(["type": "pickUp"]), seq: 3),
             .gameResync(reqId: "j", tableId: "t"),
             .chatSend(reqId: "k", tableId: "t", text: "moi"),
