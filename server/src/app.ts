@@ -3,10 +3,10 @@
 import { createServer as createHttpServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { GAMES } from '@korttipeli/engine';
-import { DELETED_USER_NAME, REPORT_REASONS, type AuthResponse, type BlocksResponse, type DeleteAccountResponse, type ReportReason, type ReportResponse, type RegisterPushRequest, type VapidPublicKeyResponse, type WsTicketResponse } from '@korttipeli/protocol';
+import { DELETED_USER_NAME, isMsgLang, srv, REPORT_REASONS, type AuthResponse, type BlocksResponse, type DeleteAccountResponse, type ReportReason, type ReportResponse, type RegisterPushRequest, type VapidPublicKeyResponse, type WsTicketResponse } from '@korttipeli/protocol';
 import type { AppleSignInClient } from './apple-signin.ts';
 import { AuthError, CompositeVerifier, deleteSupabaseUser, TokenAuth, toSummary, type AuthVerifier, type ExternalProvider, type VerifyInfo, type SupabaseAdminOptions } from './auth.ts';
-import { consoleLogger, ServerError, type Logger } from './errors.ts';
+import { consoleLogger, ServerError, srvFields, type Logger } from './errors.ts';
 import { Hub } from './hub.ts';
 import { gameInfos, Lobby } from './lobby.ts';
 import type { Store } from './store.ts';
@@ -90,13 +90,13 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   let size = 0;
   for await (const c of req) {
     size += (c as Buffer).length;
-    if (size > MAX_BODY) throw new ServerError('bad_request', 'Pyyntö on liian suuri');
+    if (size > MAX_BODY) throw new ServerError('bad_request', srv('req.tooLarge'));
     chunks.push(c as Buffer);
   }
   try {
     return JSON.parse(Buffer.concat(chunks).toString('utf8'));
   } catch {
-    throw new ServerError('bad_request', 'Virheellinen JSON');
+    throw new ServerError('bad_request', srv('req.badJson'));
   }
 }
 
@@ -174,7 +174,7 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
   const requireUser = async (req: IncomingMessage) => {
     const header = req.headers.authorization ?? '';
     const user = header.startsWith('Bearer ') ? await auth.verify(header.slice(7)) : null;
-    if (!user) throw new ServerError('unauthorized', 'Kirjautuminen vaaditaan');
+    if (!user) throw new ServerError('unauthorized', srv('auth.required'));
     return user;
   };
   const guestAllowed = makeRateLimiter(() => limits.guestLoginsPerIpPerMin, () => limits.guestLoginsGlobalPerMin);
@@ -194,11 +194,11 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
     void route(req, res).catch((e) => {
       if (e instanceof ServerError) {
         const status = e.code === 'unauthorized' ? 401 : e.code === 'rate_limited' ? 429 : e.code === 'not_found' ? 404 : 400;
-        return sendJson(res, status, { error: { code: e.code, message: e.message } });
+        return sendJson(res, status, { error: { code: e.code, message: e.message, ...(e.msg ? { msg: e.msg } : {}) } });
       }
-      if (e instanceof AuthError) return sendJson(res, 400, { error: { code: 'bad_request', message: e.message } });
+      if (e instanceof AuthError) return sendJson(res, 400, { error: { code: 'bad_request', message: e.message, ...(e.msg ? { msg: e.msg } : {}) } });
       logger.error('HTTP-käsittelyvirhe', e);
-      sendJson(res, 500, { error: { code: 'internal', message: 'Palvelinvirhe' } });
+      sendJson(res, 500, { error: { code: 'internal', ...srvFields('common.internal') } });
     });
   });
 
@@ -214,29 +214,29 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       return sendJson(res, 200, tables.publicTables(gameType));
     }
     if (method === 'POST' && url.pathname === '/auth/guest') {
-      if (!guestAllowed(clientIp(req))) throw new ServerError('rate_limited', 'Liian monta kirjautumista');
+      if (!guestAllowed(clientIp(req))) throw new ServerError('rate_limited', srv('auth.tooMany'));
       const body = await readJson(req);
-      if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new ServerError('bad_request', 'Pyyntörunko puuttuu');
+      if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new ServerError('bad_request', srv('req.bodyMissing'));
       const b = body as Record<string, unknown>;
       const { token, user } = await tokenAuth.createGuest(b.displayName, b.avatarId);
       const out: AuthResponse = { token, user: toSummary(user) };
       return sendJson(res, 200, out);
     }
     if (method === 'POST' && url.pathname === '/auth/exchange') {
-      if (!exchangeAllowed(clientIp(req))) throw new ServerError('rate_limited', 'Liian monta kirjautumista');
+      if (!exchangeAllowed(clientIp(req))) throw new ServerError('rate_limited', srv('auth.tooMany'));
       const body = await readJson(req);
-      if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new ServerError('bad_request', 'Pyyntörunko puuttuu');
+      if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new ServerError('bad_request', srv('req.bodyMissing'));
       const b = body as Record<string, unknown>;
-      if (b.provider !== 'supabase' && b.provider !== 'apple') throw new ServerError('bad_request', 'Virheellinen provider');
-      if (typeof b.token !== 'string' || b.token.length === 0) throw new ServerError('bad_request', 'Token puuttuu');
+      if (b.provider !== 'supabase' && b.provider !== 'apple') throw new ServerError('bad_request', srv('auth.badProvider'));
+      if (typeof b.token !== 'string' || b.token.length === 0) throw new ServerError('bad_request', srv('auth.tokenMissing'));
       const verifier = exchangeVerifiers[b.provider];
-      if (!verifier) throw new ServerError('bad_request', 'Kirjautumistapa ei ole käytössä');
-      if (b.nonce !== undefined && (typeof b.nonce !== 'string' || b.nonce.length > 256)) throw new ServerError('bad_request', 'Virheellinen nonce');
-      if (b.provider === 'apple' && (typeof b.nonce !== 'string' || b.nonce.length === 0)) throw new ServerError('bad_request', 'Nonce puuttuu');
-      if (b.authorizationCode !== undefined && (typeof b.authorizationCode !== 'string' || b.authorizationCode.length > 2048)) throw new ServerError('bad_request', 'Virheellinen authorizationCode');
+      if (!verifier) throw new ServerError('bad_request', srv('auth.methodDisabled'));
+      if (b.nonce !== undefined && (typeof b.nonce !== 'string' || b.nonce.length > 256)) throw new ServerError('bad_request', srv('auth.badNonce'));
+      if (b.provider === 'apple' && (typeof b.nonce !== 'string' || b.nonce.length === 0)) throw new ServerError('bad_request', srv('auth.nonceMissing'));
+      if (b.authorizationCode !== undefined && (typeof b.authorizationCode !== 'string' || b.authorizationCode.length > 2048)) throw new ServerError('bad_request', srv('auth.badAuthCode'));
       const info: VerifyInfo = {};
       const user = await verifier.verify(b.token, { nonce: b.nonce as string | undefined, info });
-      if (!user) throw new ServerError('unauthorized', 'Virheellinen token');
+      if (!user) throw new ServerError('unauthorized', srv('auth.badToken'));
       // Apple: koodin vaihto refresh tokeniksi tilin poiston mitätöintiä varten. Epäonnistuminen ei estä kirjautumista.
       if (b.provider === 'apple' && appleSignIn && typeof b.authorizationCode === 'string' && b.authorizationCode.length > 0 && info.aud && info.sub) {
         try {
@@ -253,9 +253,9 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       const header = req.headers.authorization ?? '';
       const token = header.startsWith('Bearer ') ? header.slice(7) : '';
       const user = token ? await auth.verify(token) : null;
-      if (!user) throw new ServerError('unauthorized', 'Kirjautuminen vaaditaan');
+      if (!user) throw new ServerError('unauthorized', srv('auth.required'));
       const ticket = tickets.issue(user.id, token);
-      if (!ticket) throw new ServerError('rate_limited', 'Liian monta lippua');
+      if (!ticket) throw new ServerError('rate_limited', srv('auth.tooManyTickets'));
       const out: WsTicketResponse = { ticket, expiresInSec: Math.floor(limits.wsTicketTtlMs / 1000) };
       res.setHeader('cache-control', 'no-store');
       return sendJson(res, 200, out);
@@ -264,7 +264,7 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       // App Store 5.1.1(v): tilin poisto sovelluksesta. Sama Bearer-token kuin muissa kutsuissa.
       const header = req.headers.authorization ?? '';
       const user = header.startsWith('Bearer ') ? await auth.verify(header.slice(7)) : null;
-      if (!user) throw new ServerError('unauthorized', 'Kirjautuminen vaaditaan');
+      if (!user) throw new ServerError('unauthorized', srv('auth.required'));
       // 0) Supabase-tunnus pois ennen kuin external_id nollataan (virhe vain kirjataan).
       // 1) sessiot pois ensin + tili merkitään poistetuksi (token ei enää kelpaa, uusia sessioita/WS-yhteyksiä ei myönnetä,
       //    uudelleenyhdistys ei onnistu), 2) yhteydet kiinni, 3) pöydistä pois. Pöydistä poisto on tarkoituksella viimeisenä:
@@ -293,19 +293,19 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       // App Store 1.2: käyttäjä ilmoittaa loukkaavan chat-viestin. Tallennetaan kantaan ja kirjataan lokiin operaattorille.
       const user = await requireUser(req);
       const b = await readJson(req);
-      if (typeof b !== 'object' || b === null || Array.isArray(b)) throw new ServerError('bad_request', 'Pyyntörunko puuttuu');
+      if (typeof b !== 'object' || b === null || Array.isArray(b)) throw new ServerError('bad_request', srv('req.bodyMissing'));
       const r = b as Record<string, unknown>;
-      if (typeof r.reportedUserId !== 'string' || r.reportedUserId.length === 0 || r.reportedUserId.length > 64) throw new ServerError('bad_request', 'Virheellinen käyttäjä');
-      if (typeof r.tableId !== 'string' || r.tableId.length === 0 || r.tableId.length > 64) throw new ServerError('bad_request', 'Virheellinen pöytä');
-      if (typeof r.text !== 'string' || r.text.trim().length === 0) throw new ServerError('bad_request', 'Viesti puuttuu');
-      if (typeof r.reason !== 'string' || !(REPORT_REASONS as readonly string[]).includes(r.reason)) throw new ServerError('bad_request', 'Virheellinen syy');
-      if (r.reportedUserId === user.id) throw new ServerError('bad_request', 'Et voi ilmoittaa itseäsi');
+      if (typeof r.reportedUserId !== 'string' || r.reportedUserId.length === 0 || r.reportedUserId.length > 64) throw new ServerError('bad_request', srv('user.invalid'));
+      if (typeof r.tableId !== 'string' || r.tableId.length === 0 || r.tableId.length > 64) throw new ServerError('bad_request', srv('report.badTable'));
+      if (typeof r.text !== 'string' || r.text.trim().length === 0) throw new ServerError('bad_request', srv('report.textMissing'));
+      if (typeof r.reason !== 'string' || !(REPORT_REASONS as readonly string[]).includes(r.reason)) throw new ServerError('bad_request', srv('report.badReason'));
+      if (r.reportedUserId === user.id) throw new ServerError('bad_request', srv('report.self'));
       const reported = await store.getUser(r.reportedUserId);
-      if (!reported) throw new ServerError('not_found', 'Käyttäjää ei löydy');
-      if (!reportAllowed(user.id)) throw new ServerError('rate_limited', 'Liian monta ilmoitusta');
+      if (!reported) throw new ServerError('not_found', srv('user.notFound'));
+      if (!reportAllowed(user.id)) throw new ServerError('rate_limited', srv('report.tooMany'));
       // Ilmoitus hyväksytään vain, jos palvelin on oikeasti välittänyt tämän viestin ilmoittajalle (ei keksittyjä ilmiantoja).
       const found = tables.findRecentChat(r.tableId, reported.id, r.text, user.id);
-      if (!found) throw new ServerError('not_found', 'Viestiä ei löydy');
+      if (!found) throw new ServerError('not_found', srv('report.msgNotFound'));
       const row = {
         id: randomUUID(), reporterId: user.id, reportedUserId: reported.id, tableId: r.tableId,
         messageText: [...found.original].slice(0, MAX_REPORT_TEXT).join(''), reason: r.reason as ReportReason,
@@ -326,11 +326,11 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       }
       const b = await readJson(req);
       const id = typeof b === 'object' && b !== null ? (b as Record<string, unknown>).userId : undefined;
-      if (typeof id !== 'string' || id.length === 0 || id.length > 64) throw new ServerError('bad_request', 'Virheellinen käyttäjä');
-      if (id === user.id) throw new ServerError('bad_request', 'Et voi estää itseäsi');
-      if (!(await store.getUser(id))) throw new ServerError('not_found', 'Käyttäjää ei löydy');
+      if (typeof id !== 'string' || id.length === 0 || id.length > 64) throw new ServerError('bad_request', srv('user.invalid'));
+      if (id === user.id) throw new ServerError('bad_request', srv('block.self'));
+      if (!(await store.getUser(id))) throw new ServerError('not_found', srv('user.notFound'));
       if (!(await blocks.isBlocked(user.id, id)) && (await blocks.count(user.id)) >= limits.maxBlocksPerUser) {
-        throw new ServerError('conflict', 'Liian monta estettyä käyttäjää');
+        throw new ServerError('conflict', srv('block.tooMany'));
       }
       await blocks.add(user.id, id);
       return sendJson(res, 200, { ok: true });
@@ -341,9 +341,9 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
       try {
         target = decodeURIComponent(url.pathname.slice('/blocks/'.length));
       } catch {
-        throw new ServerError('bad_request', 'Virheellinen käyttäjä');
+        throw new ServerError('bad_request', srv('user.invalid'));
       }
-      if (target.length === 0 || target.length > 64) throw new ServerError('bad_request', 'Virheellinen käyttäjä');
+      if (target.length === 0 || target.length > 64) throw new ServerError('bad_request', srv('user.invalid'));
       await blocks.remove(user.id, target);
       return sendJson(res, 200, { ok: true });
     }
@@ -354,37 +354,39 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
     if (method === 'POST' && url.pathname === '/push/register') {
       const header = req.headers.authorization ?? '';
       const user = header.startsWith('Bearer ') ? await auth.verify(header.slice(7)) : null;
-      if (!user) throw new ServerError('unauthorized', 'Kirjautuminen vaaditaan');
+      if (!user) throw new ServerError('unauthorized', srv('auth.required'));
       const b = (await readJson(req)) as Partial<RegisterPushRequest>;
       const maxLen = b.platform === 'webpush' ? MAX_WEBPUSH_TOKEN_LENGTH : 512;
       if ((b.platform !== 'apns' && b.platform !== 'webpush') || typeof b.token !== 'string' || b.token.length === 0 || b.token.length > maxLen) {
-        throw new ServerError('bad_request', 'Virheellinen push-token');
+        throw new ServerError('bad_request', srv('push.badToken'));
       }
       // Web Push: token = PushSubscription-JSON; tiukka validointi + vain tunnetut push-palvelut (SSRF).
       let token = b.token;
       if (b.platform === 'webpush') {
-        if (vapidPublicKey === null) throw new ServerError('bad_request', 'Web Push ei ole käytössä');
+        if (vapidPublicKey === null) throw new ServerError('bad_request', srv('push.webDisabled'));
         const sub = parseWebPushToken(b.token);
-        if (!sub) throw new ServerError('bad_request', 'Virheellinen Web Push -tilaus');
+        if (!sub) throw new ServerError('bad_request', srv('push.badWebSub'));
         token = canonicalWebPushToken(sub);
       }
       // APNs-token päätyy HTTP/2-polkuun: vain heksaa, ympäristö vain tunnetuista arvoista.
       if (b.platform === 'apns' && !/^[0-9a-fA-F]{64,200}$/.test(b.token)) {
-        throw new ServerError('bad_request', 'Virheellinen push-token');
+        throw new ServerError('bad_request', srv('push.badToken'));
       }
       if (b.environment !== undefined && b.environment !== 'sandbox' && b.environment !== 'production') {
-        throw new ServerError('bad_request', 'Virheellinen push-ympäristö');
+        throw new ServerError('bad_request', srv('push.badEnv'));
       }
+      if (b.lang !== undefined && !isMsgLang(b.lang)) throw new ServerError('bad_request', srv('push.badLang'));
       // Yksi laite = viimeisin käyttäjä: poista sama token muilta.
       await store.deletePushTokenFromOthers(token, user.id);
       await store.upsertPushToken({
         userId: user.id, platform: b.platform, token,
         environment: b.platform === 'webpush' ? null : (b.environment ?? null),
+        lang: b.lang ?? null,
         createdAt: new Date(now()).toISOString(),
       });
       return sendJson(res, 200, { ok: true });
     }
-    throw new ServerError('not_found', 'Ei löydy');
+    throw new ServerError('not_found', srv('common.notFound'));
   }
 
   const ws = attachWebSocket({

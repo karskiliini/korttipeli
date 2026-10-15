@@ -5,7 +5,10 @@
 // Yhteys: wss://<host>/ws, otsake Authorization: Bearer <sessiotoken> (selaimet: kertakäyttöinen ?ticket=, jonka saa POST /ws-ticket). Token saadaan REST-kutsulla POST /auth/guest
 // (kehitys) tai POST /auth/apple / Supabase-JWT (tuotanto).
 
+import type { Msg } from '@korttipeli/engine';
 import type { BaseMove, ClientView, ConfigPreset, ConfigSchema, GameEvent, GameResult, PlayerIndex } from '@korttipeli/engine';
+
+export * from './srv.ts';
 
 export const PROTOCOL_VERSION = 1;
 
@@ -170,7 +173,8 @@ export type ClientMessage =
 export type ServerMessage =
   | { type: 'welcome'; protocolVersion: number; user: UserSummary; games: GameInfo[] }
   | { type: 'ok'; reqId: string; tableId?: string }
-  | { type: 'error'; reqId?: string; code: ErrorCode; message: string }
+  /** `message` = suomenkielinen teksti (varalle); `msg` (valinnainen) = rakenteinen viesti (`srv.*`), jonka asiakas kääntää omalla kielellään. */
+  | { type: 'error'; reqId?: string; code: ErrorCode; message: string; msg?: Msg }
   | { type: 'lobby.snapshot'; tables: TableSummary[] }
   | { type: 'lobby.table'; table: TableSummary }
   | { type: 'lobby.tableRemoved'; tableId: string }
@@ -184,7 +188,7 @@ export type ServerMessage =
       spectators?: SpectatorInfo[];
     }
   /** (valinnainen, uusi) Sinut on bannattu pöydästä: katsojana olo päättyi eikä pöytään voi liittyä uudelleen. Asiakas palaa lobbyyn ilmoituksella. */
-  | { type: 'table.banned'; tableId: string; message: string }
+  | { type: 'table.banned'; tableId: string; message: string; msg?: Msg }
   | {
       type: 'game.view';
       tableId: string;
@@ -203,7 +207,7 @@ export type ServerMessage =
    * 'autopilot_on' (3 peräkkäistä aikakatkaisua, botti pelaa kunnes teet siirron tai yhdistät uudelleen),
    * 'autopilot_off', 'replaced_by_bot' (table.leave kesken pelin: paikka siirtyi botille, peli jatkuu).
    */
-  | { type: 'table.notice'; tableId: string; kind: TableNoticeKind; seat: number; message: string }
+  | { type: 'table.notice'; tableId: string; kind: TableNoticeKind; seat: number; message: string; msg?: Msg }
   | { type: 'pong' };
 
 export type TableNoticeKind = 'turn_reminder' | 'turn_timeout' | 'autopilot_on' | 'autopilot_off' | 'replaced_by_bot';
@@ -287,6 +291,8 @@ export interface RegisterPushRequest {
   token: string;
   /** APNs: 'sandbox' | 'production'. */
   environment?: string;
+  /** (valinnainen) Laitteen/selaimen kieli: push-ilmoitukset lähetetään tällä kielellä (oletus fi). Päivitetään uudelleenrekisteröinnillä. */
+  lang?: 'fi' | 'en';
 }
 
 /**

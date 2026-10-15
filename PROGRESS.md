@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 02:55
+Päivitetty: 2026-10-15 03:15
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -226,10 +226,15 @@ Päivitetty: 2026-10-15 02:55
   tarkistaa Msg-kentät kaikissa satunnaispeleissä, fi/en-pariteetti, webin ja iOS-katalogin pariteetti. Livenä englanniksi: web
   (kasino, ristikontra: luonti, pöytä, lobby) ja iPhone 17 (kasinon pöytä + jaon yhteenveto) — ei suomea.
   Testit: TS 1376 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä, Swift 223 ok, iOS Simulator -build ok.
+- **Palvelimen omat tekstit käännettäviksi (15.10. klo 03:15):** `srv(...)`-Msg (`shared/protocol/src/srv.ts`, mallit
+  `srv-msg-fi.ts`/`srv-msg-en.ts`, avaimet `srv.*`): virheet (`error.msg`), `table.notice.msg`, `table.banned.msg` rinnalla
+  suomenkielisen `message`-tekstin (yhteensopiva). Push-ilmoitukset laitteen kielellä: `RegisterPushRequest.lang` →
+  `push_tokens.lang` (sqlite + pg -migraatio), englanniksi myös pelin nimi (`nameEn`). Web ja iOS renderöivät `msg`:n
+  (iOS String Catalog `srv.*`, fixture `server_msgs.json` generaattorilla `ios/tools/gen-srv-fixture.ts` → pariteettitesti).
+  Testit: TS 1395 ok (+25 pg ohitettu), Postgres-ajo Dockerissa 281/281 (server), typecheck ok, lint 0 virhettä, Swift 229 ok.
 
 ## Seuraavaksi
-- Englanti: palvelimen omat tekstit ovat yhä suomeksi (virheilmoitukset `session.message`, push-ilmoitukset, palvelimen `gameName`);
-  push vaatisi käyttäjän kielen tallentamisen palvelimelle. Ristikontra/ramina englanniksi katsomatta iOS-simulaattorissa.
+- Englanti: ristikontra/ramina englanniksi katsomatta iOS-simulaattorissa; palvelimen englanti livenä katsomatta.
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)

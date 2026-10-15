@@ -3,6 +3,7 @@
 // Monikko: avain `foo.one` / `foo.other` (+ muut Intl-luokat); t('foo', { count }) valitsee luokan.
 
 import { ENG_EN, ENG_FI, renderMsgWith } from '@korttipeli/engine';
+import { SRV_EN, SRV_FI } from '@korttipeli/protocol';
 import type { Msg } from '@korttipeli/engine';
 import { en } from './en.ts';
 import { fi } from './fi.ts';
@@ -19,11 +20,11 @@ export type Params = Record<string, string | number>;
 
 /**
  * Sanakirjat. Web-omien tekstien lisäksi mukana on moottorin näyttötekstien katalogi (`eng.*`, engine/src/i18n):
- * se on moottorin ja webin yhteinen totuus, joten moottorin suomenkielinen teksti ja webin fi-käännös ovat sama malli.
+ * se on moottorin ja webin yhteinen totuus; palvelimen viestit (`srv.*`, shared/protocol) samoin, joten moottorin suomenkielinen teksti ja webin fi-käännös ovat sama malli.
  */
 export const DICTIONARIES: Record<Locale, Readonly<Record<string, string>>> = {
-  fi: { ...fi, ...ENG_FI },
-  en: { ...en, ...ENG_EN },
+  fi: { ...fi, ...ENG_FI, ...SRV_FI },
+  en: { ...en, ...ENG_EN, ...SRV_EN },
 };
 
 function isLocale(v: unknown): v is Locale {

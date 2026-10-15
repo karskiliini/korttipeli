@@ -1,5 +1,6 @@
 import type { AuthResponse, BlockRequest, BlocksResponse, ExchangeAuthRequest, GuestAuthRequest, ReportRequest, UserSummary, WsTicketResponse } from '@korttipeli/protocol';
-import { t } from '../i18n/index.ts';
+import type { Msg } from '@korttipeli/engine';
+import { t, tMsg } from '../i18n/index.ts';
 import { UnauthorizedError } from './connection.ts';
 
 /** REST-kutsut. `base` on "/api" (dev-proxy poistaa etuliitteen) tai palvelimen osoite. */
@@ -22,8 +23,8 @@ async function postAuth(
   if (!res.ok) {
     let msg = '';
     try {
-      const body = (await res.json()) as { error?: { message?: string } };
-      msg = body.error?.message ?? '';
+      const body = (await res.json()) as { error?: { message?: string; msg?: Msg } };
+      msg = tMsg(body.error?.msg, body.error?.message ?? '');
     } catch {
       /* ei JSONia */
     }

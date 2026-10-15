@@ -190,9 +190,9 @@ public actor WebSocketClient: GameConnection {
         switch msg {
         case .ok(let reqId, let tableId):
             if pending[reqId] != nil { resolve(reqId, .success(RequestReply(tableId: tableId))) }
-        case .error(let reqId, let code, let message):
+        case .error(let reqId, let code, let message, let srvMsg):
             if let reqId, pending[reqId] != nil {
-                resolve(reqId, .failure(NetError.server(code: code, message: message)))
+                resolve(reqId, .failure(NetError.server(code: code, message: message, msg: srvMsg)))
             } else {
                 continuation.yield(.message(msg))
             }

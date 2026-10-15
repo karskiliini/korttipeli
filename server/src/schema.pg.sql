@@ -89,6 +89,7 @@ CREATE TABLE IF NOT EXISTS push_tokens (
   platform    TEXT NOT NULL,
   token       TEXT NOT NULL,
   environment TEXT,
+  lang        TEXT,                              -- fi | en (push-ilmoitusten kieli; NULL = fi)
   created_at  TEXT NOT NULL,
   PRIMARY KEY (user_id, token)
 );

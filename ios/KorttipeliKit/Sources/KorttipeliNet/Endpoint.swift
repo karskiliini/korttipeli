@@ -6,8 +6,9 @@ public enum NetError: Error, Equatable, Sendable, LocalizedError {
     case notConnected
     case disconnected
     case timeout
-    case server(code: ErrorCode, message: String)
-    case http(status: Int, message: String)
+    /// `msg` = palvelimen rakenteinen viesti (`srv.*`); UI kääntää sen, `message` on suomenkielinen varateksti.
+    case server(code: ErrorCode, message: String, msg: Msg? = nil)
+    case http(status: Int, message: String, msg: Msg? = nil)
     case invalidResponse
 
     public var errorDescription: String? {
@@ -16,8 +17,8 @@ public enum NetError: Error, Equatable, Sendable, LocalizedError {
         case .notConnected: return NetText.string("Ei yhteyttä palvelimeen.")
         case .disconnected: return NetText.string("Yhteys katkesi.")
         case .timeout: return NetText.string("Palvelin ei vastannut ajoissa.")
-        case .server(_, let m): return m.isEmpty ? NetText.string("Palvelin hylkäsi pyynnön.") : m
-        case .http(_, let m): return m.isEmpty ? NetText.string("Palvelinvirhe.") : m
+        case .server(_, let m, _): return m.isEmpty ? NetText.string("Palvelin hylkäsi pyynnön.") : m
+        case .http(_, let m, _): return m.isEmpty ? NetText.string("Palvelinvirhe.") : m
         case .invalidResponse: return NetText.string("Palvelimen vastaus oli odottamaton.")
         }
     }

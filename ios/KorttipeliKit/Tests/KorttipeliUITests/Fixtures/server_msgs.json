@@ -1,0 +1,576 @@
+[
+ {
+  "msg": {
+   "key": "srv.auth.accountDeleted"
+  },
+  "fi": "Tili on poistettu",
+  "en": "This account has been deleted"
+ },
+ {
+  "msg": {
+   "key": "srv.auth.badAuthCode"
+  },
+  "fi": "Virheellinen authorizationCode",
+  "en": "Invalid authorization code"
+ },
+ {
+  "msg": {
+   "key": "srv.auth.badAvatar"
+  },
+  "fi": "Virheellinen avatarId",
+  "en": "Invalid avatar"
+ },
+ {
+  "msg": {
+   "key": "srv.auth.badNonce"
+  },
+  "fi": "Virheellinen nonce",
+  "en": "Invalid nonce"
+ },
+ {
+  "msg": {
+   "key": "srv.auth.badProvider"
+  },
+  "fi": "Virheellinen provider",
+  "en": "Invalid provider"
+ },
+ {
+  "msg": {
+   "key": "srv.auth.badToken"
+  },
+  "fi": "Virheellinen token",
+  "en": "Invalid token"
+ },
+ {
+  "msg": {
+   "key": "srv.auth.methodDisabled"
+  },
+  "fi": "Kirjautumistapa ei ole käytössä",
+  "en": "This sign-in method is not available"
+ },
+ {
+  "msg": {
+   "key": "srv.auth.nameChars"
+  },
+  "fi": "Nimi sisältää kiellettyjä merkkejä",
+  "en": "The name contains forbidden characters"
+ },
+ {
+  "msg": {
+   "key": "srv.auth.nameLength",
+   "params": {
+    "max": 3
+   }
+  },
+  "fi": "Nimen pituus pitää olla 1–3 merkkiä",
+  "en": "The name must be 1–3 characters long"
+ },
+ {
+  "msg": {
+   "key": "srv.auth.nameMissing"
+  },
+  "fi": "Nimi puuttuu",
+  "en": "Name is missing"
+ },
+ {
+  "msg": {
+   "key": "srv.auth.nonceMissing"
+  },
+  "fi": "Nonce puuttuu",
+  "en": "Nonce is missing"
+ },
+ {
+  "msg": {
+   "key": "srv.auth.required"
+  },
+  "fi": "Kirjautuminen vaaditaan",
+  "en": "Sign-in required"
+ },
+ {
+  "msg": {
+   "key": "srv.auth.tokenMissing"
+  },
+  "fi": "Token puuttuu",
+  "en": "Token is missing"
+ },
+ {
+  "msg": {
+   "key": "srv.auth.tooMany"
+  },
+  "fi": "Liian monta kirjautumista",
+  "en": "Too many sign-in attempts"
+ },
+ {
+  "msg": {
+   "key": "srv.auth.tooManyTickets"
+  },
+  "fi": "Liian monta lippua",
+  "en": "Too many tickets"
+ },
+ {
+  "msg": {
+   "key": "srv.block.self"
+  },
+  "fi": "Et voi estää itseäsi",
+  "en": "You cannot block yourself"
+ },
+ {
+  "msg": {
+   "key": "srv.block.tooMany"
+  },
+  "fi": "Liian monta estettyä käyttäjää",
+  "en": "Too many blocked users"
+ },
+ {
+  "msg": {
+   "key": "srv.chat.invalid"
+  },
+  "fi": "Virheellinen viesti",
+  "en": "Invalid message"
+ },
+ {
+  "msg": {
+   "key": "srv.common.internal"
+  },
+  "fi": "Palvelinvirhe",
+  "en": "Server error"
+ },
+ {
+  "msg": {
+   "key": "srv.common.notFound"
+  },
+  "fi": "Ei löydy",
+  "en": "Not found"
+ },
+ {
+  "msg": {
+   "key": "srv.game.finished"
+  },
+  "fi": "Peli on jo päättynyt",
+  "en": "The game has already ended"
+ },
+ {
+  "msg": {
+   "key": "srv.game.stale",
+   "params": {
+    "seq": 3,
+    "current": 4
+   }
+  },
+  "fi": "Vanhentunut siirto: seq 3, nyt 4",
+  "en": "Outdated move: seq 3, now 4"
+ },
+ {
+  "msg": {
+   "key": "srv.move.illegal",
+   "params": {
+    "move": "Kasino"
+   }
+  },
+  "fi": "Laiton siirto: Kasino",
+  "en": "Illegal move: Kasino"
+ },
+ {
+  "msg": {
+   "key": "srv.move.invalid"
+  },
+  "fi": "Virheellinen siirto",
+  "en": "Invalid move"
+ },
+ {
+  "msg": {
+   "key": "srv.move.notYourTurn"
+  },
+  "fi": "Ei ole sinun vuorosi",
+  "en": "It is not your turn"
+ },
+ {
+  "msg": {
+   "key": "srv.notice.autopilotOff"
+  },
+  "fi": "Autopilot pois: pelaat taas itse.",
+  "en": "Autopilot off: you are playing again yourself."
+ },
+ {
+  "msg": {
+   "key": "srv.notice.autopilotOn"
+  },
+  "fi": "Kolme aikakatkaisua peräkkäin: botti pelaa puolestasi kunnes teet siirron tai yhdistät uudelleen.",
+  "en": "Three timeouts in a row: a bot will play for you until you make a move or reconnect."
+ },
+ {
+  "msg": {
+   "key": "srv.notice.replacedByBot"
+  },
+  "fi": "Poistuit pelistä: paikkasi siirtyi botille.",
+  "en": "You left the game: your seat was taken over by a bot."
+ },
+ {
+  "msg": {
+   "key": "srv.notice.turnReminder"
+  },
+  "fi": "Vuoroaikaa on jäljellä puolet.",
+  "en": "Half of your turn time is left."
+ },
+ {
+  "msg": {
+   "key": "srv.notice.turnTimeout"
+  },
+  "fi": "Vuoroaika umpeutui: botti pelasi siirron puolestasi.",
+  "en": "Your turn time ran out: a bot played a move for you."
+ },
+ {
+  "msg": {
+   "key": "srv.push.badEnv"
+  },
+  "fi": "Virheellinen push-ympäristö",
+  "en": "Invalid push environment"
+ },
+ {
+  "msg": {
+   "key": "srv.push.badLang"
+  },
+  "fi": "Virheellinen kieli",
+  "en": "Invalid language"
+ },
+ {
+  "msg": {
+   "key": "srv.push.badToken"
+  },
+  "fi": "Virheellinen push-token",
+  "en": "Invalid push token"
+ },
+ {
+  "msg": {
+   "key": "srv.push.badWebSub"
+  },
+  "fi": "Virheellinen Web Push -tilaus",
+  "en": "Invalid Web Push subscription"
+ },
+ {
+  "msg": {
+   "key": "srv.push.reminder",
+   "params": {
+    "game": "Kasino",
+    "n": 4
+   }
+  },
+  "fi": "Vuorosi odottaa – Kasino, pöytä 4",
+  "en": "Your turn is waiting – Kasino, table 4"
+ },
+ {
+  "msg": {
+   "key": "srv.push.turn",
+   "params": {
+    "game": "Kasino",
+    "n": 4
+   }
+  },
+  "fi": "Sinun vuorosi – Kasino, pöytä 4",
+  "en": "Your turn – Kasino, table 4"
+ },
+ {
+  "msg": {
+   "key": "srv.push.webDisabled"
+  },
+  "fi": "Web Push ei ole käytössä",
+  "en": "Web Push is not available"
+ },
+ {
+  "msg": {
+   "key": "srv.report.badReason"
+  },
+  "fi": "Virheellinen syy",
+  "en": "Invalid reason"
+ },
+ {
+  "msg": {
+   "key": "srv.report.badTable"
+  },
+  "fi": "Virheellinen pöytä",
+  "en": "Invalid table"
+ },
+ {
+  "msg": {
+   "key": "srv.report.msgNotFound"
+  },
+  "fi": "Viestiä ei löydy",
+  "en": "Message not found"
+ },
+ {
+  "msg": {
+   "key": "srv.report.self"
+  },
+  "fi": "Et voi ilmoittaa itseäsi",
+  "en": "You cannot report yourself"
+ },
+ {
+  "msg": {
+   "key": "srv.report.textMissing"
+  },
+  "fi": "Viesti puuttuu",
+  "en": "Message is missing"
+ },
+ {
+  "msg": {
+   "key": "srv.report.tooMany"
+  },
+  "fi": "Liian monta ilmoitusta",
+  "en": "Too many reports"
+ },
+ {
+  "msg": {
+   "key": "srv.req.badJson"
+  },
+  "fi": "Virheellinen JSON",
+  "en": "Invalid JSON"
+ },
+ {
+  "msg": {
+   "key": "srv.req.bodyMissing"
+  },
+  "fi": "Pyyntörunko puuttuu",
+  "en": "Request body is missing"
+ },
+ {
+  "msg": {
+   "key": "srv.req.tooLarge"
+  },
+  "fi": "Pyyntö on liian suuri",
+  "en": "Request is too large"
+ },
+ {
+  "msg": {
+   "key": "srv.table.alreadyJoined"
+  },
+  "fi": "Olet jo tässä pöydässä",
+  "en": "You are already at this table"
+ },
+ {
+  "msg": {
+   "key": "srv.table.alreadySeated"
+  },
+  "fi": "Istut jo pöydässä",
+  "en": "You are already seated at the table"
+ },
+ {
+  "msg": {
+   "key": "srv.table.alreadyStarted"
+  },
+  "fi": "Peli on jo alkanut",
+  "en": "The game has already started"
+ },
+ {
+  "msg": {
+   "key": "srv.table.badDelay"
+  },
+  "fi": "Virheellinen katsojaviive",
+  "en": "Invalid spectator delay"
+ },
+ {
+  "msg": {
+   "key": "srv.table.badSeat"
+  },
+  "fi": "Virheellinen paikka",
+  "en": "Invalid seat"
+ },
+ {
+  "msg": {
+   "key": "srv.table.badTimeout"
+  },
+  "fi": "Virheellinen vuoroaikaraja",
+  "en": "Invalid turn time limit"
+ },
+ {
+  "msg": {
+   "key": "srv.table.badVisibility"
+  },
+  "fi": "Virheellinen näkyvyys",
+  "en": "Invalid visibility"
+ },
+ {
+  "msg": {
+   "key": "srv.table.banOnlySeated"
+  },
+  "fi": "Vain pöydässä istuva pelaaja voi bannata katsojan",
+  "en": "Only a seated player can ban a spectator"
+ },
+ {
+  "msg": {
+   "key": "srv.table.banned"
+  },
+  "fi": "Sinut on poistettu tästä pöydästä",
+  "en": "You have been removed from this table"
+ },
+ {
+  "msg": {
+   "key": "srv.table.bannedNotice"
+  },
+  "fi": "Sinut on poistettu pöydästä",
+  "en": "You have been removed from the table"
+ },
+ {
+  "msg": {
+   "key": "srv.table.cannotBan"
+  },
+  "fi": "Pelaajaa ei voi bannata",
+  "en": "A player cannot be banned"
+ },
+ {
+  "msg": {
+   "key": "srv.table.full"
+  },
+  "fi": "Pöytä on täynnä",
+  "en": "The table is full"
+ },
+ {
+  "msg": {
+   "key": "srv.table.hostOnly"
+  },
+  "fi": "Vain pöydän isäntä voi tehdä tämän",
+  "en": "Only the table host can do this"
+ },
+ {
+  "msg": {
+   "key": "srv.table.muteSelf"
+  },
+  "fi": "Et voi hiljentää itseäsi",
+  "en": "You cannot mute yourself"
+ },
+ {
+  "msg": {
+   "key": "srv.table.notAtNorWatching"
+  },
+  "fi": "Et ole pöydässä etkä katsomassa",
+  "en": "You are neither at the table nor watching it"
+ },
+ {
+  "msg": {
+   "key": "srv.table.notAtTable"
+  },
+  "fi": "Et ole pöydässä",
+  "en": "You are not at the table"
+ },
+ {
+  "msg": {
+   "key": "srv.table.notFound"
+  },
+  "fi": "Pöytää ei löydy",
+  "en": "Table not found"
+ },
+ {
+  "msg": {
+   "key": "srv.table.notSeated"
+  },
+  "fi": "Et ole tässä pöydässä",
+  "en": "You are not at this table"
+ },
+ {
+  "msg": {
+   "key": "srv.table.notSeatedHere"
+  },
+  "fi": "Et istu tässä pöydässä",
+  "en": "You are not seated at this table"
+ },
+ {
+  "msg": {
+   "key": "srv.table.notStarted"
+  },
+  "fi": "Peli ei ole alkanut",
+  "en": "The game has not started"
+ },
+ {
+  "msg": {
+   "key": "srv.table.removed"
+  },
+  "fi": "Pöytä poistettiin",
+  "en": "The table was removed"
+ },
+ {
+  "msg": {
+   "key": "srv.table.seatTaken"
+  },
+  "fi": "Paikka on varattu",
+  "en": "That seat is taken"
+ },
+ {
+  "msg": {
+   "key": "srv.table.serverFull"
+  },
+  "fi": "Palvelimella on liikaa pöytiä, yritä myöhemmin",
+  "en": "The server has too many tables, try again later"
+ },
+ {
+  "msg": {
+   "key": "srv.table.spectatorNotFound"
+  },
+  "fi": "Katsojaa ei löydy",
+  "en": "Spectator not found"
+ },
+ {
+  "msg": {
+   "key": "srv.table.tooManyOwn"
+  },
+  "fi": "Liian monta avointa pöytää",
+  "en": "Too many open tables"
+ },
+ {
+  "msg": {
+   "key": "srv.table.tooManySpectators"
+  },
+  "fi": "Pöydällä on liikaa katsojia",
+  "en": "The table has too many spectators"
+ },
+ {
+  "msg": {
+   "key": "srv.table.tooManyWatched"
+  },
+  "fi": "Katsot jo liian montaa pöytää",
+  "en": "You are already watching too many tables"
+ },
+ {
+  "msg": {
+   "key": "srv.table.unknownGame",
+   "params": {
+    "game": "Kasino"
+   }
+  },
+  "fi": "Tuntematon peli: Kasino",
+  "en": "Unknown game: Kasino"
+ },
+ {
+  "msg": {
+   "key": "srv.user.invalid"
+  },
+  "fi": "Virheellinen käyttäjä",
+  "en": "Invalid user"
+ },
+ {
+  "msg": {
+   "key": "srv.user.notFound"
+  },
+  "fi": "Käyttäjää ei löydy",
+  "en": "User not found"
+ },
+ {
+  "msg": {
+   "key": "srv.ws.queueFull"
+  },
+  "fi": "Liian monta käsittelemätöntä viestiä",
+  "en": "Too many unprocessed messages"
+ },
+ {
+  "msg": {
+   "key": "srv.ws.rateLimited"
+  },
+  "fi": "Liian monta viestiä",
+  "en": "Too many messages"
+ },
+ {
+  "msg": {
+   "key": "srv.ws.textOnly"
+  },
+  "fi": "Vain tekstiviestit",
+  "en": "Text messages only"
+ }
+]

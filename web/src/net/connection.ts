@@ -3,7 +3,8 @@
 // WebSocket, ajastimet ja viiveet ovat injektoitavissa testejä varten.
 
 import type { ClientMessage, ServerMessage } from '@korttipeli/protocol';
-import { t } from '../i18n/index.ts';
+import type { Msg } from '@korttipeli/engine';
+import { t, tMsg } from '../i18n/index.ts';
 
 export type ConnectionState = 'disconnected' | 'connecting' | 'connected';
 /** Lopullinen sulkeutumissyy (ei uudelleenyhdistystä). */
@@ -11,8 +12,9 @@ export type CloseReason = 'unauthorized' | 'replaced';
 
 export class ServerError extends Error {
   readonly code: string;
-  constructor(code: string, message: string) {
-    super(message);
+  /** `message` käännetään nykyiselle kielelle, jos palvelin antoi rakenteisen viestin (`msg`); muuten palvelimen teksti. */
+  constructor(code: string, message: string, msg?: Msg) {
+    super(tMsg(msg, message));
     this.name = 'ServerError';
     this.code = code;
   }
@@ -206,7 +208,7 @@ export class GameConnection {
       }
       case 'error': {
         const p = msg.reqId ? this.settle(msg.reqId) : undefined;
-        if (p) p.reject(new ServerError(msg.code, msg.message));
+        if (p) p.reject(new ServerError(msg.code, msg.message, msg.msg));
         else this.handlers.onMessage(msg);
         return;
       }

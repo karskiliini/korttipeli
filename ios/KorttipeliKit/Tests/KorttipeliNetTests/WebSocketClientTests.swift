@@ -73,6 +73,17 @@ struct WebSocketClientTests {
         } catch let e as NetError {
             #expect(e == .server(code: .tableFull, message: "Pöytä on täynnä"))
         }
+        // rakenteinen viesti kulkee mukana
+        async let r2 = client.request(.tableJoin(reqId: nil, tableId: "T", seat: nil))
+        let sent2 = try await eventually { t.sentObjects.dropFirst().first }
+        let id2 = try #require(sent2["reqId"]?.stringValue)
+        t.push(#"{"type":"error","reqId":"\#(id2)","code":"not_found","message":"Pöytää ei löydy","msg":{"key":"srv.table.notFound"}}"#)
+        do {
+            _ = try await r2
+            Issue.record("olisi pitänyt heittää")
+        } catch let e as NetError {
+            #expect(e == .server(code: .notFound, message: "Pöytää ei löydy", msg: Msg(key: "srv.table.notFound")))
+        }
         // reqId:tön virhe tulee tapahtumana
         t.push(#"{"type":"error","code":"rate_limited","message":"Hitaammin"}"#)
         try await eventually { await events.messages.contains(.error(reqId: nil, code: .rateLimited, message: "Hitaammin")) ? true : nil }

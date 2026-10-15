@@ -1,13 +1,23 @@
-import type { ErrorCode } from '@korttipeli/protocol';
+import { renderSrv, srv, type ErrorCode, type Msg } from '@korttipeli/protocol';
+import type { MsgParams } from '@korttipeli/engine';
 
 /** Virhe, joka välitetään asiakkaalle `error`-viestinä. */
 export class ServerError extends Error {
   override name = 'ServerError';
   code: ErrorCode;
-  constructor(code: ErrorCode, message: string) {
-    super(message);
+  /** Rakenteinen viesti (asiakas kääntää); `message` on sen suomenkielinen teksti (varalle). */
+  msg?: Msg;
+  constructor(code: ErrorCode, message: Msg | string) {
+    super(typeof message === 'string' ? message : renderSrv(message, 'fi'));
     this.code = code;
+    if (typeof message !== 'string') this.msg = message;
   }
+}
+
+/** `{ message, msg }` -kenttäpari protokollaviestiin: suomenkielinen varateksti + rakenteinen viesti. */
+export function srvFields(name: string, params?: MsgParams): { message: string; msg: Msg } {
+  const m = srv(name, params);
+  return { message: renderSrv(m, 'fi'), msg: m };
 }
 
 /** Ajaa tehtävät yksi kerrallaan jonossa (pöytä- ja sessiokohtainen sarjallistus). */

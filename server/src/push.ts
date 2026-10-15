@@ -3,7 +3,7 @@
 
 import { createPrivateKey, sign, type KeyObject } from 'node:crypto';
 import { connect as http2Connect, type ClientHttp2Session } from 'node:http2';
-import type { PushPayloadFields } from '@korttipeli/protocol';
+import { renderSrv, srv, type MsgLang, type PushPayloadFields } from '@korttipeli/protocol';
 import type { PushTokenRow } from './store.ts';
 import type { Logger } from './errors.ts';
 import { CompositeSender, webPushFromEnv } from './webpush.ts';
@@ -25,8 +25,16 @@ export function deepLinkFor(tableId: string): string {
   return `korttipeli://table/${tableId}`;
 }
 
-export function turnText(gameName: string, tableNumber: number): string {
-  return `Sinun vuorosi – ${gameName}, pöytä ${tableNumber}`;
+export function turnText(gameName: string, tableNumber: number, lang: MsgLang = 'fi'): string {
+  return renderSrv(srv('push.turn', { game: gameName, n: tableNumber }), lang);
+}
+
+export function reminderText(gameName: string, tableNumber: number, lang: MsgLang = 'fi'): string {
+  return renderSrv(srv('push.reminder', { game: gameName, n: tableNumber }), lang);
+}
+
+export function pushText(kind: 'turn' | 'turn_reminder', gameName: string, tableNumber: number, lang: MsgLang = 'fi'): string {
+  return kind === 'turn' ? turnText(gameName, tableNumber, lang) : reminderText(gameName, tableNumber, lang);
 }
 
 export class NoopSender implements PushSender {

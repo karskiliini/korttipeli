@@ -151,6 +151,26 @@ struct ProtocolDecodeTests {
         #expect(n.kind == .autopilotOn && n.seat == 2)
     }
 
+    @Test func serverMsgFieldsDecodeAndRoundTrip() throws {
+        func dec(_ s: String) throws -> ServerMessage { try ProtocolCoding.decodeServer(Data(s.utf8)) }
+        let err = try dec(#"{"type":"error","reqId":"a","code":"not_found","message":"Pöytää ei löydy","msg":{"key":"srv.table.notFound"}}"#)
+        #expect(err == .error(reqId: "a", code: .notFound, message: "Pöytää ei löydy", msg: Msg(key: "srv.table.notFound")))
+        let stale = try dec(#"{"type":"error","code":"stale_move","message":"x","msg":{"key":"srv.game.stale","params":{"seq":3,"current":5}}}"#)
+        guard case .error(_, _, _, let m?) = stale else { Issue.record("msg puuttuu"); return }
+        #expect(m.key == "srv.game.stale" && m.params["seq"]?.intValue == 3)
+        let notice = try dec(#"{"type":"table.notice","tableId":"t","kind":"turn_reminder","seat":1,"message":"m","msg":{"key":"srv.notice.turnReminder"}}"#)
+        guard case .tableNotice(let n) = notice else { Issue.record(); return }
+        #expect(n.msg == Msg(key: "srv.notice.turnReminder"))
+        let banned = try dec(#"{"type":"table.banned","tableId":"t","message":"x","msg":{"key":"srv.table.bannedNotice"}}"#)
+        #expect(banned == .tableBanned(tableId: "t", message: "x", msg: Msg(key: "srv.table.bannedNotice")))
+        // vanha palvelin: ei msg-kenttää
+        #expect(try dec(#"{"type":"error","code":"internal","message":"x"}"#) == .error(reqId: nil, code: .internal, message: "x", msg: nil))
+        for original in [err, stale, notice, banned] {
+            let again = try ProtocolCoding.decodeServer(try JSONEncoder().encode(original))
+            #expect(again == original)
+        }
+    }
+
     @Test func simpleServerMessages() throws {
         func dec(_ s: String) throws -> ServerMessage { try ProtocolCoding.decodeServer(Data(s.utf8)) }
         #expect(try dec(#"{"type":"ok","reqId":"r1","tableId":"abc"}"#) == .ok(reqId: "r1", tableId: "abc"))

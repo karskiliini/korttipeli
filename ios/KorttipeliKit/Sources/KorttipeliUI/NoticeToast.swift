@@ -17,7 +17,9 @@ public enum NoticeText {
         case .autopilotOn: return String(localized: "Autopilotti päällä: botti pelaa puolestasi.", bundle: .module)
         case .autopilotOff: return String(localized: "Autopilotti pois päältä.", bundle: .module)
         case .replacedByBot: return String(localized: "Paikkasi siirtyi botille.", bundle: .module)
-        case .unknown: return notice.message.isEmpty ? nil : notice.message
+        case .unknown:
+            let text = EngineText.text(notice.msg, fallback: notice.message)
+            return text.isEmpty ? nil : text
         }
     }
 }

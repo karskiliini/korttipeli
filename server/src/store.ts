@@ -68,6 +68,8 @@ export interface PushTokenRow {
   platform: 'apns' | 'webpush';
   token: string;
   environment: string | null;
+  /** Push-ilmoitusten kieli (rekisteröinnissä); puuttuu/null = fi. */
+  lang?: 'fi' | 'en' | null;
   createdAt: string;
 }
 
@@ -189,6 +191,11 @@ export class SqliteStore implements Store {
     const seatCols = this.db.prepare('PRAGMA table_info(seats)').all() as { name: string }[];
     if (!seatCols.some((c) => c.name === 'bot_avatar')) {
       this.db.exec('ALTER TABLE seats ADD COLUMN bot_avatar TEXT');
+    }
+    // Push-ilmoitusten kieli (lisätty englannin tuen yhteydessä).
+    const pushCols = this.db.prepare('PRAGMA table_info(push_tokens)').all() as { name: string }[];
+    if (!pushCols.some((c) => c.name === 'lang')) {
+      this.db.exec('ALTER TABLE push_tokens ADD COLUMN lang TEXT');
     }
     // Vanhat selväkieliset Apple-tokenit salataan heti avattaessa (lukeminen toimii ilman tätäkin).
     if (this.cipher) {
@@ -378,8 +385,8 @@ export class SqliteStore implements Store {
 
   async upsertPushToken(t: PushTokenRow): Promise<void> {
     this.run(
-      'INSERT INTO push_tokens (user_id, platform, token, environment, created_at) VALUES (?,?,?,?,?) ON CONFLICT (user_id, token) DO UPDATE SET platform = excluded.platform, environment = excluded.environment',
-      t.userId, t.platform, t.token, t.environment, t.createdAt,
+      'INSERT INTO push_tokens (user_id, platform, token, environment, lang, created_at) VALUES (?,?,?,?,?,?) ON CONFLICT (user_id, token) DO UPDATE SET platform = excluded.platform, environment = excluded.environment, lang = COALESCE(excluded.lang, lang)',
+      t.userId, t.platform, t.token, t.environment, t.lang ?? null, t.createdAt,
     );
   }
   async deletePushToken(userId: string, token: string): Promise<void> {
@@ -390,7 +397,7 @@ export class SqliteStore implements Store {
   }
   async getPushTokens(userId: string): Promise<PushTokenRow[]> {
     return this.all('SELECT * FROM push_tokens WHERE user_id = ? ORDER BY created_at, token', userId).map((r) => ({
-      userId: r.user_id, platform: r.platform, token: r.token, environment: r.environment, createdAt: r.created_at,
+      userId: r.user_id, platform: r.platform, token: r.token, environment: r.environment, lang: r.lang === 'en' ? 'en' : r.lang === 'fi' ? 'fi' : null, createdAt: r.created_at,
     }));
   }
   async addNotification(n: NotificationRow): Promise<void> {

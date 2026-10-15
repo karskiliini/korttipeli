@@ -2,7 +2,7 @@
 // Selainriippuvuudet (PushEnv) ovat injektoitavissa testejä varten.
 
 import type { RegisterPushRequest, VapidPublicKeyResponse } from '@korttipeli/protocol';
-import { t } from '../i18n/index.ts';
+import { getLocale, t } from '../i18n/index.ts';
 
 export interface PushSubscriptionLike {
   toJSON(): { endpoint?: string; keys?: Record<string, string> };
@@ -44,6 +44,8 @@ export async function registerSubscription(
   const body: RegisterPushRequest = {
     platform: 'webpush',
     token: JSON.stringify({ endpoint: j.endpoint, keys: { p256dh: j.keys?.p256dh, auth: j.keys?.auth } }),
+    // Ilmoitukset lähetetään valitulla kielellä; kielen vaihtuessa tilaus rekisteröidään uudelleen.
+    lang: getLocale(),
   };
   const res = await fetchFn(`${base}/push/register`, {
     method: 'POST',

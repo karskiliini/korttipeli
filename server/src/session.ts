@@ -13,7 +13,7 @@ import {
   type GameResult,
   type Viewer,
 } from '@korttipeli/engine';
-import type { ServerMessage, TurnInfo } from '@korttipeli/protocol';
+import { srv, type Msg, type ServerMessage, type TurnInfo } from '@korttipeli/protocol';
 import type { GameRow, Store } from './store.ts';
 import { Serial, ServerError, type Logger } from './errors.ts';
 import type { BotPicker } from './bots.ts';
@@ -60,6 +60,15 @@ interface HistEntry {
   seq: number;
   state: BaseState<any>;
   events: GameEvent[];
+}
+
+/** Moottorin IllegalMoveError-teksti -> rakenteinen viesti (tuntematon teksti sellaisenaan suomeksi). */
+function illegalMoveMsg(text: string): Msg | string {
+  if (text === 'Peli on jo päättynyt') return srv('game.finished');
+  if (text === 'Ei ole sinun vuorosi') return srv('move.notYourTurn');
+  if (text === 'Virheellinen siirto') return srv('move.invalid');
+  if (text.startsWith('Laiton siirto: ')) return srv('move.illegal', { move: text.slice('Laiton siirto: '.length) });
+  return text;
 }
 
 export class GameSession {
@@ -218,13 +227,13 @@ export class GameSession {
   }
 
   private async commit(seat: number, move: BaseMove, seq: number): Promise<void> {
-    if (this.finished) throw new ServerError('illegal_move', 'Peli on jo päättynyt');
-    if (seq !== this.seq) throw new ServerError('stale_move', `Vanhentunut siirto: seq ${seq}, nyt ${this.seq}`);
+    if (this.finished) throw new ServerError('illegal_move', srv('game.finished'));
+    if (seq !== this.seq) throw new ServerError('stale_move', srv('game.stale', { seq, current: this.seq }));
     let next: { state: BaseState<any>; events: GameEvent[] };
     try {
       next = this.module.apply(this.state, seat, move); // kutsuu requireLegalia
     } catch (e) {
-      if (e instanceof IllegalMoveError) throw new ServerError('illegal_move', e.message);
+      if (e instanceof IllegalMoveError) throw new ServerError('illegal_move', illegalMoveMsg(e.message));
       throw e;
     }
     // Event log ensin: jos tallennus epäonnistuu, muistissa oleva tila ei muutu.

@@ -2,7 +2,7 @@
 // injektoitavissa, jotta logiikka on testattavissa ilman selainta.
 
 import type { LabeledMove } from '@korttipeli/engine';
-import { t } from '../i18n/index.ts';
+import { subscribeLocale, t } from '../i18n/index.ts';
 import type { AuthResponse, ClientMessage, ExchangeAuthRequest, GuestAuthRequest, ReportRequest, ServerMessage, UserSummary, Visibility } from '@korttipeli/protocol';
 import { GameConnection, ServerError, UnauthorizedError, wsUrl } from '../net/connection.ts';
 import type { CloseReason, ConnectionOptions, ConnectionState } from '../net/connection.ts';
@@ -71,6 +71,14 @@ export class AppController {
 
   constructor(deps: ControllerDeps) {
     this.deps = deps;
+    // Kielen vaihtuessa päivitetään push-ilmoitusten kieli palvelimella (hiljainen uudelleenrekisteröinti).
+    subscribeLocale(() => this.syncPushLanguage());
+  }
+
+  private syncPushLanguage(): void {
+    const token = this.deps.storage.getItem(TOKEN_KEY);
+    if (!this.deps.enablePush || !token || this.state.phase !== 'signedIn' || !this.pushEnabled()) return;
+    void this.deps.enablePush(token, { prompt: false }).catch(() => {});
   }
 
   getState = (): AppState => this.state;

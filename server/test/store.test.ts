@@ -313,7 +313,7 @@ for (const backend of backends) describe.skipIf(!backend.enabled)(backend.name, 
     await s.upsertPushToken({ userId: 'u2', platform: 'webpush', token: 'tok', environment: null, createdAt: 'b' });
     await s.deletePushTokenFromOthers('tok', 'u2');
     expect(await s.getPushTokens('u1')).toEqual([]);
-    expect(await s.getPushTokens('u2')).toEqual([{ userId: 'u2', platform: 'webpush', token: 'tok', environment: null, createdAt: 'b' }]);
+    expect(await s.getPushTokens('u2')).toEqual([{ userId: 'u2', platform: 'webpush', token: 'tok', environment: null, lang: null, createdAt: 'b' }]);
     await s.deletePushToken('u2', 'tok');
     expect(await s.getPushTokens('u2')).toEqual([]);
   });

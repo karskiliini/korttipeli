@@ -224,7 +224,7 @@ public final class AppModel {
         defer { isBusy = false }
         do {
             try await restFactory(ep).deleteAccount(bearer: token)
-        } catch NetError.http(let status, _) where status == 401 {
+        } catch NetError.http(let status, _, _) where status == 401 {
             // Sessio jo mitätöity: tili on poistettu tai vanhentunut.
         } catch {
             errorMessage = Self.describe(error, fallback: String(localized: "Tilin poisto epäonnistui.", bundle: .module))
@@ -345,15 +345,16 @@ public final class AppModel {
         case .chatMessage(let m):
             guard !blockedIds.contains(m.from.id) else { break }
             sessions[m.tableId]?.chat.append(m)
-        case .tableBanned(let id, _):
+        case .tableBanned(let id, _, _):
             // Bannattu: poistu pöydästä (lobbyyn) ja kerro syy.
             closeTable(id)
             errorMessage = String(localized: "Sinut on poistettu pöydästä, etkä voi liittyä siihen uudelleen.", bundle: .module)
         case .tableNotice(let n):
             sessions[n.tableId]?.notices.append(n)
             showToast(for: n)
-        case .error(_, _, let text):
-            errorMessage = text.isEmpty ? String(localized: "Palvelinvirhe.", bundle: .module) : text
+        case .error(_, _, let text, let srvMsg):
+            let shown = EngineText.text(srvMsg, fallback: text)
+            errorMessage = shown.isEmpty ? String(localized: "Palvelinvirhe.", bundle: .module) : shown
         case .ok, .pong, .unknown:
             break
         }
@@ -368,7 +369,7 @@ public final class AppModel {
         Task {
             do {
                 _ = try await conn.request(.gameResync(reqId: nil, tableId: id))
-            } catch NetError.server(let code, _) where code == .notSeated || code == .notFound {
+            } catch NetError.server(let code, _, _) where code == .notSeated || code == .notFound {
                 // ei omalla paikalla: seurataan katsojana
                 _ = try? await conn.request(.tableSpectate(reqId: nil, tableId: id))
             } catch {}
@@ -437,7 +438,7 @@ public final class AppModel {
             _ = try await conn.request(msg)
         } catch {
             sessions[tableId]?.message = Self.describe(error, fallback: String(localized: "Siirto epäonnistui.", bundle: .module))
-            if case NetError.server(let code, _) = error, code == .staleMove {
+            if case NetError.server(let code, _, _) = error, code == .staleMove {
                 try? await conn.send(.gameResync(reqId: nil, tableId: tableId))
             }
         }
@@ -481,17 +482,18 @@ public final class AppModel {
     /// Lähettää laitetokenin palvelimelle (POST /push/register), kun token ja sessio ovat tiedossa.
     func registerPushIfPossible() {
         guard phase == .signedIn, let device = pushDeviceToken, let bearer = tokenStore.load(), let ep = endpoint() else { return }
-        let key = device + "|" + bearer
+        let lang = EventLoc.current.lang   // ilmoitusten kieli palvelimella; uusi rekisteröinti kun kieli vaihtuu
+        let key = device + "|" + bearer + "|" + lang
         guard key != registeredPushKey else { return }
         registeredPushKey = key
         let rest = restFactory(ep)
         Task { [weak self] in
             do {
-                try await rest.registerPush(token: device, environment: .current, bearer: bearer)
+                try await rest.registerPush(token: device, environment: .current, lang: lang, bearer: bearer)
             } catch {
                 guard let self else { return }
                 self.registeredPushKey = nil
-                if case NetError.http(let status, _) = error, status == 401 {
+                if case NetError.http(let status, _, _) = error, status == 401 {
                     self.expireSession()
                 } else {
                     pushLog.error("Push-rekisteröinti epäonnistui: \(error.localizedDescription)")
@@ -532,7 +534,7 @@ public final class AppModel {
         do {
             try await call(restFactory(ep), token)
             return nil
-        } catch NetError.http(let status, _) where status == 401 {
+        } catch NetError.http(let status, _, _) where status == 401 {
             expireSession()
             return NetError.http(status: 401, message: "")
         } catch {
@@ -560,8 +562,8 @@ public final class AppModel {
         let req = ReportRequest(reportedUserId: m.from.id, tableId: m.tableId, text: m.text, reason: reason)
         let err = await authed { rest, token in try await rest.report(req, bearer: token) }
         if let err {
-            if case NetError.http(401, _) = err { return false }
-            if case NetError.http(429, _) = err {
+            if case NetError.http(401, _, _) = err { return false }
+            if case NetError.http(429, _, _) = err {
                 errorMessage = String(localized: "Olet tehnyt liian monta ilmiantoa. Yritä myöhemmin uudelleen.", bundle: .module)
             } else {
                 errorMessage = Self.describe(err, fallback: String(localized: "Ilmiannon lähetys epäonnistui.", bundle: .module))
@@ -577,7 +579,7 @@ public final class AppModel {
     public func block(user: UserSummary) async -> Bool {
         let err = await authed { rest, token in try await rest.block(userId: user.id, bearer: token) }
         if let err {
-            if case NetError.http(401, _) = err { return false }
+            if case NetError.http(401, _, _) = err { return false }
             errorMessage = Self.describe(err, fallback: String(localized: "Estäminen epäonnistui.", bundle: .module))
             return false
         }
@@ -592,7 +594,7 @@ public final class AppModel {
     public func unblock(userId: String) async -> Bool {
         let err = await authed { rest, token in try await rest.unblock(userId: userId, bearer: token) }
         if let err {
-            if case NetError.http(401, _) = err { return false }
+            if case NetError.http(401, _, _) = err { return false }
             errorMessage = Self.describe(err, fallback: String(localized: "Eston poisto epäonnistui.", bundle: .module))
             return false
         }
@@ -619,7 +621,13 @@ public final class AppModel {
         return true
     }
 
-    static func describe(_ error: Error, fallback: String) -> String {
+    static func describe(_ error: Error, fallback: String, loc: EventLoc = .current) -> String {
+        // Palvelimen rakenteinen viesti (srv.*) käännetään asiakkaan kielellä; muuten palvelimen suomenkielinen teksti.
+        switch error as? NetError {
+        case .server(_, let m, let srvMsg?), .http(_, let m, let srvMsg?):
+            return EngineText.text(srvMsg, fallback: m, loc: loc)
+        default: break
+        }
         if let e = error as? NetError, let d = e.errorDescription { return d }
         return fallback
     }

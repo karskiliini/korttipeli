@@ -9,7 +9,8 @@ public protocol RestAPI: Sendable {
     func games() async throws -> [GameInfo]
     func tables(gameType: String?) async throws -> [TableSummary]
     /// POST /push/register (Bearer-token). `token` on APNs-laitetoken heksana.
-    func registerPush(token: String, environment: PushEnvironment, bearer: String) async throws
+    /// `lang` ('fi' | 'en'): ilmoitusten kieli palvelimella (uudelleenrekisteröinti päivittää).
+    func registerPush(token: String, environment: PushEnvironment, lang: String?, bearer: String) async throws
     /// DELETE /account (Bearer-token): poistaa tilin palvelimelta (App Store 5.1.1(v)).
     func deleteAccount(bearer: String) async throws
     /// POST /reports (Bearer-token): ilmoittaa chat-viestin (App Store 1.2). 429 = liian monta ilmiantoa.
@@ -20,6 +21,13 @@ public protocol RestAPI: Sendable {
     func block(userId: String, bearer: String) async throws
     /// DELETE /blocks/<userId>: poistaa eston.
     func unblock(userId: String, bearer: String) async throws
+}
+
+extension RestAPI {
+    /// Rekisteröinti ilman kieltä (palvelin käyttää oletusta fi).
+    public func registerPush(token: String, environment: PushEnvironment, bearer: String) async throws {
+        try await registerPush(token: token, environment: environment, lang: nil, bearer: bearer)
+    }
 }
 
 /// POST /auth/exchange -palvelimen `provider`.
@@ -46,8 +54,9 @@ public struct PushRegistrationBody: Codable, Equatable, Sendable {
     public var platform = "apns"
     public var token: String
     public var environment: String
-    public init(token: String, environment: PushEnvironment) {
-        self.token = token; self.environment = environment.rawValue
+    public var lang: String?
+    public init(token: String, environment: PushEnvironment, lang: String? = nil) {
+        self.token = token; self.environment = environment.rawValue; self.lang = lang
     }
 }
 
@@ -68,9 +77,9 @@ public struct URLSessionRestClient: RestAPI {
         }
         guard let http = response as? HTTPURLResponse else { throw NetError.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
-            struct Body: Decodable { struct E: Decodable { var message: String? }; var error: E? }
-            let msg = (try? JSONDecoder().decode(Body.self, from: data))?.error?.message ?? ""
-            throw NetError.http(status: http.statusCode, message: msg)
+            struct Body: Decodable { struct E: Decodable { var message: String?; var msg: Msg? }; var error: E? }
+            let body = try? JSONDecoder().decode(Body.self, from: data)
+            throw NetError.http(status: http.statusCode, message: body?.error?.message ?? "", msg: body?.error?.msg)
         }
         return data
     }
@@ -109,12 +118,12 @@ public struct URLSessionRestClient: RestAPI {
         do { return try JSONDecoder().decode([TableSummary].self, from: data) } catch { throw NetError.invalidResponse }
     }
 
-    public func registerPush(token: String, environment: PushEnvironment, bearer: String) async throws {
+    public func registerPush(token: String, environment: PushEnvironment, lang: String?, bearer: String) async throws {
         var req = URLRequest(url: endpoint.restURL("push/register"))
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
-        req.httpBody = try JSONEncoder().encode(PushRegistrationBody(token: token, environment: environment))
+        req.httpBody = try JSONEncoder().encode(PushRegistrationBody(token: token, environment: environment, lang: lang))
         _ = try await perform(req)
     }
 

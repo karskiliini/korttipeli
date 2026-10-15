@@ -11,14 +11,14 @@ import {
   type BaseMove,
   type GameModule,
 } from '@korttipeli/engine';
-import { pickBotAvatar } from '@korttipeli/protocol';
+import { pickBotAvatar, srv } from '@korttipeli/protocol';
 import type { ServerMessage, SeatInfo, TableSummary, UserSummary, Visibility } from '@korttipeli/protocol';
 import type { Client, Hub } from './hub.ts';
 import type { Clock, TimerHandle } from './clock.ts';
-import { deepLinkFor, turnText, type PushSender } from './push.ts';
+import { deepLinkFor, pushText, type PushMessage, type PushSender } from './push.ts';
 import type { Lobby } from './lobby.ts';
 import type { GameRow, SeatRow, Store, TableRow, UserRow } from './store.ts';
-import { Serial, ServerError, type Logger } from './errors.ts';
+import { Serial, ServerError, srvFields, type Logger } from './errors.ts';
 import { ENGINE_VERSION, GameSession, newSeed, type SessionHooks } from './session.ts';
 import { createBotPicker, type BotPicker } from './bots.ts';
 import { toSummary } from './auth.ts';
@@ -211,7 +211,7 @@ export class TableManager {
 
   private get(tableId: string): TableRec {
     const rec = this.tables.get(tableId);
-    if (!rec || rec.removed) throw new ServerError('not_found', 'Pöytää ei löydy');
+    if (!rec || rec.removed) throw new ServerError('not_found', srv('table.notFound'));
     return rec;
   }
 
@@ -226,7 +226,7 @@ export class TableManager {
 
   private requireHost(rec: TableRec, userId: string): void {
     const seat = this.seatOf(rec, userId);
-    if (seat < 0 || seat !== this.hostSeat(rec)) throw new ServerError('forbidden', 'Vain pöydän isäntä voi tehdä tämän');
+    if (seat < 0 || seat !== this.hostSeat(rec)) throw new ServerError('forbidden', srv('table.hostOnly'));
   }
 
   private stateMsg(rec: TableRec, userId: string): ServerMessage {
@@ -258,14 +258,14 @@ export class TableManager {
 
   async create(client: Client, req: CreateTableRequest): Promise<string> {
     const module = GAMES.find((g) => g.id === req.gameType);
-    if (!module) throw new ServerError('config_error', `Tuntematon peli: ${req.gameType}`);
-    if (req.visibility !== 'public' && req.visibility !== 'private') throw new ServerError('bad_request', 'Virheellinen näkyvyys');
+    if (!module) throw new ServerError('config_error', srv('table.unknownGame', { game: req.gameType }));
+    if (req.visibility !== 'public' && req.visibility !== 'private') throw new ServerError('bad_request', srv('table.badVisibility'));
     if (!Number.isInteger(req.turnTimeoutSec) || req.turnTimeoutSec < 0 || req.turnTimeoutSec > MAX_TURN_TIMEOUT_SEC) {
-      throw new ServerError('bad_request', 'Virheellinen vuoroaikaraja');
+      throw new ServerError('bad_request', srv('table.badTimeout'));
     }
     const delay = req.spectatorDelayMoves ?? 0;
     if (!Number.isInteger(delay) || delay < 0 || delay > MAX_SPECTATOR_DELAY) {
-      throw new ServerError('bad_request', 'Virheellinen katsojaviive');
+      throw new ServerError('bad_request', srv('table.badDelay'));
     }
     let config: object;
     try {
@@ -281,9 +281,9 @@ export class TableManager {
     const mine = [...this.tables.values()].filter(
       (r) => r.row.createdBy === uid && (r.row.status === 'waiting' || r.row.status === 'playing'),
     ).length + (this.reservedByUser.get(uid) ?? 0);
-    if (mine >= this.limits.maxTablesPerUser) throw new ServerError('conflict', 'Liian monta avointa pöytää');
+    if (mine >= this.limits.maxTablesPerUser) throw new ServerError('conflict', srv('table.tooManyOwn'));
     if (this.tables.size + this.reservedTotal >= this.limits.maxTables) {
-      throw new ServerError('conflict', 'Palvelimella on liikaa pöytiä, yritä myöhemmin');
+      throw new ServerError('conflict', srv('table.serverFull'));
     }
     this.reservedByUser.set(uid, (this.reservedByUser.get(uid) ?? 0) + 1);
     this.reservedTotal++;
@@ -357,27 +357,27 @@ export class TableManager {
 
   private emptySeat(rec: TableRec, wanted?: number): number {
     if (wanted !== undefined) {
-      if (!Number.isInteger(wanted) || wanted < 0 || wanted >= rec.slots.length) throw new ServerError('bad_request', 'Virheellinen paikka');
+      if (!Number.isInteger(wanted) || wanted < 0 || wanted >= rec.slots.length) throw new ServerError('bad_request', srv('table.badSeat'));
       const s = rec.slots[wanted];
-      if (s.user !== null || s.isBot) throw new ServerError('table_full', 'Paikka on varattu');
+      if (s.user !== null || s.isBot) throw new ServerError('table_full', srv('table.seatTaken'));
       return wanted;
     }
     const i = rec.slots.findIndex((s) => s.user === null && !s.isBot);
-    if (i < 0) throw new ServerError('table_full', 'Pöytä on täynnä');
+    if (i < 0) throw new ServerError('table_full', srv('table.full'));
     return i;
   }
 
   private requireWaiting(rec: TableRec): void {
-    if (rec.row.status !== 'waiting') throw new ServerError('conflict', 'Peli on jo alkanut');
+    if (rec.row.status !== 'waiting') throw new ServerError('conflict', srv('table.alreadyStarted'));
   }
 
   join(client: Client, tableId: string, seat?: number): Promise<void> {
     const rec = this.get(tableId);
     return rec.lock.run(async () => {
-      if (rec.removed) throw new ServerError('not_found', 'Pöytää ei löydy');
+      if (rec.removed) throw new ServerError('not_found', srv('table.notFound'));
       this.requireNotBanned(rec, client.user.id);
       this.requireWaiting(rec);
-      if (this.seatOf(rec, client.user.id) >= 0) throw new ServerError('conflict', 'Olet jo tässä pöydässä');
+      if (this.seatOf(rec, client.user.id) >= 0) throw new ServerError('conflict', srv('table.alreadyJoined'));
       const index = this.emptySeat(rec, seat);
       if (rec.spectators.delete(client.user.id)) {
         rec.spectatorUsers.delete(client.user.id);
@@ -397,7 +397,7 @@ export class TableManager {
   leave(client: Client, tableId: string): Promise<void> {
     const rec = this.get(tableId);
     return rec.lock.run(async () => {
-      if (rec.removed) throw new ServerError('not_found', 'Pöytää ei löydy');
+      if (rec.removed) throw new ServerError('not_found', srv('table.notFound'));
       const uid = client.user.id;
       if (rec.spectators.has(uid)) {
         await this.dropSpectator(rec, uid);
@@ -406,7 +406,7 @@ export class TableManager {
         return;
       }
       const index = this.seatOf(rec, uid);
-      if (index < 0) throw new ServerError('not_seated', 'Et ole tässä pöydässä');
+      if (index < 0) throw new ServerError('not_seated', srv('table.notSeated'));
       if (rec.row.status === 'playing') {
         // Kesken pelin: paikka siirtyy botille, peli jatkuu.
         const botAvatarId = this.pickAvatar(rec, index);
@@ -418,7 +418,7 @@ export class TableManager {
         rec.autopilot.delete(index);
         this.o.hub.sendToUser(uid, {
           type: 'table.notice', tableId: rec.row.id, kind: 'replaced_by_bot', seat: index,
-          message: 'Poistuit pelistä: paikkasi siirtyi botille.',
+          ...srvFields('notice.replacedByBot'),
         });
         this.o.hub.sendToUser(uid, { type: 'table.state', table: this.summary(rec), mySeat: null, spectating: false });
         this.changed(rec);
@@ -468,15 +468,15 @@ export class TableManager {
   spectate(client: Client, tableId: string): Promise<void> {
     const rec = this.get(tableId);
     return rec.lock.run(async () => {
-      if (rec.removed) throw new ServerError('not_found', 'Pöytää ei löydy');
+      if (rec.removed) throw new ServerError('not_found', srv('table.notFound'));
       const uid = client.user.id;
       this.requireNotBanned(rec, uid);
-      if (this.seatOf(rec, uid) >= 0) throw new ServerError('conflict', 'Istut jo pöydässä');
+      if (this.seatOf(rec, uid) >= 0) throw new ServerError('conflict', srv('table.alreadySeated'));
       if (!rec.spectators.has(uid)) {
-        if (rec.spectators.size >= this.limits.maxSpectatorsPerTable) throw new ServerError('table_full', 'Pöydällä on liikaa katsojia');
+        if (rec.spectators.size >= this.limits.maxSpectatorsPerTable) throw new ServerError('table_full', srv('table.tooManySpectators'));
         let watching = 0;
         for (const r of this.tables.values()) if (r.spectators.has(uid)) watching++;
-        if (watching >= this.limits.maxSpectatedTablesPerUser) throw new ServerError('conflict', 'Katsot jo liian montaa pöytää');
+        if (watching >= this.limits.maxSpectatedTablesPerUser) throw new ServerError('conflict', srv('table.tooManyWatched'));
         // Lisäys synkronisesti ennen awaitia, jotta rinnakkaiset pyynnöt eivät ohita rajoja.
         rec.spectators.add(uid);
         rec.spectatorUsers.set(uid, toSummary(client.user));
@@ -496,7 +496,7 @@ export class TableManager {
   addBot(client: Client, tableId: string, seat?: number): Promise<void> {
     const rec = this.get(tableId);
     return rec.lock.run(async () => {
-      if (rec.removed) throw new ServerError('not_found', 'Pöytää ei löydy');
+      if (rec.removed) throw new ServerError('not_found', srv('table.notFound'));
       this.requireHost(rec, client.user.id);
       this.requireWaiting(rec);
       await this.putBot(rec, this.emptySeat(rec, seat));
@@ -509,7 +509,7 @@ export class TableManager {
   start(client: Client, tableId: string): Promise<void> {
     const rec = this.get(tableId);
     return rec.lock.run(async () => {
-      if (rec.removed) throw new ServerError('not_found', 'Pöytää ei löydy');
+      if (rec.removed) throw new ServerError('not_found', srv('table.notFound'));
       this.requireHost(rec, client.user.id);
       this.requireWaiting(rec);
       await this.fillBots(rec);
@@ -524,20 +524,20 @@ export class TableManager {
   }
 
   private requireNotBanned(rec: TableRec, userId: string): void {
-    if (rec.bans.has(userId)) throw new ServerError('forbidden', 'Sinut on poistettu tästä pöydästä');
+    if (rec.bans.has(userId)) throw new ServerError('forbidden', srv('table.banned'));
   }
 
   /** Hiljennys/hiljennyksen poisto: vaikuttaa vain pyytäjän omaan näkymään (palvelin ei jaa hiljennetyn katsojan viestejä pyytäjälle). */
   mute(client: Client, tableId: string, targetId: string, muted: boolean): Promise<void> {
     const rec = this.get(tableId);
     return rec.lock.run(async () => {
-      if (rec.removed) throw new ServerError('not_found', 'Pöytää ei löydy');
+      if (rec.removed) throw new ServerError('not_found', srv('table.notFound'));
       const uid = client.user.id;
-      if (this.seatOf(rec, uid) < 0 && !rec.spectators.has(uid)) throw new ServerError('not_seated', 'Et ole pöydässä');
-      if (targetId === uid) throw new ServerError('bad_request', 'Et voi hiljentää itseäsi');
+      if (this.seatOf(rec, uid) < 0 && !rec.spectators.has(uid)) throw new ServerError('not_seated', srv('table.notAtTable'));
+      if (targetId === uid) throw new ServerError('bad_request', srv('table.muteSelf'));
       const set = rec.mutes.get(uid) ?? new Set<string>();
       if (muted) {
-        if (!rec.spectators.has(targetId)) throw new ServerError('not_found', 'Katsojaa ei löydy');
+        if (!rec.spectators.has(targetId)) throw new ServerError('not_found', srv('table.spectatorNotFound'));
         set.add(targetId);
         rec.mutes.set(uid, set);
       } else {
@@ -552,17 +552,17 @@ export class TableManager {
   ban(client: Client, tableId: string, targetId: string): Promise<void> {
     const rec = this.get(tableId);
     return rec.lock.run(async () => {
-      if (rec.removed) throw new ServerError('not_found', 'Pöytää ei löydy');
+      if (rec.removed) throw new ServerError('not_found', srv('table.notFound'));
       const uid = client.user.id;
-      if (this.seatOf(rec, uid) < 0) throw new ServerError('forbidden', 'Vain pöydässä istuva pelaaja voi bannata katsojan');
-      if (targetId === uid || this.seatOf(rec, targetId) >= 0) throw new ServerError('forbidden', 'Pelaajaa ei voi bannata');
-      if (!rec.spectators.has(targetId)) throw new ServerError('not_found', 'Katsojaa ei löydy');
+      if (this.seatOf(rec, uid) < 0) throw new ServerError('forbidden', srv('table.banOnlySeated'));
+      if (targetId === uid || this.seatOf(rec, targetId) >= 0) throw new ServerError('forbidden', srv('table.cannotBan'));
+      if (!rec.spectators.has(targetId)) throw new ServerError('not_found', srv('table.spectatorNotFound'));
       await this.o.store.addTableBan(rec.row.id, targetId, uid, new Date(this.o.now()).toISOString());
       rec.bans.add(targetId);
       await this.dropSpectator(rec, targetId);
       for (const set of rec.mutes.values()) set.delete(targetId);
       rec.mutes.delete(targetId);
-      this.o.hub.sendToUser(targetId, { type: 'table.banned', tableId: rec.row.id, message: 'Sinut on poistettu pöydästä' });
+      this.o.hub.sendToUser(targetId, { type: 'table.banned', tableId: rec.row.id, ...srvFields('table.bannedNotice') });
       this.o.hub.sendToUser(targetId, { type: 'table.state', table: this.summary(rec), mySeat: null, spectating: false });
       this.changed(rec);
     });
@@ -576,7 +576,7 @@ export class TableManager {
     await this.o.store.deleteTable(rec.row.id);
     this.o.lobby.publishRemoved(rec.row.id);
     for (const uid of rec.spectators) {
-      this.o.hub.sendToUser(uid, { type: 'error', code: 'not_found', message: 'Pöytä poistettiin' });
+      this.o.hub.sendToUser(uid, { type: 'error', code: 'not_found', ...srvFields('table.removed') });
     }
   }
 
@@ -806,7 +806,7 @@ export class TableManager {
     if (uid) {
       this.o.hub.sendToUser(uid, {
         type: 'table.notice', tableId: rec.row.id, kind: 'turn_reminder', seat,
-        message: 'Vuoroaikaa on jäljellä puolet.',
+        ...srvFields('notice.turnReminder'),
       });
     }
     this.pushTurn(rec, seat, t, 'turn_reminder');
@@ -822,7 +822,7 @@ export class TableManager {
     if (uid) {
       this.o.hub.sendToUser(uid, {
         type: 'table.notice', tableId: rec.row.id, kind: 'turn_timeout', seat,
-        message: 'Vuoroaika umpeutui: botti pelasi siirron puolestasi.',
+        ...srvFields('notice.turnTimeout'),
       });
     }
     if (count >= AUTOPILOT_AFTER_TIMEOUTS && !rec.autopilot.has(seat)) {
@@ -830,7 +830,7 @@ export class TableManager {
       if (uid) {
         this.o.hub.sendToUser(uid, {
           type: 'table.notice', tableId: rec.row.id, kind: 'autopilot_on', seat,
-          message: 'Kolme aikakatkaisua peräkkäin: botti pelaa puolestasi kunnes teet siirron tai yhdistät uudelleen.',
+          ...srvFields('notice.autopilotOn'),
         });
       }
       this.changed(rec);
@@ -846,13 +846,12 @@ export class TableManager {
     const game = rec.session?.game;
     if (!user || !game || t.pushed.has(kind) || this.o.hub.isConnected(user.id)) return;
     t.pushed.add(kind);
-    const text = turnText(rec.module.name, rec.number);
-    const message = {
-      body: kind === 'turn' ? text : `Vuorosi odottaa – ${rec.module.name}, pöytä ${rec.number}`,
-      deepLink: deepLinkFor(rec.row.id),
-      tableId: rec.row.id,
-      kind,
-    };
+    const base = { deepLink: deepLinkFor(rec.row.id), tableId: rec.row.id, kind };
+    // Teksti tokenin kielellä (rekisteröinnissä annettu; oletus fi), pelin nimi samalla kielellä.
+    const messageFor = (lang: 'fi' | 'en'): PushMessage => ({
+      body: pushText(kind, lang === 'en' ? rec.module.nameEn : rec.module.name, rec.number, lang),
+      ...base,
+    });
     void (async () => {
       const tokens = await this.o.store.getPushTokens(user.id);
       if (tokens.length === 0) return;
@@ -860,7 +859,7 @@ export class TableManager {
         id: randomUUID(), userId: user.id, gameId: game.id, kind, sentAt: new Date(this.o.now()).toISOString(),
       });
       for (const token of tokens) {
-        const r = await this.o.push.send(token, message);
+        const r = await this.o.push.send(token, messageFor(token.lang === 'en' ? 'en' : 'fi'));
         if (r === 'invalid') await this.o.store.deletePushToken(user.id, token.token);
       }
     })().catch((e) => this.o.logger.error('Push-lähetys epäonnistui', e));
@@ -869,8 +868,8 @@ export class TableManager {
   async move(client: Client, tableId: string, move: BaseMove, seq: number): Promise<void> {
     const rec = this.get(tableId);
     const seat = this.seatOf(rec, client.user.id);
-    if (seat < 0) throw new ServerError('not_seated', 'Et istu tässä pöydässä');
-    if (!rec.session) throw new ServerError('conflict', 'Peli ei ole alkanut');
+    if (seat < 0) throw new ServerError('not_seated', srv('table.notSeatedHere'));
+    if (!rec.session) throw new ServerError('conflict', srv('table.notStarted'));
     // Oma siirto nollaa aikakatkaisulaskurin ja palauttaa paikan autopilotilta.
     const wasAuto = rec.autopilot.delete(seat);
     const prevTimeouts = rec.timeouts.get(seat);
@@ -887,7 +886,7 @@ export class TableManager {
 
   private autopilotOff(rec: TableRec, seat: number, uid: string): void {
     this.o.hub.sendToUser(uid, {
-      type: 'table.notice', tableId: rec.row.id, kind: 'autopilot_off', seat, message: 'Autopilot pois: pelaat taas itse.',
+      type: 'table.notice', tableId: rec.row.id, kind: 'autopilot_off', seat, ...srvFields('notice.autopilotOff'),
     });
     this.changed(rec);
   }
@@ -896,7 +895,7 @@ export class TableManager {
     const rec = this.get(tableId);
     const uid = client.user.id;
     const seat = this.seatOf(rec, uid);
-    if (seat < 0 && !rec.spectators.has(uid)) throw new ServerError('not_seated', 'Et ole pöydässä etkä katsomassa');
+    if (seat < 0 && !rec.spectators.has(uid)) throw new ServerError('not_seated', srv('table.notAtNorWatching'));
     client.send(this.stateMsg(rec, uid));
     if (rec.session) client.send(rec.session.viewMessage(rec.row.id, seat >= 0 ? seat : 'spectator'));
   }
@@ -905,10 +904,10 @@ export class TableManager {
   async chat(client: Client, tableId: string, text: string): Promise<void> {
     const rec = this.get(tableId);
     const uid = client.user.id;
-    if (this.seatOf(rec, uid) < 0 && !rec.spectators.has(uid)) throw new ServerError('not_seated', 'Et ole pöydässä');
+    if (this.seatOf(rec, uid) < 0 && !rec.spectators.has(uid)) throw new ServerError('not_seated', srv('table.notAtTable'));
     const clean = text.trim();
     if (clean.length < 1 || clean.length > MAX_CHAT_LENGTH || /[\p{Cc}]/u.test(clean)) {
-      throw new ServerError('bad_request', 'Virheellinen viesti');
+      throw new ServerError('bad_request', srv('chat.invalid'));
     }
     const shown = filterChat(clean);
     const msg: ServerMessage = {

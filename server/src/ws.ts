@@ -9,7 +9,7 @@ import type { BaseMove } from '@korttipeli/engine';
 import { PROTOCOL_VERSION, type ClientMessage, type ServerMessage } from '@korttipeli/protocol';
 import type { AuthVerifier } from './auth.ts';
 import { toSummary } from './auth.ts';
-import { Serial, ServerError, type Logger } from './errors.ts';
+import { Serial, ServerError, srvFields, type Logger } from './errors.ts';
 import type { Client, Hub } from './hub.ts';
 import { gameInfos, type Lobby } from './lobby.ts';
 import type { TableManager } from './tables.ts';
@@ -202,11 +202,11 @@ export function attachWebSocket(opts: WsOptions): WsHandle {
       const t = opts.now();
       tokens = Math.min(opts.rateBurst, tokens + ((t - last) / 1000) * opts.rateLimitPerSec);
       last = t;
-      if (isBinary) return client.send({ type: 'error', code: 'bad_request', message: 'Vain tekstiviestit' });
-      if (tokens < 1) return client.send({ type: 'error', code: 'rate_limited', message: 'Liian monta viestiä' });
+      if (isBinary) return client.send({ type: 'error', code: 'bad_request', ...srvFields('ws.textOnly') });
+      if (tokens < 1) return client.send({ type: 'error', code: 'rate_limited', ...srvFields('ws.rateLimited') });
       tokens -= 1;
       if (queue.pending >= opts.limits.maxQueuedMessages) {
-        client.send({ type: 'error', code: 'rate_limited', message: 'Liian monta käsittelemätöntä viestiä' });
+        client.send({ type: 'error', code: 'rate_limited', ...srvFields('ws.queueFull') });
         return ws.close(1008, 'Jono täynnä');
       }
       const text = data.toString('utf8');
@@ -242,10 +242,10 @@ export function attachWebSocket(opts: WsOptions): WsHandle {
       if (reqId !== undefined) client.send({ type: 'ok', reqId, ...(tableId ? { tableId } : {}) });
     } catch (e) {
       if (e instanceof ServerError) {
-        client.send({ type: 'error', reqId, code: e.code, message: e.message });
+        client.send({ type: 'error', reqId, code: e.code, message: e.message, ...(e.msg ? { msg: e.msg } : {}) });
       } else {
         opts.logger.error('WS-käsittelyvirhe', e);
-        client.send({ type: 'error', reqId, code: 'internal', message: 'Palvelinvirhe' });
+        client.send({ type: 'error', reqId, code: 'internal', ...srvFields('common.internal') });
       }
     }
   }

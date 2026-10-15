@@ -82,6 +82,7 @@ export class PgStore implements Store {
       await client.query(sql);
       // Migraatiot (vanhoille kannoille): ALTER TABLE ... ADD COLUMN IF NOT EXISTS.
       await client.query('ALTER TABLE seats ADD COLUMN IF NOT EXISTS bot_avatar TEXT');
+      await client.query('ALTER TABLE push_tokens ADD COLUMN IF NOT EXISTS lang TEXT');
       await client.query('COMMIT');
     } catch (e) {
       await client.query('ROLLBACK').catch(() => {});
@@ -285,13 +286,13 @@ export class PgStore implements Store {
   // push & notifications
   async upsertPushToken(t: PushTokenRow): Promise<void> {
     await this.exec(
-      'INSERT INTO push_tokens (user_id, platform, token, environment, created_at) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (user_id, token) DO UPDATE SET platform = EXCLUDED.platform, environment = EXCLUDED.environment',
-      [t.userId, t.platform, t.token, t.environment, t.createdAt],
+      'INSERT INTO push_tokens (user_id, platform, token, environment, lang, created_at) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (user_id, token) DO UPDATE SET platform = EXCLUDED.platform, environment = EXCLUDED.environment, lang = COALESCE(EXCLUDED.lang, push_tokens.lang)',
+      [t.userId, t.platform, t.token, t.environment, t.lang ?? null, t.createdAt],
     );
   }
   async getPushTokens(userId: string): Promise<PushTokenRow[]> {
     return (await this.rows(`SELECT * FROM push_tokens WHERE user_id = $1 ORDER BY created_at ${C}, token ${C}`, [userId])).map((r) => ({
-      userId: r.user_id, platform: r.platform, token: r.token, environment: r.environment, createdAt: r.created_at,
+      userId: r.user_id, platform: r.platform, token: r.token, environment: r.environment, lang: r.lang === 'en' ? 'en' : r.lang === 'fi' ? 'fi' : null, createdAt: r.created_at,
     }));
   }
   async deletePushToken(userId: string, token: string): Promise<void> {

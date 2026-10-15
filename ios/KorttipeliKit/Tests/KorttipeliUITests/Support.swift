@@ -54,13 +54,13 @@ final class MockRest: RestAPI, @unchecked Sendable {
     func games() async throws -> [GameInfo] { [] }
     func tables(gameType: String?) async throws -> [TableSummary] { [] }
 
-    struct PushCall: Equatable { var token: String; var environment: PushEnvironment; var bearer: String }
+    struct PushCall: Equatable { var token: String; var environment: PushEnvironment; var lang: String?; var bearer: String }
     fileprivate let lock = NSLock()
     private var _pushCalls: [PushCall] = []
     nonisolated(unsafe) var pushResult: Result<Void, NetError> = .success(())
     var pushCalls: [PushCall] { lock.withLock { _pushCalls } }
-    func registerPush(token: String, environment: PushEnvironment, bearer: String) async throws {
-        lock.withLock { _pushCalls.append(PushCall(token: token, environment: environment, bearer: bearer)) }
+    func registerPush(token: String, environment: PushEnvironment, lang: String?, bearer: String) async throws {
+        lock.withLock { _pushCalls.append(PushCall(token: token, environment: environment, lang: lang, bearer: bearer)) }
         if case .failure(let e) = pushResult { throw e }
     }
 

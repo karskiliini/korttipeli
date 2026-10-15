@@ -4,12 +4,18 @@
 
 import type { JsonWebKey } from 'node:crypto';
 import { createHash, createHmac, createPublicKey, randomBytes, randomUUID, timingSafeEqual, verify as cryptoVerify } from 'node:crypto';
-import type { UserSummary } from '@korttipeli/protocol';
+import { renderSrv, srv, type Msg, type UserSummary } from '@korttipeli/protocol';
 import type { Store, UserRow } from './store.ts';
 import { ServerError, type Logger } from './errors.ts';
 
 export class AuthError extends Error {
   override name = 'AuthError';
+  /** Rakenteinen viesti (asiakas kääntää); `message` on sen suomenkielinen teksti. */
+  msg?: Msg;
+  constructor(message: Msg | string) {
+    super(typeof message === 'string' ? message : renderSrv(message, 'fi'));
+    if (typeof message !== 'string') this.msg = message;
+  }
 }
 
 /** Verifier täyttää tähän lisätietoa onnistuneesta tarkistuksesta (Apple: tokenin `aud` = client id). */
@@ -32,17 +38,17 @@ export const DEFAULT_AVATAR = 'default';
 export const SESSION_TTL_MS = 30 * 24 * 3600 * 1000;
 
 export function validateDisplayName(raw: unknown): string {
-  if (typeof raw !== 'string') throw new AuthError('Nimi puuttuu');
+  if (typeof raw !== 'string') throw new AuthError(srv('auth.nameMissing'));
   const name = raw.trim();
   const len = [...name].length;
-  if (len < 1 || len > DISPLAY_NAME_MAX) throw new AuthError(`Nimen pituus pitää olla 1–${DISPLAY_NAME_MAX} merkkiä`);
-  if (/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(name)) throw new AuthError('Nimi sisältää kiellettyjä merkkejä');
+  if (len < 1 || len > DISPLAY_NAME_MAX) throw new AuthError(srv('auth.nameLength', { max: DISPLAY_NAME_MAX }));
+  if (/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(name)) throw new AuthError(srv('auth.nameChars'));
   return name;
 }
 
 export function validateAvatarId(raw: unknown): string {
   if (raw === undefined || raw === null) return DEFAULT_AVATAR;
-  if (typeof raw !== 'string' || !AVATAR_RE.test(raw)) throw new AuthError('Virheellinen avatarId');
+  if (typeof raw !== 'string' || !AVATAR_RE.test(raw)) throw new AuthError(srv('auth.badAvatar'));
   return raw;
 }
 
@@ -91,7 +97,7 @@ export class TokenAuth implements AuthVerifier {
   async issue(userId: string): Promise<string> {
     // Kilpailu `DELETE /account`:n kanssa: poistettu (tai poistuva) käyttäjä ei saa uutta sessiota.
     const u = await this.store.getUser(userId);
-    if (!u || u.authProvider === DELETED_PROVIDER) throw new ServerError('unauthorized', 'Tili on poistettu');
+    if (!u || u.authProvider === DELETED_PROVIDER) throw new ServerError('unauthorized', srv('auth.accountDeleted'));
     const created = this.now();
     const sid = randomUUID();
     const exp = created + SESSION_TTL_MS;

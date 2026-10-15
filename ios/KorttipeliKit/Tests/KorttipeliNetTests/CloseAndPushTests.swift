@@ -107,6 +107,16 @@ struct CloseAndPushTests {
         #expect(obj == ["platform": "apns", "token": String(repeating: "ab", count: 32), "environment": "sandbox"])
     }
 
+    @Test func pushRegisterSendsLanguage() async throws {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.protocolClasses = [StubProtocol.self]
+        StubProtocol.status = 200
+        let client = URLSessionRestClient(endpoint: ServerEndpoint("http://localhost:8080")!, session: URLSession(configuration: cfg))
+        try await client.registerPush(token: String(repeating: "ab", count: 32), environment: .production, lang: "en", bearer: "sess-1")
+        let obj = try JSONDecoder().decode([String: String].self, from: try #require(StubProtocol.body))
+        #expect(obj["lang"] == "en" && obj["platform"] == "apns" && obj["environment"] == "production")
+    }
+
     @Test func pushRegister401ThrowsHttpError() async throws {
         let cfg = URLSessionConfiguration.ephemeral
         cfg.protocolClasses = [StubProtocol.self]

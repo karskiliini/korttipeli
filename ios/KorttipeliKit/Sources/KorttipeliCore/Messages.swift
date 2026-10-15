@@ -233,15 +233,18 @@ public struct TableNotice: Hashable, Sendable {
     public var kind: TableNoticeKind
     public var seat: Int
     public var message: String
-    public init(tableId: String, kind: TableNoticeKind, seat: Int, message: String) {
-        self.tableId = tableId; self.kind = kind; self.seat = seat; self.message = message
+    /// Rakenteinen viesti (`srv.*`), jonka asiakas kääntää omalla kielellään; `message` on suomenkielinen varateksti.
+    public var msg: Msg?
+    public init(tableId: String, kind: TableNoticeKind, seat: Int, message: String, msg: Msg? = nil) {
+        self.tableId = tableId; self.kind = kind; self.seat = seat; self.message = message; self.msg = msg
     }
 }
 
 public enum ServerMessage: Hashable, Sendable {
     case welcome(Welcome)
     case ok(reqId: String, tableId: String?)
-    case error(reqId: String?, code: ErrorCode, message: String)
+    /// `msg` = rakenteinen viesti (`srv.*`, valinnainen); `message` = suomenkielinen varateksti.
+    case error(reqId: String?, code: ErrorCode, message: String, msg: Msg? = nil)
     case lobbySnapshot([TableSummary])
     case lobbyTable(TableSummary)
     case lobbyTableRemoved(tableId: String)
@@ -252,7 +255,7 @@ public enum ServerMessage: Hashable, Sendable {
     case chatMessage(ChatMessage)
     case tableNotice(TableNotice)
     /// Sinut on bannattu pöydästä: poistu lobbyyn ilmoituksella.
-    case tableBanned(tableId: String, message: String)
+    case tableBanned(tableId: String, message: String, msg: Msg? = nil)
     case pong
     /// Tuntematon viestityyppi (uusi palvelinversio): ohitetaan.
     case unknown(type: String)
@@ -260,7 +263,7 @@ public enum ServerMessage: Hashable, Sendable {
     public var reqId: String? {
         switch self {
         case .ok(let r, _): return r
-        case .error(let r, _, _): return r
+        case .error(let r, _, _, _): return r
         default: return nil
         }
     }
@@ -279,7 +282,8 @@ extension ServerMessage: Codable {
         case "error":
             self = .error(reqId: try? c.decodeIfPresent(String.self, forKey: DynKey("reqId")),
                           code: (try? c.decodeIfPresent(ErrorCode.self, forKey: DynKey("code"))) ?? .unknown,
-                          message: (try? c.decodeIfPresent(String.self, forKey: DynKey("message"))) ?? "")
+                          message: (try? c.decodeIfPresent(String.self, forKey: DynKey("message"))) ?? "",
+                          msg: try? c.decodeIfPresent(Msg.self, forKey: DynKey("msg")))
         case "lobby.snapshot": self = .lobbySnapshot(try get("tables"))
         case "lobby.table": self = .lobbyTable(try get("table"))
         case "lobby.tableRemoved": self = .lobbyTableRemoved(tableId: try get("tableId"))
@@ -301,9 +305,11 @@ extension ServerMessage: Codable {
             self = .tableNotice(TableNotice(tableId: try get("tableId"),
                                             kind: (try? get("kind")) ?? .unknown,
                                             seat: (try? get("seat")) ?? -1,
-                                            message: (try? get("message")) ?? ""))
+                                            message: (try? get("message")) ?? "",
+                                            msg: try? c.decodeIfPresent(Msg.self, forKey: DynKey("msg"))))
         case "table.banned":
-            self = .tableBanned(tableId: try get("tableId"), message: (try? get("message")) ?? "")
+            self = .tableBanned(tableId: try get("tableId"), message: (try? get("message")) ?? "",
+                                msg: try? c.decodeIfPresent(Msg.self, forKey: DynKey("msg")))
         case "pong": self = .pong
         default: self = .unknown(type: type)
         }
@@ -318,9 +324,9 @@ extension ServerMessage: Codable {
             try put("user", w.user); try put("games", w.games)
         case .ok(let r, let t):
             try put("type", "ok"); try put("reqId", r); try c.encodeIfPresent(t, forKey: DynKey("tableId"))
-        case .error(let r, let code, let m):
+        case .error(let r, let code, let m, let msg):
             try put("type", "error"); try c.encodeIfPresent(r, forKey: DynKey("reqId"))
-            try put("code", code); try put("message", m)
+            try put("code", code); try put("message", m); try c.encodeIfPresent(msg, forKey: DynKey("msg"))
         case .lobbySnapshot(let t): try put("type", "lobby.snapshot"); try put("tables", t)
         case .lobbyTable(let t): try put("type", "lobby.table"); try put("table", t)
         case .lobbyTableRemoved(let id): try put("type", "lobby.tableRemoved"); try put("tableId", id)
@@ -340,8 +346,10 @@ extension ServerMessage: Codable {
         case .tableNotice(let n):
             try put("type", "table.notice"); try put("tableId", n.tableId)
             try put("kind", n.kind); try put("seat", n.seat); try put("message", n.message)
-        case .tableBanned(let t, let m):
+            try c.encodeIfPresent(n.msg, forKey: DynKey("msg"))
+        case .tableBanned(let t, let m, let msg):
             try put("type", "table.banned"); try put("tableId", t); try put("message", m)
+            try c.encodeIfPresent(msg, forKey: DynKey("msg"))
         case .pong: try put("type", "pong")
         case .unknown(let t): try put("type", t)
         }

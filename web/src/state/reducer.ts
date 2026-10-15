@@ -4,7 +4,7 @@ import type { ClientView, GameEvent, GameResult } from '@korttipeli/engine';
 import type { GameInfo, ServerMessage, SpectatorInfo, TableSummary, TurnInfo, UserSummary } from '@korttipeli/protocol';
 import type { ConnectionState } from '../net/connection.ts';
 import { noticeText } from '../game/eventText.ts';
-import { t } from '../i18n/index.ts';
+import { t, tMsg } from '../i18n/index.ts';
 
 export interface ChatLine {
   from: UserSummary;
@@ -145,7 +145,7 @@ export function reduceServerMessage(state: AppState, msg: ServerMessage): AppSta
       }));
     }
     case 'table.notice': {
-      const text = noticeText(msg.kind, msg.message);
+      const text = noticeText(msg.kind, tMsg(msg.msg, msg.message));
       if (!text) return state;
       const id = state.toastCounter + 1;
       return { ...state, toastCounter: id, toast: { id, tableId: msg.tableId, text } };
@@ -154,7 +154,7 @@ export function reduceServerMessage(state: AppState, msg: ServerMessage): AppSta
       // Bannattu: poistu pöydästä (lobbyyn) ja kerro syy.
       return { ...closeTable(state, msg.tableId), errorMessage: t('table.bannedNotice') };
     case 'error':
-      return { ...state, errorMessage: msg.message || t('err.server') };
+      return { ...state, errorMessage: tMsg(msg.msg, msg.message) || t('err.server') };
     case 'ok':
     case 'pong':
       return state;
