@@ -1,6 +1,8 @@
 // English templates for the engine's display texts (see msg-fi.ts). Same key set as the Finnish catalogue
 // (enforced by a test). Terminology follows web/src/i18n/en.ts and the iOS String Catalog.
 
+import { ENG_RULES_EN } from './rules-en.ts';
+
 export const ENG_EN: Readonly<Record<string, string>> = {
   // ---- Common ----
   'eng.common.turn': 'Seat {seat}’s turn: {rest}',
@@ -204,4 +206,5 @@ export const ENG_EN: Readonly<Record<string, string>> = {
   'eng.seiskanvaihto.move.play': '{playCardsSum}',
   'eng.seiskanvaihto.move.play.lappu': '{playCardsSum} (Slip!)',
   'eng.seiskanvaihto.move.play.forgot': '{playCardsSum} (forget the slip)',
+  ...ENG_RULES_EN,
 };

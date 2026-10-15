@@ -81,6 +81,7 @@ import {
   buildDealSummary,
   captureOptions,
   dealNewDeal,
+  explainCasinoMove,
   HAND_SIZE,
   mokkiAfterSweep,
   numUnits,
@@ -579,6 +580,10 @@ export const laistokasino: GameModule<LaistokasinoConfig, LaistokasinoState, Lai
   init,
   activePlayers,
   legalMoves: legal,
+  explainIllegal: (state, player, move) => {
+    const hasCapture = state.config.mustCapture && state.hands[player].some((c) => captureOptions(state.table, c, CAPTURE_OPTS).length > 0);
+    return explainCasinoMove(move, state.hands[player], state.table, [], CAPTURE_OPTS, { mustCapture: state.config.mustCapture, hasCapture });
+  },
   apply,
   view,
   allCards: (state) => [

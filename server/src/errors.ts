@@ -1,5 +1,5 @@
 import { renderSrv, srv, type ErrorCode, type Msg } from '@korttipeli/protocol';
-import type { MsgParams } from '@korttipeli/engine';
+import { renderMsg, type MsgParams } from '@korttipeli/engine';
 
 /** Virhe, joka välitetään asiakkaalle `error`-viestinä. */
 export class ServerError extends Error {
@@ -8,7 +8,7 @@ export class ServerError extends Error {
   /** Rakenteinen viesti (asiakas kääntää); `message` on sen suomenkielinen teksti (varalle). */
   msg?: Msg;
   constructor(code: ErrorCode, message: Msg | string) {
-    super(typeof message === 'string' ? message : renderSrv(message, 'fi'));
+    super(typeof message === 'string' ? message : message.key.startsWith('eng.') ? renderMsg(message, 'fi') : renderSrv(message, 'fi'));
     this.code = code;
     if (typeof message !== 'string') this.msg = message;
   }

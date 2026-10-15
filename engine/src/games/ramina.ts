@@ -43,6 +43,7 @@ import type {
   ConfigSchema,
   GameEvent,
   GameModule,
+  RuleCode,
   PlayerIndex,
   PlayerView,
   Viewer,
@@ -414,6 +415,42 @@ function legalMoves(s: RaminaState, player: PlayerIndex): RaminaMove[] {
   }));
 }
 
+// ---------- Laittoman siirron selitys (sääntökoodit eng.rule.ramina.*) ----------
+
+function explainIllegal(s: RaminaState, player: PlayerIndex, move: RaminaMove): RuleCode | null {
+  if (s.stage === 'participation') {
+    if (move.type === 'rest') {
+      if (s.config.noRestAt9 && s.scores[player] >= WIN_SCORE - 1) return { code: 'ramina.noRestAt9' };
+      return { code: 'ramina.maxRests', params: { count: s.config.maxConsecutiveRests } };
+    }
+    return { code: 'ramina.decideFirst' };
+  }
+  if (s.stage === 'exchange') {
+    if (move.type !== 'exchange') return { code: 'ramina.exchangeFirst' };
+    const cards = move.cards;
+    if (!Array.isArray(cards)) return null;
+    const takes = dealerTakesTrump(s, player);
+    if (takes && cards.length === 0) return { code: 'ramina.dealerMustDiscard' };
+    const hi = Math.min(s.config.maxExchange, s.stock.length);
+    if (cards.length > hi) return { code: 'ramina.maxExchange', params: { count: hi } };
+    return null;
+  }
+  if (move.type !== 'card') return { code: 'ramina.tricksPhase' };
+  const cards = move.cards;
+  if (!Array.isArray(cards) || cards.length === 0) return null;
+  if (cards.length > 1) return { code: 'ramina.oneCardOnly' };
+  const c = cards[0];
+  const hand = s.hands[player];
+  if (!hand.includes(c) || s.trick.length === 0) return null;
+  const trump = trumpSuit(s);
+  const led = suitOf(s.trick[0].card);
+  const follow = hand.filter((x) => suitOf(x) === led);
+  if (follow.length > 0 && suitOf(c) !== led) return { code: 'ramina.followSuit', params: { cardSuit: led } };
+  if (follow.length === 0 && hand.some((x) => suitOf(x) === trump) && suitOf(c) !== trump) return { code: 'ramina.mustTrump', params: { cardSuit: trump } };
+  if (s.config.mustOvertake) return { code: 'ramina.mustOvertake' };
+  return null;
+}
+
 function applyMove(state: RaminaState, player: PlayerIndex, move: RaminaMove): ApplyResult<RaminaState> {
   const s = clone(state);
   const events: GameEvent[] = [];
@@ -562,6 +599,7 @@ export const ramina: GameModule<RaminaConfig, RaminaState, RaminaMove, RaminaVie
 
   legalMoves,
 
+  explainIllegal,
   apply(s, player, move) {
     requireLegal(ramina, s, player, move);
     return applyMove(s, player, move);

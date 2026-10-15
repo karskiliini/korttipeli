@@ -1,7 +1,8 @@
 // Siirtojen vertailu ja yleinen "onko laillinen" -tarkistus.
 
 import type { Msg } from './msg.ts';
-import type { BaseMove, BaseState, BaseView, GameModule, PlayerIndex, Viewer } from './types.ts';
+import { msg } from './msg.ts';
+import type { BaseMove, BaseState, BaseView, GameModule, PlayerIndex, RuleCode, Viewer } from './types.ts';
 import { IllegalMoveError } from './types.ts';
 
 /** Vakaa JSON-esitys: avaimet aakkosjärjestyksessä, undefined-kentät pois. */
@@ -83,4 +84,41 @@ export function clientView<C extends object, S extends BaseState<C>, M extends B
       ...(module.moveMsg ? { labelMsg: module.moveMsg(move) } : {}),
     })),
   };
+}
+
+/** Sääntökoodin lokalisoitava viesti (`eng.rule.<code>`). */
+export function ruleMsg(rule: RuleCode): Msg {
+  return msg(`eng.rule.${rule.code}`, rule.params);
+}
+
+/**
+ * Selittää, miksi siirto ei ole laillinen: null = siirto on laillinen. Muuten sääntökoodi: yleiset syyt
+ * (`generic.finished`, `generic.notYourTurn`, `generic.invalid`), sitten pelin oma `explainIllegal` ja lopuksi
+ * `generic.illegal`. Ei muuta tilaa; ei vuoda piilotietoa (ks. GameModule.explainIllegal).
+ */
+export function explainMove<C extends object, S extends BaseState<C>, M extends BaseMove>(
+  module: Pick<GameModule<C, S, M>, 'legalMoves' | 'activePlayers' | 'explainIllegal'>,
+  state: S,
+  player: PlayerIndex,
+  move: M,
+): RuleCode | null {
+  if (state.phase === 'finished') return { code: 'generic.finished' };
+  if (!module.activePlayers(state).includes(player)) return { code: 'generic.notYourTurn' };
+  let wanted: string;
+  try {
+    wanted = canonicalJson(move);
+  } catch {
+    return { code: 'generic.invalid' };
+  }
+  if (wanted.length > MAX_MOVE_JSON || typeof move !== 'object' || move === null || typeof (move as { type?: unknown }).type !== 'string') {
+    return { code: 'generic.invalid' };
+  }
+  if (module.legalMoves(state, player).some((m) => canonicalJson(m) === wanted)) return null;
+  let rule: RuleCode | null = null;
+  try {
+    rule = module.explainIllegal?.(state, player, move) ?? null;
+  } catch {
+    rule = null; // epämuotoinen siirto: yleinen syy
+  }
+  return rule ?? { code: 'generic.illegal' };
 }

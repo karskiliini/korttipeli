@@ -124,7 +124,8 @@ describe('integraatio: pelin kulku WebSocketilla', () => {
       // se jolla ei ole vuoroa
       const other = who === ca ? cb : ca;
       const wrongTurn = await other.request({ type: 'game.move', tableId, move: view.view.legalMoves[0].move, seq });
-      expect(wrongTurn).toMatchObject({ type: 'error', code: 'illegal_move' });
+      expect(wrongTurn).toMatchObject({ type: 'error', code: 'illegal_move', msg: { key: 'eng.rule.generic.notYourTurn' } });
+      expect((bogus as { msg?: { key: string } }).msg?.key).toMatch(/^eng\.rule\./); // sääntökoodi lokalisoitavana viestinä
       // laillinen siirto menee läpi
       const okMove = await who.request({ type: 'game.move', tableId, move: view.view.legalMoves[0].move, seq });
       expect(okMove.type).toBe('ok');

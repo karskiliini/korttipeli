@@ -4,6 +4,8 @@
 import { randomBytes } from 'node:crypto';
 import {
   clientView,
+  explainMove,
+  ruleMsg,
   turnSeats,
   IllegalMoveError,
   type BaseMove,
@@ -233,7 +235,16 @@ export class GameSession {
     try {
       next = this.module.apply(this.state, seat, move); // kutsuu requireLegalia
     } catch (e) {
-      if (e instanceof IllegalMoveError) throw new ServerError('illegal_move', illegalMoveMsg(e.message));
+      if (e instanceof IllegalMoveError) {
+        // Sääntökoodi lokalisoitavana viestinä (eng.rule.*): asiakas näyttää juuri sen säännön, joka siirron estää.
+        let rule = null;
+        try {
+          rule = explainMove(this.module, this.state, seat, move);
+        } catch {
+          /* selitys on lisätieto: virhe ei saa peittää hylkäystä */
+        }
+        throw new ServerError('illegal_move', rule ? ruleMsg(rule) : illegalMoveMsg(e.message));
+      }
       throw e;
     }
     // Event log ensin: jos tallennus epäonnistuu, muistissa oleva tila ei muutu.

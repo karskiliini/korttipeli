@@ -182,6 +182,7 @@ import type {
   PileView,
   PlayerIndex,
   PlayerView,
+  RuleCode,
   Viewer,
 } from '../core/types.ts';
 
@@ -859,6 +860,107 @@ function applyBluff(s: PaskahousuState, player: PlayerIndex, m: PaskahousuMove, 
   }
 }
 
+
+// ---------- Laittoman siirron selitys (sääntökoodit eng.rule.paskahousu.*) ----------
+
+/** Arvo (1–15, 15 = kakkonen kädessä) kirjainmerkiksi parametreja varten. */
+function valueChar(v: number): string {
+  return v === 14 ? 'A' : v === 15 ? '2' : RANK_CHARS[v - 1];
+}
+
+function ownsAll(pool: readonly Card[], cards: readonly Card[]): boolean {
+  const left = [...pool];
+  for (const c of cards) {
+    const i = left.indexOf(c);
+    if (i < 0) return false;
+    left.splice(i, 1);
+  }
+  return true;
+}
+
+/** Selitys kortti(e)n lyönnille pinoon (käsi, avoin pöytäkortti tai valepaskan ilmoitus `claim`). */
+function explainCards(s: PaskahousuState, cards: readonly Card[], pool: readonly Card[], source: 'hand' | 'table', claim: number | null): RuleCode | null {
+  if (cards.length === 0) return null;
+  const cfg = s.config;
+  const bluff = isBluff(s);
+  const effs = bluff ? [claim ?? 0] : cards.map((c) => effRank(cfg, c));
+  if (bluff && claim === null) return null;
+  if (!bluff && new Set(effs).size > 1) {
+    return new Set(cards.map(rankOf)).size === 1 ? { code: 'paskahousu.redTwoOrdinary', params: { topRank: s.pile.length ? RANK_CHARS[rankOf(s.pile[s.pile.length - 1]) - 1] : '2' } } : { code: 'paskahousu.sameRankOnly' };
+  }
+  if (bluff && new Set(cards.map(rankOf)).size > 1) return { code: 'paskahousu.sameRankOnly' };
+  const rank = effs[0];
+  if (s.dead) return { code: 'paskahousu.deadPile' };
+  const top = topRank(s);
+  if (!canPlayRank(cfg, top, s.dead, rank) && top !== null) {
+    const topChar = RANK_CHARS[(top === 0 ? 2 : top) - 1];
+    const tv = top === 1 ? 14 : top;
+    if (rank === 0) return { code: 'paskahousu.redTwoOrdinary', params: { topRank: topChar } };
+    if (top === 2 && cfg.hardTwo) return { code: 'paskahousu.onTwoOnlyTwo' };
+    if (rank === 2 && cfg.hardTwo && (top === 10 || top === 1)) return { code: 'paskahousu.twoNotOnBurner', params: { topRank: topChar } };
+    const v = rank === 1 ? 14 : rank;
+    if (v < tv) return { code: 'paskahousu.lowerRank', params: { topRank: topChar, cardRank: valueChar(v) } };
+    return { code: 'paskahousu.minRankForFaceCards', params: { minRank: RANK_CHARS[cfg.minRankForFaceCards - 1], topRank: topChar } };
+  }
+  // Varasääntö: jos lähteessä on vain kuvakortteja, kuvakorttikielto ei päde.
+  if (faceBlocked(s, rank) && (bluff || pool.some((c) => { const r = effRank(cfg, c); return r < 11 || r > 13; }))) {
+    return { code: 'paskahousu.noFaceOnEmptyWhileDeck' };
+  }
+  if (cards.length > 1) {
+    const base = rank === 0 ? 2 : rank;
+    const v = base === 1 ? 14 : base === 2 ? 15 : base;
+    if ((source === 'table' || cfg.twoSingle) && rank === 2 && (cfg.hardTwo || cfg.anyOnTwo)) return { code: 'paskahousu.twoSingle' };
+    if (cfg.kaatoSingle && (rank === 10 || (rank === 1 && !cfg.aceIsHigh14))) return { code: 'paskahousu.burnerSingle' };
+    if (v > cfg.multiCardMaxRank) return { code: 'paskahousu.multiCardMaxRank', params: { maxRank: valueChar(cfg.multiCardMaxRank) } };
+    if (burnerSingleOnly(s, rank)) return { code: 'paskahousu.burnerSingle' };
+  }
+  return null;
+}
+
+function explainIllegal(s: PaskahousuState, player: PlayerIndex, move: PaskahousuMove): RuleCode | null {
+  if (player !== s.current) return { code: 'generic.notYourTurn' };
+  if (s.swapping) {
+    return move.type === 'swap' || move.type === 'ready' ? null : { code: 'paskahousu.swapPhase' };
+  }
+  if (move.type === 'swap' || move.type === 'ready') return { code: 'paskahousu.swapOver' };
+  if (move.type === 'challenge' || move.type === 'accept') return { code: 'paskahousu.noChallenge' };
+  if (move.type === 'pickUp') return s.pile.length === 0 ? { code: 'paskahousu.pickUpEmpty' } : null;
+  const bluff = isBluff(s);
+  if (move.type === 'play') {
+    if (!Array.isArray(move.cards) || !ownsAll(s.hands[player], move.cards)) return null;
+    if (bluff && s.burnPending) return { code: 'paskahousu.burnPending' };
+    let claim: number | null = null;
+    if (bluff) {
+      claim = typeof move.claim === 'string' ? RANK_CHARS.indexOf(move.claim) + 1 : 0;
+      if (claim <= 0) return null;
+    }
+    return explainCards(s, move.cards, s.hands[player], 'hand', claim);
+  }
+  if (move.type === 'playTable') {
+    const cards = 'tableCards' in move ? move.tableCards : [move.card];
+    if (!s.config.faceDownTableCards) return { code: 'paskahousu.noTableCards' };
+    if (!tablePhase(s, player)) return { code: 'paskahousu.tableAfterHand' };
+    if (s.dead) return { code: 'paskahousu.deadPile' };
+    if (!Array.isArray(cards) || !ownsAll(liveCards(s.tableUp[player]), cards)) return null;
+    return explainCards(s, cards, liveCards(s.tableUp[player]), 'table', null);
+  }
+  if (move.type === 'playHidden') {
+    if (!s.config.faceDownTableCards) return { code: 'paskahousu.noTableCards' };
+    if (!tablePhase(s, player)) return { code: 'paskahousu.hiddenNotYet' };
+    if (s.dead) return { code: 'paskahousu.deadPile' };
+    if (liveCards(s.tableUp[player]).length > 0) return { code: 'paskahousu.hiddenAfterTable' };
+    return null;
+  }
+  if (move.type === 'tryDeck') {
+    if (bluff) return null;
+    if (s.deck.length === 0) return { code: 'paskahousu.tryDeckNoDeck' };
+    if (s.pile.length === 0) return { code: 'paskahousu.tryDeckEmptyPile' };
+    if (s.dead) return { code: 'paskahousu.deadPile' };
+    return { code: 'paskahousu.tryDeckHasPlay' };
+  }
+  return null;
+}
+
 function moveMsg(move: PaskahousuMove): Msg {
   if (move.type === 'pickUp') return msg('eng.paskahousu.move.pickUp');
   if (move.type === 'tryDeck') return msg('eng.paskahousu.move.tryDeck');
@@ -961,6 +1063,8 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
   turnPlayers(state: PaskahousuState): PlayerIndex[] {
     return state.phase === 'finished' ? [] : [state.current];
   },
+
+  explainIllegal,
 
   legalMoves(state: PaskahousuState, player: PlayerIndex): PaskahousuMove[] {
     if (state.phase === 'finished') return [];
