@@ -116,6 +116,8 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - Kokeile pakasta klikkaamalla (käyttäjä 15.10., yleinen, kaikki pelit joissa toiminto on, esim. Paskahousu): pakasta kokeilemisen pitää onnistua myös klikkaamalla tai napauttamalla ottopakkaa, ei vain Kokeile pakasta -napista. Pakka korostuu hoverissa, kun kokeilu on sallittu. Kortti käännetään animoidusti ja lyödään, tai jos se ei käy, se nostetaan pinon kanssa käteen animoidusti.
 
+- Liukuvalinta usean kortin lyöntiin (yleinen UI-sääntö, kaikki pelit joissa usean kortin lyönti on sallittu, käyttäjä 15.10.): pelaaja painaa hiiren napin pohjaan kortin päällä, liu'uttaa viereisten samanarvoisten korttien yli ja päästää irti, jolloin kaikki liukuman aikana valitut kortit lyödään kerralla. Liukuman aikana valitut kortit korostuvat. Eriarvoiset kortit ohitetaan, eikä niitä valita. iOS:llä sama toimii sormella liu'uttamalla. Tämä täydentää monivalintaa ja tuplaklikkausta, eikä korvaa sitä. Pelikohtaiset rajat ovat voimassa.
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
