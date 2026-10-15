@@ -33,6 +33,7 @@ struct SettingsView: View {
     @AppStorage(CardIndex.fourColorKey) private var fourColor = false
     @AppStorage(BurnSound.storageKey) private var sounds = true
     @AppStorage(RuleHints.storageKey) private var rulePopups = true
+    @AppStorage(DimPreference.storageKey) private var dimUnplayable = true
     @State private var confirmDelete = false
 
     var body: some View {
@@ -52,6 +53,7 @@ struct SettingsView: View {
                     Toggle(isOn: $fourColor) { Text("Nelivärinen pakka", bundle: .module) }
                     Toggle(isOn: $sounds) { Text("Äänet", bundle: .module) }
                     Toggle(isOn: $rulePopups) { Text("Näytä sääntöviestit laittomista siirroista", bundle: .module) }
+                    Toggle(isOn: $dimUnplayable) { Text("Tummenna pelaamattomat kortit", bundle: .module) }
                 } header: {
                     Text("Kortit", bundle: .module)
                 }

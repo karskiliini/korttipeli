@@ -127,22 +127,33 @@ struct PileStackView: View {
     @Environment(\.redKingReveal) private var redKingReveal
     @Environment(\.captureHighlight) private var captureHighlight
     @Environment(\.hiddenArrivals) private var hiddenArrivals
-    @Environment(\.pileTap) private var pileTap
+    @Environment(\.pileTaps) private var pileTaps
+    @Environment(\.kpReduceMotion) private var reduceMotion
     @State private var hovering = false
 
     var body: some View {
         let visible = pile.visibleCards
         let hiddenCount = max(0, pile.count - visible.count)
+        let isDeck = DeckStack.isDeck(pile)
         VStack(spacing: 3) {
             if showsLabel {
-                Text(EngineText.label(pile) + (pile.count > 0 ? " (\(pile.count))" : ""))
+                // Ottopakan korttimäärää ei näytetä numerona (vain paksuus kerroksina).
+                Text(EngineText.label(pile) + (pile.count > 0 && !isDeck ? " (\(pile.count))" : ""))
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.85))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
             HStack(spacing: 0) {
-                if hiddenCount > 0 {
+                if isDeck {
+                    deckStack(hiddenCount)
+                        .padding(.trailing, visible.isEmpty || hiddenCount == 0 ? 0 : cardWidth * 0.25)
+                        .overlay {
+                            if let r = redKingReveal, r.pileID == pile.id {
+                                RedKingFlipCard(reveal: r, width: cardWidth * 1.15, finnishIndex: finnishIndex)
+                            }
+                        }
+                } else if hiddenCount > 0 {
                     backStack(hiddenCount).padding(.trailing, visible.isEmpty ? 0 : cardWidth * 0.25)
                         .overlay {
                             if let r = redKingReveal, r.pileID == pile.id {
@@ -151,7 +162,7 @@ struct PileStackView: View {
                         }
                         .zIndex(redKingReveal?.pileID == pile.id ? 1 : 0)
                 }
-                if visible.isEmpty && hiddenCount == 0 {
+                if visible.isEmpty && hiddenCount == 0 && !isDeck {
                     RoundedRectangle(cornerRadius: cardWidth * 0.1)
                         .strokeBorder(Color.white.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [3]))
                         .frame(width: cardWidth, height: cardWidth * 1.4)
@@ -160,9 +171,28 @@ struct PileStackView: View {
             }
         }
         .flightAnchor("pile:\(pile.id)")
-        .modifier(PileTapModifier(tap: pileTap?.pileID == pile.id ? pileTap : nil, hovering: $hovering))
+        .modifier(PileTapModifier(tap: pileTaps.first { $0.pileID == pile.id }, hovering: $hovering))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("\(EngineText.label(pile)), \(pile.count) korttia", bundle: .module))
+        .accessibilityLabel(isDeck ? Text(EngineText.label(pile)) : Text("\(EngineText.label(pile)), \(pile.count) korttia", bundle: .module))
+    }
+
+    /// Ottopakka: selkäpuolet kerroksina (paksuus kertoo määrän suuruusluokan), ei numeroa. Tyhjä pakka: pino katoaa
+    /// animoidusti (Reduce Motion: heti); tila ja lentoankkuri säilyvät.
+    private func deckStack(_ n: Int) -> some View {
+        let layers = DeckStack.layers(count: n)
+        return ZStack {
+            Color.clear.frame(width: cardWidth, height: cardWidth * 1.4)
+            if layers > 0 {
+                ZStack {
+                    ForEach(0..<layers, id: \.self) { i in
+                        CardBackView(width: cardWidth).offset(x: CGFloat(i) * 1.6, y: -CGFloat(i) * 1.9)
+                    }
+                }
+                .transition(reduceMotion ? .identity : .opacity.combined(with: .scale(scale: 0.6)))
+            }
+        }
+        .frame(width: cardWidth + 10, height: cardWidth * 1.4 + 12)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: layers)
     }
 
     private func backStack(_ n: Int) -> some View {
@@ -423,15 +453,17 @@ extension View {
     func cardMatch(id: String, in namespace: Namespace.ID) -> some View { modifier(CardMatch(id: id, namespace: namespace)) }
 }
 
-/// Pinon nosto napauttamalla pinoa (paskahousu): kun nosto on laillinen, pino korostuu osoittimen alla ja napautus nostaa.
+/// Pinon napautus (paskahousu: pinon nosto, kokeile pakasta): kun siirto on laillinen, pino korostuu osoittimen alla ja napautus lähettää sen.
 struct PileTap: Sendable {
     var pileID: String
+    /// Saavutettavuustoiminnon nimi.
+    var label: String = ""
     var action: @MainActor @Sendable () -> Void
 }
 
-private struct PileTapKey: EnvironmentKey { static let defaultValue: PileTap? = nil }
+private struct PileTapKey: EnvironmentKey { static let defaultValue: [PileTap] = [] }
 extension EnvironmentValues {
-    var pileTap: PileTap? {
+    var pileTaps: [PileTap] {
         get { self[PileTapKey.self] }
         set { self[PileTapKey.self] = newValue }
     }
@@ -453,7 +485,7 @@ private struct PileTapModifier: ViewModifier {
                 .onHover { hovering = $0 }
                 .onTapGesture { tap.action() }
                 .accessibilityAddTraits(.isButton)
-                .accessibilityAction(named: Text("Nosta pino", bundle: .module)) { tap.action() }
+                .accessibilityAction(named: Text(tap.label)) { tap.action() }
         } else {
             content
         }
