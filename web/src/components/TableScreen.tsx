@@ -18,11 +18,10 @@ import { useI18n } from '../i18n/react.ts';
 import { gameLabel } from '../game/config.ts';
 import { symbolLabel } from '../game/cards.ts';
 import { Avatar } from './Avatar.tsx';
-import { LanguageSwitch } from './LanguageSwitch.tsx';
 import { CardView } from './CardView.tsx';
 import { ChatMessageMenu } from './ChatMessageMenu.tsx';
 import { SpectatorList } from './SpectatorList.tsx';
-import { PushToggle } from './PushToggle.tsx';
+import { RuleHelpSync, useRuleHelp } from './RuleHelp.tsx';
 import { bubbleContent, characterReaction, eventsAfter, reactionClass, reactionsForEvents, reactionsForResult } from '../game/reactions.ts';
 import type { Reaction, ReactionKind } from '../game/reactions.ts';
 import type { GameEvent } from '@korttipeli/engine';
@@ -376,6 +375,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
 
   const { flights, done: flightDone, pulses, hidden } = useFlights({ root: rootRef, game: base?.game ?? table?.gameType ?? '', events, view: base, mySeat });
 
+  const help = useRuleHelp({ finnish, setFinnish, fourColor, setFourColor });
   if (!session) return null;
 
   // Kasino/laisto: viimeisin jaon/kierroksen yhteenveto tapahtumista (näytetään kunnes suljetaan tai pelin tulos korvaa).
@@ -402,7 +402,11 @@ export function TableScreen({ tableId }: { tableId: string }) {
     // Kielletty punainen kurko: kortin napsautus lähettää tryRedKing-yrityksen (ei erillistä painiketta).
     const tryMove = myTurn ? tryRedKingMove(hand[i], moves) : null;
     if (tryMove) play(tryMove);
-    else toggle(i);
+    else {
+      toggle(i);
+      // Himmennetty kortti ei käy: palvelin kertoo säännön (hylkäysanimaatio + popup).
+      if (myTurn && isDimmed(hand[i], moves, myTurn)) help.explain([hand[i]]);
+    }
   };
   const toggle = (i: number): void => setSelected((cur) => toggleHandSelection(cur, i, isKasino));
   const toggleTable = (i: number): void => setSelectedTable((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i].sort((a, b) => a - b)));
@@ -420,6 +424,17 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const iAmHost = !!table && table.createdBy === state.user?.id;
   const tableGameName = table ? gameLabel(state.games.find((g) => g.id === table.gameType), table.gameName, locale) : '';
 
+
+  const helpCtx = {
+    tableId,
+    gameId: base?.game ?? table?.gameType ?? '',
+    game: state.games.find((g) => g.id === (base?.game ?? table?.gameType)),
+    table,
+    gameName: tableGameName,
+    moves,
+    myTurn,
+  };
+
   return (
     <div className="table-screen" ref={rootRef}>
       <header className="topbar">
@@ -427,16 +442,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
         <h2>{table ? (table.number !== undefined ? t('table.titleNumbered', { game: tableGameName, n: table.number }) : tableGameName) : t('table.title')}</h2>
         <span className="muted">{spectator ? t('table.spectating') : ''}</span>
         <button type="button" onClick={() => void app.leave(tableId)}>{spectator ? t('table.stopWatching') : t('table.leave')}</button>
-        <div className="topbar-opts">
-          <label className="toggle">
-            <input type="checkbox" checked={finnish} onChange={(e) => setFinnish(e.target.checked)} /> {t('table.finnishIndex')}
-          </label>
-          <label className="toggle">
-            <input type="checkbox" checked={fourColor} onChange={(e) => setFourColor(e.target.checked)} /> {t('table.fourColor')}
-          </label>
-          <PushToggle />
-          <LanguageSwitch />
-        </div>
+        <div className="topbar-opts">{help.optionsButton}</div>
       </header>
       <div className="table-body">
         <section className="stage">
@@ -496,11 +502,12 @@ export function TableScreen({ tableId }: { tableId: string }) {
                     <span className="muted">{selectedCards.length + selectedTableCards.length > 0 ? t('table.noMoveForSelection') : hasCardMoves(moves) ? t('table.selectCards') : ''}</span>
                   )}
                   {!myTurn && !finished && !waiting && <span className="muted">{t('table.waitingOther')}</span>}
+                  {myTurn && buttons.length === 0 && selectedCards.length > 1 && <button type="button" onClick={() => help.explain(selectedCards)}>{t('table.whyNot')}</button>}
                   {selected.length + selectedTable.length > 0 && <button type="button" onClick={() => (setSelected([]), setSelectedTable([]))}>{t('table.clearSelection')}</button>}
                 </div>
                 <div className="hand" aria-label={t('table.hand')}>
                   {hand.map((c, i) => (
-                    <div key={`${ids[i]}${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? `-rk${rk.n}` : ''}`} className={`hand-card${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? ' rk-try' : ''}`} style={{ transform: `rotate(${angles[i] ?? 0}deg)`, ...(hidden.has(c) ? { visibility: 'hidden' as const } : {}) }} onMouseEnter={() => hoverOn(i)} onMouseLeave={hoverOff} onFocus={() => hoverOn(i)} onBlur={hoverOff}>
+                    <div key={`${ids[i]}${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? `-rk${rk.n}` : ''}${help.rejected?.card === c ? `-rl${help.rejected.n}` : ''}`} className={`hand-card${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? ' rk-try' : ''}${help.rejected?.card === c ? ' rule-try' : ''}`} style={{ transform: `rotate(${angles[i] ?? 0}deg)`, ...(hidden.has(c) ? { visibility: 'hidden' as const } : {}) }} onMouseEnter={() => hoverOn(i)} onMouseLeave={hoverOff} onFocus={() => hoverOn(i)} onBlur={hoverOff}>
                       <CardView
                         card={c}
                         finnish={finnish}
@@ -524,6 +531,8 @@ export function TableScreen({ tableId }: { tableId: string }) {
         </section>
         <SidePanel session={session} game={base?.game ?? table?.gameType ?? ''} name={nameOf} tableId={tableId} />
       </div>
+      <RuleHelpSync help={help} ctx={helpCtx} />
+      {help.overlays(helpCtx)}
       <FlightLayer flights={flights} done={flightDone} finnish={finnish} fourColor={fourColor} />
       {showDealPanel && dealSummary && (
         <DealPanel summary={dealSummary} lowerIsBetter={base?.game === 'laistokasino'} name={nameOf} onClose={() => setDismissedDeal(dealSummary.dealNo)} finnish={finnish} fourColor={fourColor} />

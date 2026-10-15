@@ -76,8 +76,12 @@ describe('käyttöliittymä englanniksi', () => {
     expect(screen.getByText('Your turn: play a card')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '← Lobby' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Leave table' })).toBeInTheDocument();
-    expect(screen.getByLabelText(/Finnish indices/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Four-colour deck/)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Options' }));
+    const drawer = screen.getByRole('dialog', { name: 'Options' });
+    expect(within(drawer).getByLabelText(/Finnish indices/)).toBeInTheDocument();
+    expect(within(drawer).getByLabelText(/Four-colour deck/)).toBeInTheDocument();
+    expect(within(drawer).getByLabelText(/Show rule messages/)).toBeInTheDocument();
+    await userEvent.setup().click(within(drawer).getByRole('button', { name: 'Close' }));
     expect(screen.getByRole('heading', { name: 'Paskahousu · table 7' })).toBeInTheDocument();
     const log = screen.getByRole('list', { name: 'Event log' });
     expect(within(log).getByText('Ann drew 1 card')).toBeInTheDocument(); // monikko: one
@@ -263,9 +267,11 @@ describe('kielivalitsin', () => {
     const h = makeHarness();
     await openTable(h);
     const opts = document.querySelector('.topbar-opts') as HTMLElement;
-    expect(within(opts).getByRole('combobox', { name: 'Kieli' })).toBeInTheDocument();
     const user = userEvent.setup();
-    await user.selectOptions(within(opts).getByRole('combobox', { name: 'Kieli' }), 'en');
+    await user.click(within(opts).getByRole('button', { name: 'Valinnat' }));
+    const drawer = screen.getByRole('dialog', { name: 'Valinnat' });
+    expect(within(drawer).getByRole('combobox', { name: 'Kieli' })).toBeInTheDocument();
+    await user.selectOptions(within(drawer).getByRole('combobox', { name: 'Kieli' }), 'en');
     expect(screen.getByLabelText(/Finnish indices/)).toBeInTheDocument();
     // tapahtumaloki muotoillaan uudelleen valitulla kielellä
     expect(within(screen.getByRole('list', { name: 'Event log' })).getByText('Mia drew 3 cards')).toBeInTheDocument();

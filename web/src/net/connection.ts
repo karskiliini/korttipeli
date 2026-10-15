@@ -12,11 +12,14 @@ export type CloseReason = 'unauthorized' | 'replaced';
 
 export class ServerError extends Error {
   readonly code: string;
+  /** Rakenteinen viesti (esim. sääntökoodi `eng.rule.*`), jos palvelin antoi; käännetään näyttöhetkellä. */
+  readonly msg?: Msg;
   /** `message` käännetään nykyiselle kielelle, jos palvelin antoi rakenteisen viestin (`msg`); muuten palvelimen teksti. */
   constructor(code: string, message: string, msg?: Msg) {
     super(tMsg(msg, message));
     this.name = 'ServerError';
     this.code = code;
+    this.msg = msg;
   }
 }
 

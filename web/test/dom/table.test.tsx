@@ -204,8 +204,13 @@ describe('TableScreen', () => {
     const bar = document.querySelector('.topbar') as HTMLElement;
     const opts = bar.querySelector('.topbar-opts') as HTMLElement;
     expect(opts).not.toBeNull();
-    expect(within(opts).getByLabelText(/Suomalaiset indeksit/)).toBeInTheDocument();
-    expect(within(opts).getByLabelText(/Neliväripakka/)).toBeInTheDocument();
+    // valinnat ovat Options-sivulaatikossa
+    await userEvent.setup().click(within(opts).getByRole('button', { name: 'Valinnat' }));
+    const drawer = screen.getByRole('dialog', { name: 'Valinnat' });
+    expect(within(drawer).getByLabelText(/Suomalaiset indeksit/)).toBeInTheDocument();
+    expect(within(drawer).getByLabelText(/Neliväripakka/)).toBeInTheDocument();
+    expect(within(drawer).getByLabelText(/sääntöviestit/)).toBeChecked();
+    expect(within(drawer).getByRole('button', { name: 'Sääntöopas' })).toBeInTheDocument();
     // painikkeet ovat ryhmän ulkopuolella (suoria lapsia), ei piiloteta mitään
     expect(within(bar).getByRole('button', { name: /Poistu pöydästä/ }).parentElement).toBe(bar);
     expect(within(bar).getByRole('button', { name: /Lobbyyn/ }).parentElement).toBe(bar);
