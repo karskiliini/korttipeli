@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 23:28
+Päivitetty: 2026-10-15 23:33
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -377,14 +377,21 @@ Päivitetty: 2026-10-15 23:28
   Koko `npm test`: 1536 läpi / 26 ohitettu; 134 palvelintestiä estyi odotetusti sandboxin `listen EPERM 127.0.0.1` -kiellosta.
   Simulaattoriajo ja iOS-targetin build estyivät CoreSimulatorService-/kotihakemiston välimuistirajoituksiin. Koko lintin ainoa virhe
   on tehtävään kuulumattomassa `.remember/tmp/last-ndc.ts`-tiedostossa (lähdekoodissa vain 22 ennestään tunnettua varoitusta).
-- **iOS:n piilokorttilennon varmennusyritys (15.10. klo 23:28):** `testHiddenFlip` yritettiin ajaa normaalina ennen Reduce Motion -ajoa,
+- **iOS:n piilokorttilennon varmennusyritykset (15.10. klo 23:28 ja 23:30):** `testHiddenFlip` yritettiin ajaa normaalina ennen Reduce Motion -ajoa,
   mutta CoreSimulatorService katkaisee yhteyden tässä workspace-sandboxissa jo `simctl list` -vaiheessa; myös Xcoden käyttäjävälimuistit
   ovat kirjoitussuojattuja. Toteutuksesta ei löytynyt uutta koodiaukkoa: tuore `swift test --disable-sandbox` ajoi 277 testiä läpi
   (1 integraatiotesti ohitettu ilman palvelinta), mukaan lukien piilopinosta pinoon kääntyvä yksi lento, tuplalennon esto, noston
   tapahtumajärjestys ja Reduce Motion. Enginen piilotietotestit 10/10 läpi. Varsinainen kuvasarjatarkistus jää ajettavaksi sandboxin
   ulkopuolella; koodimuutosta ei tehty.
+- **IDLE-tarkistus (15.10. klo 23:33):** päätetyistä vaatimuksista tai korkean prioriteetin bugeista ei löytynyt uutta toteutettavaa.
+  Typecheck läpi. Engine/shared/web- ja palvelimen portittomat testit 1536 läpi, 26 Postgres-testiä ohitettiin; 134 palvelinintegraatiotestiä
+  estyi yksinomaan sandboxin `listen EPERM 127.0.0.1` -kiellosta. Swift-paketin 277 testiä läpi (oikean palvelimen integraatiotesti ohitettiin).
+  Projektikoodin lint: 0 virhettä, 22 ennestään tunnettua varoitusta; koko repon lintin ainoa virhe on edelleen projektin ulkopuolisessa
+  `.remember/tmp/last-ndc.ts`-tiedostossa.
 
 ## Seuraavaksi
+- **IDLE: ei tehtäviä.** Kaikki päätetyt toteutustehtävät on tehty. Jäljellä on vain alla oleva sandboxin ulkopuolinen livetarkistus
+  sekä käyttäjän päätöstä odottavat avoimet kysymykset; sääntöjä ei muuteta ennen vastauksia.
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
   `paskahousu:0000000200000000000000000000000000000000000000000000000000000000` sandboxin ulkopuolella ja tarkista kuvasarjasta,
   että kortti lähtee piilopaikasta, kääntyy pinoon eikä lennä kahdesti. Testireitti, piilokortin painikesuodatin ja
