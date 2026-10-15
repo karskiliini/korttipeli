@@ -10,6 +10,8 @@ import { BURN_HOLD_MS, burnHoldFrom, burnRemovedHoldMs } from './burn.ts';
 import type { BurnHold } from './burn.ts';
 import { deriveFlights, handGrowthFlights } from './flights.ts';
 import type { Flight } from './flights.ts';
+import { revealHoldFrom, REVEAL_PICKUP_DEFER_MS } from './reveal.ts';
+import type { RevealHold } from './reveal.ts';
 import { eventsAfter } from './reactions.ts';
 import { prefersReducedMotion } from './redking.ts';
 
@@ -39,6 +41,8 @@ export interface FlightsApi {
   hidden: ReadonlySet<string>;
   /** Paskahousun kaato: pino pidetään näkyvissä BURN_HOLD_MS ajan (null = ei kaatoa käynnissä). */
   burn: BurnHold | null;
+  /** Paskahousun pakasta/piilosta paljastus, jonka jälkeen nostetaan pino: vanha pino + paljastettu kortti pysyy näkyvissä nostolentoon asti. */
+  reveal: RevealHold | null;
   /** Poistopakan kaatoa edeltävä korttimäärä, kunnes kaatokortit ovat laskeutuneet poistoon (null = ei kaatoa kesken). */
   removedBefore: number | null;
 }
@@ -60,6 +64,8 @@ export function useFlights(args: {
   const prevRects = useRef<RectMap>(new Map());
   const credit = useRef<Record<number, number>>({});
   const [burn, setBurn] = useState<BurnHold | null>(null);
+  const [reveal, setReveal] = useState<RevealHold | null>(null);
+  const revealTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [removedBefore, setRemovedBefore] = useState<number | null>(null);
   const removedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const removedHeld = useRef(0);
@@ -70,6 +76,7 @@ export function useFlights(args: {
     return () => {
       for (const t of set) clearTimeout(t);
       clearTimeout(burnTimer.current);
+      clearTimeout(revealTimer.current);
       clearTimeout(removedTimer.current);
     };
   }, []);
@@ -120,6 +127,17 @@ export function useFlights(args: {
         }, burnRemovedHoldMs(removedHeld.current, prefersReducedMotion()));
       }
     }
+    if (game === 'paskahousu' && fresh.length > 0 && !prefersReducedMotion()) {
+      // Paljastettu kortti ei käy: pino pidetään näkyvissä (kortti päällä) kunnes nostolennot alkavat.
+      const pre = (viewChanged ? prior : view)?.piles.find((p) => p.id === 'pile')?.cards ?? [];
+      const pickupDelay = Math.min(...list.filter((f) => f.defer === REVEAL_PICKUP_DEFER_MS).map((f) => f.delay));
+      const hold = Number.isFinite(pickupDelay) ? revealHoldFrom(fresh, pre, ++counter.current, pickupDelay) : null;
+      if (hold) {
+        setReveal(hold);
+        clearTimeout(revealTimer.current);
+        revealTimer.current = setTimeout(() => setReveal((cur) => (cur && cur.n === hold.n ? null : cur)), hold.releaseMs);
+      }
+    }
     if (viewChanged) {
       if (seenView.current !== null) list = [...list, ...handGrowthFlights(prior, view, mySeat, credit.current)];
       credit.current = {};
@@ -163,5 +181,5 @@ export function useFlights(args: {
 
   const done = useCallback((id: number): void => setFlights((cur) => cur.filter((f) => f.id !== id)), []);
   const hidden = useMemo(() => new Set(flights.flatMap((f) => (f.hides && f.card ? [f.card] : []))), [flights]);
-  return { flights, done, pulses, hidden, burn, removedBefore };
+  return { flights, done, pulses, hidden, burn, reveal, removedBefore };
 }

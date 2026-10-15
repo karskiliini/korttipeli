@@ -402,7 +402,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
     return () => clearTimeout(id);
   }, [reactions]);
 
-  const { flights, done: flightDone, pulses, hidden, burn, removedBefore } = useFlights({ root: rootRef, game: base?.game ?? table?.gameType ?? '', events, view: base, mySeat });
+  const { flights, done: flightDone, pulses, hidden, burn, reveal, removedBefore } = useFlights({ root: rootRef, game: base?.game ?? table?.gameType ?? '', events, view: base, mySeat });
 
   const burnN = burn?.n;
   useEffect(() => {
@@ -515,6 +515,8 @@ export function TableScreen({ tableId }: { tableId: string }) {
                       // Kaato: kaatokortit pidetään pinon päällä näkyvissä BURN_HOLD_MS ajan.
                       const p = burn && rawPile.id === 'pile'
                         ? { ...rawPile, cards: burn.cards, count: burn.count }
+                        : reveal && rawPile.id === 'pile'
+                          ? { ...rawPile, cards: reveal.cards, count: reveal.cards.length }
                         : rawPile.id === 'removed' && removedBefore !== null
                           ? { ...rawPile, cards: rawPile.cards.slice(0, removedShownCount(rawPile.count, removedBefore)), count: removedShownCount(rawPile.count, removedBefore) }
                           : rawPile;

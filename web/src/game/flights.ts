@@ -5,6 +5,7 @@
 
 import type { BaseView, GameEvent } from '@korttipeli/engine';
 import { BURN_FLIGHT_DELAY_MS } from './burn.ts';
+import { REVEAL_PICKUP_DEFER_MS } from './reveal.ts';
 import { isCard } from './cards.ts';
 
 export type Anchor =
@@ -218,8 +219,10 @@ function paskahousuEvent(ev: GameEvent, b: Builder, ctx: FlightCtx): void {
       const rev = b.revealed && b.revealed.player === p ? b.revealed.card : null;
       b.revealed = null;
       // Paljastettu kortti kuuluu nostettuun määrään (pino + kortti), mutta ei ole edellisen näkymän pinossa.
-      for (const c of prevTail(ctx.prev, 'pile', rev ? Math.max(0, (n ?? 0) - 1) : (n ?? 0))) b.add(c, pileAt('pile'), seatAt(p));
-      if (rev) b.add(rev, b.at(rev, 'pile'), seatAt(p));
+      // Paljastuksen jälkeen nosto lykätään, jotta paljastettu kortti ehtii laskeutua pinon päälle ja jäädä hetkeksi näkyviin.
+      const defer = rev ? REVEAL_PICKUP_DEFER_MS : undefined;
+      for (const c of prevTail(ctx.prev, 'pile', rev ? Math.max(0, (n ?? 0) - 1) : (n ?? 0))) b.add(c, pileAt('pile'), seatAt(p), defer);
+      if (rev) b.add(rev, b.at(rev, 'pile'), seatAt(p), defer);
       return;
     }
     case 'swap': {
