@@ -590,7 +590,7 @@ final class LiveUITests: XCTestCase {
         var frames: [CGRect] = []
         func walk(_ s: XCUIElementSnapshot) {
             let f = s.frame
-            if s.elementType == .other, s.label.hasSuffix("-" + rank) || s.label.hasSuffix(" of " + rank), f.minY > app.frame.height * 0.7, f.width > 20, f.width < 160 { frames.append(f) }
+            if s.elementType == .other, s.label.hasSuffix("-" + rank) || s.label.hasPrefix(rank + " of "), f.minY > app.frame.height * 0.7, f.width > 20, f.width < 160 { frames.append(f) }
             s.children.forEach(walk)
         }
         walk(root)
@@ -607,7 +607,7 @@ final class LiveUITests: XCTestCase {
         let lang = env["KP_LANG"] ?? "fi"
         let prefix = env["KP_SHOT_PREFIX"] ?? "1145-four"
         let burnBtn = lang == "en" ? "Burn" : "Kaada"
-        let keepBtn = lang == "en" ? "Do not burn" : "Älä kaada"
+        let keepBtn = lang == "en" ? "Don't burn" : "Älä kaada"
         let burnLabel = lang == "en" ? "Burn!" : "Kaato!"
         launch(env["KP_DEMO"] ?? "paskahousu::2", lang: lang)
         XCTAssertTrue(app.staticTexts[lang == "en" ? "Your turn" : "Sinun vuorosi"].waitForExistence(timeout: 20), "Oma vuoro")
@@ -648,15 +648,18 @@ final class LiveUITests: XCTestCase {
     func testToastDeckTry() {
         let env = ProcessInfo.processInfo.environment
         let prefix = env["KP_SHOT_PREFIX"] ?? "1145"
-        launch(env["KP_DEMO"] ?? "paskahousu::2")
-        XCTAssertTrue(app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 20)); wait(1)
-        setOption("Näytä sääntöviestit laittomista siirroista", on: true)
+        // KP_LANG=en: englanninkielinen toast-osuus; KP_TOAST_ONLY=1 lopettaa toastin jälkeen (ei pakkakierrosta).
+        let lang = env["KP_LANG"] ?? "fi"
+        let yourTurn = lang == "en" ? "Your turn" : "Sinun vuorosi"
+        launch(env["KP_DEMO"] ?? "paskahousu::2", lang: lang)
+        XCTAssertTrue(app.staticTexts[yourTurn].waitForExistence(timeout: 20)); wait(1)
+        setOption(lang == "en" ? "Show rule messages for illegal moves" : "Näytä sääntöviestit laittomista siirroista", on: true)
         shot("\(prefix)-toast-0")
         // Aloitus: lyö KP_FIRST_RANK (oletus 7; siemen ...3e: 7♥, botti vastaa D:llä -> kädessä ei lyötävää, Kokeile pakasta laillinen).
         if let c = handCards(rank: env["KP_FIRST_RANK"] ?? "7").first { c.tap(); wait(0.3); moveButtons().first?.tap() }
         wait(3)
-        let tryLabel = NSPredicate(format: "label CONTAINS[c] 'pakasta'")
-        XCTAssertTrue(app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 20)); wait(1.5)
+        let tryLabel = NSPredicate(format: lang == "en" ? "label CONTAINS[c] 'from the deck'" : "label CONTAINS[c] 'pakasta'")
+        XCTAssertTrue(app.staticTexts[yourTurn].waitForExistence(timeout: 20)); wait(1.5)
         shot("\(prefix)-toast-0")
         print("KP_OUT stuck, tryDeck button:", app.buttons.matching(tryLabel).firstMatch.exists)
         // Toast: napauta laitonta korttia -> toast, 5 s häviää, napautus sulkee.
@@ -665,10 +668,11 @@ final class LiveUITests: XCTestCase {
             wait(3); shot("\(prefix)-toast-2-3s")
             wait(3); shot("\(prefix)-toast-3-6s")
             k.tap(); wait(0.6); shot("\(prefix)-toast-4-again")
-            let toast = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'pinon' OR label CONTAINS[c] 'sallittu' OR label CONTAINS[c] 'pakasta'")).firstMatch
+            let toast = app.staticTexts.matching(NSPredicate(format: lang == "en" ? "label CONTAINS[c] 'pile' OR label CONTAINS[c] 'allowed' OR label CONTAINS[c] 'deck'" : "label CONTAINS[c] 'pinon' OR label CONTAINS[c] 'sallittu' OR label CONTAINS[c] 'pakasta'")).firstMatch
             print("KP_OUT toast exists:", toast.exists, toast.label)
             if toast.exists { toast.tap(); wait(0.5); shot("\(prefix)-toast-5-tapped"); print("KP_OUT toast after tap:", toast.exists) }
         }
+        if env["KP_TOAST_ONLY"] == "1" { return }
         // Pelaa läpi: kuvat pakasta joka vuorolla, pakan napautus kun Kokeile pakasta on laillinen.
         var tried = false, n = 0
         let end = Date().addingTimeInterval(Double(env["KP_WATCH_SECONDS"] ?? "") ?? 200)
@@ -699,7 +703,7 @@ final class LiveUITests: XCTestCase {
 
     /// Avaa Valinnat-laatikon, asettaa kytkimen (otsikko) tilaan on/off ja sulkee laatikon.
     func setOption(_ title: String, on: Bool) {
-        app.buttons["Valinnat"].tap(); wait(1)
+        app.buttons.matching(NSPredicate(format: "label IN {'Valinnat','Options'}")).firstMatch.tap(); wait(1)
         let sw = app.switches[title]
         if !sw.exists { app.swipeUp(); wait(0.6) }
         XCTAssertTrue(sw.exists, "Kytkin \(title)")
