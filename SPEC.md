@@ -97,6 +97,8 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - Pikalyönti, YLEINEN UI-sääntö kaikkiin peleihin (käyttäjä 15.10.): pelaaja voi valita kädestään useita samanarvoisia kortteja ja tuplaklikata (iOS: tuplanapautus) viimeistä, jolloin kaikki valitut lyödään kerralla. Vain samanarvoiset kortit voi valita yhtä aikaa: eriarvoisen kortin valinta poistaa aiemmat valinnat. Koskee vain pelejä ja tilanteita, joissa sääntöjen mukaan saa lyödä useita kortteja kerralla, ja kunkin pelin rajoitukset ovat voimassa (esim. Paskahousussa kaatokortit ja kakkoset yksi kerrallaan, Casinossa ja laistossa aina vain yksi kortti).
 
+- Pinon nosto klikkaamalla (kaikki UI:t, yleinen sääntö peleihin joissa pöydän pinon voi nostaa, esim. Paskahousu): pelaaja voi nostaa pinon myös klikkaamalla/napauttamalla pinoa itseään, ei vain Nosta-napista. Pino korostuu hoverissa, kun nosto on sallittu, ja nosto animoidaan pinosta käteen. (käyttäjä 15.10.)
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
