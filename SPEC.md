@@ -120,6 +120,8 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - Casino/laisto, oma ottopakka (käyttäjä 15.10.): jokaisen pelaajan oma ottopakka (kerätyt kortit) voi sijaita pöydän ulkopuolella, pelaajan avatarin vieressä. Se näytetään selkäpuoli ylöspäin olevana korttipinona, jonka paksuus kasvaa kortteja tullessa, joten määrän voi arvioida silmämääräisesti. Tarkkaa lukumäärää ei näytetä numerona eikä muuten (myös vastustajien pinot). Kortit lentävät pinoon animoidusti.
 
+- Animaatiojärjestys kaadossa (käyttäjä 15.10., KORKEA PRIORITEETTI, web ja iOS): kun pino kaadetaan, kaatoanimaatio ajetaan ensin loppuun (kaatokortti näkyy 2 s, ääni, "Kaato!", kortit siirtyvät poistopakkaan). Vasta sen jälkeen pöytään tulevat kortit, jotka pelaaja lyö kaadon jälkeen. Animaatiot jonotetaan peräkkäin, eivätkä ne saa mennä päällekkäin tai väärään järjestykseen. Sama koskee kaikkia pelejä: tapahtumat animoidaan tapahtumajärjestyksessä.
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
