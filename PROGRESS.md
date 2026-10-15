@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 10:40
+Päivitetty: 2026-10-15 10:50
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -288,11 +288,13 @@ Päivitetty: 2026-10-15 10:40
   + tuplanapautus), pinon nosto pinoa napauttamalla, Options-laatikko, sääntöopas. Löydetyt ja korjatut: popup ei tullut, kun ainoa
   laillinen siirto oli pinon nosto (web + iOS, ae70845); web-sääntöopas ei sulkeutunut Escillä (ae70845). Uudet XCUITestit (aef316d).
   Merge e58c204: TS 1538 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä.
-  **Avoin bugi (korjaus työn alla):** kaadossa kuvapuoli alas siirtyvä kortti peittää "Kaato!"-tekstin, eikä kaatokortti näy 2 s kuvapuoli ylöspäin.
+  Löydetty ja korjattu (dd2a5b4, merge e31b112): kaadossa selkäpuolilento alkoi samalla hetkellä kuin 2 s pidätys päättyi ja piirtyi
+  "Kaato!"-tekstin päälle → teksti ylimmälle tasolle (iOS overlay, web z-index 70) ja lento vasta 2,15 s jälkeen. TS 1538 ok, Swift 247 ok,
+  iOS Simulator -build ok. Korjausta ei ole vielä katsottu simulaattorissa.
 
 ## Seuraavaksi
 - Web-livetarkistus ESTETTY 15.10. klo 10:25: Playwright-MCP:n käyttöoikeutta ei ole myönnetty (evätty sekä aliagentilta että orkestroijalta; estoa ei kierretty). Jatketaan, kun käyttäjä sallii `mcp__plugin_playwright_playwright__*`.
-- Livetarkistus vielä tekemättä: web kokonaan; iOS:ssä käsiviuhka animoituna, Uusi peli/Poistu, kaato korjauksen jälkeen.
+- Livetarkistus vielä tekemättä: web kokonaan; iOS:ssä käsiviuhka animoituna, Uusi peli/Poistu, kaato korjauksen (dd2a5b4) jälkeen.
 - Englanti: muut palvelimen virheet kuin "peli jo alkanut" katsomatta livenä (tulospaneelit tarkistettu web + iOS 15.10.; 15.10. klo 05:18 tarkistettu: fi/en-avainjoukot identtiset (80 srv.*), testit `server/test/i18n.test.ts` + `web/test/server-msg.test.ts` vihreät).
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
