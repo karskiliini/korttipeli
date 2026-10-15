@@ -302,7 +302,7 @@ Päivitetty: 2026-10-15 11:50
   → korjattu web + iOS (9f8cba8): pidätyksen/lennon ajan näytetään kaatoa edeltävä määrä, RM:ssä 2 s. TS 1540 ok (+25 pg ohitettu),
   typecheck ok, lint 0 virhettä, Swift 249 ok, iOS Simulator -build ok.
 
-- **Paskahousun kaatosäännöt + neljä samaa + UI-vaatimukset (15.10. klo 11:45, merget 2fe…):** engine (f0e9231): `strictBurners`
+- **Paskahousun kaatosäännöt + neljä samaa + UI-vaatimukset (15.10. klo 11:45, merge d0eda29):** engine (f0e9231): `strictBurners`
   (ässä vain J/Q/K:n päälle, 10 vain 2–9:n päälle; koodit `paskahousu.aceOnlyOnFace`/`tenOnlyOnLow`), `fourOfKindBurns` oletus päällä +
   `fourOfKindChoice` → siirrot `burnFour`/`keepFour` (botti/autopilot kaataa aina; ulos mennessä automaattinen kaato; ei valepaskassa),
   legacy-oletukset vanhoille peleille, `sortHand`: punaiset kakkoset vasemmalle, mustat oikealle. Web (06e33e7) + iOS (17f52db):
