@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 12:30
+Päivitetty: 2026-10-15 12:35
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -326,7 +326,7 @@ Päivitetty: 2026-10-15 12:30
 - Katsomatta livenä: macOS-hover (headless-ympäristössä `screencapture` ei toimi, UITests vain iOS), pakan kerrosrajat tarkasti
   (vain yksikkötestit). Web livenä estetty (Playwright-lupa, tarkistettu uudelleen 15.10. klo 12:20: yhä evätty).
 - Web-livetarkistus ESTETTY 15.10. klo 10:25: Playwright-MCP:n käyttöoikeutta ei ole myönnetty (evätty sekä aliagentilta että orkestroijalta; estoa ei kierretty). Jatketaan, kun käyttäjä sallii `mcp__plugin_playwright_playwright__*`.
-- Web-livetarkistus yhä estetty 15.10. klo 10:45, 11:00, 12:00 ja 12:30 (Playwright-lupa puuttuu edelleen).
+- Web-livetarkistus yhä estetty 15.10. klo 10:45, 11:00, 12:00, 12:30 ja 12:35 (Playwright-lupa puuttuu edelleen).
   15.10. klo 12:30: agenttien worktreiden commitoimattomat muutokset (8 kpl) käyty läpi — kaikki jo mainissa toisessa muodossa
   (esim. e78643d, b8149c7), ei talteen otettavaa. SPEC/rules ennallaan klo 11:24 jälkeen. Livetarkistus vielä tekemättä: web kokonaan (popupit, Options, Uusi peli, pikalyönti, kaato + poistopakan määrä, käsiviuhka). iOS:n kaato RM/en tehty 15.10.
 - Englanti: muut palvelimen virheet kuin "peli jo alkanut" katsomatta livenä (tulospaneelit tarkistettu web + iOS 15.10.; 15.10. klo 05:18 tarkistettu: fi/en-avainjoukot identtiset (80 srv.*), testit `server/test/i18n.test.ts` + `web/test/server-msg.test.ts` vihreät).
