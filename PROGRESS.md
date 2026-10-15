@@ -339,3 +339,6 @@ Päivitetty: 2026-10-15 05:25
 ## Käyttäjän vastaus 2026-10-14
 - Paskahousu: Aloittaja: peli alkaa pelaajalta, jolla on punainen kakkonen (♥2 tai ♦2); jos useammalla, ensimmäinen jakajasta myötäpäivään laskien. Jos kenelläkään ei ole punaista kakkosta, sama punaisella kolmosella, sitten nelosella jne. (käyttäjä 14.10.)
 - Paskahousu: Poistopakka (kaadetut kortit) on piilossa: kaadetut kortit siirretään animaatiolla kuvapuoli alaspäin poistoon, eikä niitä voi katsoa pelin aikana (käyttäjä 14.10.)
+
+## Käyttäjän vastaus 2026-10-15
+- Paskahousu: Useamman kortin lyönti (oletus, säädettävä pöytäsäännöissä): samanarvoisia kortteja saa lyödä useita kerralla, kun arvo on enintään 13 (K). Kaatokortit (10, ässä) lyödään aina vain yksi kerrallaan, samoin kovat kakkoset. Oletukset: multiPlayMaxRank=13, kaatoSingle=true, twoSingle=true (käyttäjä 15.10.)
