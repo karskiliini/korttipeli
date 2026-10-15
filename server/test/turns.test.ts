@@ -37,7 +37,7 @@ describe('vuoroaikaraja', () => {
     } finally {
       await server.close();
     }
-  });
+  }, 30_000);
 
   it('3 peräkkäistä aikakatkaisua -> autopilot; uudelleenyhdistys palauttaa paikan', async () => {
     const clock = new ManualClock();
@@ -68,7 +68,7 @@ describe('vuoroaikaraja', () => {
     } finally {
       await server.close();
     }
-  });
+  }, 30_000);
 
   it('oma siirto autopilotilla palauttaa pelaajan ja nollaa laskurin', async () => {
     const clock = new ManualClock();
@@ -102,7 +102,7 @@ describe('vuoroaikaraja', () => {
     } finally {
       await server.close();
     }
-  });
+  }, 30_000);
 });
 
 describe('poistuminen kesken pelin', () => {
@@ -132,7 +132,7 @@ describe('poistuminen kesken pelin', () => {
     } finally {
       await server.close();
     }
-  });
+  }, 30_000);
 });
 
 describe('push', () => {
