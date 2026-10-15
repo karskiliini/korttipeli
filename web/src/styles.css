@@ -394,3 +394,6 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
   .deck-stack.leaving { animation: none; opacity: 0; }
   .rule-popup.leaving { animation: none; opacity: 0; }
 }
+
+/* Liukuvalinta: vaakasuuntainen veto kuuluu sovellukselle (sivu saa vieritä vain pystyyn), ettei sivu vieritä liu'uttaessa. */
+.hand[data-swipe] { touch-action: pan-y; user-select: none; -webkit-user-select: none; }

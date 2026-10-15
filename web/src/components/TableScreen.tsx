@@ -5,6 +5,7 @@ import type { ChatLine, TableSession } from '../state/reducer.ts';
 import { eventLines } from '../game/eventText.ts';
 import { autoAcceptHint, showAutoAcceptHint, displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, spreadScale, statusLine, timerProgress, timerText } from '../game/layout.ts';
 import type { SeatDisplay } from '../game/layout.ts';
+import { swipeAdd, swipeEnabled, swipeFinish } from '../game/swipe.ts';
 import { toggleHandSelection, deckMove, fourChoice, hasCardMoves, isDimmed, isFourChoiceMove, moveButtons, pickUpMove, sortHandRedTwos, playableTableCards, quickPlayMove, takeOptions, trailMove, tryRedKingMove, uniqueIds } from '../game/moves.ts';
 import { useFlights } from '../game/useFlights.ts';
 import { FlightLayer } from './FlightLayer.tsx';
@@ -32,6 +33,12 @@ import type { Reaction, ReactionKind } from '../game/reactions.ts';
 import type { GameEvent } from '@korttipeli/engine';
 import type { DealSummary, UnitSummary } from '../../../engine/src/games/kasino.ts';
 import { CasinoResultView, DealSummaryView, casinoDetails, casinoResultTitle, summaryOfEvent } from './CasinoSummary.tsx';
+
+/** Käsikortin indeksi elementistä (tai sen esivanhemmasta), jos se on käsikortti. */
+function handIndexAt(el: Element | null): number | null {
+  const n = el?.closest?.('[data-hand-idx]')?.getAttribute('data-hand-idx');
+  return n === null || n === undefined ? null : Number(n);
+}
 
 function useNow(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -409,6 +416,57 @@ export function TableScreen({ tableId }: { tableId: string }) {
     if (burnN !== undefined) playBurnSound();
   }, [burnN]);
 
+  // Liukuvalinta: pointerdown kortilla aloittaa, liu'utus viereisten samanarvoisten yli kerää, pointerup lyö/valitsee.
+  // Vain jos liukuma kattaa >= 2 korttia; yhden kortin "liukuma" on tavallinen klikkaus (valinta/tuplaklikkaus ennallaan).
+  const swipeOn = swipeEnabled(myTurn, (base?.game ?? table?.gameType) === 'kasino' || (base?.game ?? table?.gameType) === 'laistokasino', moves);
+  const [swipeRaw, setSwipe] = useState<number[] | null>(null);
+  // Jos vuoro/siirrot muuttuvat kesken liukuman (swipeOn false), liukuma ei näy eikä toteudu.
+  const swipe = swipeOn ? swipeRaw : null;
+  const swipeRef = useRef<number[] | null>(null);
+  const swipeCtx = useRef({ on: swipeOn, hand, moves, play: (_m: LabeledMove): void => {}, keep: (_i: number[]): void => {} });
+  const swipeClickBlock = useRef(false);
+  useEffect(() => {
+    swipeCtx.current = { on: swipeOn, hand, moves, play: (m) => {
+        // Sama kuin play() alempana (määritelty vasta hookien jälkeen).
+        setSelected([]);
+        setSelectedTable([]);
+        setPreviewTake(null);
+        setHoverCard(null);
+        void app.sendMove(m, tableId);
+      }, keep: (idx) => setSelected(idx) };
+  });
+  const swipeSet = (v: number[] | null): void => {
+    swipeRef.current = v;
+    setSwipe(v);
+  };
+  const swipeActive = swipeRaw !== null;
+  useEffect(() => {
+    if (!swipeActive) return;
+    const end = (cancel: boolean): void => {
+      const path = swipeRef.current;
+      swipeRef.current = null;
+      setSwipe(null);
+      if (!path || cancel) return;
+      const { on, hand: h, moves: mv, play: doPlay, keep } = swipeCtx.current;
+      if (!on) return;
+      const r = swipeFinish(path, h, mv);
+      if (r.kind === 'single') return;
+      // Liukuman jälkeinen click (jos selain sellaisen lähettää) ohitetaan.
+      swipeClickBlock.current = true;
+      setTimeout(() => { swipeClickBlock.current = false; }, 0);
+      if (r.kind === 'play') doPlay(r.move);
+      else keep(r.indices);
+    };
+    const up = (): void => end(false);
+    const cancel = (): void => end(true);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', cancel);
+    return () => {
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
+    };
+  }, [swipeActive]);
+
   const help = useRuleHelp({ finnish, setFinnish, fourColor, setFourColor });
   if (!session) return null;
 
@@ -437,6 +495,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
   // Neljä samaa -napit vasta kun lyöntilento on perillä (Reduce Motion: ei lentoja -> heti).
   const four = canAct && flights.length === 0 ? fourChoice(moves) : null;
   const toggleOrTry = (i: number): void => {
+    if (swipeClickBlock.current) return;
     // Kielletty punainen kurko: kortin napsautus lähettää tryRedKing-yrityksen (ei erillistä painiketta).
     const tryMove = myTurn ? tryRedKingMove(hand[i], moves) : null;
     if (tryMove) play(tryMove);
@@ -574,15 +633,34 @@ export function TableScreen({ tableId }: { tableId: string }) {
                   {myTurn && buttons.length === 0 && selectedCards.length > 1 && <button type="button" onClick={() => help.explain(selectedCards)}>{t('table.whyNot')}</button>}
                   {selected.length + selectedTable.length > 0 && <button type="button" onClick={() => (setSelected([]), setSelectedTable([]))}>{t('table.clearSelection')}</button>}
                 </div>
-                <div className="hand" aria-label={t('table.hand')}>
+                <div
+                  className="hand"
+                  aria-label={t('table.hand')}
+                  data-swipe={swipeOn ? '' : undefined}
+                  onPointerDown={(e) => {
+                    if (!swipeOn || (e.button ?? 0) !== 0) return;
+                    const i = handIndexAt(e.target as Element | null);
+                    if (i !== null && i < hand.length) swipeSet([i]);
+                  }}
+                  onPointerMove={(e) => {
+                    const cur = swipeRef.current;
+                    if (!cur) return;
+                    // Kosketuksessa osoitin on kaapattu aloituskortille -> kortti haetaan koordinaateista.
+                    const el = typeof document.elementFromPoint === 'function' && e.clientX !== undefined ? document.elementFromPoint(e.clientX, e.clientY) : null;
+                    const i = handIndexAt(el ?? (e.target as Element | null));
+                    if (i === null) return;
+                    const next = swipeAdd(cur, i, hand, moves);
+                    if (next.length !== cur.length) swipeSet(next);
+                  }}
+                >
                   {hand.map((c, i) => (
-                    <div key={`${ids[i]}${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? `-rk${rk.n}` : ''}${help.rejected?.card === c ? `-rl${help.rejected.n}` : ''}`} className={`hand-card${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? ' rk-try' : ''}${help.rejected?.card === c ? ' rule-try' : ''}`} style={{ transform: `rotate(${angles[i] ?? 0}deg)`, ...(hidden.has(c) ? { visibility: 'hidden' as const } : {}) }} onMouseEnter={() => hoverOn(i)} onMouseLeave={hoverOff} onFocus={() => hoverOn(i)} onBlur={hoverOff}>
+                    <div data-hand-idx={i} key={`${ids[i]}${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? `-rk${rk.n}` : ''}${help.rejected?.card === c ? `-rl${help.rejected.n}` : ''}`} className={`hand-card${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? ' rk-try' : ''}${help.rejected?.card === c ? ' rule-try' : ''}`} style={{ transform: `rotate(${angles[i] ?? 0}deg)`, ...(hidden.has(c) ? { visibility: 'hidden' as const } : {}) }} onMouseEnter={() => hoverOn(i)} onMouseLeave={hoverOff} onFocus={() => hoverOn(i)} onBlur={hoverOff}>
                       <CardView
                         card={c}
                         finnish={finnish}
                         fourColor={fourColor}
                         size="hand"
-                        selected={selected.includes(i)}
+                        selected={swipe && swipe.length > 1 ? swipe.includes(i) : selected.includes(i)}
                         dimmed={help.dimOn && isDimmed(c, moves, myTurn)}
                         onClick={() => toggleOrTry(i)}
                         onDoubleClick={() => {
