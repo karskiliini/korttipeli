@@ -16,6 +16,10 @@ export const ENG_RULES_FI = {
   'eng.rule.paskahousu.redTwoOrdinary': 'Punainen kakkonen on tavallinen pienin kortti: se käy vain tyhjään pöytään tai toisen punaisen kakkosen päälle (nyt päällä on {topRank}).',
   'eng.rule.paskahousu.minRankForFaceCards': 'Kuvakortin (J, Q, K) saa lyödä vain, kun pinon päällimmäinen on vähintään {minRank} (nyt {topRank}).',
   'eng.rule.paskahousu.noFaceOnEmptyWhileDeck': 'Kuvakorttia ei saa lyödä tyhjään pöytään, niin kauan kuin nostopakassa on kortteja.',
+  'eng.rule.paskahousu.aceOnlyOnFace': 'Ässän saa lyödä vain kuvakortin (J, Q, K) päälle; päällimmäinen on {topRank}.',
+  'eng.rule.paskahousu.tenOnlyOnLow': 'Kympin saa lyödä vain kortin 2–9 päälle; päällimmäinen on {topRank}.',
+  'eng.rule.paskahousu.fourChoicePending': 'Neljä samaa on pinon päällä: valitse Kaada tai Älä kaada.',
+  'eng.rule.paskahousu.noFourChoice': 'Nyt ei ole neljän samaa valintaa.',
   'eng.rule.paskahousu.multiCardMaxRank': 'Useita kortteja kerralla saa lyödä vain arvoon {maxRank} asti.',
   'eng.rule.paskahousu.twoSingle': 'Kakkoset lyödään yksi kerrallaan.',
   'eng.rule.paskahousu.burnerSingle': 'Kaatokortit (10 ja ässä) lyödään yksi kerrallaan.',
@@ -111,7 +115,8 @@ export const ENG_RULES_FI = {
     'Tavoite: päästä korteista eroon; viimeinen kortillinen on paskahousu.\n' +
     'Pinoon lyödään vähintään yhtä suuri kortti kuin päällimmäinen (3 < … < K < A). Samanarvoisia kortteja saa lyödä useita kerralla asetuksen mukaan.\n' +
     'Kakkonen on kova: se käy minkä tahansa päälle paitsi 10:n ja ässän, ja sen päälle voi lyödä vain kakkosen. Vain mustat kakkoset ovat kovia, jos punainen kakkonen on asetettu tavalliseksi.\n' +
-    '10 kaataa kortit 3–9 päällä, ässä kaataa kuvakortin päällä; kaadossa pino poistetaan ja kaataja jatkaa. Tyhjään pöytään lyöty kaatokortti jää pinoon, ja seuraavan on nostettava se.\n' +
+    '10:n saa lyödä vain kortin 2–9 päälle ja ässän vain kuvakortin (J, Q, K) päälle; silloin ne kaatavat: pino poistetaan ja kaataja jatkaa. Muiden korttien päälle niitä ei saa lyödä. Tyhjään pöytään lyöty kaatokortti jää pinoon, ja seuraavan on nostettava se.\n' +
+    'Neljä samanarvoista korttia pinon päällä (kenen tahansa lyömänä): lyöjä valitsee, kaadetaanko pino (hän jatkaa) vai jätetäänkö se (vuoro siirtyy).\n' +
     'Ei lyötävää: kokeile pakan päällimmäistä (jos pakkaa on) tai nosta pino. Pinon voi nostaa myös vapaaehtoisesti.\n' +
     'Käsi täydennetään pakasta niin kauan kuin pakkaa riittää. Aloittaja on punaisen kakkosen haltija.',
   'eng.guide.kasino':

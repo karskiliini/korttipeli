@@ -15,6 +15,10 @@ export const ENG_RULES_EN: Readonly<Record<string, string>> = {
   'eng.rule.paskahousu.redTwoOrdinary': 'A red two is an ordinary lowest card: it can only go on an empty table or on another red two (the top is {topRank}).',
   'eng.rule.paskahousu.minRankForFaceCards': 'A face card (J, Q, K) may only be played when the top of the pile is at least {minRank} (now {topRank}).',
   'eng.rule.paskahousu.noFaceOnEmptyWhileDeck': 'A face card may not be played on an empty table while the draw pile still has cards.',
+  'eng.rule.paskahousu.aceOnlyOnFace': 'An ace may only be played on a face card (J, Q, K); the top of the pile is {topRank}.',
+  'eng.rule.paskahousu.tenOnlyOnLow': 'A 10 may only be played on a 2–9; the top of the pile is {topRank}.',
+  'eng.rule.paskahousu.fourChoicePending': 'Four of a kind is on the pile: choose Burn or Do not burn.',
+  'eng.rule.paskahousu.noFourChoice': 'There is no four-of-a-kind choice right now.',
   'eng.rule.paskahousu.multiCardMaxRank': 'You may play several cards at once only up to rank {maxRank}.',
   'eng.rule.paskahousu.twoSingle': 'Twos are played one at a time.',
   'eng.rule.paskahousu.burnerSingle': 'Burner cards (10 and ace) are played one at a time.',
@@ -111,7 +115,8 @@ export const ENG_RULES_EN: Readonly<Record<string, string>> = {
     'Goal: get rid of your cards; the last player holding cards is the paskahousu (loser).\n' +
     'Play a card at least as high as the top of the pile (3 < … < K < A). Several cards of the same rank may be played together, depending on the settings.\n' +
     'A two is hard: it goes on anything except a 10 or an ace, and only a two goes on it. Only black twos are hard if the red two is set to be ordinary.\n' +
-    'A 10 burns the pile on 3–9, an ace burns on a face card; when burning, the pile is removed and the burner continues. A burner played on an empty table stays on the pile and the next player must pick it up.\n' +
+    'A 10 may only be played on a 2–9 and an ace only on a face card (J, Q, K); then they burn: the pile is removed and the burner continues. They may not be played on other cards. A burner played on an empty table stays on the pile and the next player must pick it up.\n' +
+    'Four cards of the same rank on top of the pile (played by anyone): the player who made it chooses whether to burn the pile (and continue) or leave it (the turn passes on).\n' +
     'Nothing to play: try the top card of the draw pile (if any) or pick up the pile. You may also pick up the pile voluntarily.\n' +
     'Hands are refilled from the draw pile while it lasts. The holder of the red two starts.',
   'eng.guide.kasino':

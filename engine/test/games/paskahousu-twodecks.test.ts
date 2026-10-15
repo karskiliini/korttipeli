@@ -119,7 +119,7 @@ describe('paskahousu: kaksi pakkaa (twoDecks)', () => {
   });
 
   it('neljä samaa kaataa: kaksi pakkaa, identtiset kortit', () => {
-    const s = setup({ config: { fourOfKindBurns: true, multiCardMaxRank: 15 }, hands: [['5H', '5H', '9C'], ['4C']], pile: ['5C', '5C'] });
+    const s = setup({ config: { fourOfKindBurns: true, fourOfKindChoice: false, multiCardMaxRank: 15 }, hands: [['5H', '5H', '9C'], ['4C']], pile: ['5C', '5C'] });
     const r = paskahousu.apply(s, 0, { type: 'play', cards: ['5H', '5H'] });
     expect(r.state.pile).toEqual([]);
     expect(r.events.some((e) => e.type === 'burn')).toBe(true);
@@ -128,9 +128,9 @@ describe('paskahousu: kaksi pakkaa (twoDecks)', () => {
   });
 
   it('neljä samaa kaataa: kolme päällä + yksi; viisi päällimmäistä samaa myös; ilman optiota ei', () => {
-    const s = setup({ config: { fourOfKindBurns: true, multiCardMaxRank: 15 }, hands: [['5H', '9C'], ['4C']], pile: ['5C', '5C', '5D'] });
+    const s = setup({ config: { fourOfKindBurns: true, fourOfKindChoice: false, multiCardMaxRank: 15 }, hands: [['5H', '9C'], ['4C']], pile: ['5C', '5C', '5D'] });
     expect(paskahousu.apply(s, 0, { type: 'play', cards: ['5H'] }).state.pile).toEqual([]);
-    const s2 = setup({ config: { fourOfKindBurns: true, multiCardMaxRank: 15 }, hands: [['5H', '5S', '5S', '9C'], ['4C']], pile: ['5C', '5C'] });
+    const s2 = setup({ config: { fourOfKindBurns: true, fourOfKindChoice: false, multiCardMaxRank: 15 }, hands: [['5H', '5S', '5S', '9C'], ['4C']], pile: ['5C', '5C'] });
     expect(paskahousu.apply(s2, 0, { type: 'play', cards: ['5H', '5S', '5S'] }).state.pile).toEqual([]);
     const s3 = setup({ hands: [['5H', '9C'], ['4C']], pile: ['5C', '5C', '5D'] });
     expect(paskahousu.apply(s3, 0, { type: 'play', cards: ['5H'] }).state.pile).toHaveLength(4);

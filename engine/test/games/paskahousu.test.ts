@@ -275,7 +275,7 @@ describe('paskahousu: kaatajat', () => {
     bad(s, 0, play('TH'));
   });
   it('10 10:n päälle on tavallinen (ei kaada)', () => {
-    const s = setup({ hands: [['TH', '8S', '5D'], ['5C', '6C']], pile: ['TC'] });
+    const s = setup({ config: { strictBurners: false }, hands: [['TH', '8S', '5D'], ['5C', '6C']], pile: ['TC'] });
     const r = ok(s, 0, play('TH'));
     expect(r.state.pile).toEqual(['TC', 'TH']);
     expect(r.state.current).toBe(1);
@@ -290,7 +290,7 @@ describe('paskahousu: kaatajat', () => {
     }
   });
   it('ässä ei kaada 3–9:n päälle vaan on tavallinen kortti', () => {
-    const s = setup({ hands: [['AH', '8S', '5D'], ['5C', '6C']], pile: ['5H'] });
+    const s = setup({ config: { strictBurners: false }, hands: [['AH', '8S', '5D'], ['5C', '6C']], pile: ['5H'] });
     const r = ok(s, 0, play('AH'));
     expect(r.state.pile).toEqual(['5H', 'AH']);
     expect(r.state.current).toBe(1);
@@ -329,16 +329,16 @@ describe('paskahousu: kaatajat', () => {
     expect(r.state.pile).toEqual(['AH']);
   });
   it('fourOfKindBurns: neljä samaa pinon päällä poistaa pinon', () => {
-    const s = setup({ config: { fourOfKindBurns: true }, hands: [['6S', '8S', '5D'], ['5C', '7C']], pile: ['6C', '6D', '6H'] });
+    const s = setup({ config: { fourOfKindBurns: true, fourOfKindChoice: false }, hands: [['6S', '8S', '5D'], ['5C', '7C']], pile: ['6C', '6D', '6H'] });
     const r = ok(s, 0, play('6S'));
     expect(r.state.pile).toEqual([]);
     expect(r.state.removed).toHaveLength(4);
     expect(r.state.current).toBe(0);
-    const off = setup({ hands: [['6S', '8S', '5D'], ['5C', '7C']], pile: ['6C', '6D', '6H'] });
+    const off = setup({ config: { fourOfKindBurns: false }, hands: [['6S', '8S', '5D'], ['5C', '7C']], pile: ['6C', '6D', '6H'] });
     expect(ok(off, 0, play('6S')).state.pile).toHaveLength(4);
   });
   it('fourOfKindBurns: neljä kerralla', () => {
-    const s = setup({ config: { fourOfKindBurns: true, multiCardMaxRank: 15 }, hands: [['8C', '8D', '8H', '8S', '5D'], ['5C', '6C']], pile: ['4H'] });
+    const s = setup({ config: { fourOfKindBurns: true, fourOfKindChoice: false, multiCardMaxRank: 15 }, hands: [['8C', '8D', '8H', '8S', '5D'], ['5C', '6C']], pile: ['4H'] });
     const r = ok(s, 0, play('8C', '8D', '8H', '8S'));
     expect(r.state.pile).toEqual([]);
     expect(r.state.current).toBe(0);
@@ -856,17 +856,17 @@ describe('paskahousu: useat kortit 15.10. (oletus K asti, kaatokortit ja kakkose
     expect(has(t, play('QH', 'QS'))).toBe(false);
   });
   it('10 lyödään oletuksella yksitellen (myös 10:n päälle), kaatoSingle=false palauttaa useat', () => {
-    const s = setup({ hands: [['TH', 'TS'], o], pile: ['TC'] });
+    const s = setup({ config: { strictBurners: false }, hands: [['TH', 'TS'], o], pile: ['TC'] });
     expect(has(s, play('TH'))).toBe(true);
     expect(has(s, play('TH', 'TS'))).toBe(false);
     bad(s, 0, play('TH', 'TS'));
-    const t = setup({ config: { kaatoSingle: false }, hands: [['TH', 'TS'], o], pile: ['TC'] });
+    const t = setup({ config: { kaatoSingle: false, strictBurners: false }, hands: [['TH', 'TS'], o], pile: ['TC'] });
     expect(has(t, play('TH', 'TS'))).toBe(true);
   });
   it('ässä kaatokorttina yksitellen; aceIsHigh14: tavallinen kortti, jota rajaa multiCardMaxRank (14 tarvitaan)', () => {
-    const a = setup({ hands: [['AH', 'AS'], o], pile: ['5D'] });
+    const a = setup({ config: { strictBurners: false }, hands: [['AH', 'AS'], o], pile: ['5D'] });
     expect(has(a, play('AH', 'AS'))).toBe(false);
-    expect(has(setup({ config: { kaatoSingle: false, multiCardMaxRank: 14 }, hands: [['AH', 'AS'], o], pile: ['5D'] }), play('AH', 'AS'))).toBe(true);
+    expect(has(setup({ config: { kaatoSingle: false, strictBurners: false, multiCardMaxRank: 14 }, hands: [['AH', 'AS'], o], pile: ['5D'] }), play('AH', 'AS'))).toBe(true);
     const h13 = setup({ config: { aceIsHigh14: true }, hands: [['AH', 'AS'], o], pile: ['5D'] });
     expect(has(h13, play('AH', 'AS'))).toBe(false); // 14 > 13
     const h14 = setup({ config: { aceIsHigh14: true, multiCardMaxRank: 14 }, hands: [['AH', 'AS'], o], pile: ['5D'] });

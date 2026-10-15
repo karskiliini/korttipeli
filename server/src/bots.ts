@@ -172,6 +172,9 @@ export function choosePaskahousuMove(allMoves: BaseMove[], pileSize: number, ran
   }
   const swap = chooseSwapMove(moves);
   if (swap) return swap;
+  // Neljä samaa: botti (ja autopilot/aikakatkaisu) kaataa aina.
+  const burnFour = moves.find((m) => m.type === 'burnFour');
+  if (burnFour) return burnFour;
   const active = moves.filter((m) => !PASSIVE_TYPES.has(m.type));
   const pool = active.length > 0 ? active : moves;
   const cardsOfMove = (m: BaseMove): string[] => {

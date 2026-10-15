@@ -10536,13 +10536,13 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tavoite: päästä korteista eroon; viimeinen kortillinen on paskahousu.\nPinoon lyödään vähintään yhtä suuri kortti kuin päällimmäinen (3 < … < K < A). Samanarvoisia kortteja saa lyödä useita kerralla asetuksen mukaan.\nKakkonen on kova: se käy minkä tahansa päälle paitsi 10:n ja ässän, ja sen päälle voi lyödä vain kakkosen. Vain mustat kakkoset ovat kovia, jos punainen kakkonen on asetettu tavalliseksi.\n10 kaataa kortit 3–9 päällä, ässä kaataa kuvakortin päällä; kaadossa pino poistetaan ja kaataja jatkaa. Tyhjään pöytään lyöty kaatokortti jää pinoon, ja seuraavan on nostettava se.\nEi lyötävää: kokeile pakan päällimmäistä (jos pakkaa on) tai nosta pino. Pinon voi nostaa myös vapaaehtoisesti.\nKäsi täydennetään pakasta niin kauan kuin pakkaa riittää. Aloittaja on punaisen kakkosen haltija."
+            "value": "Tavoite: päästä korteista eroon; viimeinen kortillinen on paskahousu.\nPinoon lyödään vähintään yhtä suuri kortti kuin päällimmäinen (3 < … < K < A). Samanarvoisia kortteja saa lyödä useita kerralla asetuksen mukaan.\nKakkonen on kova: se käy minkä tahansa päälle paitsi 10:n ja ässän, ja sen päälle voi lyödä vain kakkosen. Vain mustat kakkoset ovat kovia, jos punainen kakkonen on asetettu tavalliseksi.\n10:n saa lyödä vain kortin 2–9 päälle ja ässän vain kuvakortin (J, Q, K) päälle; silloin ne kaatavat: pino poistetaan ja kaataja jatkaa. Muiden korttien päälle niitä ei saa lyödä. Tyhjään pöytään lyöty kaatokortti jää pinoon, ja seuraavan on nostettava se.\nNeljä samanarvoista korttia pinon päällä (kenen tahansa lyömänä): lyöjä valitsee, kaadetaanko pino (hän jatkaa) vai jätetäänkö se (vuoro siirtyy).\nEi lyötävää: kokeile pakan päällimmäistä (jos pakkaa on) tai nosta pino. Pinon voi nostaa myös vapaaehtoisesti.\nKäsi täydennetään pakasta niin kauan kuin pakkaa riittää. Aloittaja on punaisen kakkosen haltija."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goal: get rid of your cards; the last player holding cards is the paskahousu (loser).\nPlay a card at least as high as the top of the pile (3 < … < K < A). Several cards of the same rank may be played together, depending on the settings.\nA two is hard: it goes on anything except a 10 or an ace, and only a two goes on it. Only black twos are hard if the red two is set to be ordinary.\nA 10 burns the pile on 3–9, an ace burns on a face card; when burning, the pile is removed and the burner continues. A burner played on an empty table stays on the pile and the next player must pick it up.\nNothing to play: try the top card of the draw pile (if any) or pick up the pile. You may also pick up the pile voluntarily.\nHands are refilled from the draw pile while it lasts. The holder of the red two starts."
+            "value": "Goal: get rid of your cards; the last player holding cards is the paskahousu (loser).\nPlay a card at least as high as the top of the pile (3 < … < K < A). Several cards of the same rank may be played together, depending on the settings.\nA two is hard: it goes on anything except a 10 or an ace, and only a two goes on it. Only black twos are hard if the red two is set to be ordinary.\nA 10 may only be played on a 2–9 and an ace only on a face card (J, Q, K); then they burn: the pile is removed and the burner continues. They may not be played on other cards. A burner played on an empty table stays on the pile and the next player must pick it up.\nFour cards of the same rank on top of the pile (played by anyone): the player who made it chooses whether to burn the pile (and continue) or leave it (the turn passes on).\nNothing to play: try the top card of the draw pile (if any) or pick up the pile. You may also pick up the pile voluntarily.\nHands are refilled from the draw pile while it lasts. The holder of the red two starts."
           }
         }
       }
@@ -10774,6 +10774,125 @@
           "stringUnit": {
             "state": "translated",
             "value": "Why not?"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.status.fourChoice": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "neljä samaa pinon päällä – kaada pino tai jätä se"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "four of a kind on the pile – burn it or leave it"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.move.burnFour": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaada"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Burn"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.move.keepFour": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Älä kaada"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do not burn"
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.aceOnlyOnFace": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ässän saa lyödä vain kuvakortin (J, Q, K) päälle; päällimmäinen on {topRank}."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An ace may only be played on a face card (J, Q, K); the top of the pile is {topRank}."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.tenOnlyOnLow": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kympin saa lyödä vain kortin 2–9 päälle; päällimmäinen on {topRank}."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A 10 may only be played on a 2–9; the top of the pile is {topRank}."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.fourChoicePending": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neljä samaa on pinon päällä: valitse Kaada tai Älä kaada."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four of a kind is on the pile: choose Burn or Do not burn."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.noFourChoice": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyt ei ole neljän samaa valintaa."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no four-of-a-kind choice right now."
           }
         }
       }
