@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 10:55
+Päivitetty: 2026-10-15 11:15
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -296,10 +296,15 @@ Päivitetty: 2026-10-15 10:55
   vastustajien selkäviuhka seuraa korttimäärää, tulosikkunan 3 napin rivi mahtuu myös kapealle näytölle, Uusi peli aloittaa uuden jaon,
   Poistu-vahvistus (Peruuta/Poistu → lobby + "Paikkasi siirtyi botille"). Ei virheitä, sovelluskoodia ei muutettu; uudet XCUITestit
   `testKaato`, `testWatchToEnd`, `testLeaveMidGame`. Katsomatta: kaato Reduce Motionilla ja englanniksi, oikea laite.
+- **iOS: kaato Reduce Motionilla ja englanniksi (15.10. klo 11:10, 56e222a):** iPhone 17, `testKaato` (`KP_LANG`, `KP_SHOT_PREFIX`,
+  autopilot `TEST_RUNNER_KP_TURN_TIMEOUT=1`): RM — kortit näkyvissä, "Kaato!" staattisena, pino poistuu, ei jumia; en — "Burn!",
+  Deck/Pile/Removed, ei suomea (/tmp/kps/kp-kaato-{rm,en}-*.png). Löydös: poistopakan määrä sisälsi jo pidätetyt kortit (Removed 4 + pino 4)
+  → korjattu web + iOS (9f8cba8): pidätyksen/lennon ajan näytetään kaatoa edeltävä määrä, RM:ssä 2 s. TS 1540 ok (+25 pg ohitettu),
+  typecheck ok, lint 0 virhettä, Swift 249 ok, iOS Simulator -build ok.
 
 ## Seuraavaksi
 - Web-livetarkistus ESTETTY 15.10. klo 10:25: Playwright-MCP:n käyttöoikeutta ei ole myönnetty (evätty sekä aliagentilta että orkestroijalta; estoa ei kierretty). Jatketaan, kun käyttäjä sallii `mcp__plugin_playwright_playwright__*`.
-- Web-livetarkistus yhä estetty 15.10. klo 10:45 (Playwright-lupa puuttuu edelleen). Livetarkistus vielä tekemättä: web kokonaan (popupit, Options, Uusi peli, pikalyönti, kaato, käsiviuhka); iOS:ssä kaato Reduce Motionilla/englanniksi.
+- Web-livetarkistus yhä estetty 15.10. klo 10:45 ja 11:00 (Playwright-lupa puuttuu edelleen). Livetarkistus vielä tekemättä: web kokonaan (popupit, Options, Uusi peli, pikalyönti, kaato + poistopakan määrä, käsiviuhka). iOS:n kaato RM/en tehty 15.10.
 - Englanti: muut palvelimen virheet kuin "peli jo alkanut" katsomatta livenä (tulospaneelit tarkistettu web + iOS 15.10.; 15.10. klo 05:18 tarkistettu: fi/en-avainjoukot identtiset (80 srv.*), testit `server/test/i18n.test.ts` + `web/test/server-msg.test.ts` vihreät).
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
