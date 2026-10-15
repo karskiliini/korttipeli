@@ -103,6 +103,8 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - Uusi peli ja Poistu (yleinen sääntö, kaikki pelit ja UI:t, käyttäjä 15.10.): pelin päätyttyä näytetään Uusi peli -nappi, jolla sama peli samoilla säännöillä alkaa uudelleen samalla porukalla samoilla paikoilla (jakaja vaihtuu seuraavalle). Jokainen pelaaja voi poistua pöydästä milloin tahansa Poistu-napilla. Oletus kesken pelin poistuttaessa: botti ottaa paikan ja peli jatkuu, ja paikka vapautuu uudelle pelaajalle seuraavaan peliin.
 
+- Casino/laisto: kaikki pöytäkortit näkyvät aina erillisinä, ei päällekkäin kasana vaikka kortteja olisi paljon (rivitys/skaalaus). (käyttäjä 15.10.)
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
