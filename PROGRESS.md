@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 04:41
+Päivitetty: 2026-10-15 05:00
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -249,6 +249,11 @@ Päivitetty: 2026-10-15 04:41
   Huomio: muiden pelien kuin kasinon tulosotsikot käyttävät paikkanumeroa ("Seat 1"/"Paikka 1") nimen sijaan (enginen yleinen tapa).
 - **Tilannetarkistukset 15.10. klo 04:25, 04:30 ja 04:41:** rules/ ja SPEC ennallaan 14.10. klo 23:52 jälkeen. TS 1396 ok (+25 pg ohitettu), typecheck ok,
   lint 0 virhettä (22 varoitusta). Ilman käyttäjää tehtävää SPEC-työtä ei ole; jäljellä vain käyttäjän päätöksiä vaativat kohdat alla.
+- **Tulosotsikot pelaajien nimillä kaikissa peleissä (15.10. klo 05, 194c6bb):** tulosavaimille `.named`-muunnelmat
+  (engine msg-fi/en + iOS String Catalog), `namedResultMsg` (TS) / `Msg.named` (Swift) vaihtaa paikkaparametrit nimiksi;
+  web + iOS tulosikkuna ja lokin "Peli päättyi" -rivi. Palvelimen `summary` ja push ennallaan. Kasino/laisto ennallaan.
+  Testit: TS 1411 ok (+25 pg ohitettu), typecheck ok, Swift 231 ok, iOS Simulator -build ok. Pelin päätyttyä tilarivi
+  (`statusMsg`) näyttää yhä paikkanumeron.
 
 ## Seuraavaksi
 - Englanti: muut palvelimen virheet kuin "peli jo alkanut" katsomatta livenä (tulospaneelit tarkistettu web + iOS 15.10.).
@@ -275,7 +280,7 @@ Päivitetty: 2026-10-15 04:41
 - Englanninkieliset tapahtumaverbit (`ev.verb.*`, esim. "dead pile", "sweep") ovat kömpelöitä, mutta sidottu iOS:n String Catalogiin;
   korjaus vaatii molempien muuttamisen yhtä aikaa.
 - Ristikontran englanninkielisessä tuloksessa "kusi", "lappi" ja "kus" ovat suomeksi pelitermeinä — käännetäänkö?
-- Tulosotsikot (paitsi kasino/laisto) näyttävät paikkanumeron ("Seat 1 reached 10 points…") eikä pelaajan nimeä — korvataanko nimillä kuten kasinossa?
+- (Ratkaistu 15.10. klo 05, toteutettu) Tulosotsikot nimillä kaikissa peleissä kuten kasinossa; muutettavissa jos käyttäjä haluaa paikkanumerot.
 - Hahmot: Sibelius (k. 1957), Einstein (nimen kaupalliset oikeudet) ja Mannerheimin sävy kannattaa tarkistaa ennen julkaisua.
 - (Ratkaistu 14.10. klo 18.10, toteutettu) Chat-ilmoitukset: 6 kk säilytys, anonymisointi tilin poistossa.
 - (Ratkaistu 14.10. klo 17.24) Katsojien chat yhteinen kaikille ilman rajoitusta; tilalle hiljennys/bannaus.
