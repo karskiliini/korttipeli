@@ -8942,6 +8942,1727 @@
           }
         }
       }
+    },
+    "eng.rule.generic.illegal": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tämä siirto ei ole sallittu nykytilanteessa."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This move is not allowed in the current situation."
+          }
+        }
+      }
+    },
+    "eng.rule.generic.notYourTurn": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ei ole sinun vuorosi."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's not your turn."
+          }
+        }
+      }
+    },
+    "eng.rule.generic.finished": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peli on jo päättynyt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The game has already ended."
+          }
+        }
+      }
+    },
+    "eng.rule.generic.invalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Virheellinen siirto."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid move."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.lowerRank": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinon päällimmäinen on {topRank}: pienempää korttia ({cardRank}) ei saa lyödä, vaan kortin on oltava vähintään yhtä suuri."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The top of the pile is {topRank}: you may not play a lower card ({cardRank}); the card must be at least as high."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.onTwoOnlyTwo": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kovan kakkosen päälle saa lyödä vain toisen kakkosen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only another two may be played on a hard two."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.twoNotOnBurner": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kakkosta ei saa lyödä kaatajakortin ({topRank}) päälle."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A two may not be played on a burner card ({topRank})."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.redTwoOrdinary": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punainen kakkonen on tavallinen pienin kortti: se käy vain tyhjään pöytään tai toisen punaisen kakkosen päälle (nyt päällä on {topRank})."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A red two is an ordinary lowest card: it can only go on an empty table or on another red two (the top is {topRank})."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.minRankForFaceCards": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuvakortin (J, Q, K) saa lyödä vain, kun pinon päällimmäinen on vähintään {minRank} (nyt {topRank})."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A face card (J, Q, K) may only be played when the top of the pile is at least {minRank} (now {topRank})."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.noFaceOnEmptyWhileDeck": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuvakorttia ei saa lyödä tyhjään pöytään, niin kauan kuin nostopakassa on kortteja."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A face card may not be played on an empty table while the draw pile still has cards."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.multiCardMaxRank": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Useita kortteja kerralla saa lyödä vain arvoon {maxRank} asti."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You may play several cards at once only up to rank {maxRank}."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.twoSingle": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kakkoset lyödään yksi kerrallaan."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twos are played one at a time."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.burnerSingle": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaatokortit (10 ja ässä) lyödään yksi kerrallaan."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Burner cards (10 and ace) are played one at a time."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.sameRankOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kerralla saa lyödä vain samanarvoisia kortteja."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only cards of the same rank may be played together."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.deadPile": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tyhjään pöytään lyöty kaatokortti jäi pinoon: seuraavan pelaajan on nostettava pino."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A burner played on an empty table stayed on the pile: the next player must pick up the pile."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.burnPending": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaato on ilmoitettu: voit vain epäillä tai hyväksyä."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A burn has been claimed: you can only call bluff or accept."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.swapPhase": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaihtovaihe: voit vaihtaa käsikortin pöytäkorttiin tai ilmoittaa olevasi valmis."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swap phase: swap a hand card with a table card or declare yourself ready."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.swapOver": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaihtovaihe on jo ohi."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The swap phase is already over."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.noTableCards": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tässä pelissä ei ole pöytä- eikä piilokortteja."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This game has no table or hidden cards."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.tableAfterHand": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pöytäkortit lyödään vasta, kun nostopakka ja käsi ovat tyhjät."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Table cards are played only after the draw pile and your hand are empty."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.hiddenNotYet": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piilokortit pelataan vasta, kun nostopakka ja käsi ovat tyhjät."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden cards are played only after the draw pile and your hand are empty."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.hiddenAfterTable": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piilokortit pelataan vasta, kun kaikki avoimet pöytäkortit on pelattu."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden cards are played only after all face-up table cards have been played."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.tryDeckNoDeck": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nostopakka on tyhjä, joten pakasta ei voi kokeilla."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The draw pile is empty, so you cannot try the deck."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.tryDeckEmptyPile": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinon ollessa tyhjä pakasta ei kokeilla: lyö kortti kädestä."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With an empty pile you cannot try the deck: play a card from your hand."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.tryDeckHasPlay": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pakasta voi kokeilla vain, kun kädessä ei ole yhtään lyötävää korttia."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You may try the deck only when you have no playable card in hand."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.pickUpEmpty": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pino on tyhjä, eikä sitä voi nostaa."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The pile is empty and cannot be picked up."
+          }
+        }
+      }
+    },
+    "eng.rule.paskahousu.noChallenge": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Epäillä ja hyväksyä voi vain valepaskassa kuvapuoli alas lyödyn kortin jälkeen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can call bluff or accept only in bluff mode after a face-down play."
+          }
+        }
+      }
+    },
+    "eng.rule.casino.oneCardAtATime": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kädestä pelataan yksi kortti kerrallaan."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You play one hand card at a time."
+          }
+        }
+      }
+    },
+    "eng.rule.casino.captureSum": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otettavien pöytäkorttien arvojen summan pitää olla täsmälleen käsikortin arvo ({value}); useita ryhmiä saa ottaa, jos kunkin ryhmän summa on {value}."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The values of the captured table cards must add up to exactly the value of your hand card ({value}); you may take several groups if each group adds up to {value}."
+          }
+        }
+      }
+    },
+    "eng.rule.casino.mustCapture": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ottopakko: kun jollain käsikortilla voi ottaa, korttia ei saa laittaa pöytään vaan on otettava."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forced capture: if any hand card can capture, you may not trail a card; you must capture."
+          }
+        }
+      }
+    },
+    "eng.rule.casino.ownBuildFirst": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sinulla on oma rakennus: sinun on otettava se tai rakennettava siihen, korttia ei voi laittaa pöytään."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You own a build: you must capture it or build on it; you cannot trail a card."
+          }
+        }
+      }
+    },
+    "eng.rule.casino.noBuilding": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tässä pelissä ei rakenneta pöytään."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no building in this game."
+          }
+        }
+      }
+    },
+    "eng.rule.ristiseiska.mustGive": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sinun on annettava yksi korttisi pyytäjälle."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must give one of your cards to the asking player."
+          }
+        }
+      }
+    },
+    "eng.rule.ristiseiska.oneCardOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuorolla pelataan yksi kortti."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You play one card per turn."
+          }
+        }
+      }
+    },
+    "eng.rule.ristiseiska.firstSevenOfClubs": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ensimmäinen kortti on aina ristiseiska."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The first card is always the seven of clubs."
+          }
+        }
+      }
+    },
+    "eng.rule.ristiseiska.sevenAlreadyOpen": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tämän maan ({rowSuit}) seiska on jo pelattu."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The seven of this suit ({rowSuit}) has already been played."
+          }
+        }
+      }
+    },
+    "eng.rule.ristiseiska.openWithSeven": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maan ({rowSuit}) rivi aukeaa vasta seiskalla."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The row of {rowSuit} opens only with the seven."
+          }
+        }
+      }
+    },
+    "eng.rule.ristiseiska.sixBeforeEight": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kasin ({rowSuit}) saa pelata vasta, kun saman maan kutonen on pelattu."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The eight of {rowSuit} can be played only after the six of the same suit."
+          }
+        }
+      }
+    },
+    "eng.rule.ristiseiska.aceNotReady": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ässä pelataan vasta, kun rivi on edennyt kakkoseen (alapää) tai kuninkaaseen (yläpää) ja ässän pää on sen puolella."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ace is played only once the row has reached the two (low end) or the king (high end) and the ace end is on that side."
+          }
+        }
+      }
+    },
+    "eng.rule.ristiseiska.nextBoth": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maan ({rowSuit}) riviä jatketaan vain viereisellä kortilla: alas {lowRank} tai ylös {highRank}."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The row of {rowSuit} continues only with an adjacent card: {lowRank} downwards or {highRank} upwards."
+          }
+        }
+      }
+    },
+    "eng.rule.ristiseiska.nextLow": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maan ({rowSuit}) riviä jatketaan alaspäin kortilla {lowRank}."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The row of {rowSuit} continues downwards with {lowRank}."
+          }
+        }
+      }
+    },
+    "eng.rule.ristiseiska.nextHigh": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maan ({rowSuit}) riviä jatketaan ylöspäin kortilla {highRank}."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The row of {rowSuit} continues upwards with {highRank}."
+          }
+        }
+      }
+    },
+    "eng.rule.ristiseiska.rowFull": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maan ({rowSuit}) rivi on jo valmis."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The row of {rowSuit} is already complete."
+          }
+        }
+      }
+    },
+    "eng.rule.ristiseiska.mustPlay": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sinulla on pelattava kortti, joten et voi ohittaa."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have a playable card, so you cannot pass."
+          }
+        }
+      }
+    },
+    "eng.rule.seiskanvaihto.suitOrRank": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyödä saa vain maata {currentSuit} tai samaa numeroa kuin päällimmäinen ({topRank}); seiska käy aina (ei seiskan päälle)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You may play only {currentSuit} or the same number as the top card ({topRank}); a seven always goes (not on a seven)."
+          }
+        }
+      }
+    },
+    "eng.rule.seiskanvaihto.sameRankOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kerralla saa lyödä vain samannumeroisia kortteja."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only cards of the same number may be played together."
+          }
+        }
+      }
+    },
+    "eng.rule.seiskanvaihto.sevenAlone": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seiska lyödään yksin, ja samalla nimetään uusi maa."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A seven is played alone, and a new suit is named."
+          }
+        }
+      }
+    },
+    "eng.rule.seiskanvaihto.noSevenOnSeven": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seiskan päälle ei saa lyödä seiskaa."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A seven may not be played on a seven."
+          }
+        }
+      }
+    },
+    "eng.rule.seiskanvaihto.noEndWithSeven": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seiskalla ei saa lopettaa: se ei saa olla viimeinen kortti."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You may not finish with a seven: it cannot be your last card."
+          }
+        }
+      }
+    },
+    "eng.rule.seiskanvaihto.endWithSingle": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viimeinen kortti on lyötävä yksin, ei usean kortin siirrolla."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last card must be played alone, not in a multi-card play."
+          }
+        }
+      }
+    },
+    "eng.rule.seiskanvaihto.drawOnlyIfNoPlay": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nostaa saa vain, jos kädessä ei ole lyötävää korttia."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You may draw only if you have no playable card in hand."
+          }
+        }
+      }
+    },
+    "eng.rule.seiskanvaihto.maxDraws": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olet jo nostanut enimmäismäärän kortteja ({max}) tällä vuorolla."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have already drawn the maximum number of cards ({max}) this turn."
+          }
+        }
+      }
+    },
+    "eng.rule.seiskanvaihto.nothingToDraw": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nostettavaa ei ole."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is nothing to draw."
+          }
+        }
+      }
+    },
+    "eng.rule.seiskanvaihto.passNeedsDraws": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohi voi mennä vasta nostettuasi enimmäismäärän kortteja tai kun nostettavaa ei ole."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You may pass only after drawing the maximum number of cards or when there is nothing to draw."
+          }
+        }
+      }
+    },
+    "eng.rule.seiskanvaihto.noPassWithSeven": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kädessä on lyötävä seiska, jota ei saa pantata."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You hold a playable seven, which you may not hold back."
+          }
+        }
+      }
+    },
+    "eng.rule.seiskanvaihto.drawFirst": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ei lyötävää: nosta ensin kortti."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to play: draw a card first."
+          }
+        }
+      }
+    },
+    "eng.rule.ristikontra.redKing": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toista punaista kurkoa saa pelata vasta viimeisissä tikeissä (tikkejä jäljellä enintään {count}). Ensimmäinen punainen kurko on jo pelattu."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A second red king may only be played in the final tricks (tricks left: at most {count}). The first red king has already been played."
+          }
+        }
+      }
+    },
+    "eng.rule.ristikontra.fourthKing": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neljättä kuningasta ei saa pelata kädestä ennen kuin pakka on tyhjä."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The fourth king may not be played from hand until the draw pile is empty."
+          }
+        }
+      }
+    },
+    "eng.rule.ristikontra.sameRankLead": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samaa numeroa ({cardRank}) ei saa ajaa uuteen tikkiin yli {max} kertaa peräkkäin."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The same rank ({cardRank}) may not lead a new trick more than {max} times in a row."
+          }
+        }
+      }
+    },
+    "eng.rule.ristikontra.deckEmpty": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pakka on tyhjä."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The draw pile is empty."
+          }
+        }
+      }
+    },
+    "eng.rule.ristikontra.oneCardOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuorolla pelataan yksi kortti."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You play one card per turn."
+          }
+        }
+      }
+    },
+    "eng.rule.marjapussi.mustAnswer": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pari kysyi sinulta: vastaa kysymykseen ensin."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your partner asked you: answer the question first."
+          }
+        }
+      }
+    },
+    "eng.rule.marjapussi.noQuestion": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kysymystä ei ole vastattavana."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no question to answer."
+          }
+        }
+      }
+    },
+    "eng.rule.marjapussi.leaderOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ilmoittaa tai kysyä voi vain tikin voittaja ennen aloituskorttia."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the trick winner can declare or ask, before leading."
+          }
+        }
+      }
+    },
+    "eng.rule.marjapussi.oneActionPerTrick": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yksi ilmoitus tai kysely per tikinvoitto."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One declaration or question per trick won."
+          }
+        }
+      }
+    },
+    "eng.rule.marjapussi.askFourOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parilta voi kysyä vain nelinpelissä."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can ask your partner only in the four-player game."
+          }
+        }
+      }
+    },
+    "eng.rule.marjapussi.alreadyDeclared": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maa ({cardSuit}) on jo ilmoitettu."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The suit ({cardSuit}) has already been declared."
+          }
+        }
+      }
+    },
+    "eng.rule.marjapussi.noMarriage": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sinulla ei ole kuningas–rouva-paria maassa {cardSuit}."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You do not hold a king and queen pair in {cardSuit}."
+          }
+        }
+      }
+    },
+    "eng.rule.marjapussi.oneCardOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tikkiin pelataan yksi kortti."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You play one card to the trick."
+          }
+        }
+      }
+    },
+    "eng.rule.marjapussi.mustLeadSuit": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sinun on aloitettava maalla {cardSuit} (ilmoituksen velvoite)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must lead {cardSuit} (declaration obligation)."
+          }
+        }
+      }
+    },
+    "eng.rule.marjapussi.aceLead": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jos sinulla on ässä, sinun on aloitettava ässällä (ässäpakko)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you hold an ace, you must lead an ace (ace rule)."
+          }
+        }
+      }
+    },
+    "eng.rule.marjapussi.spadeLead": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ilman ässää ja ennen valttia on aloitettava pataa, jos sitä on (patapakko)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without an ace and before trump is declared you must lead a spade if you have one (spade rule)."
+          }
+        }
+      }
+    },
+    "eng.rule.marjapussi.followSuit": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maan tunnustus: sinun on pelattava aloitusmaata ({cardSuit})."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow suit: you must play the suit led ({cardSuit})."
+          }
+        }
+      }
+    },
+    "eng.rule.marjapussi.mustOvertake": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ylimenopakko: sinun on lyötävä korkeampi {cardSuit}, jos voit."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overtake rule: you must play a higher {cardSuit} if you can."
+          }
+        }
+      }
+    },
+    "eng.rule.marjapussi.mustTrump": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maata ei ole: sinun on lyötävä valttia ({cardSuit})."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have no card of the suit led: you must play trump ({cardSuit})."
+          }
+        }
+      }
+    },
+    "eng.rule.marjapussi.mustOvertrump": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tikki on jo valtitettu: ylivaltita, jos voit."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The trick has already been trumped: overtrump if you can."
+          }
+        }
+      }
+    },
+    "eng.rule.ramina.noRestAt9": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huilata ei saa yhdeksän pisteen kohdalla."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You may not rest at nine points."
+          }
+        }
+      }
+    },
+    "eng.rule.ramina.maxRests": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Et voi huilata: olet jo huilannut sallitun määrän ({count}) jakoa peräkkäin."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You cannot rest: you have already rested the allowed number of deals ({count}) in a row."
+          }
+        }
+      }
+    },
+    "eng.rule.ramina.decideFirst": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Päätä ensin, pelaatko vai huilaatko."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First decide whether you play or rest."
+          }
+        }
+      }
+    },
+    "eng.rule.ramina.exchangeFirst": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyt on vaihtovaihe: vaihda kortteja tai jätä vaihtamatta."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the exchange phase: exchange cards or stand pat."
+          }
+        }
+      }
+    },
+    "eng.rule.ramina.dealerMustDiscard": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jakajan on otettava valttikortti ja hylättävä vähintään yksi kortti."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The dealer must take the trump card and discard at least one card."
+          }
+        }
+      }
+    },
+    "eng.rule.ramina.maxExchange": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaihtokortteja saa olla enintään: {count}."
+          }
+        }
+      }
+    },
+    "eng.rule.ramina.tricksPhase": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyt pelataan tikkejä: lyö kortti."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tricks are being played now: play a card."
+          }
+        }
+      }
+    },
+    "eng.rule.ramina.oneCardOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tikkiin pelataan yksi kortti."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You play one card to the trick."
+          }
+        }
+      }
+    },
+    "eng.rule.ramina.followSuit": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maan tunnustus: sinun on pelattava aloitusmaata ({cardSuit})."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow suit: you must play the suit led ({cardSuit})."
+          }
+        }
+      }
+    },
+    "eng.rule.ramina.mustTrump": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maata ei ole: sinun on lyötävä valttia ({cardSuit})."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have no card of the suit led: you must play trump ({cardSuit})."
+          }
+        }
+      }
+    },
+    "eng.rule.ramina.mustOvertake": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ylimenopakko: lyö kortti, joka voittaa tikin, jos voit."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overtake rule: play a card that wins the trick if you can."
+          }
+        }
+      }
+    },
+    "eng.guide.paskahousu": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tavoite: päästä korteista eroon; viimeinen kortillinen on paskahousu.\nPinoon lyödään vähintään yhtä suuri kortti kuin päällimmäinen (3 < … < K < A). Samanarvoisia kortteja saa lyödä useita kerralla asetuksen mukaan.\nKakkonen on kova: se käy minkä tahansa päälle paitsi 10:n ja ässän, ja sen päälle voi lyödä vain kakkosen. Vain mustat kakkoset ovat kovia, jos punainen kakkonen on asetettu tavalliseksi.\n10 kaataa kortit 3–9 päällä, ässä kaataa kuvakortin päällä; kaadossa pino poistetaan ja kaataja jatkaa. Tyhjään pöytään lyöty kaatokortti jää pinoon, ja seuraavan on nostettava se.\nEi lyötävää: kokeile pakan päällimmäistä (jos pakkaa on) tai nosta pino. Pinon voi nostaa myös vapaaehtoisesti.\nKäsi täydennetään pakasta niin kauan kuin pakkaa riittää. Aloittaja on punaisen kakkosen haltija."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal: get rid of your cards; the last player holding cards is the paskahousu (loser).\nPlay a card at least as high as the top of the pile (3 < … < K < A). Several cards of the same rank may be played together, depending on the settings.\nA two is hard: it goes on anything except a 10 or an ace, and only a two goes on it. Only black twos are hard if the red two is set to be ordinary.\nA 10 burns the pile on 3–9, an ace burns on a face card; when burning, the pile is removed and the burner continues. A burner played on an empty table stays on the pile and the next player must pick it up.\nNothing to play: try the top card of the draw pile (if any) or pick up the pile. You may also pick up the pile voluntarily.\nHands are refilled from the draw pile while it lasts. The holder of the red two starts."
+          }
+        }
+      }
+    },
+    "eng.guide.kasino": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tavoite: kerätä pisteitä ottamalla pöytäkortteja käsikorteilla.\nVuorolla pelataan yksi käsikortti: joko otetaan pöydästä kortteja, joiden arvojen summa on käsikortin arvo, tai laitetaan kortti pöytään.\nKäsiarvot: ässä 14, pata-2 15, ruutu-10 16; pöydässä ässä 1, pata-2 2, ruutu-10 10. Ottaminen ei ole pakollista.\nMökki: pöytä tyhjenee ottamalla, +1 piste.\nPisteet: eniten kortteja 1, eniten patoja 2, ruutukymppi 2, pata-2 1, ässät 1 kpl, mökit 1 kpl.\nOtetut kortit ovat kuvapuoli alas -pakassa, jota ei saa katsoa kesken pelin."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal: collect points by capturing table cards with hand cards.\nOn your turn you play one hand card: either capture table cards whose values add up to the hand card, or trail the card to the table.\nHand values: ace 14, 2 of spades 15, 10 of diamonds 16; on the table ace 1, 2 of spades 2, 10 of diamonds 10. Capturing is never compulsory.\nSweep: clearing the table by capturing gives +1 point.\nScoring: most cards 1, most spades 2, 10 of diamonds 2, 2 of spades 1, aces 1 each, sweeps 1 each.\nCaptured cards form a face-down pile that you may not look at during the game."
+          }
+        }
+      }
+    },
+    "eng.guide.laistokasino": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuten kasino, mutta pisteitä vältetään: eniten pisteitä saanut häviää.\nVuorolla pelataan yksi käsikortti: otetaan pöydästä kortteja, joiden arvojen summa on käsikortin arvo, tai laitetaan kortti pöytään.\nOttaminen ei ole pakollista, ellei ottopakko ole päällä: silloin pöytään ei saa laittaa korttia, jos jollain käsikortilla voi ottaa.\nMökki on haitta (+1 piste). Peli päättyy asetuksen mukaan yhden kierroksen jälkeen tai kun joku saavuttaa häviörajan."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Like casino, but points are avoided: whoever scores the most loses.\nOn your turn you play one hand card: capture table cards whose values add up to the hand card, or trail the card to the table.\nCapturing is not compulsory unless forced capture is on: then you may not trail a card if any hand card can capture.\nA sweep is a penalty (+1 point). The game ends after one round or when someone reaches the losing score, depending on the settings."
+          }
+        }
+      }
+    },
+    "eng.guide.ristiseiska": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tavoite: päästä ensimmäisenä korteista eroon.\nKaikki kortit jaetaan. Ristiseiskan haltija aloittaa, ja ensimmäinen kortti on ristiseiska.\nSeiska avaa maansa rivin; riviä jatketaan alas (6, 5 … 2) ja ylös (8, 9 … K). Muut seiskat voi pelata milloin vain.\nJos voit pelata, sinun on pelattava. Jos et voi, toimit asetuksen mukaan (ohitus, pantti, kortin otto tai antaminen).\nÄssän paikka (alin, ylin tai ensimmäisen päättäjän valinta) sekä kutosen ja kasin järjestys määräytyvät asetuksista."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal: be the first to get rid of all your cards.\nAll cards are dealt. The holder of the seven of clubs starts, and the first card is the seven of clubs.\nA seven opens the row of its suit; rows continue downwards (6, 5 … 2) and upwards (8, 9 … K). Other sevens can be played at any time.\nIf you can play, you must. If you cannot, you act per the settings (pass, pledge, take or be given a card).\nThe ace position (low, high or chosen by the first to decide) and the six-before-eight rule come from the settings."
+          }
+        }
+      }
+    },
+    "eng.guide.seiskanvaihto": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tavoite: päästä ensimmäisenä korteista eroon.\nLyödään samaa maata tai samaa numeroa kuin päällimmäinen kortti; samanumeroisia kortteja saa lyödä useita kerralla.\nSeiska käy minkä tahansa päälle (ei seiskan): pelaaja nimeää uuden maan, ja seiskalla ei saa lopettaa.\nÄssä pakottaa nostamaan asetuksen mukaan. Rouva kääntää kiertosuunnan, jos asetus on päällä.\nEi lyötävää: nosta (enintään sallittu määrä), sitten ohi. Kun käteen jää yksi kortti, sano \"Lappu\" – unohtuessa nostat rangaistuskortit."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal: be the first to get rid of all your cards.\nPlay the same suit or the same number as the top card; several cards of the same number may be played together.\nA seven goes on anything (not on a seven): the player names a new suit, and you may not finish with a seven.\nAn ace forces drawing, depending on the settings. A queen reverses direction if that setting is on.\nNothing to play: draw (up to the allowed number), then pass. With one card left say \"Lappu\" (slip) – if you forget, you draw penalty cards."
+          }
+        }
+      }
+    },
+    "eng.guide.ristikontra": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neljä pelaajaa pareittain (paikat 1+3 ja 2+4). Pisteet: A 11, 10 10, K 4, Q 3, J 2.\nEtumies ajaa tikkiin; tikin voittaa se, joka viimeksi pelasi aloituskortin numeron (maa ei merkitse). Yksi kortti per pelaaja; kortin voi pelata myös suoraan pakasta.\nSamaa numeroa ei saa ajaa uuteen tikkiin yli asetetun määrän peräkkäin; neljättä kuningasta ei saa pelata ennen pakan loppua.\nAkka on mikä tahansa kuningatar: akan tikissä voittanut joukkue on likainen ja puhdistuu voittamalla punaisen kurkon viimeisillä tikeillä.\nEnsimmäinen punainen kurko jää ottopakkaan piiloon; toista ei saa pelata ennen viimeisiä tikkejä.\nHäviäjälle voi tulla kusi (likainen), lappi (alle 11 pistettä) tai kusilappi (molemmat)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four players in two teams (seats 1+3 and 2+4). Points: A 11, 10 10, K 4, Q 3, J 2.\nThe leader leads a trick; the trick is won by whoever last played the number of the leading card (suit does not matter). One card per player; a card may also be played blind from the draw pile.\nThe same number may not lead a new trick more than the set number of times in a row; the fourth king may not be played before the draw pile is empty.\nAny queen is a \"akka\": the team that wins a trick containing one is dirty and is cleansed by winning a red king in the last tricks.\nThe first red king goes hidden into the winner's won pile; a second one may not be played before the last tricks.\nThe losing team may suffer kusi (dirty), lappi (under 11 points) or kusilappi (both)."
+          }
+        }
+      }
+    },
+    "eng.guide.marjapussi": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tavoite: saada tasan 12 pistettä (yli 12 -> 7 p).\nTikkipeli, jossa pelataan 3 pelaajalla yksin tai 4 pelaajalla pareittain.\nTikin voittaja voi ilmoittaa kuningas+rouva-parin: ensimmäinen on valtti (2 p), seuraavat pikkuvaltteja (1 p). Nelinpelissä voi myös kysyä paria.\nMaan tunnustus on pakko; jos voit ylittää tikin voittavan kortin samalla maalla, se on pakko. Maatta on lyötävä valttia, jos on.\nEnnen valttia aloittajan on aloitettava ässällä, ja ilman ässää pataa (jos on).\nJaon pisteet: valtti 2, pikkuvaltit 1/kpl, eniten mattia (ässät ja kympit) 1, viimeinen tikki 1."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal: score exactly 12 points (over 12 -> 7 points).\nA trick-taking game for 3 players on their own or 4 players in teams.\nThe trick winner may declare a king+queen pair: the first is trump (2 pts), later ones are small trumps (1 pt). In the four-player game you can also ask your partner for a pair.\nYou must follow suit; if you can beat the winning card of the suit led, you must. With no card of the suit led you must play trump if you have it.\nBefore trump is declared the leader must lead an ace, and without an ace a spade (if held).\nDeal points: trump 2, small trumps 1 each, most \"matti\" (aces and tens) 1, last trick 1."
+          }
+        }
+      }
+    },
+    "eng.guide.ramina": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tavoite: saada ensimmäisenä 10 pistettä (yksi piste per tikki).\nJokaisessa jaossa kukin päättää, pelaako vai huilaako. Pelaava maksaa pelimerkin pottiin; huilaava heittää korttinsa pois.\nPelaavat vaihtavat vuorollaan kortteja (enintään sallittu määrä), minkä jälkeen pelataan tikit.\nTikissä on tunnustettava maa; jos ei voi, on lyötävä valttia. Ylimenopakko asetuksen mukaan. Tikin voittaa korkein valtti tai korkein aloitusmaan kortti.\nIlman tikkiä jäänyt pelannut palaa: pisteet nollaan ja merkki pottiin. Voittaja saa potin."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal: be first to reach 10 points (one point per trick).\nIn each deal everyone decides whether to play or rest. Playing costs one chip into the pot; resting discards your cards.\nPlayers exchange cards in turn (up to the allowed number), then the tricks are played.\nYou must follow suit; if you cannot, you must play trump. Overtake rule depending on the settings. The highest trump, or else the highest card of the suit led, wins the trick.\nA player who played but won no trick \"burns\": points reset to zero and a chip goes into the pot. The winner takes the pot."
+          }
+        }
+      }
+    },
+    "eng.rule.ramina.maxExchange.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You may exchange at most {count} card."
+          }
+        }
+      }
+    },
+    "eng.rule.ramina.maxExchange.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You may exchange at most {count} cards."
+          }
+        }
+      }
+    },
+    "Siirto ei ole sallittu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move not allowed"
+          }
+        }
+      }
+    },
+    "Älä näytä näitä": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't show these"
+          }
+        }
+      }
+    },
+    "Tälle pelille ei ole sääntöopasta.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No rules guide for this game."
+          }
+        }
+      }
+    },
+    "Tämän pöydän asetukset": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings of this table"
+          }
+        }
+      }
+    },
+    "Tässä pelissä ei ole säädettäviä asetuksia.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This game has no adjustable settings."
+          }
+        }
+      }
+    },
+    "Sääntöopas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rules guide"
+          }
+        }
+      }
+    },
+    "Näytä sääntöviestit laittomista siirroista": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show rule messages for illegal moves"
+          }
+        }
+      }
+    },
+    "Kun kortti ei käy, ruudulle nousee viesti säännöstä, joka estää siirron.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When a card cannot be played, a message names the rule that blocks the move."
+          }
+        }
+      }
+    },
+    "Miksi ei?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why not?"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

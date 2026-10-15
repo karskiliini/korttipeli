@@ -2,7 +2,7 @@
 // renderöijällä: jokaisesta Msg:stä (satunnaispelit, kaikki pelit ja esiasetukset) odotettu fi- ja en-teksti.
 // Aja repon juuresta: node ios/tools/gen-msg-fixture.ts
 import { writeFileSync } from 'node:fs';
-import { GAMES, clientView, defaultConfig, renderMsg } from '../../engine/src/index.ts';
+import { ENG_FI, GAMES, clientView, defaultConfig, renderMsg } from '../../engine/src/index.ts';
 import type { Msg } from '../../engine/src/index.ts';
 import { randomInt, seedRng } from '../../engine/src/core/rng.ts';
 
@@ -48,6 +48,12 @@ for (const g of GAMES) {
       }
     }
   }
+}
+// Sääntökoodit (eng.rule.*) ja sääntöoppaat (eng.guide.*): kaikki avaimet, parametrit paikkamerkeistä (arvo K, maa H, muut 3).
+for (const key of Object.keys(ENG_FI).filter((k) => k.startsWith('eng.rule.') || k.startsWith('eng.guide.'))) {
+  const params: Record<string, string | number> = {};
+  for (const m of ENG_FI[key].matchAll(/\{(\w+)\}/g)) params[m[1]] = m[1].endsWith('Rank') ? 'K' : m[1].endsWith('Suit') ? 'H' : 3;
+  take({ key, ...(Object.keys(params).length > 0 ? { params } : {}) });
 }
 const rows = [...out.values()].sort((a, b) => a.msg.key.localeCompare(b.msg.key) || JSON.stringify(a.msg).localeCompare(JSON.stringify(b.msg)));
 writeFileSync(new URL('../KorttipeliKit/Tests/KorttipeliUITests/Fixtures/engine_msgs.json', import.meta.url), JSON.stringify(rows, null, 1) + '\n');

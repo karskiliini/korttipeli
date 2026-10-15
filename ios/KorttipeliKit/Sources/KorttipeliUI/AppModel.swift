@@ -444,6 +444,18 @@ public final class AppModel {
         }
     }
 
+    /// Yrittää laitonta siirtoa palvelimella (ei vaikuta tilaan) ja palauttaa estävän säännön viestin (`eng.rule.*`);
+    /// nil, jos selitystä ei saatu. Kutsutaan vain siirrolle, jonka asiakas tietää laittomaksi.
+    public func explainIllegal(move: JSONValue, tableId: String) async -> Msg? {
+        guard let session = sessions[tableId], let conn = connectionHandle else { return nil }
+        do {
+            _ = try await conn.request(.gameMove(reqId: nil, tableId: tableId, move: move, seq: session.seq))
+        } catch NetError.server(let code, _, let msg) where code == .illegalMove {
+            return msg
+        } catch {}
+        return nil
+    }
+
     // MARK: Toast
 
     private func showToast(for notice: TableNotice) {

@@ -13,6 +13,8 @@ struct TableActions {
     var block: (UserSummary) -> Void = { _ in }
     var muteSpectator: (_ userId: String, _ muted: Bool) -> Void = { _, _ in }
     var banSpectator: (_ userId: String) -> Void = { _ in }
+    /// Yrittää laitonta siirtoa palvelimella: true = palvelin kertoi estävän säännön (hylkäysanimaatio; popup näytetään ulkopuolella).
+    var explain: ([Card]) async -> Bool = { _ in false }
 }
 
 /// Geneerinen pöytänäkymä kaikille peleille: soikea huopa, paikat kehällä, pinot keskellä,
@@ -45,6 +47,8 @@ struct TableView: View {
     @State private var reactionTask: Task<Void, Never>?
     @State private var rejection: RedKingRejection?
     @State private var rejectionTask: Task<Void, Never>?
+    /// Sääntöselityksen hylkäämä käsikortti ja juokseva numero (ravistusanimaation käynnistin).
+    @State private var ruleShake: (card: Card, n: Int)?
     @Namespace private var cardNS
     /// Aktiiviset lentoerät (kortit lentävät lähteestä kohteeseen) ja juokseva erätunniste.
     @State private var flightBatches: [FlightBatch] = []
@@ -421,6 +425,9 @@ struct TableView: View {
             if canAct {
                 if myTurn, !none && shown.isEmpty && captureOptions.isEmpty {
                     Text("Ei laillista siirtoa valituilla korteilla.", bundle: .module).font(.caption).foregroundStyle(.secondary)
+                    if sel.count > 1 {
+                        Button { explain(sel) } label: { Text("Miksi ei?", bundle: .module) }.buttonStyle(.bordered).controlSize(.small)
+                    }
                 } else if myTurn, none && shown.isEmpty && MoveSelection.hasCardMoves(moves) {
                     Text("Valitse kortti tai kortteja.", bundle: .module).font(.caption).foregroundStyle(.secondary)
                 }
@@ -505,6 +512,14 @@ struct TableView: View {
         actions.move(move)
     }
 
+    /// Laiton yritys: ravistus + (TableScreenin) sääntö-popup.
+    private func explain(_ cards: [Card]) {
+        guard myTurn, let last = cards.last else { return }
+        Task {
+            if await actions.explain(cards) { ruleShake = (last, (ruleShake?.n ?? 0) + 1) }
+        }
+    }
+
     // MARK: Oma käsi
 
     @ViewBuilder
@@ -529,8 +544,21 @@ struct TableView: View {
                             .rotationEffect(.degrees(a), anchor: .bottom)
                             .offset(x: CGFloat(i) * st.step, y: (isSel ? 0 : 16) + CGFloat(abs(a)) * 0.35)
                             .opacity(hiddenHand.contains(card) ? 0 : 1)
+                            .keyframeAnimator(initialValue: CGFloat(0), trigger: (!reduceMotion && ruleShake?.card == card) ? ruleShake?.n ?? 0 : 0) { v, x in
+                                v.offset(x: x)
+                            } keyframes: { _ in
+                                KeyframeTrack {
+                                    LinearKeyframe(-7, duration: 0.07)
+                                    LinearKeyframe(7, duration: 0.09)
+                                    LinearKeyframe(-4, duration: 0.08)
+                                    LinearKeyframe(4, duration: 0.08)
+                                    LinearKeyframe(0, duration: 0.07)
+                                }
+                            }
                             .onTapGesture {
                                 selected = MoveSelection.toggledSelection(selected, index: i, singleSelect: CaptureChoice.supports(game: gameType))
+                                // Himmennetty kortti ei käy: palvelin kertoo säännön (hylkäysanimaatio + popup).
+                                if MoveSelection.isDimmed(card, moves: moves, myTurn: myTurn) { explain([card]) }
                             }
                             .simultaneousGesture(TapGesture(count: 2).onEnded {
                                 if myTurn, let m = doubleTapMove(for: card) { play(m) }

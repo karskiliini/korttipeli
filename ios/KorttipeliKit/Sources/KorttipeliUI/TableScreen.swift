@@ -6,7 +6,15 @@ struct TableScreen: View {
     @Environment(AppModel.self) private var model
     @AppStorage(CardIndex.storageKey) private var finnishIndex = false
     @AppStorage(CardIndex.fourColorKey) private var fourColor = false
+    @AppStorage(RuleHints.storageKey) private var rulePopups = true
+    @Environment(\.kpReduceMotion) private var reduceMotion
+    @State private var drawerOpen = false
+    @State private var showGuide = false
+    @State private var rulePopup: RulePopupItem?
+    @State private var popupTask: Task<Void, Never>?
     let tableId: String
+
+    struct RulePopupItem: Equatable { var id: Int; var text: String }
 
     private var session: TableSession? { model.sessions[tableId] }
 
@@ -28,22 +36,60 @@ struct TableScreen: View {
                     report: { m, r in Task { await model.report(message: m, reason: r) } },
                     block: { u in Task { await model.block(user: u) } },
                     muteSpectator: { u, muted in Task { await model.muteSpectator(u, muted: muted, tableId: tableId) } },
-                    banSpectator: { u in Task { await model.banSpectator(u, tableId: tableId) } }))
+                    banSpectator: { u in Task { await model.banSpectator(u, tableId: tableId) } },
+                    explain: { cards in await explainIllegal(cards) }))
             } else {
                 ProgressView { Text("Avataan pöytää…", bundle: .module) }.frame(maxHeight: .infinity)
             }
         }
         .navigationTitle(session?.table.map { Self.title($0, gameName: model.gameName($0.gameType, fallback: $0.gameName)) } ?? String(localized: "Pöytä", bundle: .module))
+        .overlay(alignment: .top) {
+            if let p = rulePopup, rulePopups {
+                RulePopupView(text: p.text, onClose: { rulePopup = nil }, onDisable: { rulePopups = false; rulePopup = nil })
+                    .padding(.top, 54)
+                    .id(p.id)
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.9).combined(with: .opacity).combined(with: .move(edge: .top)))
+            }
+        }
+        .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.7), value: rulePopup)
+        .overlay {
+            OptionsDrawer(isOpen: $drawerOpen, onOpenRules: { drawerOpen = false; showGuide = true },
+                          onLeave: { drawerOpen = false; Task { await model.leave(tableId) } })
+        }
+        .sheet(isPresented: $showGuide) {
+            if let t = session?.table {
+                let game = model.game(t.gameType)
+                let settings: [String] = game.map { g in
+                    g.configSchema.properties.isEmpty ? t.configSummary
+                        : g.configSchema.summarize(t.variantConfig, yes: String(localized: "kyllä", bundle: .module), no: String(localized: "ei", bundle: .module), english: EventLoc.current.isEnglish)
+                } ?? t.configSummary
+                RulesGuideView(gameId: t.gameType, gameName: model.gameName(t.gameType, fallback: t.gameName), settings: settings)
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    Toggle(isOn: $finnishIndex) { Text("Suomalaiset indeksit (1, 11–13)", bundle: .module) }
-                    Toggle(isOn: $fourColor) { Text("Nelivärinen pakka", bundle: .module) }
-                    Button(role: .destructive) { Task { await model.leave(tableId) } } label: { Text("Poistu pöydästä", bundle: .module) }
-                } label: {
+                Button { drawerOpen = true } label: {
                     Label { Text("Valinnat", bundle: .module) } icon: { Image(systemName: "ellipsis.circle") }
                 }
             }
         }
+    }
+
+    /// Laiton yritys palvelimelle: sääntö-popup (jos päällä) ja paluuarvo hylkäysanimaatiolle.
+    private func explainIllegal(_ cards: [Card]) async -> Bool {
+        guard let move = RuleHints.attemptMove(session?.view?.legalMoves ?? [], cards: cards),
+              let msg = await model.explainIllegal(move: move, tableId: tableId) else { return false }
+        let text = EngineText.text(msg, fallback: "")
+        guard !text.isEmpty else { return false }
+        if rulePopups {
+            rulePopup = RulePopupItem(id: (rulePopup?.id ?? 0) + 1, text: text)
+            popupTask?.cancel()
+            let id = rulePopup?.id
+            popupTask = Task {
+                try? await Task.sleep(for: .seconds(RuleHints.popupSeconds))
+                if !Task.isCancelled, rulePopup?.id == id { rulePopup = nil }
+            }
+        }
+        return true
     }
 }
