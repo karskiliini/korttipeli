@@ -583,4 +583,147 @@ final class LiveUITests: XCTestCase {
         }
         XCTAssertGreaterThan(bursts, 0, "Kaato havaittu")
     }
+
+    /// Käsikortit, joiden label päättyy "-<arvo>" (esim. "risti-4"), napautuskoordinaatteina.
+    func handCards(rank: String) -> [XCUICoordinate] {
+        guard let root = try? app.snapshot() else { return [] }
+        var frames: [CGRect] = []
+        func walk(_ s: XCUIElementSnapshot) {
+            let f = s.frame
+            if s.elementType == .other, s.label.hasSuffix("-" + rank) || s.label.hasSuffix(" of " + rank), f.minY > app.frame.height * 0.7, f.width > 20, f.width < 160 { frames.append(f) }
+            s.children.forEach(walk)
+        }
+        walk(root)
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        return frames.map { origin.withOffset(CGVector(dx: $0.midX, dy: $0.midY)) }
+    }
+
+    /// Neljä samaa (livepalvelin, kiinteä siemen): palvelin `KP_DEV_SEEDS=paskahousu:...a41b` (paikka 0 aloittaa, käsi 3♦ 4♣ 4♦ 4♥ 4♠).
+    /// Lyö neljä nelosta -> Kaada / Älä kaada -napit. `KP_FOUR=burn` (oletus) kuvaa kaatoesityksen, `KP_FOUR=keep` jättää pinon.
+    /// Palvelimen pitää olla käynnissä osoitteessa KP_SERVER. Kuvat: kp-<KP_SHOT_PREFIX>-*.png (oletus kp-1145-four).
+    func testFourOfKind() {
+        let env = ProcessInfo.processInfo.environment
+        let mode = env["KP_FOUR"] ?? "burn"
+        let lang = env["KP_LANG"] ?? "fi"
+        let prefix = env["KP_SHOT_PREFIX"] ?? "1145-four"
+        let burnBtn = lang == "en" ? "Burn" : "Kaada"
+        let keepBtn = lang == "en" ? "Do not burn" : "Älä kaada"
+        let burnLabel = lang == "en" ? "Burn!" : "Kaato!"
+        launch(env["KP_DEMO"] ?? "paskahousu::2", lang: lang)
+        XCTAssertTrue(app.staticTexts[lang == "en" ? "Your turn" : "Sinun vuorosi"].waitForExistence(timeout: 20), "Oma vuoro")
+        wait(1); shot("\(prefix)-0-start")
+        let fours = handCards(rank: "4")
+        XCTAssertEqual(fours.count, 4, "Neljä nelosta kädessä")
+        for c in fours { c.tap(); wait(0.3) }
+        shot("\(prefix)-1-selected")
+        guard let play = moveButtons().first else { return XCTFail("Ei siirtopainiketta") }
+        play.tap()
+        XCTAssertTrue(app.buttons[burnBtn].waitForExistence(timeout: 5), "Kaada-nappi")
+        XCTAssertTrue(app.buttons[keepBtn].exists, "Älä kaada -nappi")
+        shot("\(prefix)-2-choice"); dumpTree("\(prefix)-choice")
+        if mode == "keep" {
+            app.buttons[keepBtn].tap()
+            for i in 0..<6 { wait(0.5); shot("\(prefix)-keep-\(i)") }
+            XCTAssertFalse(app.buttons[burnBtn].exists, "Valintanapit poistuivat")
+            XCTAssertFalse(app.staticTexts[burnLabel].exists, "Ei kaatoa")
+            return
+        }
+        app.buttons[burnBtn].tap()
+        let t0 = Date()
+        var sawBurn = false, firstBurn: TimeInterval = 0, lastBurn: TimeInterval = 0
+        for i in 0..<24 {
+            shot("\(prefix)-burn-\(String(format: "%02d", i))")
+            let t = Date().timeIntervalSince(t0)
+            if app.staticTexts[burnLabel].exists { if !sawBurn { firstBurn = t }; sawBurn = true; lastBurn = t }
+            print(String(format: "KP_OUT four burn shot %d t=%.2f burnText=%@", i, t, app.staticTexts[burnLabel].exists ? "yes" : "no"))
+            wait(0.15)
+        }
+        print(String(format: "KP_OUT four burnText first=%.2f last=%.2f", firstBurn, lastBurn))
+        XCTAssertTrue(sawBurn, "Kaato!-teksti näkyi")
+        XCTAssertGreaterThan(lastBurn - firstBurn, 1.0, "Kaato-teksti näkyy yli sekunnin")
+    }
+
+    /// Sääntö-toast + pakan kerrospino + pakan napautus (Kokeile pakasta). Hyvä ajaa kapealla SE-simulaattorilla.
+    /// Palvelin ilman vuoroaikaa (demo: KP_TURN_TIMEOUT ei asetettu). Kuvat kp-<KP_SHOT_PREFIX>-toast-*, -deck-*, -try-*.
+    func testToastDeckTry() {
+        let env = ProcessInfo.processInfo.environment
+        let prefix = env["KP_SHOT_PREFIX"] ?? "1145"
+        launch(env["KP_DEMO"] ?? "paskahousu::2")
+        XCTAssertTrue(app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 20)); wait(1)
+        setOption("Näytä sääntöviestit laittomista siirroista", on: true)
+        shot("\(prefix)-toast-0")
+        // Aloitus: lyö KP_FIRST_RANK (oletus 7; siemen ...3e: 7♥, botti vastaa D:llä -> kädessä ei lyötävää, Kokeile pakasta laillinen).
+        if let c = handCards(rank: env["KP_FIRST_RANK"] ?? "7").first { c.tap(); wait(0.3); moveButtons().first?.tap() }
+        wait(3)
+        let tryLabel = NSPredicate(format: "label CONTAINS[c] 'pakasta'")
+        XCTAssertTrue(app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 20)); wait(1.5)
+        shot("\(prefix)-toast-0")
+        print("KP_OUT stuck, tryDeck button:", app.buttons.matching(tryLabel).firstMatch.exists)
+        // Toast: napauta laitonta korttia -> toast, 5 s häviää, napautus sulkee.
+        if let k = handCards().first {
+            k.tap(); wait(0.5); shot("\(prefix)-toast-1"); dumpTree("\(prefix)-toast-1")
+            wait(3); shot("\(prefix)-toast-2-3s")
+            wait(3); shot("\(prefix)-toast-3-6s")
+            k.tap(); wait(0.6); shot("\(prefix)-toast-4-again")
+            let toast = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'pinon' OR label CONTAINS[c] 'sallittu' OR label CONTAINS[c] 'pakasta'")).firstMatch
+            print("KP_OUT toast exists:", toast.exists, toast.label)
+            if toast.exists { toast.tap(); wait(0.5); shot("\(prefix)-toast-5-tapped"); print("KP_OUT toast after tap:", toast.exists) }
+        }
+        // Pelaa läpi: kuvat pakasta joka vuorolla, pakan napautus kun Kokeile pakasta on laillinen.
+        var tried = false, n = 0
+        let end = Date().addingTimeInterval(Double(env["KP_WATCH_SECONDS"] ?? "") ?? 200)
+        while Date() < end, !app.buttons["Uusi peli"].exists {
+            guard app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 8) else { continue }
+            wait(0.8); n += 1
+            shot("\(prefix)-deck-\(String(format: "%02d", n))")
+            let tryBtn = app.buttons.matching(tryLabel).firstMatch
+            if tryBtn.exists, !tried {
+                shot("\(prefix)-try-0-before")
+                let deck = app.otherElements.matching(NSPredicate(format: "label == 'Pakka'")).firstMatch
+                deck.tap(); tried = true
+                wait(0.5); shot("\(prefix)-try-1"); wait(1.5); shot("\(prefix)-try-2")
+                print("KP_OUT try deck tapped; button still:", tryBtn.exists)
+                continue
+            }
+            var played = false
+            for c in handCards() {
+                c.tap(); wait(0.3)
+                if let b = moveButtons().first(where: { $0.label != "Nosta pino" }) { b.tap(); played = true; break }
+            }
+            if !played, let b = moveButtons().first { b.tap() }
+            wait(1.2)
+        }
+        print("KP_OUT deck shots", n, "tried", tried)
+        XCTAssertTrue(tried, "Pakan napautus kokeiltu")
+    }
+
+    /// Avaa Valinnat-laatikon, asettaa kytkimen (otsikko) tilaan on/off ja sulkee laatikon.
+    func setOption(_ title: String, on: Bool) {
+        app.buttons["Valinnat"].tap(); wait(1)
+        let sw = app.switches[title]
+        if !sw.exists { app.swipeUp(); wait(0.6) }
+        XCTAssertTrue(sw.exists, "Kytkin \(title)")
+        if (sw.value as? String == "1") != on { sw.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap(); wait(0.5) }
+        XCTAssertEqual(sw.value as? String, on ? "1" : "0", "Kytkin \(title) tila")
+        shot("\(ProcessInfo.processInfo.environment["KP_SHOT_PREFIX"] ?? "1145")-opt-\(on ? "on" : "off")")
+        let close = app.buttons.matching(NSPredicate(format: "label IN {'Sulje','Close','Valmis','Done'}")).firstMatch
+        if close.exists { close.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap() }
+        wait(1)
+    }
+
+    /// Pelaamattomien korttien tummennus + Options-kytkin: lyö 3♦, odota oma vuoro (pino ei tyhjä) -> osa korteista tummennettu.
+    func testDimToggle() {
+        let env = ProcessInfo.processInfo.environment
+        let prefix = env["KP_SHOT_PREFIX"] ?? "1145"
+        launch(env["KP_DEMO"] ?? "paskahousu::2")
+        XCTAssertTrue(app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 20)); wait(1)
+        if let c = handCards(rank: "3").first { c.tap(); wait(0.3); moveButtons().first?.tap() }
+        wait(4)
+        XCTAssertTrue(app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 15)); wait(1.5)
+        shot("\(prefix)-dim-1-on")
+        setOption("Tummenna pelaamattomat kortit", on: false)
+        shot("\(prefix)-dim-2-off")
+        setOption("Tummenna pelaamattomat kortit", on: true)
+        shot("\(prefix)-dim-3-on-again")
+    }
 }

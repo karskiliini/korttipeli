@@ -60,6 +60,10 @@ struct TableScreen: View {
             }
         }
         .navigationTitle(session?.table.map { Self.title($0, gameName: model.gameName($0.gameType, fallback: $0.gameName)) } ?? String(localized: "Pöytä", bundle: .module))
+        #if os(iOS)
+        // Inline-otsikko: suuri otsikko piirtyisi pöydän yläpuolelle lisätyn sääntö-toastin päälle (livehavainto, SE).
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
         .alert(String(localized: "Poistutaanko pöydästä?", bundle: .module), isPresented: $confirmLeave) {
             Button(String(localized: "Poistu", bundle: .module), role: .destructive) { Task { await model.leave(tableId) } }
             Button(String(localized: "Peruuta", bundle: .module), role: .cancel) {}
