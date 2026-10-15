@@ -63,6 +63,9 @@ struct TableView: View {
     @State private var landedFlights: Set<String> = []
     /// Hiiren alla oleva käsikortti (macOS/iPad-osoitin): näyttää ottovaihtoehdot heti ilman valintaa.
     @State private var hoverIndex: Int?
+    /// Liukuvalinta: liukuman aloituskortti ja tähän asti pyyhkäisty valinta (korostus); nil = ei liukumaa.
+    @State private var swipeStart: Int?
+    @State private var swipeSel: Set<Int> = []
     @State private var hoverClearTask: Task<Void, Never>?
     /// Paskahousun kaato: kaatokortit näkyvissä pinon päällä `BurnLogic.holdTime` ajan.
     @State private var burnHold: BurnHold?
@@ -637,6 +640,44 @@ struct TableView: View {
         }
     }
 
+    // MARK: Liukuvalinta
+
+    private func swipeAllowed(scrolls: Bool) -> Bool {
+        #if os(macOS)
+        return true
+        #else
+        return !scrolls
+        #endif
+    }
+
+    /// Liukuvalinta usean kortin lyöntiin. minimumDistance 8 pitää napautuksen ja tuplanapautuksen ennallaan.
+    /// Koordinaatit ovat korttiviuhkan (ZStack) omassa tilassa, joten kortti sijainnista lasketaan suoraan `SwipeSelection.cardIndex`illa.
+    private func swipeGesture(step: CGFloat, cardWidth cw: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 8)
+            .onChanged { v in
+                if swipeStart == nil {
+                    guard let s = SwipeSelection.cardIndex(atX: v.startLocation.x, count: hand.count, step: step, cardWidth: cw),
+                          SwipeSelection.isEnabled(singleSelectGame: CaptureChoice.supports(game: gameType), myTurn: myTurn,
+                                                   moves: moves, card: hand.indices.contains(s) ? hand[s] : nil) else { return }
+                    swipeStart = s
+                }
+                guard let start = swipeStart else { return }
+                let x = v.location.x
+                let cur = x < 0 ? 0 : (SwipeSelection.cardIndex(atX: x, count: hand.count, step: step, cardWidth: cw) ?? hand.count - 1)
+                let next = SwipeSelection.swept(hand: hand, start: start, current: cur)
+                if next != swipeSel { swipeSel = next }
+            }
+            .onEnded { _ in
+                defer { swipeStart = nil; swipeSel = [] }
+                guard swipeStart != nil else { return }
+                switch SwipeSelection.outcome(hand: hand, swept: swipeSel, moves: moves) {
+                case .ignore: break
+                case .play(let m): if myTurn { play(m) }
+                case .rejected(let cards): explain(cards)
+                }
+            }
+    }
+
     // MARK: Oma käsi
 
     @ViewBuilder
@@ -653,11 +694,18 @@ struct TableView: View {
                 let content = ZStack(alignment: .topLeading) {
                     ForEach(Array(zip(ids, hand).enumerated()), id: \.element.0) { i, pair in
                         let card = pair.1
-                        let isSel = selected.contains(i)
+                        let swiping = swipeSel.contains(i)
+                        let isSel = selected.contains(i) || swiping
                         let a = angles[i]
                         CardFaceView(card: card, width: cw, finnishIndex: finnishIndex,
                                      dimmed: dimUnplayable && MoveSelection.isDimmed(card, moves: moves, myTurn: myTurn))
                             .cardMatch(id: pair.0, in: cardNS)
+                            .overlay {
+                                // Liukuvalinnan korostus: kehys (näkyy myös ilman liikettä; Reduce Motion ei vaikuta kehykseen).
+                                if swiping {
+                                    RoundedRectangle(cornerRadius: cw * 0.1, style: .continuous).strokeBorder(Color.yellow, lineWidth: 3)
+                                }
+                            }
                             .rotationEffect(.degrees(a), anchor: .bottom)
                             .offset(x: CGFloat(i) * st.step, y: (isSel ? 0 : 16) + CGFloat(abs(a)) * 0.35)
                             .opacity(hiddenHand.contains(card) ? 0 : 1)
@@ -692,6 +740,9 @@ struct TableView: View {
                     }
                 }
                 .frame(width: total + 4, height: cw * 1.4 + 22, alignment: .topLeading)
+                // Vaakasuuntainen vieritys (kortteja ei mahdu) veisi sormiliu'un iOS:llä → liukuvalinta pois siellä;
+                // macOS:llä hiiren veto ei vieritä, joten se toimii aina.
+                .simultaneousGesture(swipeGesture(step: st.step, cardWidth: cw), including: swipeAllowed(scrolls: st.scrolls) ? .all : .subviews)
                 if st.scrolls {
                     ScrollView(.horizontal, showsIndicators: false) { content }
                 } else {
