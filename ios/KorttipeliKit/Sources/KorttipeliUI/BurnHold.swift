@@ -15,6 +15,9 @@ struct BurnHold: Equatable, Sendable {
 enum BurnLogic {
     /// Kuinka kauan kaatokortti jää näkyviin.
     static let holdTime = 2.0
+    /// Kaatolento (selkäpuolet pinosta poistoon) alkaa vasta pidätyksen jälkeen: pieni marginaali, ettei selkäpuoli
+    /// koskaan ole näkyvissä samaan aikaan kuin kuvapuoli ylöspäin oleva kaatokortti ja "Kaato!"-teksti.
+    static let flightDelay = holdTime + 0.15
 
     /// Tuoreiden tapahtumien viimeisestä kaadosta johdettu pidätys. `knownPile` = viimeksi nähty pino ennen kaatoa.
     static func hold(events: [JSONValue], knownPile: [Card], n: Int) -> BurnHold? {

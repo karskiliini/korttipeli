@@ -82,7 +82,7 @@ enum FlightPlanner {
             for (i, f) in fs.prefix(maxCardsPerEvent).enumerated() {
                 var g = f
                 g.id = out.count
-                g.delay = t + Double(i) * cardGap + (e["type"]?.stringValue == "burn" ? BurnLogic.holdTime : 0)
+                g.delay = t + Double(i) * cardGap + (e["type"]?.stringValue == "burn" ? BurnLogic.flightDelay : 0)
                 out.append(g)
             }
             t += eventGap

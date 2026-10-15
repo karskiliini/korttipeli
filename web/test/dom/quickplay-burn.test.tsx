@@ -209,9 +209,11 @@ describe('Paskahousun kaato: kaatokortti jää näkyviin 2 s', () => {
     act(() => void vi.advanceTimersByTime(1900));
     expect(document.querySelectorAll('[data-pile="pile"] [data-pcard]')).toHaveLength(3);
     expect(document.querySelectorAll('[data-testid="flight"][data-card="back"]')).toHaveLength(0);
-    act(() => void vi.advanceTimersByTime(200));
+    act(() => void vi.advanceTimersByTime(150)); // t = 2050: pidätys päättynyt, mutta selkäpuolilento ei ole vielä alkanut
     expect(document.querySelectorAll('[data-pile="pile"] [data-pcard]')).toHaveLength(0);
     expect(screen.queryByTestId('burn-banner')).toBeNull();
+    expect(document.querySelectorAll('[data-testid="flight"][data-card="back"]')).toHaveLength(0);
+    act(() => void vi.advanceTimersByTime(150)); // t = 2200
     expect(document.querySelectorAll('[data-testid="flight"][data-card="back"]').length).toBeGreaterThanOrEqual(3);
   });
 

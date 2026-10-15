@@ -253,7 +253,7 @@ describe('Paskahousu: piilotettu poistopakka', () => {
       await open(h, { mySeat: 0, v: pileView(0) });
       h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'burn', player: 1, count: 2 }] } as never);
       expect(document.querySelectorAll('[data-testid="flight"]')).toHaveLength(0);
-      act(() => void vi.advanceTimersByTime(2000));
+      act(() => void vi.advanceTimersByTime(2200));
       const fl = [...document.querySelectorAll('[data-testid="flight"]')] as HTMLElement[];
       expect(fl.map((f) => f.dataset.card)).toEqual(['back', 'back']);
     } finally {

@@ -4,7 +4,7 @@
 // identiteettiä tapahtuma ei kerro, lentää selkä ylöspäin (card = null).
 
 import type { BaseView, GameEvent } from '@korttipeli/engine';
-import { BURN_HOLD_MS } from './burn.ts';
+import { BURN_FLIGHT_DELAY_MS } from './burn.ts';
 import { isCard } from './cards.ts';
 
 export type Anchor =
@@ -182,7 +182,7 @@ function paskahousuEvent(ev: GameEvent, b: Builder, ctx: FlightCtx): void {
     case 'burn': {
       const k = n ?? 0;
       // Poistopakka on piilossa: kaadetut kortit lentävät pinosta poistoon selkäpuoli ylöspäin.
-      for (let i = 0; i < Math.min(k, MAX_BACKS * 2); i++) b.add(null, pileAt('pile'), pileAt('removed'), BURN_HOLD_MS);
+      for (let i = 0; i < Math.min(k, MAX_BACKS * 2); i++) b.add(null, pileAt('pile'), pileAt('removed'), BURN_FLIGHT_DELAY_MS);
       return;
     }
     case 'pickUp': {
