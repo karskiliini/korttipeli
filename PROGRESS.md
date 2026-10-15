@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 11:30
+Päivitetty: 2026-10-15 11:50
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -302,11 +302,17 @@ Päivitetty: 2026-10-15 11:30
   → korjattu web + iOS (9f8cba8): pidätyksen/lennon ajan näytetään kaatoa edeltävä määrä, RM:ssä 2 s. TS 1540 ok (+25 pg ohitettu),
   typecheck ok, lint 0 virhettä, Swift 249 ok, iOS Simulator -build ok.
 
+- **Paskahousun kaatosäännöt + neljä samaa + UI-vaatimukset (15.10. klo 11:45, merget 2fe…):** engine (f0e9231): `strictBurners`
+  (ässä vain J/Q/K:n päälle, 10 vain 2–9:n päälle; koodit `paskahousu.aceOnlyOnFace`/`tenOnlyOnLow`), `fourOfKindBurns` oletus päällä +
+  `fourOfKindChoice` → siirrot `burnFour`/`keepFour` (botti/autopilot kaataa aina; ulos mennessä automaattinen kaato; ei valepaskassa),
+  legacy-oletukset vanhoille peleille, `sortHand`: punaiset kakkoset vasemmalle, mustat oikealle. Web (06e33e7) + iOS (17f52db):
+  pelaamattomien korttien tummennus + Options-kytkin, pakka kerrospinona ilman määrää (1/2/3/4–5/6–10/11+, katoaa animoidusti),
+  sääntö-toast pöydän ulkopuolella 5 s (iOS: "Älä näytä näitä" -nappi poistettu, kytkin Optionsissa), pakan klikkaus = Kokeile pakasta,
+  Kaada/Älä kaada -napit. Testit: TS 1610 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä, Swift 255 ok, iOS Simulator -build ok.
+
 ## Seuraavaksi
-- **Työn alla 15.10. klo 11:30 (aliagentit worktreeissä):** (a) engine paskahousu: ässä vain J/Q/K:n päälle, 10 vain 2–9:n
-  päälle (`strictBurners`), neljä samaa → valinta `burnFour`/`keepFour` (botti kaataa), legacy-oletukset; (b) web ja (c) iOS:
-  pelaamattomien korttien tummennus + Options-kytkin, pakka pinona ilman määrää (paksuuskerrokset), sääntö-popup toastina
-  pöydän ulkopuolella 5 s, pakan klikkaus = Kokeile pakasta, punaiset kakkoset vasemmalle, Kaada/Älä kaada -napit.
+- Livetarkistus (iOS-simulaattori) 15.10. klo 11:45 jälkeen tehdyille: Kaada/Älä kaada oikeaa engineä vasten (kaatoesitys
+  kun kortit ja burn tulevat eri paketeissa), toast kapealla näytöllä, pakan kerrokset, macOS-hover. Web livenä estetty (Playwright-lupa).
 - Web-livetarkistus ESTETTY 15.10. klo 10:25: Playwright-MCP:n käyttöoikeutta ei ole myönnetty (evätty sekä aliagentilta että orkestroijalta; estoa ei kierretty). Jatketaan, kun käyttäjä sallii `mcp__plugin_playwright_playwright__*`.
 - Web-livetarkistus yhä estetty 15.10. klo 10:45 ja 11:00 (Playwright-lupa puuttuu edelleen). Livetarkistus vielä tekemättä: web kokonaan (popupit, Options, Uusi peli, pikalyönti, kaato + poistopakan määrä, käsiviuhka). iOS:n kaato RM/en tehty 15.10.
 - Englanti: muut palvelimen virheet kuin "peli jo alkanut" katsomatta livenä (tulospaneelit tarkistettu web + iOS 15.10.; 15.10. klo 05:18 tarkistettu: fi/en-avainjoukot identtiset (80 srv.*), testit `server/test/i18n.test.ts` + `web/test/server-msg.test.ts` vihreät).
