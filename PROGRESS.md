@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 11:50
+Päivitetty: 2026-10-15 12:25
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -310,11 +310,19 @@ Päivitetty: 2026-10-15 11:50
   sääntö-toast pöydän ulkopuolella 5 s (iOS: "Älä näytä näitä" -nappi poistettu, kytkin Optionsissa), pakan klikkaus = Kokeile pakasta,
   Kaada/Älä kaada -napit. Testit: TS 1610 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä, Swift 255 ok, iOS Simulator -build ok.
 
+- **iOS-livetarkistus 15.10. klo 12:00–12:20 (iPhone 17 + SE, `KP_DEV_SEEDS`, kuvat /tmp/kps/kp-1145-*.png, b8149c7):**
+  toimivat: Kaada/Älä kaada (kaatoesitys oikein myös kun kortit ja burn tulevat eri paketeissa; Kaada → sama pelaaja jatkaa,
+  Älä kaada → vuoro botille), toast katoaa ~5 s ja sulkeutuu napautuksella, pakka ohenee ilman numeroa ja katoaa, pakan napautus
+  = Kokeile pakasta, tummennus + Options-kytkin. Löydetty ja korjattu: SE:llä suuri navigaatio-otsikko piirtyi toastin päälle →
+  otsikko inline (iOS). Uudet XCUITestit `testFourOfKind` (`KP_FOUR=burn|keep`), `testToastDeckTry`, `testDimToggle`
+  (kaksi viimeistä voivat vaihdella botin 25 % satunnaisuuden vuoksi). TS 1610 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä,
+  Swift 255 ok, iOS- ja macOS-build ok.
+
 ## Seuraavaksi
-- Livetarkistus (iOS-simulaattori) 15.10. klo 11:45 jälkeen tehdyille: Kaada/Älä kaada oikeaa engineä vasten (kaatoesitys
-  kun kortit ja burn tulevat eri paketeissa), toast kapealla näytöllä, pakan kerrokset, macOS-hover. Web livenä estetty (Playwright-lupa).
+- Katsomatta livenä: macOS-hover (headless-ympäristössä `screencapture` ei toimi, UITests vain iOS), pakan kerrosrajat tarkasti
+  (vain yksikkötestit), neljä samaa -kaato Reduce Motionilla/englanniksi, toast englanniksi. Web livenä estetty (Playwright-lupa).
 - Web-livetarkistus ESTETTY 15.10. klo 10:25: Playwright-MCP:n käyttöoikeutta ei ole myönnetty (evätty sekä aliagentilta että orkestroijalta; estoa ei kierretty). Jatketaan, kun käyttäjä sallii `mcp__plugin_playwright_playwright__*`.
-- Web-livetarkistus yhä estetty 15.10. klo 10:45 ja 11:00 (Playwright-lupa puuttuu edelleen). Livetarkistus vielä tekemättä: web kokonaan (popupit, Options, Uusi peli, pikalyönti, kaato + poistopakan määrä, käsiviuhka). iOS:n kaato RM/en tehty 15.10.
+- Web-livetarkistus yhä estetty 15.10. klo 10:45, 11:00 ja 12:00 (Playwright-lupa puuttuu edelleen). Livetarkistus vielä tekemättä: web kokonaan (popupit, Options, Uusi peli, pikalyönti, kaato + poistopakan määrä, käsiviuhka). iOS:n kaato RM/en tehty 15.10.
 - Englanti: muut palvelimen virheet kuin "peli jo alkanut" katsomatta livenä (tulospaneelit tarkistettu web + iOS 15.10.; 15.10. klo 05:18 tarkistettu: fi/en-avainjoukot identtiset (80 srv.*), testit `server/test/i18n.test.ts` + `web/test/server-msg.test.ts` vihreät).
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
