@@ -36,7 +36,7 @@ function lowestRankMostCards(pool: BaseMove[]): BaseMove {
 function keepScore(card: string): number {
   const r = card[0];
   if (r === 'T') return 100;
-  if (r === '2') return 90;
+  if (r === '2') return card[1] === 'S' || card[1] === 'C' ? 90 : 2; // vain mustat kakkoset ovat kovia
   if (r === 'A') return 80;
   const v = 'A23456789TJQK'.indexOf(r) + 1;
   return v;

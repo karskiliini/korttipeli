@@ -48,6 +48,22 @@
 //   kakkoset ovat silti yksitellen (14.10. ruotsalainen sääntö). Ilman hardTwo/anyOnTwo kakkonen on tavallinen.
 //   Vanhoille tallennetuille peleille (ei näitä avaimia) palvelin täyttää restoressa kaatoSingle/twoSingle
 //   = false (GameModule.legacyConfigDefaults), jolloin replay on entisellään.
+// - redTwoOrdinary (oletus päällä; käyttäjä 15.10., BUGIKORJAUS): vain MUSTAT kakkoset (pata, risti) ovat
+//   kovia/nollaavia kakkosia (hardTwo, anyOnTwo, twoSingle). Punainen kakkonen (hertta, ruutu) on tavallinen
+//   pienin kortti (pseudoarvo 0, effRank): käy vain tyhjään pöytään tai toisen punaisen kakkosen päälle
+//   (sen päälle käy mikä tahansa, myös musta kakkonen) eikä esim. K:n päälle. TULKINNAT: punaisia kakkosia
+//   saa lyödä useita multiCardMaxRank-rajan mukaan; 10 kaataa punaisen kakkosen päällä kuten 3–9 (ei hard);
+//   kuvakortin vähimmäispohja (minRankForFaceCards) ei estä kuvakorttia punaisen kakkosen päälle; neljä samaa
+//   -kaato käyttää oikeaa arvoa (rankOf). Aloittajasääntö (punainen 2, 3 …) ei muutu. Valepaskassa ilmoitus
+//   on pelkkä arvo ilman maata, joten ilmoitus "2" tarkoittaa aina kovaa kakkosta (punaisen kakkosen saa
+//   ilmoittaa kakkoseksi, kuten mitä tahansa korttia). Ilman hardTwo:ta kaikki kakkoset ovat tavallisia.
+//   Legacy: vanhoille tallennetuille peleille redTwoOrdinary = false (kaikki kakkoset kovia).
+// - noFaceOnEmptyWhileDeck (oletus päällä; käyttäjä 15.10.): kuvakorttia (J, Q, K) ei saa lyödä tyhjään
+//   pöytään (tyhjä pino, esim. alussa tai kaadon jälkeen) niin kauan kuin nostopakassa on kortteja; pakan
+//   loputtua ei rajoitusta. Koskee käsilyöntejä, pöytäkortteja ja valepaskan ilmoituksia. TULKINTA (ettei
+//   siirtolista tyhjene, sillä tyhjällä pöydällä ei voi nostaa eikä kokeilla pakkaa): jos kädessä ei ole
+//   yhtään muuta lyötävää kuin kuvakortteja, ne saa silti lyödä (varasääntö); muuten ne kielletään.
+//   Legacy: vanhoille tallennetuille peleille false.
 // - minRankForFaceCards: kuvakortin (J/Q/K) saa lyödä vain päälle, jonka arvo on vähintään tämä
 //   (tyhjään pöytään saa aina). 3 = ei rajoitusta.
 // - fourOfKindBurns: jos pinon neljä päällimmäistä korttia ovat samanarvoiset, pino poistetaan ja
@@ -177,6 +193,8 @@ export interface PaskahousuConfig {
   multiCardMaxRank: number;
   kaatoSingle: boolean;
   twoSingle: boolean;
+  redTwoOrdinary: boolean;
+  noFaceOnEmptyWhileDeck: boolean;
   minRankForFaceCards: number;
   fourOfKindBurns: boolean;
   faceDownTableCards: boolean;
@@ -314,6 +332,22 @@ export const configSchema: ConfigSchema = {
       descriptionEn: 'A hard or zeroing two is always played one at a time (hand, table cards and bluff claims). Without this several may be played from the hand; table cards are still played singly.',
       default: true,
     },
+    redTwoOrdinary: {
+      type: 'boolean',
+      title: 'Punaiset kakkoset tavallisia',
+      titleEn: 'Red twos are ordinary',
+      description: 'Vain mustat kakkoset (pata, risti) ovat kovia kakkosia. Punainen kakkonen (hertta, ruutu) on tavallinen pienin kortti: sen saa lyödä vain tyhjään pöytään tai toisen punaisen kakkosen päälle.',
+      descriptionEn: 'Only black twos (spades, clubs) are hard twos. A red two (hearts, diamonds) is an ordinary lowest card: it can only be played on an empty table or on another red two.',
+      default: true,
+    },
+    noFaceOnEmptyWhileDeck: {
+      type: 'boolean',
+      title: 'Ei kuvakorttia tyhjään pöytään',
+      titleEn: 'No face card on an empty table',
+      description: 'Kuvakorttia (J, Q, K) ei saa lyödä tyhjään pöytään, kun nostopakassa on vielä kortteja. Jos kädessä on vain kuvakortteja, rajoitus ei koske niitä.',
+      descriptionEn: 'A face card (J, Q, K) cannot be played on an empty table while the draw pile still has cards. If the hand holds only face cards, the restriction does not apply to them.',
+      default: true,
+    },
     minRankForFaceCards: {
       type: 'integer',
       title: 'Kuvakortin vähimmäispohja',
@@ -394,10 +428,34 @@ function sortHand(cards: readonly Card[]): Card[] {
   return sortCards(cards, handValue);
 }
 
+/**
+ * Pelisääntöjen mukainen arvo: punainen kakkonen (hertta/ruutu 2) on tavallinen pienin kortti, jonka
+ * pseudoarvo on 0 (redTwoOrdinary ja hardTwo); muuten rankOf. Vain musta kakkonen on "kakkonen" (2).
+ */
+function effRank(cfg: PaskahousuConfig, c: Card): number {
+  const r = rankOf(c);
+  if (r === 2 && cfg.redTwoOrdinary && cfg.hardTwo) {
+    const su = suitOf(c);
+    if (su === 'H' || su === 'D') return 0;
+  }
+  return r;
+}
+
+function groupByEff(cfg: PaskahousuConfig, cards: readonly Card[]): Map<number, Card[]> {
+  const m = new Map<number, Card[]>();
+  for (const c of cards) {
+    const r = effRank(cfg, c);
+    const g = m.get(r);
+    if (g) g.push(c);
+    else m.set(r, [c]);
+  }
+  return m;
+}
+
 /** Pinon päällimmäinen (bluffModessa ilmoitettu) arvo 1–13 tai null, jos pino on tyhjä. */
 function topRank(s: Pick<PaskahousuState, 'config' | 'pile' | 'claims'>): number | null {
   if (s.config.bluffMode === 'valepaska') return s.claims.length === 0 ? null : s.claims[s.claims.length - 1];
-  return s.pile.length === 0 ? null : rankOf(s.pile[s.pile.length - 1]);
+  return s.pile.length === 0 ? null : effRank(s.config, s.pile[s.pile.length - 1]);
 }
 
 /** Voiko tämän arvoisen kortin (tai ilmoituksen) lyödä pinon päälle, kun päällimmäinen arvo on `top`. */
@@ -412,8 +470,16 @@ function canPlayRank(cfg: PaskahousuConfig, top: number | null, dead: boolean, r
   const v = rank === 1 ? 14 : rank;
   const tv = topR === 1 ? 14 : topR;
   if (v < tv) return false;
-  if (rank >= 11 && rank <= 13 && tv < cfg.minRankForFaceCards) return false;
+  if (rank >= 11 && rank <= 13 && (topR === 0 ? 3 : tv) < cfg.minRankForFaceCards) return false;
   return true;
+}
+
+/**
+ * noFaceOnEmptyWhileDeck: kuvakortti (J/Q/K) tyhjään pöytään kielletty, kun nostopakkaa on jäljellä.
+ * Kutsuja huolehtii varasäännöstä (pelkkiä kuvakortteja kädessä).
+ */
+function faceBlocked(s: Pick<PaskahousuState, 'config' | 'deck' | 'pile' | 'claims'>, rank: number): boolean {
+  return s.config.noFaceOnEmptyWhileDeck && s.deck.length > 0 && topRank(s) === null && rank >= 11 && rank <= 13;
 }
 
 /** Kaataako `rank` tämän päälle (burn), onko se kuollut pino (tyhjään pöytään kaataja) vai ei kumpaakaan. */
@@ -421,7 +487,7 @@ function burnKind(cfg: PaskahousuConfig, topBefore: number | null, rank: number)
   const burnerAce = rank === 1 && !cfg.aceIsHigh14;
   if (topBefore === null) return rank === 10 || burnerAce ? 'dead' : null;
   const tv = topBefore === 1 ? 14 : topBefore;
-  if (rank === 10 && (cfg.aceIsHigh14 || (cfg.hardTwo ? topBefore !== 2 && tv >= 3 && tv <= 9 : tv >= 2 && tv <= 9))) return 'burn';
+  if (rank === 10 && (cfg.aceIsHigh14 || (cfg.hardTwo ? topBefore === 0 || (topBefore !== 2 && tv >= 3 && tv <= 9) : tv >= 2 && tv <= 9))) return 'burn';
   if (burnerAce && topBefore >= 11 && topBefore <= 13) return 'burn';
   return null;
 }
@@ -516,10 +582,13 @@ function tablePhase(s: PaskahousuState, player: PlayerIndex): boolean {
 
 function playableFromHand(s: PaskahousuState, player: PlayerIndex): PaskahousuMove[] {
   const moves: PaskahousuMove[] = [];
-  const groups = groupByRank(s.hands[player]);
+  const groups = groupByEff(s.config, s.hands[player]);
   const ranks = [...groups.keys()].sort((a, b) => rankHandValue(a) - rankHandValue(b));
+  // Varasääntö: jos kädessä on vain kuvakortteja (ei muuta lyötävää tyhjään pöytään), ne saa silti lyödä.
+  const onlyFaces = ranks.every((r) => r >= 11 && r <= 13);
   for (const rank of ranks) {
     if (!canPlayRank(s.config, topRank(s), s.dead, rank)) continue;
+    if (!onlyFaces && faceBlocked(s, rank)) continue;
     const cards = sortCards(groups.get(rank)!);
     const maxK = multiAllowed(s.config, rank) && !burnerSingleOnly(s, rank) ? cards.length : 1;
     for (let k = 1; k <= maxK; k++) {
@@ -540,10 +609,11 @@ function burnerSingleOnly(s: Pick<PaskahousuState, 'config' | 'pile' | 'claims' 
 /** Avoimet pöytäkortit: samanarvoisia saa lyödä useita (multiCardMaxRank), mutta ei kakkosia eikä kaatokortteja. */
 function playableFromTable(s: PaskahousuState, player: PlayerIndex): PaskahousuMove[] {
   const moves: PaskahousuMove[] = [];
-  const groups = groupByRank(liveCards(s.tableUp[player]));
+  const groups = groupByEff(s.config, liveCards(s.tableUp[player]));
   const ranks = [...groups.keys()].sort((a, b) => rankHandValue(a) - rankHandValue(b));
   for (const rank of ranks) {
     if (!canPlayRank(s.config, topRank(s), s.dead, rank)) continue;
+    if (faceBlocked(s, rank) && ranks.some((r) => r < 11 || r > 13)) continue;
     const cards = sortCards(groups.get(rank)!);
     const twoSingle = rank === 2 && (s.config.hardTwo || s.config.anyOnTwo);
     const maxK = multiAllowed(s.config, rank) && !twoSingle && !burnerSingleOnly(s, rank) ? cards.length : 1;
@@ -591,7 +661,7 @@ function finishGame(s: PaskahousuState): void {
  */
 function resolvePlay(s: PaskahousuState, player: PlayerIndex, cards: Card[], events: GameEvent[]): void {
   const cfg = s.config;
-  const rank = rankOf(cards[0]);
+  const rank = effRank(cfg, cards[0]);
   const topBefore = topRank(s);
   s.pile.push(...cards);
   events.push({ type: 'play', player, cards });
@@ -604,7 +674,7 @@ function resolvePlay(s: PaskahousuState, player: PlayerIndex, cards: Card[], eve
   } else if (kind === 'burn') burn = true;
   if (!burn && !s.dead && cfg.fourOfKindBurns && s.pile.length >= 4) {
     const last4 = s.pile.slice(-4);
-    if (last4.every((c) => rankOf(c) === rank)) burn = true;
+    if (last4.every((c) => rankOf(c) === rankOf(cards[0]))) burn = true;
   }
   if (burn) {
     s.removed.push(...s.pile);
@@ -668,7 +738,7 @@ function canChallenge(s: PaskahousuState, p: PlayerIndex): boolean {
 function legalClaims(s: PaskahousuState): number[] {
   const top = topRank(s);
   const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].sort((a, b) => rankHandValue(a) - rankHandValue(b));
-  return all.filter((r) => canPlayRank(s.config, top, s.dead, r));
+  return all.filter((r) => canPlayRank(s.config, top, s.dead, r) && !faceBlocked(s, r));
 }
 
 function bluffMoves(s: PaskahousuState, player: PlayerIndex): PaskahousuMove[] {
@@ -814,7 +884,7 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
   maxPlayers: 8,
   configSchema,
   presets,
-  legacyConfigDefaults: { kaatoSingle: false, twoSingle: false },
+  legacyConfigDefaults: { kaatoSingle: false, twoSingle: false, redTwoOrdinary: false, noFaceOnEmptyWhileDeck: false },
 
   fullDeck(config: PaskahousuConfig): Card[] {
     return config.twoDecks ? [...standardDeck(), ...standardDeck()] : standardDeck();
@@ -970,12 +1040,12 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       const c = s.hidden[player][m.slot]!;
       s.hidden[player][m.slot] = null;
       events.push({ type: 'reveal', player, card: c, hidden: true });
-      if (canPlayRank(s.config, topRank(s), s.dead, rankOf(c))) resolvePlay(s, player, [c], events);
+      if (canPlayRank(s.config, topRank(s), s.dead, effRank(s.config, c))) resolvePlay(s, player, [c], events);
       else pickUpPile(s, player, [c], events);
     } else if (m.type === 'tryDeck') {
       const c = s.deck.pop()!;
       events.push({ type: 'reveal', player, card: c });
-      if (canPlayRank(s.config, topRank(s), s.dead, rankOf(c))) {
+      if (canPlayRank(s.config, topRank(s), s.dead, effRank(s.config, c))) {
         resolvePlay(s, player, [c], events);
       } else {
         pickUpPile(s, player, [c], events);

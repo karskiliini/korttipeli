@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { standardDeck, sortCards, rankOf } from '../../src/core/cards.ts';
+import { standardDeck, sortCards, rankOf, suitOf } from '../../src/core/cards.ts';
 import type { Card } from '../../src/core/cards.ts';
 import { resolveConfig } from '../../src/core/config.ts';
 import { checkInvariants, playRandomGame, runStandardPlayouts as runPlayouts } from '../../src/core/testing.ts';
@@ -127,12 +127,12 @@ describe('ruotsalainen A2: avoimet pöytäkortit useita kerralla', () => {
     bad(s, 0, tableMove('6H', '6S'));
   });
   it('kovat kakkoset (hardTwo) pöydältä vain yksi kerrallaan, vaikka multiCardMaxRank ei rajaisi', () => {
-    const s = tableSetup(['2H', '2S'], { config: { multiCardMaxRank: 15 }, pile: ['9C'] });
+    const s = tableSetup(['2S', '2C'], { config: { multiCardMaxRank: 15 }, pile: ['9C'] });
     expect(sizes(moves(s), 'playTable')).toEqual([1, 1]);
-    bad(s, 0, tableMove('2H', '2S'));
+    bad(s, 0, tableMove('2S', '2C'));
   });
   it('nollaavat kakkoset (anyOnTwo) pöydältä vain yksi kerrallaan', () => {
-    const s = tableSetup(['2H', '2S'], { config: { multiCardMaxRank: 15, anyOnTwo: true }, pile: ['9C'] });
+    const s = tableSetup(['2S', '2C'], { config: { multiCardMaxRank: 15, anyOnTwo: true }, pile: ['9C'] });
     expect(sizes(moves(s), 'playTable')).toEqual([1, 1]);
   });
   it('ilman hardTwo:ta kakkonen on tavallinen kortti eikä rajoitus koske sitä', () => {
@@ -340,7 +340,7 @@ describe('ruotsalainen: satunnaispelit ja invariantit', () => {
               const r = paskahousu.apply(s, player, m);
               const burned = r.events.some((e) => e.type === 'burn') && !c.fourOfKindBurns;
               expect(burned || r.state.dead).toBe(false);
-              if (m.type === 'playTable' && rankOf(cards[0]) === 2) expect(c.hardTwo || c.anyOnTwo).toBe(false);
+              if (m.type === 'playTable' && rankOf(cards[0]) === 2 && (!c.redTwoOrdinary || 'SC'.includes(suitOf(cards[0])))) expect(c.hardTwo || c.anyOnTwo).toBe(false);
             }
             s = paskahousu.apply(s, player, move as PaskahousuMove).state;
           }
@@ -362,7 +362,7 @@ describe('ruotsalainen 15.10.: uudet oletukset pöydällä', () => {
   });
   it('kovat kakkoset pöydältä yksitellen riippumatta twoSingle-asetuksesta', () => {
     const base = { config: { multiCardMaxRank: 15 }, pile: ['9C'] as Card[] };
-    expect(sizes(moves(tableSetup(['2H', '2S'], base)), 'playTable')).toEqual([1, 1]);
-    expect(sizes(moves(tableSetup(['2H', '2S'], { ...base, config: { multiCardMaxRank: 15, twoSingle: false } })), 'playTable')).toEqual([1, 1]);
+    expect(sizes(moves(tableSetup(['2S', '2C'], base)), 'playTable')).toEqual([1, 1]);
+    expect(sizes(moves(tableSetup(['2S', '2C'], { ...base, config: { multiCardMaxRank: 15, twoSingle: false } })), 'playTable')).toEqual([1, 1]);
   });
 });

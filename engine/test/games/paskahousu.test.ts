@@ -195,7 +195,7 @@ describe('paskahousu: config ja alustus', () => {
 
 describe('paskahousu: pelaaminen', () => {
   it('tyhjään pöytään saa lyödä minkä tahansa kortin', () => {
-    const s = setup({ hands: [['9H', 'KS', ...filler], ['5C', '6C']] });
+    const s = setup({ hands: [['9H', 'KS', ...filler], ['5C', '6C']], emptyDeck: true });
     expect(has(s, play('9H'))).toBe(true);
     expect(has(s, play('KS'))).toBe(true);
     ok(s, 0, play('KS'));
@@ -244,17 +244,17 @@ describe('paskahousu: useat kortit', () => {
     expect(r.state.pile).toEqual(['4H', '6H', '6S']);
   });
   it('multiCardMaxRank 15 sallii kaikki, 3 estää kaikki paitsi kolmoset', () => {
-    const a = setup({ config: { multiCardMaxRank: 15, twoSingle: false }, hands: [['KH', 'KS', '2H', '2S', 'QC'], ['5C', '6C']], pile: ['4H'] });
+    const a = setup({ config: { multiCardMaxRank: 15, twoSingle: false }, hands: [['KH', 'KS', '2S', '2C', 'QC'], ['5C', '6C']], pile: ['4H'] });
     expect(has(a, play('KH', 'KS'))).toBe(true);
-    expect(has(a, play('2H', '2S'))).toBe(true);
+    expect(has(a, play('2S', '2C'))).toBe(true);
     const b = setup({ config: { multiCardMaxRank: 3 }, hands: [['5H', '5S', '3H', '3S'], ['5C', '6C']], pile: [] });
     expect(has(b, play('5H', '5S'))).toBe(false);
     expect(has(b, play('3H', '3S'))).toBe(true);
   });
   it('kaksi kakkosta oletuksilla ei käy yhtä aikaa', () => {
-    const s = setup({ hands: [['2H', '2S', '5D'], ['5C', '6C']], pile: ['4H'] });
-    expect(has(s, play('2H'))).toBe(true);
-    expect(has(s, play('2H', '2S'))).toBe(false);
+    const s = setup({ hands: [['2S', '2C', '5D'], ['5C', '6C']], pile: ['4H'] });
+    expect(has(s, play('2S'))).toBe(true);
+    expect(has(s, play('2S', '2C'))).toBe(false);
   });
 });
 
@@ -348,18 +348,18 @@ describe('paskahousu: kaatajat', () => {
 describe('paskahousu: kakkonen', () => {
   it('hardTwo: kakkonen käy minkä tahansa päälle', () => {
     for (const top of ['3C', '9C', 'KC']) {
-      const s = setup({ hands: [['2H', '5D', '6D'], ['5C', '6C']], pile: [top] });
-      expect(has(s, play('2H'))).toBe(true);
+      const s = setup({ hands: [['2S', '5D', '6D'], ['5C', '6C']], pile: [top] });
+      expect(has(s, play('2S'))).toBe(true);
     }
   });
   it('hardTwo: kakkosen päälle vain toinen kakkonen', () => {
-    const s = setup({ hands: [['2H', 'AD', 'TD', 'KD'], ['5C', '6C']], pile: ['2C'] });
-    expect(has(s, play('2H'))).toBe(true);
+    const s = setup({ hands: [['2S', 'AD', 'TD', 'KD'], ['5C', '6C']], pile: ['2C'] });
+    expect(has(s, play('2S'))).toBe(true);
     bad(s, 0, play('AD'));
     bad(s, 0, play('TD'));
     bad(s, 0, play('KD'));
-    const r = ok(s, 0, play('2H'));
-    expect(r.state.pile).toEqual(['2C', '2H']);
+    const r = ok(s, 0, play('2S'));
+    expect(r.state.pile).toEqual(['2C', '2S']);
   });
   it('hardTwo: kakkosen päällä pelaaja jolla ei kakkosta joutuu nostamaan', () => {
     const s = setup({ hands: [['AD', 'TD'], ['5C', '6C']], pile: ['2C'], emptyDeck: true });
@@ -401,14 +401,14 @@ describe('paskahousu: kaatajat, tarkennukset', () => {
     expect(paskahousu.legalMoves(r.state, 1)).toEqual([pickUp]);
   });
   it('kakkonen ei käy elävän 10:n eikä ässän päälle (paitsi 10/A)', () => {
-    const onAce = setup({ hands: [['2H', '5D', '6D'], ['5C', '6C']], pile: ['5S', 'AH'] });
-    expect(has(onAce, play('2H'))).toBe(false);
-    bad(onAce, 0, play('2H'));
-    const onTen = setup({ config: { anyOnTwo: true }, hands: [['2H', '5D', '6D'], ['5C', '6C']], pile: ['2C', 'TH'] });
-    expect(has(onTen, play('2H'))).toBe(false);
-    bad(onTen, 0, play('2H'));
-    const onNine = setup({ hands: [['2H', '5D', '6D'], ['5C', '6C']], pile: ['9S'] });
-    expect(has(onNine, play('2H'))).toBe(true);
+    const onAce = setup({ hands: [['2S', '5D', '6D'], ['5C', '6C']], pile: ['5S', 'AH'] });
+    expect(has(onAce, play('2S'))).toBe(false);
+    bad(onAce, 0, play('2S'));
+    const onTen = setup({ config: { anyOnTwo: true }, hands: [['2S', '5D', '6D'], ['5C', '6C']], pile: ['2C', 'TH'] });
+    expect(has(onTen, play('2S'))).toBe(false);
+    bad(onTen, 0, play('2S'));
+    const onNine = setup({ hands: [['2S', '5D', '6D'], ['5C', '6C']], pile: ['9S'] });
+    expect(has(onNine, play('2S'))).toBe(true);
   });
   it('kaadon jälkeen käsi täydennetään ja kaataja jatkaa', () => {
     const s = setup({ hands: [['TS', '5D', '6D'], ['5C', '6C']], pile: ['5S'], deckTop: ['QC', 'QD'] });
@@ -436,7 +436,7 @@ describe('paskahousu: kuvakortin vähimmäispohja', () => {
     const t = { ...s, pile: ['7C'] };
     expect(has(t, play('JH'))).toBe(true);
     expect(has(t, play('KH'))).toBe(true);
-    const e = { ...s, pile: [] };
+    const e = { ...s, pile: [], deck: [] };
     expect(has(e, play('QH'))).toBe(true);
   });
 });
@@ -873,17 +873,17 @@ describe('paskahousu: useat kortit 15.10. (oletus K asti, kaatokortit ja kakkose
     expect(has(h14, play('AH', 'AS'))).toBe(true);
   });
   it('kova kakkonen yksitellen kädestä oletuksella; twoSingle=false + raja 15 sallii useat', () => {
-    const s = setup({ config: { multiCardMaxRank: 15 }, hands: [['2H', '2S', '5D'], o], pile: ['4H'] });
-    expect(has(s, play('2H'))).toBe(true);
-    expect(has(s, play('2H', '2S'))).toBe(false);
-    const t = setup({ config: { multiCardMaxRank: 15, twoSingle: false }, hands: [['2H', '2S', '5D'], o], pile: ['4H'] });
-    expect(has(t, play('2H', '2S'))).toBe(true);
+    const s = setup({ config: { multiCardMaxRank: 15 }, hands: [['2S', '2C', '5D'], o], pile: ['4H'] });
+    expect(has(s, play('2S'))).toBe(true);
+    expect(has(s, play('2S', '2C'))).toBe(false);
+    const t = setup({ config: { multiCardMaxRank: 15, twoSingle: false }, hands: [['2S', '2C', '5D'], o], pile: ['4H'] });
+    expect(has(t, play('2S', '2C'))).toBe(true);
     // nollaava kakkonen (anyOnTwo) myös yksitellen
-    const u = setup({ config: { multiCardMaxRank: 15, anyOnTwo: true }, hands: [['2H', '2S', '5D'], o], pile: ['4H'] });
-    expect(has(u, play('2H', '2S'))).toBe(false);
+    const u = setup({ config: { multiCardMaxRank: 15, anyOnTwo: true }, hands: [['2S', '2C', '5D'], o], pile: ['4H'] });
+    expect(has(u, play('2S', '2C'))).toBe(false);
     // ilman hardTwo:ta kakkonen on tavallinen kortti: raja 15 sallii useat
-    const v = setup({ config: { multiCardMaxRank: 15, hardTwo: false }, hands: [['2H', '2S', '5D'], o], pile: [] });
-    expect(has(v, play('2H', '2S'))).toBe(true);
+    const v = setup({ config: { multiCardMaxRank: 15, hardTwo: false }, hands: [['2S', '2C', '5D'], o], pile: [] });
+    expect(has(v, play('2S', '2C'))).toBe(true);
   });
   it('neloset-presetti toimii: 10/A/2 yksitellen, muut vapaasti', () => {
     const preset = presets.find((p) => p.id === 'neloset')!;
@@ -898,4 +898,101 @@ describe('paskahousu: useat kortit 15.10. (oletus K asti, kaatokortit ja kakkose
       }
     }
   });
+});
+
+describe('paskahousu: vain mustat kakkoset ovat kovia (15.10. bugikorjaus)', () => {
+  const o = ['5C', '6C'];
+  it('ruutukakkosta ei saa lyödä K:n päälle, mustan kakkosen saa', () => {
+    const s = setup({ hands: [['2D', '2H', '2S', '2C', '9H'], o], pile: ['KH'] });
+    expect(has(s, play('2D'))).toBe(false);
+    expect(has(s, play('2H'))).toBe(false);
+    bad(s, 0, play('2D'));
+    expect(has(s, play('2S'))).toBe(true);
+    expect(has(s, play('2C'))).toBe(true);
+  });
+  it('punainen kakkonen käy tyhjään pöytään ja toisen punaisen kakkosen päälle', () => {
+    const e = setup({ hands: [['2D', '2H', '9H'], o], pile: [] });
+    expect(has(e, play('2D'))).toBe(true);
+    const r = setup({ hands: [['2H', '9H', '3S'], o], pile: ['2D'] });
+    expect(has(r, play('2H'))).toBe(true);
+    expect(has(r, play('9H'))).toBe(true);
+  });
+  it('punaiset kakkoset eivät ole kovia: niitä saa lyödä useita (multiCardMaxRank), musta kova yksitellen', () => {
+    const s = setup({ config: { multiCardMaxRank: 15 }, hands: [['2D', '2H', '2S', '2C'], o], pile: [] });
+    expect(has(s, play('2D', '2H'))).toBe(true);
+    expect(has(s, play('2S', '2C'))).toBe(false);
+    expect(has(s, play('2S'))).toBe(true);
+  });
+  it('musta kakkonen on edelleen kova: käy kaiken päälle (ei 10/A), sen päälle vain musta kakkonen', () => {
+    const a = setup({ hands: [['2S', '9H'], o], pile: ['KH'] });
+    expect(has(a, play('2S'))).toBe(true);
+    const b = setup({ hands: [['2C', '2D', '9H'], o], pile: ['2S'] });
+    expect(has(b, play('2C'))).toBe(true);
+    expect(has(b, play('2D'))).toBe(false);
+    expect(has(b, play('9H'))).toBe(false);
+  });
+  it('punaisen kakkosen päälle käy mikä tahansa, myös musta kakkonen', () => {
+    const s = setup({ hands: [['3S', '2C', 'KH'], o], pile: ['2D'] });
+    expect(has(s, play('3S'))).toBe(true);
+    expect(has(s, play('2C'))).toBe(true);
+    expect(has(s, play('KH'))).toBe(true);
+  });
+  it('redTwoOrdinary=false palauttaa vanhan käytöksen; legacyConfigDefaults asettaa sen', () => {
+    const s = setup({ config: { redTwoOrdinary: false }, hands: [['2D', '9H'], o], pile: ['KH'] });
+    expect(has(s, play('2D'))).toBe(true);
+    expect(paskahousu.legacyConfigDefaults).toMatchObject({ redTwoOrdinary: false, noFaceOnEmptyWhileDeck: false });
+    expect(cfg().redTwoOrdinary).toBe(true);
+  });
+  it('tryDeck: paljastettu ruutukakkonen K:n päälle ei käy, nostetaan', () => {
+    const s = setup({ hands: [['3H'], o], pile: ['KH'], deckTop: ['2D'] });
+    const r = ok(s, 0, tryDeck);
+    expect(r.state.pile).toEqual([]);
+    expect(r.state.hands[0]).toContain('2D');
+  });
+});
+
+describe('paskahousu: noFaceOnEmptyWhileDeck', () => {
+  const o = ['5C', '6C'];
+  it('oletus päällä; kuvakorttia ei saa lyödä tyhjään pöytään kun pakkaa on', () => {
+    expect(configSchema.properties.noFaceOnEmptyWhileDeck.default).toBe(true);
+    const s = setup({ hands: [['JH', 'QS', 'KD', '7H'], o], pile: [] });
+    expect(has(s, play('JH'))).toBe(false);
+    expect(has(s, play('QS'))).toBe(false);
+    expect(has(s, play('KD'))).toBe(false);
+    expect(has(s, play('7H'))).toBe(true);
+    bad(s, 0, play('KD'));
+  });
+  it('pakan loputtua rajoitus ei ole voimassa; asetus pois -> saa lyödä', () => {
+    const e = setup({ hands: [['JH', '7H'], o], pile: [], emptyDeck: true });
+    expect(has(e, play('JH'))).toBe(true);
+    const off = setup({ config: { noFaceOnEmptyWhileDeck: false }, hands: [['JH', '7H'], o], pile: [] });
+    expect(has(off, play('JH'))).toBe(true);
+  });
+  it('kuvakortti kortin päälle (ei tyhjä pöytä) käy', () => {
+    const s = setup({ hands: [['JH', '7H'], o], pile: ['4H'] });
+    expect(has(s, play('JH'))).toBe(true);
+  });
+  it('vain kuvakortteja kädessä: tyhjällä pöydällä rajoitus ei vie kaikkia siirtoja (varasääntö)', () => {
+    const s = setup({ hands: [['JH', 'QS', 'KD'], o], pile: [] });
+    const moves = paskahousu.legalMoves(s, 0);
+    expect(moves.length).toBeGreaterThan(0);
+    expect(has(s, play('JH'))).toBe(true);
+  });
+  it('kaato tyhjentää pöydän: seuraava kuvakortti estetty kun pakkaa on', () => {
+    const s = setup({ hands: [['TH', 'JH', '7H'], o], pile: ['5D'] });
+    const r = ok(s, 0, play('TH'));
+    expect(r.state.pile).toEqual([]);
+    expect(r.state.current).toBe(0);
+    expect(has(r.state, play('JH'))).toBe(false);
+    expect(has(r.state, play('7H'))).toBe(true);
+  });
+  it('pelit päättyvät kaikilla yhdistelmillä', () => {
+    for (const noFaceOnEmptyWhileDeck of [true, false]) {
+      for (const redTwoOrdinary of [true, false]) {
+        runStandardPlayouts(cfg({ noFaceOnEmptyWhileDeck, redTwoOrdinary }), [2, 3], 12);
+        runStandardPlayouts(cfg({ noFaceOnEmptyWhileDeck, redTwoOrdinary, bluffMode: 'valepaska' }), [3], 6);
+        runStandardPlayouts(cfg({ noFaceOnEmptyWhileDeck, redTwoOrdinary, faceDownTableCards: true }), [2, 3], 6);
+      }
+    }
+  }, 120000);
 });
