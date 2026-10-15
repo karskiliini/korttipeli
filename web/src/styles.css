@@ -158,6 +158,8 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
   .topbar .muted:empty { display: none; }
 }
 @media (max-width: 600px) {
+  /* Yläpalkki rivittyy: muuten lobbyn .who (nimi, kieli, ilmoitukset, kirjaudu ulos…) levittää sivun leveämmäksi kuin näyttö. */
+  .topbar, .topbar .who { flex-wrap: wrap; }
   /* 7–8 pelaajaa kapealla näytöllä: paikkoja myös sivuilla ylhäällä/alhaalla, joten keskialue kapenee ja huopa kasvaa. */
   .felt[data-seats='7'], .felt[data-seats='8'] { min-height: 620px; }
   .felt[data-seats='7'] .felt-center, .felt[data-seats='8'] .felt-center { inset: 28% 25% 25% 25%; }
