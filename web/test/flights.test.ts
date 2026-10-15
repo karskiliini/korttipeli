@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BaseView, GameEvent } from '@korttipeli/engine';
-import { deriveFlights, handGrowthFlights } from '../src/game/flights.ts';
+import { CARD_FLIGHT_MS, deriveFlights, handGrowthFlights, initialDealFlights } from '../src/game/flights.ts';
 import type { FlightCtx } from '../src/game/flights.ts';
 import { lookup } from '../src/game/flightDom.ts';
 import { automaticCapture, takeOf, takeOptions } from '../src/game/moves.ts';
@@ -81,6 +81,18 @@ describe('deriveFlights: muut pelit', () => {
     const d = derive('paskahousu', [{ type: 'reveal', player: 1, card: 'TH', fromDeck: true }, { type: 'play', player: 1, cards: ['TH'] }, { type: 'burn', player: 1, count: 2 }]);
     expect(d.flights.map((f) => f.card)).toEqual(['TH', null, null]);
   });
+  it('jonottaa lyönnin, kaadon ja seuraavan lyönnin tapahtumajärjestykseen', () => {
+    const d = derive('paskahousu', [
+      { type: 'play', player: 0, cards: ['TH'] },
+      { type: 'burn', player: 0, count: 2 },
+      { type: 'play', player: 0, cards: ['4H'] },
+    ]);
+    const first = d.flights.find((f) => f.card === 'TH')!;
+    const burn = d.flights.find((f) => f.to.k === 'pile' && f.to.id === 'removed')!;
+    const after = d.flights.find((f) => f.card === '4H')!;
+    expect(burn.delay + (burn.defer ?? 0)).toBeGreaterThanOrEqual(first.delay + CARD_FLIGHT_MS);
+    expect(after.delay).toBeGreaterThanOrEqual(burn.delay + (burn.defer ?? 0) + CARD_FLIGHT_MS);
+  });
   it('paskahousu: piilokortin reveal lähtee piilokorttipaikasta tai paikalta', () => {
     const a = derive('paskahousu', [{ type: 'reveal', player: 1, card: '4S', hidden: true }, { type: 'play', player: 1, cards: ['4S'] }], { pileIds: ['pile', 'hidden-1'] });
     expect(a.flights).toHaveLength(1);
@@ -148,6 +160,22 @@ describe('handGrowthFlights', () => {
     expect(f.some((x) => x.to.k === 'seat' && x.to.seat === 0)).toBe(false); // oma kasvu tulee tapahtumasta
     expect(handGrowthFlights(prev, next, 0, { 1: 4, 2: 4 })).toHaveLength(0);
     expect(handGrowthFlights(null, next, 0, {})).toHaveLength(0);
+  });
+});
+
+describe('initialDealFlights', () => {
+  it('siirtää viisi korttia poistoon ennen käsien jakoa', () => {
+    const initial = view([5, 5, 5], [
+      { id: 'deck', label: '', cards: [], count: 32 },
+      { id: 'removed', label: '', cards: [], count: 5 },
+    ]);
+    initial.game = 'paskahousu';
+    const flights = initialDealFlights(initial, 'paskahousu');
+    const removed = flights.filter((f) => f.to.k === 'pile' && f.to.id === 'removed');
+    const dealt = flights.filter((f) => f.to.k === 'seat');
+    expect(removed).toHaveLength(5);
+    expect(dealt).toHaveLength(15);
+    expect(Math.min(...dealt.map((f) => f.delay))).toBeGreaterThan(Math.max(...removed.map((f) => f.delay + CARD_FLIGHT_MS)));
   });
 });
 

@@ -153,6 +153,15 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
 .side form input { flex: 1; min-width: 0; }
 .result table { margin: 8px 0; }
 .result td { padding: 2px 14px 2px 0; }
+.removed-inspect { appearance: none; border: 0; padding: 0; background: transparent; color: inherit; cursor: pointer; border-radius: 8px; }
+.removed-inspect:hover, .removed-inspect:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.modal.burn-history { width: min(760px, 94vw); max-height: 86vh; overflow: auto; }
+.burn-history section { margin: 12px 0; text-align: left; }
+.burn-history section h3 { margin: 0 0 6px; }
+.burn-history-cards { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.burn-history-card { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; }
+.burn-history-card.burner { padding: 4px; border: 2px solid #ffd54f; border-radius: 8px; }
+.burn-history-card > span { font-size: 11px; font-weight: 700; color: #ffd54f; }
 
 @media (max-width: 900px) {
   .table-body { flex-direction: column; overflow-y: auto; }

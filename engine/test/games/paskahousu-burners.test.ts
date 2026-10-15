@@ -22,6 +22,8 @@ function setup(o: { config?: Partial<PaskahousuConfig>; hands: Card[][]; pile?: 
     pile: [...(o.pile ?? [])],
     deck: o.emptyDeck ? [] : rest,
     removed: o.emptyDeck ? rest : [],
+    removedBeforeDeal: [],
+    burnHistory: [],
     current: o.current ?? 0,
     out: o.hands.map(() => false),
     tableUp: o.hands.map(() => []),
@@ -37,11 +39,7 @@ const o: Card[] = ['5S', '6S', '8S'];
 const burnFour: PaskahousuMove = { type: 'burnFour' };
 const keepFour: PaskahousuMove = { type: 'keepFour' };
 
-describe('paskahousu: strictBurners', () => {
-  it('oletus päällä; legacy false', () => {
-    expect(configSchema.properties.strictBurners.default).toBe(true);
-    expect(paskahousu.legacyConfigDefaults).toMatchObject({ strictBurners: false });
-  });
+describe('paskahousu: kaatokorttien kiinteät perussäännöt', () => {
   it('ässän saa lyödä vain kuvakortin päälle ja se kaataa', () => {
     for (const face of ['JH', 'QS', 'KD']) {
       const s = setup({ hands: [['AS', ...filler], o], pile: [face] });
@@ -100,12 +98,6 @@ describe('paskahousu: strictBurners', () => {
     const k = setup({ config: { aceIsHigh14: true }, hands: [['TS', ...filler], o], pile: ['KH'] });
     expect(has(k, play('TS'))).toBe(true);
   });
-  it('strictBurners=false: vanha käytös (ässä 3–9:n päälle, 10 10:n päälle)', () => {
-    const s = setup({ config: { strictBurners: false }, hands: [['AS', 'TS', ...filler], o], pile: ['9H'] });
-    expect(has(s, play('AS'))).toBe(true);
-    const t = setup({ config: { strictBurners: false }, hands: [['TS', ...filler], o], pile: ['TH'] });
-    expect(has(t, play('TS'))).toBe(true);
-  });
   it('valepaska: ilmoitukset noudattavat samaa sääntöä', () => {
     const s = setup({ config: { bluffMode: 'valepaska' }, hands: [['5C', ...filler], o] });
     s.pile = ['9H'];
@@ -116,10 +108,10 @@ describe('paskahousu: strictBurners', () => {
     expect(has(s, { type: 'play', cards: ['5C'], claim: 'A' })).toBe(true);
     expect(has(s, { type: 'play', cards: ['5C'], claim: 'T' })).toBe(false);
   });
-  it('legacyConfigDefaults-täytön jälkeen vanha config toistuu entisellään', () => {
+  it('kaatokorttien perussääntö koskee myös palautettua vanhaa configia', () => {
     const legacy = { ...cfg(), ...paskahousu.legacyConfigDefaults };
     const s = setup({ config: legacy, hands: [['AS', ...filler], o], pile: ['9H'] });
-    expect(has(s, play('AS'))).toBe(true);
+    expect(has(s, play('AS'))).toBe(false);
   });
 });
 
@@ -176,6 +168,16 @@ describe('paskahousu: neljä samaa valintana', () => {
     const r = paskahousu.apply(s, 0, play('7S'));
     expect(paskahousu.legalMoves(r.state, 0)).toEqual([burnFour, keepFour]);
   });
+  it('punaiset ja mustat kakkoset eivät yhdessä ole neljä samaa', () => {
+    const s = setup({
+      hands: [['2C', ...filler], o],
+      pile: ['2H', '2D', '2S'],
+    });
+    const r = paskahousu.apply(s, 0, play('2C'));
+    expect(r.state.pile).toEqual(['2H', '2D', '2S', '2C']);
+    expect(r.state.fourPending).toBe(false);
+    expect(r.events.some((e) => e.type === 'burn')).toBe(false);
+  });
   it('keepFourin jälkeen viides samanarvoinen tarjoaa valinnan uudelleen', () => {
     const s = setup({ config: { twoDecks: true }, hands: [['7S', ...filler], ['7S', '8C', '9C']], pile: ['7H', '7D', '7C', '7S'] });
     const r = paskahousu.apply(s, 0, play('7S'));
@@ -222,6 +224,24 @@ describe('paskahousu: neljä samaa valintana', () => {
   });
 });
 
+describe('paskahousu: kaatohistoria paljastetaan vasta pelin päätyttyä', () => {
+  it('tallentaa kaadot ryhmittäin muodostumisjärjestyksessä ja merkitsee kaatokortin', () => {
+    const s = setup({ emptyDeck: true, hands: [['TS'], ['6C']], pile: ['5H'] });
+    s.removedBeforeDeal = ['AC', 'AD', 'AH', 'AS', '2C'];
+    const before = clientView(paskahousu, s, 0);
+    expect(before.result).toBeNull();
+    for (const card of s.removedBeforeDeal) expect(JSON.stringify(before)).not.toContain(`"${card}"`);
+
+    const r = paskahousu.apply(s, 0, play('TS'));
+    expect(r.state.phase).toBe('finished');
+    expect(r.state.burnHistory).toEqual([{ cards: ['5H', 'TS'], burnCard: 'TS' }]);
+    expect(r.state.result?.details).toMatchObject({
+      burnHistory: [{ cards: ['5H', 'TS'], burnCard: 'TS' }],
+      removedBeforeDeal: ['AC', 'AD', 'AH', 'AS', '2C'],
+    });
+  });
+});
+
 describe('paskahousu: käden järjestys (punaiset kakkoset pienimpiä)', () => {
   const valueOf = (c: Card): number => {
     const r = c[0] === 'A' ? 14 : c[0] === 'T' ? 10 : c[0] === 'J' ? 11 : c[0] === 'Q' ? 12 : c[0] === 'K' ? 13 : Number(c[0]);
@@ -260,8 +280,7 @@ describe('paskahousu: satunnaispelit uusilla säännöillä', () => {
     ['oletukset', {}],
     ['neloset-esiasetus', { fourOfKindBurns: true, multiCardMaxRank: 15 }],
     ['ilman valintaa', { fourOfKindChoice: false }],
-    ['ilman strictBurners', { strictBurners: false }],
-    ['legacy', { strictBurners: false, fourOfKindChoice: false, fourOfKindBurns: false }],
+    ['legacy', { fourOfKindChoice: false, fourOfKindBurns: false }],
     ['ruotsalainen', { faceDownTableCards: true }],
     ['valepaska', { bluffMode: 'valepaska' }],
   ];

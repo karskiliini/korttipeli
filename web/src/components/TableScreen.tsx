@@ -34,6 +34,32 @@ import type { GameEvent } from '@korttipeli/engine';
 import type { DealSummary, UnitSummary } from '../../../engine/src/games/kasino.ts';
 import { CasinoResultView, DealSummaryView, casinoDetails, casinoResultTitle, summaryOfEvent } from './CasinoSummary.tsx';
 
+interface BurnHistoryGroup {
+  cards: string[];
+  burnCard: string | null;
+}
+
+interface BurnHistoryData {
+  removedBeforeDeal: string[];
+  burnHistory: BurnHistoryGroup[];
+}
+
+export function burnHistoryOf(details: unknown): BurnHistoryData | null {
+  if (!details || typeof details !== 'object') return null;
+  const d = details as Record<string, unknown>;
+  const before = Array.isArray(d.removedBeforeDeal) ? d.removedBeforeDeal.filter((c): c is string => typeof c === 'string') : [];
+  const groups = Array.isArray(d.burnHistory)
+    ? d.burnHistory.flatMap((raw): BurnHistoryGroup[] => {
+        if (!raw || typeof raw !== 'object') return [];
+        const g = raw as Record<string, unknown>;
+        const cards = Array.isArray(g.cards) ? g.cards.filter((c): c is string => typeof c === 'string') : [];
+        const burnCard = typeof g.burnCard === 'string' ? g.burnCard : null;
+        return cards.length > 0 ? [{ cards, burnCard }] : [];
+      })
+    : [];
+  return before.length > 0 || groups.length > 0 ? { removedBeforeDeal: before, burnHistory: groups } : null;
+}
+
 /** Käsikortin indeksi elementistä (tai sen esivanhemmasta), jos se on käsikortti. */
 function handIndexAt(el: Element | null): number | null {
   const n = el?.closest?.('[data-hand-idx]')?.getAttribute('data-hand-idx');
@@ -207,6 +233,43 @@ function ResultDialog({ session, seats, name, onClose, onRematch, onLeave, finni
   );
 }
 
+function BurnHistoryDialog({ data, onClose, finnish, fourColor }: { data: BurnHistoryData; onClose: () => void; finnish: boolean; fourColor: boolean }) {
+  const { t } = useI18n();
+  const cards = (list: string[], burnCard: string | null) => (
+    <div className="burn-history-cards">
+      {list.map((card, i) => {
+        const burner = burnCard !== null && i === list.length - 1 && card === burnCard;
+        return (
+          <span key={`${card}#${i}`} className={burner ? 'burn-history-card burner' : 'burn-history-card'}>
+            <CardView card={card} finnish={finnish} fourColor={fourColor} size="mini" />
+            {burner && <span>{t('burnHistory.burnCard')}</span>}
+          </span>
+        );
+      })}
+    </div>
+  );
+  return (
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={t('burnHistory.title')}>
+      <div className="modal burn-history">
+        <h2>{t('burnHistory.title')}</h2>
+        {data.removedBeforeDeal.length > 0 && (
+          <section>
+            <h3>{t('burnHistory.beforeDeal')}</h3>
+            {cards(data.removedBeforeDeal, null)}
+          </section>
+        )}
+        {data.burnHistory.map((group, i) => (
+          <section key={i}>
+            <h3>{t('burnHistory.group', { n: i + 1 })}</h3>
+            {cards(group.cards, group.burnCard)}
+          </section>
+        ))}
+        <div className="modal-actions"><button type="button" onClick={onClose}>{t('common.close')}</button></div>
+      </div>
+    </div>
+  );
+}
+
 function unitLabel(u: UnitSummary, name: (i: number) => string): string {
   return u.seats.map(name).join(' + ');
 }
@@ -289,6 +352,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const [fourColor, setFourColor] = useLocalFlag(FOUR_COLOR_KEY);
   const [selected, setSelected] = useState<number[]>([]);
   const [showResult, setShowResult] = useState(true);
+  const [showBurnHistory, setShowBurnHistory] = useState(false);
   const [dismissedDeal, setDismissedDeal] = useState<number | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
   // Uusi peli alkaa seq 0:sta: edellisen pelin sulkemiset nollataan.
@@ -357,11 +421,15 @@ export function TableScreen({ tableId }: { tableId: string }) {
     setSelectedTable([]);
     setPreviewTake(null);
   }
-  // Tulosikkuna näytetään uudelleen kun peli päättyy
-  const [prevFinished, setPrevFinished] = useState(finished);
-  if (prevFinished !== finished) {
-    setPrevFinished(finished);
-    if (finished) setShowResult(true);
+  // Jo valmiina avattu tulos näytetään heti; katselun aikana päättyvä peli vasta animaatioiden ja pöytäviiveen jälkeen.
+  const [resultReady, setResultReady] = useState(finished);
+  const [previousFinished, setPreviousFinished] = useState(finished);
+  if (finished !== previousFinished) {
+    setPreviousFinished(finished);
+    if (finished) {
+      setShowResult(true);
+      setResultReady(false);
+    } else if (!finished) setResultReady(false);
   }
 
   const seats = makeSeatDisplays({ table, base, activeSeats: turnSeats, mySeat, playing: !finished && !waiting });
@@ -410,6 +478,12 @@ export function TableScreen({ tableId }: { tableId: string }) {
   }, [reactions]);
 
   const { flights, done: flightDone, pulses, hidden, burn, reveal, removedBefore } = useFlights({ root: rootRef, game: base?.game ?? table?.gameType ?? '', events, view: base, mySeat });
+
+  useEffect(() => {
+    if (!finished || resultReady || flights.length > 0 || burn !== null || reveal !== null) return;
+    const id = setTimeout(() => setResultReady(true), 3000);
+    return () => clearTimeout(id);
+  }, [finished, resultReady, flights.length, burn, reveal]);
 
   const burnN = burn?.n;
   useEffect(() => {
@@ -559,6 +633,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
         ? { ...rawPile, cards: rawPile.cards.slice(0, removedShownCount(rawPile.count, removedBefore)), count: removedShownCount(rawPile.count, removedBefore) }
         : rawPile;
   const removedPile = base?.game === 'paskahousu' ? base.piles.find((pile) => pile.id === 'removed') : undefined;
+  const burnHistory = finished && base?.game === 'paskahousu' ? burnHistoryOf(session.result?.details) : null;
 
   return (
     <div className="table-screen" ref={rootRef}>
@@ -574,7 +649,11 @@ export function TableScreen({ tableId }: { tableId: string }) {
           <div className="felt" data-seats={count} aria-label={t('table.felt')}>
             {removedPile && (
               <div className="removed-side">
-                <Pile pile={displayPile(removedPile)} finnish={finnish} fourColor={fourColor} hideCount />
+                {burnHistory ? (
+                  <button type="button" className="removed-inspect" aria-label={t('burnHistory.open')} onClick={() => setShowBurnHistory(true)}>
+                    <Pile pile={displayPile(removedPile)} finnish={finnish} fourColor={fourColor} hideCount />
+                  </button>
+                ) : <Pile pile={displayPile(removedPile)} finnish={finnish} fourColor={fourColor} hideCount />}
               </div>
             )}
             <div className="felt-center">
@@ -651,7 +730,6 @@ export function TableScreen({ tableId }: { tableId: string }) {
                   )}
                   {!myTurn && !finished && !waiting && <span className="muted">{t('table.waitingOther')}</span>}
                   {myTurn && buttons.length === 0 && selectedCards.length > 1 && <button type="button" onClick={() => help.explain(selectedCards)}>{t('table.whyNot')}</button>}
-                  {selected.length + selectedTable.length > 0 && <button type="button" onClick={() => (setSelected([]), setSelectedTable([]))}>{t('table.clearSelection')}</button>}
                 </div>
                 <div
                   className="hand"
@@ -706,7 +784,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
       {showDealPanel && dealSummary && (
         <DealPanel summary={dealSummary} lowerIsBetter={base?.game === 'laistokasino'} name={nameOf} onClose={() => setDismissedDeal(dealSummary.dealNo)} finnish={finnish} fourColor={fourColor} />
       )}
-      {finished && showResult && (
+      {finished && resultReady && showResult && (
         <ResultDialog
           session={session}
           seats={seats}
@@ -718,6 +796,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
           fourColor={fourColor}
         />
       )}
+      {showBurnHistory && burnHistory && <BurnHistoryDialog data={burnHistory} onClose={() => setShowBurnHistory(false)} finnish={finnish} fourColor={fourColor} />}
       {confirmLeave && (
         <div className="modal-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="leave-title" aria-describedby="leave-desc">
           <div className="modal">

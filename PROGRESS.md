@@ -532,3 +532,9 @@ Päivitetty: 2026-10-15 17:58
 - Paskahousun kuvakortti-, ässä-, kymppi-, musta kakkonen- ja pakastalyöntisäännöt: `ed823b6`; botin voittava lyönti ennen nostoa: `1731446`.
 - Paskahousun poistopakka erotettiin webissä ja iOS:ssä pöydän sivuun ja sen numeromäärä piilotettiin: `9a34679`.
 - Testit: kohdetestit, TypeScript-typecheck, web-build ja muutettujen TS-tiedostojen lint läpi; Swift 271 testiä läpi. Koko `npm test`: 1525 läpi, 26 ohitettu, 134 palvelinintegraatiotestiä estyi sandboxin `listen EPERM 127.0.0.1` -kiellosta. Koko lintin yksi virhe on tehtävään kuulumattomassa `.remember/tmp/last-ndc.ts`-tiedostossa.
+
+## Codex-jono 15.10.
+- Toteutettu tapahtumajärjestyksessä jonotetut animaatiot ja 3 s loppuviive webiin/iOS:ään, punaisten ja mustien kakkosten arvoerottelu, pelin jälkeen avattava ryhmitelty kaatohistoria, `strictBurners`-poisto, oletuksena päällä oleva `burnFiveBeforeDeal` jakoanimaatioineen sekä erillisen valinnanpoistopainikkeen poisto.
+- Varmennus: TypeScript-typecheck, web-build, muutettujen TS-tiedostojen lint ja Swiftin 276 testiä läpi. Engine/shared/web-testit läpi; Ramina tarvitsee nykyisellä koneella 30 s testiaikarajan. Palvelinintegraatiot estyvät sandboxin `listen EPERM 127.0.0.1` -kiellosta.
+- Opus-tarkistus 15.10. klo 18:55 (Codex ei voinut committaa index.lockin takia, Opus committasi): koko `npm test` sandboxin ulkopuolella 1661 ok / 26 ohitettu (myös palvelinintegraatiot), typecheck ok, Swift 276 ok, lint 0 projektivirhettä.
+- Seuraavaksi: avoin kysymys käyttäjälle — jääkö ässä vain kuvien päälle / 10 kaataa 2–9 perussäännöksi ilman asetusta (strictBurners poistettu, käytös ennallaan). Casinon pakollinen otto varmistettava käyttäjältä.

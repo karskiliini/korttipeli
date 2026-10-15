@@ -59,6 +59,8 @@ function setup(o: Setup): PaskahousuState {
     pile: [...(o.pile ?? [])],
     deck: o.emptyDeck ? [] : [...rest, ...top],
     removed: o.emptyDeck ? rest : [],
+    removedBeforeDeal: [],
+    burnHistory: [],
     current: o.current ?? 0,
     dead: o.dead ?? false,
     out: o.out ?? o.hands.map(() => false),
@@ -87,6 +89,23 @@ const has = (s: PaskahousuState, m: PaskahousuMove) =>
 const filler = ['3C', '3D', '4C', '4D'];
 
 describe('paskahousu: harness', () => {
+  it('siirtää oletuksena viisi korttia poistoon ennen jakoa', () => {
+    const s = paskahousu.init(cfg(), 3, 1);
+    expect(configSchema.properties.burnFiveBeforeDeal.default).toBe(true);
+    expect(s.removedBeforeDeal).toHaveLength(5);
+    expect(s.removed).toEqual(s.removedBeforeDeal);
+    expect(s.deck).toHaveLength(52 - 5 - 3 * 5);
+    expect(paskahousu.view(s, 0).piles.find((p) => p.id === 'removed')).toMatchObject({ cards: [], count: 5 });
+  });
+
+  it('burnFiveBeforeDeal=false säilyttää koko pakan ja legacy-oletuksen', () => {
+    const s = paskahousu.init(cfg({ burnFiveBeforeDeal: false }), 3, 1);
+    expect(s.removedBeforeDeal).toEqual([]);
+    expect(s.removed).toEqual([]);
+    expect(s.deck).toHaveLength(52 - 3 * 5);
+    expect(paskahousu.legacyConfigDefaults).toMatchObject({ burnFiveBeforeDeal: false });
+  });
+
   for (const n of [2, 3, 4, 5, 6, 7, 8]) {
     it(`satunnaispelit oletuksilla, ${n} pelaajaa`, () => {
       runStandardPlayouts(cfg(), [n], 15);
@@ -102,7 +121,7 @@ describe('paskahousu: harness', () => {
     ['kuvakortin pohja 7', { minRankForFaceCards: 7 }],
     ['neljä samaa kaataa', { fourOfKindBurns: true }],
     ['pöytä- ja piilokortit', { faceDownTableCards: true }],
-    ['pöytä- ja piilokortit, 6 korttia, 4 pelaajaa', { faceDownTableCards: true, handSize: 6 }],
+    ['pöytä- ja piilokortit, 6 korttia, kaksi pakkaa', { faceDownTableCards: true, handSize: 6, twoDecks: true }],
     ['pöytä- ja piilokortit ilman vaihtoa', { faceDownTableCards: true, tableCardSwap: false }],
   ];
   for (const [name, o] of variants) {
@@ -127,7 +146,7 @@ describe('paskahousu: config ja alustus', () => {
   it('jakaa handSize korttia ja loput pakkaan', () => {
     const s = paskahousu.init(cfg({ handSize: 6 }), 4, 3);
     expect(s.hands.every((h) => h.length === 6)).toBe(true);
-    expect(s.deck).toHaveLength(52 - 24);
+    expect(s.deck).toHaveLength(52 - 5 - 24);
     expect(s.pile).toHaveLength(0);
   });
   it('aloittaja: punainen kakkonen, muuten punainen kolmonen jne.; jakajasta myötäpäivään (paikkajärjestys) ensimmäinen', () => {
@@ -274,12 +293,6 @@ describe('paskahousu: kaatajat', () => {
     expect(has(s, play('TH'))).toBe(false);
     bad(s, 0, play('TH'));
   });
-  it('10 10:n päälle on tavallinen (ei kaada)', () => {
-    const s = setup({ config: { strictBurners: false }, hands: [['TH', '8S', '5D'], ['5C', '6C']], pile: ['TC'] });
-    const r = ok(s, 0, play('TH'));
-    expect(r.state.pile).toEqual(['TC', 'TH']);
-    expect(r.state.current).toBe(1);
-  });
   it('ässä kaataa kuvakortin (J, Q, K) ja kaataja jatkaa', () => {
     for (const top of ['JC', 'QC', 'KC']) {
       const s = setup({ hands: [['AH', '8S', '5D'], ['5C', '6C']], pile: [top] });
@@ -288,12 +301,6 @@ describe('paskahousu: kaatajat', () => {
       expect(r.state.removed).toEqual([top, 'AH']);
       expect(r.state.current).toBe(0);
     }
-  });
-  it('ässä ei kaada 3–9:n päälle vaan on tavallinen kortti', () => {
-    const s = setup({ config: { strictBurners: false }, hands: [['AH', '8S', '5D'], ['5C', '6C']], pile: ['5H'] });
-    const r = ok(s, 0, play('AH'));
-    expect(r.state.pile).toEqual(['5H', 'AH']);
-    expect(r.state.current).toBe(1);
   });
   it('aceIsHigh14: ässä ei kaada, 10 kaataa kaiken', () => {
     const s = setup({ config: { aceIsHigh14: true }, hands: [['AH', 'TS', '5D'], ['5C', '6C']], pile: ['KC'] });
@@ -675,7 +682,7 @@ describe('paskahousu: pöytä- ja piilokortit (faceDownTableCards)', () => {
       expect(s.hands.every((h) => h.length === 5)).toBe(true);
       expect(s.tableUp.every((t) => t.length === 3 && t.every((c) => c !== null))).toBe(true);
       expect(s.hidden.every((t) => t.length === 3 && t.every((c) => c !== null))).toBe(true);
-      expect(s.deck).toHaveLength(52 - n * 11);
+      expect(s.deck).toHaveLength(52 - 5 - n * 11);
     }
   });
   it('yli 4 pelaajaa ei mahdu pakkaan: ConfigError; ilman muunnelmaa 8 käy', () => {
@@ -940,18 +947,18 @@ describe('paskahousu: useat kortit 15.10. (oletus K asti, kaatokortit ja kakkose
     expect(has(t, play('JH', 'JS'))).toBe(true);
     expect(has(t, play('QH', 'QS'))).toBe(false);
   });
-  it('10 lyödään oletuksella yksitellen (myös 10:n päälle), kaatoSingle=false palauttaa useat', () => {
-    const s = setup({ config: { strictBurners: false }, hands: [['TH', 'TS'], o], pile: ['TC'] });
+  it('10 lyödään oletuksella yksitellen, kaatoSingle=false palauttaa useat', () => {
+    const s = setup({ hands: [['TH', 'TS'], o], pile: ['5C'] });
     expect(has(s, play('TH'))).toBe(true);
     expect(has(s, play('TH', 'TS'))).toBe(false);
     bad(s, 0, play('TH', 'TS'));
-    const t = setup({ config: { kaatoSingle: false, strictBurners: false }, hands: [['TH', 'TS'], o], pile: ['TC'] });
+    const t = setup({ config: { kaatoSingle: false }, hands: [['TH', 'TS'], o], pile: ['5C'] });
     expect(has(t, play('TH', 'TS'))).toBe(true);
   });
   it('ässä kaatokorttina yksitellen; aceIsHigh14: tavallinen kortti, jota rajaa multiCardMaxRank (14 tarvitaan)', () => {
-    const a = setup({ config: { strictBurners: false }, hands: [['AH', 'AS'], o], pile: ['5D'] });
+    const a = setup({ hands: [['AH', 'AS'], o], pile: ['JD'] });
     expect(has(a, play('AH', 'AS'))).toBe(false);
-    expect(has(setup({ config: { kaatoSingle: false, strictBurners: false, multiCardMaxRank: 14 }, hands: [['AH', 'AS'], o], pile: ['5D'] }), play('AH', 'AS'))).toBe(true);
+    expect(has(setup({ config: { kaatoSingle: false, multiCardMaxRank: 14 }, hands: [['AH', 'AS'], o], pile: ['JD'] }), play('AH', 'AS'))).toBe(true);
     const h13 = setup({ config: { aceIsHigh14: true }, hands: [['AH', 'AS'], o], pile: ['5D'] });
     expect(has(h13, play('AH', 'AS'))).toBe(false); // 14 > 13
     const h14 = setup({ config: { aceIsHigh14: true, multiCardMaxRank: 14 }, hands: [['AH', 'AS'], o], pile: ['5D'] });

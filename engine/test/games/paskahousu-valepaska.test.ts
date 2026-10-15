@@ -41,6 +41,8 @@ function bs(o: Setup = {}): PaskahousuState {
     pile: [...pile],
     deck: o.withDeck ? [...rest, ...[...(o.deckTop ?? [])].reverse()] : [],
     removed: o.withDeck ? [] : rest,
+    removedBeforeDeal: [],
+    burnHistory: [],
     current: o.current ?? 0,
     out: hands.map(() => false),
     claims: o.claims ?? pile.map(rankOf),
@@ -409,10 +411,8 @@ describe('paskahousu valepaska: kaato', () => {
     const k = bs({ pile: ['KD'], hands: [['AS', '9D', '3S'], ['8C', 'QD', '3H'], ['4H', '5C', 'JD']] });
     expect(ok(k, 0, claimMove('A', 'AS')).state.burnPending).toBe(true);
     const low = bs({ pile: ['5D'], hands: [['AS', '9D', '3S'], ['8C', 'QD', '3H'], ['4H', '5C', 'JD']] });
-    // strictBurners: ässää ei saa ilmoittaa 3–9:n päälle
+    // Kaatokorttien perussääntö: ässää ei saa ilmoittaa 3–9:n päälle.
     expect(() => paskahousu.apply(low, 0, claimMove('A', 'AS'))).toThrow();
-    const old = bs({ config: { strictBurners: false }, pile: ['5D'], hands: [['AS', '9D', '3S'], ['8C', 'QD', '3H'], ['4H', '5C', 'JD']] });
-    expect(ok(old, 0, claimMove('A', 'AS')).state.burnPending).toBe(false);
   });
   it('ilmoitettu 10 tyhjään pöytään = kuollut pino: seuraava voi vain nostaa tai epäillä', () => {
     const r = ok(bs(), 0, claimMove('T', '7H'));

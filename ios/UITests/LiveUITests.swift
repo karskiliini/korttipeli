@@ -54,7 +54,7 @@ final class LiveUITests: XCTestCase {
 
     func wait(_ s: Double) { Thread.sleep(forTimeInterval: s) }
 
-    static let nonMove: Set<String> = ["Log and chat", "Options", "Clear selection", "Lobby", "Valinnat", "Loki ja chat", "Tyhjennä valinta", "Back", "Takaisin"]
+    static let nonMove: Set<String> = ["Log and chat", "Options", "Lobby", "Valinnat", "Loki ja chat", "Back", "Takaisin"]
 
     /// Omat käsikortit napautuskoordinaatteina. Luetaan yhdestä snapshotista: elementtikohtainen kysely kilpailee
     /// päivittyvän näkymän kanssa ("No matches found for Element at index …").
@@ -93,7 +93,7 @@ final class LiveUITests: XCTestCase {
             for c in hand {
                 c.tap(); wait(0.3)
                 if let b = moveButtons().first { b.tap(); played = true; break }
-                if app.buttons["Tyhjennä valinta"].exists { app.buttons["Tyhjennä valinta"].tap() }
+                c.tap()
             }
             if !played, let b = moveButtons().first { b.tap() }
             wait(1.5)
@@ -131,7 +131,7 @@ final class LiveUITests: XCTestCase {
                 for c in handCards() {
                     c.tap(); wait(0.2)
                     if let b = moveButtons().first { b.tap(); break }
-                    if let clear = app.buttons.matching(NSPredicate(format: "label IN {'Clear selection','Tyhjennä valinta'}")).allElementsBoundByIndex.first, clear.exists { clear.tap() }
+                    c.tap()
                 }
             }
             wait(0.5)
@@ -175,7 +175,7 @@ final class LiveUITests: XCTestCase {
                 for c in handCards() {
                     c.tap(); wait(0.2)
                     if let b = moveButtons().first { b.tap(); break }
-                    if let clear = app.buttons.matching(NSPredicate(format: "label IN {'Clear selection','Tyhjennä valinta'}")).allElementsBoundByIndex.first, clear.exists { clear.tap() }
+                    c.tap()
                 }
             }
             wait(0.5)
@@ -245,7 +245,7 @@ final class LiveUITests: XCTestCase {
                     cs[1].doubleTap(); wait(0.4); shot("quick-dbl-a"); wait(1.5); shot("quick-dbl-b")
                     done = true; break
                 }
-                if app.buttons["Tyhjennä valinta"].exists { app.buttons["Tyhjennä valinta"].tap() }
+                cs[1].tap(); cs[0].tap()
             }
             if done { return }
             // pelaa jotain muuta
@@ -346,7 +346,7 @@ final class LiveUITests: XCTestCase {
                 for c in hand {
                     c.tap(); wait(0.2)
                     if let b = moveButtons().first { b.tap(); break }
-                    if app.buttons["Tyhjennä valinta"].exists { app.buttons["Tyhjennä valinta"].tap() }
+                    c.tap()
                 }
                 if let b = moveButtons().first, hand.isEmpty { b.tap() }
             }
@@ -544,7 +544,7 @@ final class LiveUITests: XCTestCase {
                 shot("rk-3-selected-kd")
                 b.tap(); tried = true; break
             }
-            if app.buttons["Tyhjennä valinta"].exists { app.buttons["Tyhjennä valinta"].tap() }
+            c.tap()
         }
         XCTAssertTrue(tried, "Yritä pelata -painike löytyi")
         // Kuvakaappaus vie itsessään ~0,3 s: otetaan peräkkäin ja kirjataan kulunut aika (printti) vaiheiden tunnistamiseen.
@@ -815,7 +815,7 @@ final class LiveUITests: XCTestCase {
                 for c in handCards() {
                     c.tap(); wait(0.3)
                     if let b = moveButtons().first(where: { $0.label != "Nosta pino" }) { b.tap(); played = true; break }
-                    if app.buttons["Tyhjennä valinta"].exists { app.buttons["Tyhjennä valinta"].tap() }
+                    c.tap()
                 }
                 if !played, let b = moveButtons().first { b.tap() }
                 wait(1.2); continue

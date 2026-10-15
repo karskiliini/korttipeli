@@ -6,17 +6,17 @@ import type { RefObject } from 'react';
 import type { BaseView, GameEvent } from '@korttipeli/engine';
 import { lookup, snapshotRects } from './flightDom.ts';
 import type { Rect, RectMap } from './flightDom.ts';
-import { BURN_HOLD_MS, burnHoldFrom, burnRemovedHoldMs } from './burn.ts';
+import { BURN_FLIGHT_DELAY_MS, BURN_HOLD_MS, burnHoldFrom, burnRemovedHoldMs } from './burn.ts';
 import type { BurnHold } from './burn.ts';
-import { deriveFlights, handGrowthFlights } from './flights.ts';
+import { CARD_FLIGHT_MS, deriveFlights, handGrowthFlights, initialDealFlights } from './flights.ts';
 import type { Flight } from './flights.ts';
 import { revealHoldFrom, REVEAL_PICKUP_DEFER_MS } from './reveal.ts';
 import type { RevealHold } from './reveal.ts';
 import { eventsAfter } from './reactions.ts';
 import { prefersReducedMotion } from './redking.ts';
 
-export const FLIGHT_MS = 520;
-const MAX_ACTIVE = 40;
+export const FLIGHT_MS = CARD_FLIGHT_MS;
+const MAX_ACTIVE = 80;
 const PULSE_MS = 900;
 
 export interface ActiveFlight {
@@ -58,6 +58,7 @@ export function useFlights(args: {
   const [flights, setFlights] = useState<ActiveFlight[]>([]);
   const [pulses, setPulses] = useState<Record<number, number>>({});
   const counter = useRef(0);
+  const queueUntil = useRef(0);
   const lastEvent = useRef<GameEvent | null | undefined>(undefined);
   const prevView = useRef<BaseView | null>(null);
   const seenView = useRef<BaseView | null>(null);
@@ -90,8 +91,10 @@ export function useFlights(args: {
     let list: Flight[] = [];
     let pulseSeats: number[] = [];
     let fresh: GameEvent[] = [];
+    let opening = false;
     if (events) {
       if (lastEvent.current === undefined) {
+        opening = true;
         lastEvent.current = events[events.length - 1] ?? null; // pöydän avautuessa ei toisteta historiaa
       } else {
         const prev = lastEvent.current;
@@ -107,24 +110,41 @@ export function useFlights(args: {
       pulseSeats = d.pulses;
       for (const [s, n] of Object.entries(d.intoSeat)) credit.current[Number(s)] = (credit.current[Number(s)] ?? 0) + n;
     }
+    if (viewChanged) {
+      if (seenView.current !== null) list = [...list, ...handGrowthFlights(prior, view, mySeat, credit.current)];
+      else if (opening && (events?.length ?? 0) === 0) list = initialDealFlights(view, game);
+      credit.current = {};
+      prevView.current = view;
+      seenView.current = view;
+    }
+    const now = Date.now();
+    const queueDelay = Math.max(0, queueUntil.current - now);
     if (game === 'paskahousu' && fresh.length > 0) {
       // Pino ennen kaatoa: tapahtumat tulevat ennen uutta näkymää, joten tuore näkymä ei vielä ole kaadon jälkeinen.
       const pre = (viewChanged ? prior : view)?.piles.find((p) => p.id === 'pile')?.cards ?? [];
       const hold = burnHoldFrom(fresh, pre, ++counter.current);
       if (hold) {
-         
-        setBurn(hold);
-        clearTimeout(burnTimer.current);
-        burnTimer.current = setTimeout(() => setBurn((cur) => (cur && cur.n === hold.n ? null : cur)), BURN_HOLD_MS);
-        // Poistopakan määrä pysyy kaatoa edeltävänä, kunnes kortit laskeutuvat (Reduce Motion: pidätyksen loppuun).
-        removedHeld.current += hold.count;
-        const base = (viewChanged ? prior : view)?.piles.find((p) => p.id === 'removed')?.count ?? 0;
-        setRemovedBefore((cur) => cur ?? base);
-        clearTimeout(removedTimer.current);
-        removedTimer.current = setTimeout(() => {
-          removedHeld.current = 0;
-          setRemovedBefore(null);
-        }, burnRemovedHoldMs(removedHeld.current, prefersReducedMotion()));
+        const burnStarts = list.filter((f) => f.defer === BURN_FLIGHT_DELAY_MS).map((f) => f.delay);
+        const eventDelay = burnStarts.length > 0 ? Math.min(...burnStarts) : 0;
+        const startDelay = prefersReducedMotion() ? 0 : queueDelay + Math.max(0, eventDelay);
+        const start = (): void => {
+          setBurn(hold);
+          clearTimeout(burnTimer.current);
+          burnTimer.current = setTimeout(() => setBurn((cur) => (cur && cur.n === hold.n ? null : cur)), BURN_HOLD_MS);
+          // Poistopakan määrä pysyy kaatoa edeltävänä, kunnes kortit laskeutuvat (Reduce Motion: pidätyksen loppuun).
+          removedHeld.current += hold.count;
+          const base = (viewChanged ? prior : view)?.piles.find((p) => p.id === 'removed')?.count ?? 0;
+          setRemovedBefore((cur) => cur ?? base);
+          clearTimeout(removedTimer.current);
+          removedTimer.current = setTimeout(() => {
+            removedHeld.current = 0;
+            setRemovedBefore(null);
+          }, burnRemovedHoldMs(removedHeld.current, prefersReducedMotion()));
+        };
+        if (startDelay > 0) {
+          const t = setTimeout(() => { timers.current.delete(t); start(); }, startDelay);
+          timers.current.add(t);
+        } else start();
       }
     }
     if (game === 'paskahousu' && fresh.length > 0 && !prefersReducedMotion()) {
@@ -138,32 +158,18 @@ export function useFlights(args: {
         revealTimer.current = setTimeout(() => setReveal((cur) => (cur && cur.n === hold.n ? null : cur)), hold.releaseMs);
       }
     }
-    if (viewChanged) {
-      if (seenView.current !== null) list = [...list, ...handGrowthFlights(prior, view, mySeat, credit.current)];
-      credit.current = {};
-      prevView.current = view;
-      seenView.current = view;
-    }
     if (prefersReducedMotion()) return;
     const active: ActiveFlight[] = [];
-    const deferred = new Map<number, ActiveFlight[]>();
     for (const f of list) {
       const from = lookup(f.from, mySeat, before, live);
       const to = lookup(f.to, mySeat, live, before);
       if (!from || !to) continue;
-      const item: ActiveFlight = { id: ++counter.current, card: f.card, from, to, delay: f.delay, duration: FLIGHT_MS, hides: f.card !== null && (f.to.k === 'pile' || (f.to.k === 'seat' && f.to.seat === mySeat)), ...(f.flip ? { flip: true as const } : {}) };
-      if (f.defer) deferred.set(f.defer, [...(deferred.get(f.defer) ?? []), item]);
-      else active.push(item);
+      active.push({ id: ++counter.current, card: f.card, from, to, delay: queueDelay + f.delay + (f.defer ?? 0), duration: FLIGHT_MS, hides: f.card !== null && (f.to.k === 'pile' || (f.to.k === 'seat' && f.to.seat === mySeat)), ...(f.flip ? { flip: true as const } : {}) });
     }
-    for (const [ms, items] of deferred) {
-      const t = setTimeout(() => {
-        timers.current.delete(t);
-        setFlights((cur) => [...cur, ...items.map((it) => ({ ...it, id: ++counter.current }))].slice(-MAX_ACTIVE));
-      }, ms);
-      timers.current.add(t);
+    if (active.length > 0) {
+      queueUntil.current = now + Math.max(...active.map((f) => f.delay + f.duration)) + 80;
+      setFlights((cur) => [...cur, ...active].slice(-MAX_ACTIVE));
     }
-     
-    if (active.length > 0) setFlights((cur) => [...cur, ...active].slice(-MAX_ACTIVE));
     if (pulseSeats.length > 0) {
       setPulses((cur) => {
         const next = { ...cur };

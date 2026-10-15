@@ -154,7 +154,8 @@ describe('Kasino: ottokombinaatiot pöydän päällä', () => {
     expect(group).not.toBeNull();
     expect(within(group).getByRole('button', { name: 'Ota ♣8' })).toBeInTheDocument();
     expect(within(group).getByRole('button', { name: 'Lyö pöytään ♥8' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Tyhjennä valinta' }));
+    expect(screen.queryByRole('button', { name: 'Tyhjennä valinta' })).toBeNull();
+    await user.click(handCard('8H'));
     await user.dblClick(handCard('8H'));
     expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: TRAIL.move, seq: 4 });
     expect(h.requests.some((r) => r.type === 'game.move' && (r.move as { type: string }).type === 'capture')).toBe(false);

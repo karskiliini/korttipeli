@@ -76,7 +76,7 @@ describe('moottorin tekstit englanniksi', () => {
 
   it('paskahousu: vuoroteksti personoidaan (turn) ja pinot englanniksi', async () => {
     await openEngineTable('paskahousu', 3, 'en');
-    expect(screen.getByText(/^Your turn: /)).toBeInTheDocument();
+    expect(screen.getByText(/^(Your turn|.+’s turn): /)).toBeInTheDocument();
     expect(screen.getByText(/^Pile · \d+$/)).toBeInTheDocument();
   });
 

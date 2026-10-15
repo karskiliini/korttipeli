@@ -30,6 +30,14 @@ struct SwipeSelectionTests {
         #expect(SwipeSelection.swept(hand: hand, start: 1, current: 99) == [1, 2, 4])
     }
 
+    @Test("Paskahousun punainen ja musta kakkonen ovat liukuvalinnassa eri arvoja")
+    func redAndBlackTwos() {
+        let twos = ["2H", "2D", "2S", "2C"].map { Card($0)! }
+        let moves = [play(["2H", "2D"]), play(["2S"]), play(["2C"])]
+        #expect(SwipeSelection.swept(hand: twos, start: 0, current: 3, moves: moves) == [0, 1])
+        #expect(SwipeSelection.swept(hand: twos, start: 2, current: 0, moves: moves) == [2])
+    }
+
     @Test("Lopputulos: lyönti, hylkäys, ohitus")
     func outcome() {
         let moves = [play(["7H", "7S", "7D"]), play(["7H", "7S"]), play(["3H"])]

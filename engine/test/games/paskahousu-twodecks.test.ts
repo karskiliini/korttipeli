@@ -37,6 +37,8 @@ function setup(o: { config?: Partial<PaskahousuConfig>; hands: Card[][]; pile?: 
     pile: [...(o.pile ?? [])],
     deck: [],
     removed: minus(paskahousu.fullDeck(c, o.hands.length), used),
+    removedBeforeDeal: [],
+    burnHistory: [],
     current: 0,
     tableUp: o.tableUp ?? o.hands.map(() => []),
     hidden: o.hands.map(() => []),

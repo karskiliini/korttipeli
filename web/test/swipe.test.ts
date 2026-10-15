@@ -28,6 +28,12 @@ describe('swipeAdd', () => {
     const m = [pl(['2S']), pl(['2C'])];
     expect(swipeAdd([0], 1, h, m)).toEqual([0]);
   });
+  it('paskahousun punaiset ja mustat kakkoset ovat eri arvoja', () => {
+    const h = ['2H', '2D', '2S', '2C'];
+    const m = [pl(['2H']), pl(['2D']), pl(['2H', '2D']), pl(['2S']), pl(['2C'])];
+    expect(swipeAdd([0], 1, h, m)).toEqual([0, 1]);
+    expect(swipeAdd([0, 1], 2, h, m)).toEqual([0, 1]);
+  });
 });
 
 describe('swipeFinish', () => {

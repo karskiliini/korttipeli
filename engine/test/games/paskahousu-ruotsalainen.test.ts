@@ -37,6 +37,8 @@ function setup(o: Setup): PaskahousuState {
     pile: [...(o.pile ?? [])],
     deck: [],
     removed: rest,
+    removedBeforeDeal: [],
+    burnHistory: [],
     current: o.current ?? 0,
     dead: o.dead ?? false,
     out: o.hands.map(() => false),
@@ -171,7 +173,7 @@ describe('ruotsalainen A2: avoimet pöytäkortit useita kerralla', () => {
 
 describe('ruotsalainen A3: kaatokortit yksi kerrallaan (käsi ja pöytä)', () => {
   // kaatoSingle pois: testataan ruotsalaisen tilan alkuperäistä (14.10.) kaatokorttisääntöä.
-  const burn = { multiCardMaxRank: 15, kaatoSingle: false, twoSingle: false, strictBurners: false };
+  const burn = { multiCardMaxRank: 15, kaatoSingle: false, twoSingle: false };
   it('kaatava 10 (3–9:n päälle) kädestä vain yksin', () => {
     const s = setup({ config: burn, hands: [['TH', 'TS', '4C'], other], pile: ['5D'] });
     const plays = moves(s).filter((m) => m.type === 'play') as { cards: Card[] }[];
@@ -199,17 +201,8 @@ describe('ruotsalainen A3: kaatokortit yksi kerrallaan (käsi ja pöytä)', () =
     const t = tableSetup(['AH', 'AS'], { config: burn });
     expect(sizes(moves(t), 'playTable')).toEqual([1, 1]);
   });
-  it('10 tavallisena lyöntinä (10:n päälle) ei ole kaato: useita saa lyödä', () => {
-    const h = setup({ config: burn, hands: [['TH', 'TS'], other], pile: ['TC'] });
-    expect(sizes(moves(h), 'play').sort()).toEqual([1, 1, 2]);
-    const t = tableSetup(['TH', 'TS'], { config: burn, pile: ['TC'] });
-    expect(sizes(moves(t), 'playTable').sort()).toEqual([1, 1, 2]);
-    expect(ok(t, 0, tableMove('TH', 'TS')).state.pile).toEqual(['TC', 'TH', 'TS']);
-  });
-  it('ässä 3–9:n päälle ei kaada: ässiä saa lyödä useita; aceIsHigh14: ässä on tavallinen', () => {
-    expect(sizes(moves(setup({ config: burn, hands: [['AH', 'AS'], other], pile: ['5D'] })), 'play').sort()).toEqual([1, 1, 2]);
+  it('aceIsHigh14: ässä on tavallinen; 10 kaataa aina ja lyödään yksin', () => {
     expect(sizes(moves(setup({ config: { ...burn, aceIsHigh14: true }, hands: [['AH', 'AS'], other], pile: ['KD'] })), 'play').sort()).toEqual([1, 1, 2]);
-    // aceIsHigh14: 10 kaataa aina -> yksin
     expect(sizes(moves(setup({ config: { ...burn, aceIsHigh14: true }, hands: [['TH', 'TS'], other], pile: ['KD'] })), 'play')).toEqual([1, 1]);
   });
   it('muut samanarvoiset kortit (ei kaataja) lyödään edelleen useana kädestä', () => {
@@ -310,7 +303,7 @@ describe('ruotsalainen: satunnaispelit ja invariantit', () => {
   const variants: [string, Partial<PaskahousuConfig>, number[]][] = [
     ['oletus', {}, [2, 3, 4]],
     ['monet kortit ilman rajaa', { multiCardMaxRank: 15 }, [2, 3, 4]],
-    ['rajaus 9, 6 korttia', { multiCardMaxRank: 9, handSize: 6 }, [2, 3, 4]],
+    ['rajaus 9, 6 korttia', { multiCardMaxRank: 9, handSize: 6 }, [2, 3]],
     ['anyOnTwo + neljä samaa', { multiCardMaxRank: 15, anyOnTwo: true, fourOfKindBurns: true }, [3, 4]],
     ['pehmeä kakkonen', { multiCardMaxRank: 15, hardTwo: false }, [2, 3]],
     ['ässä ylin', { multiCardMaxRank: 15, aceIsHigh14: true }, [2, 4]],
@@ -357,8 +350,8 @@ describe('ruotsalainen: satunnaispelit ja invariantit', () => {
 describe('ruotsalainen 15.10.: uudet oletukset pöydällä', () => {
   it('oletuksella K asti useita, 10 ja kaatokortti-ässä aina yksin (myös tavallisena lyöntinä)', () => {
     expect(sizes(moves(tableSetup(['9H', '9S', '9D'], { pile: ['4C'] })), 'playTable').sort()).toEqual([1, 1, 1, 2, 2, 2, 3]);
-    expect(sizes(moves(tableSetup(['TH', 'TS'], { config: { strictBurners: false }, pile: ['TC'] })), 'playTable')).toEqual([1, 1]);
-    expect(sizes(moves(tableSetup(['AH', 'AS'], { config: { strictBurners: false }, pile: ['5D'] })), 'playTable')).toEqual([1, 1]);
+    expect(sizes(moves(tableSetup(['TH', 'TS'], { pile: ['5C'] })), 'playTable')).toEqual([1, 1]);
+    expect(sizes(moves(tableSetup(['AH', 'AS'], { pile: ['JD'] })), 'playTable')).toEqual([1, 1]);
   });
   it('kovat kakkoset pöydältä yksitellen riippumatta twoSingle-asetuksesta', () => {
     const base = { config: { multiCardMaxRank: 15 }, pile: ['9C'] as Card[] };

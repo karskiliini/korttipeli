@@ -52,9 +52,9 @@ export interface Derived {
 }
 
 const MAX_BACKS = 6;
-const EVENT_GAP = 380;
+export const CARD_FLIGHT_MS = 520;
+const EVENT_SETTLE_MS = 80;
 const CARD_GAP = 70;
-const MAX_DELAY = 2600;
 
 const int = (v: unknown): number | undefined => (typeof v === 'number' && Number.isInteger(v) ? v : undefined);
 const isCardStr = (v: unknown): v is string => typeof v === 'string' && isCard(v);
@@ -78,20 +78,26 @@ function prevTail(prev: BaseView | null, id: string, n: number): (string | null)
 class Builder {
   flights: Flight[] = [];
   intoSeat: Record<number, number> = {};
-  evIdx = 0;
+  private cursor = 0;
+  private eventStart = 0;
   private inEvent = 0;
   readonly ctx: FlightCtx;
   constructor(ctx: FlightCtx) {
     this.ctx = ctx;
   }
-  beginEvent(i: number): void {
-    this.evIdx = i;
+  beginEvent(): void {
+    this.eventStart = this.cursor;
     this.inEvent = 0;
+  }
+  endEvent(from: number): void {
+    const added = this.flights.slice(from);
+    if (added.length === 0) return;
+    this.cursor = Math.max(...added.map((f) => f.delay + (f.defer ?? 0) + CARD_FLIGHT_MS)) + EVENT_SETTLE_MS;
   }
   /** Paskahousun paljastettu kortti (reveal) ja sen pelaaja: seuraava play/pickUp ei lennä sitä uudestaan. */
   revealed: { card: string; player: number } | null = null;
   add(card: string | null, from: Anchor, to: Anchor, defer?: number, flip?: true): void {
-    const delay = Math.min(MAX_DELAY, this.evIdx * EVENT_GAP + this.inEvent * CARD_GAP);
+    const delay = this.eventStart + this.inEvent * CARD_GAP;
     this.inEvent++;
     const f: Flight = { card, from, to, delay };
     if (defer) f.defer = defer;
@@ -381,9 +387,9 @@ export function deriveFlights(events: readonly GameEvent[], ctx: FlightCtx): Der
     if (ev.type === 'giveCard') covered.add(`give:${p}`);
     if (ev.type === 'takeCard') covered.add(`take:${p}`);
   }
-  events.forEach((ev, i) => {
+  events.forEach((ev) => {
     const before = b.count;
-    b.beginEvent(i);
+    b.beginEvent();
     switch (ctx.game) {
       case 'kasino':
       case 'laistokasino': kasinoEvent(ev, b); break;
@@ -395,10 +401,31 @@ export function deriveFlights(events: readonly GameEvent[], ctx: FlightCtx): Der
       case 'ramina': raminaEvent(ev, b, ctx); break;
       default:
     }
+    b.endEvent(before);
     const actor = int(ev.player) ?? int(ev.winner);
     if (b.count === before && actor !== undefined && ev.visibleTo === undefined && ev.type !== 'redKingRejected') pulses.add(actor);
   });
   return { flights: b.flights, pulses: [...pulses], intoSeat: b.intoSeat };
+}
+
+/** Uuden Paskahousu-pöydän aloitusjako: viisi selkäkorttia poistoon, sitten kädet paikoille. */
+export function initialDealFlights(view: BaseView, game: string): Flight[] {
+  if (game !== 'paskahousu' || view.phase === 'finished') return [];
+  const removed = view.piles.find((p) => p.id === 'removed')?.count ?? 0;
+  if (removed !== 5) return [];
+  const out: Flight[] = [];
+  for (let i = 0; i < 5; i++) out.push({ card: null, from: { k: 'deck' }, to: pileAt('removed'), delay: i * CARD_GAP });
+  let cursor = (5 - 1) * CARD_GAP + CARD_FLIGHT_MS + EVENT_SETTLE_MS;
+  const maxHand = Math.max(0, ...view.players.map((p) => p.handCount));
+  for (let round = 0; round < Math.min(maxHand, MAX_BACKS); round++) {
+    for (let seat = 0; seat < view.players.length; seat++) {
+      if (view.players[seat].handCount > round) {
+        out.push({ card: null, from: { k: 'deck' }, to: seatAt(seat), delay: cursor });
+        cursor += CARD_GAP;
+      }
+    }
+  }
+  return out;
 }
 
 /**

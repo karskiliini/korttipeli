@@ -153,6 +153,33 @@ struct CardFlightPlanTests {
         #expect(hidden.first?.from == .pile("hidden-0") && hidden.first?.to == .pile("pile"))
     }
 
+    @Test func burnAndFollowingPlayRunInEventOrder() {
+        let c = ctx("paskahousu", piles: ["deck", "pile", "removed"])
+        let f = plan([
+            ev(["type": "play", "player": 0, "cards": cards("TH")]),
+            ev(["type": "burn", "player": 0, "count": 2]),
+            ev(["type": "play", "player": 0, "cards": cards("4H")]),
+        ], c)
+        let first = f.first { $0.card == Card("TH")! }!
+        let burn = f.first { $0.to == .pile("removed") }!
+        let after = f.first { $0.card == Card("4H")! }!
+        #expect(burn.delay >= first.delay + FlightPlanner.flightTime)
+        #expect(after.delay >= burn.delay + FlightPlanner.flightTime)
+    }
+
+    @Test func initialDealMovesFiveBacksBeforeHands() {
+        let view = BaseView(
+            game: "paskahousu", viewer: .seat(0), numPlayers: 2, phase: "playing", result: nil,
+            activePlayers: [0], players: [PlayerView(handCount: 5), PlayerView(handCount: 5)],
+            piles: [PileView(id: "deck", label: "", cards: [], count: 37), PileView(id: "removed", label: "", cards: [], count: 5)], status: ""
+        )
+        let b = FlightPlanner.initialDealBatch(id: 1, view: view, game: "paskahousu", reduceMotion: false)!
+        let removed = b.flights.filter { $0.to == .pile("removed") }
+        let dealt = b.flights.filter { if case .seat = $0.to { true } else { false } }
+        #expect(removed.count == 5 && dealt.count == 10)
+        #expect(dealt.map(\.delay).min()! > removed.map { $0.delay + FlightPlanner.flightTime }.max()!)
+    }
+
     @Test func drawPublicAndPrivateAreNotDoubled() {
         let c = ctx("paskahousu", piles: ["deck", "pile"])
         let mine = plan([ev(["type": "draw", "player": 0, "count": 2]), ev(["type": "drawn", "player": 0, "cards": cards("2S", "3S"), "visibleTo": .array([0])])], c)

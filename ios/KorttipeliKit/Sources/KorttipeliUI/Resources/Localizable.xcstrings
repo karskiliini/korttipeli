@@ -1081,16 +1081,6 @@
         }
       }
     },
-    "Tyhjennä valinta": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clear selection"
-          }
-        }
-      }
-    },
     "Täytä boteilla": {
       "localizations": {
         "en": {
@@ -4185,6 +4175,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose deal"
+          }
+        }
+      }
+    },
+    "Kaato %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Burn %lld"
+          }
+        }
+      }
+    },
+    "Kaatokortti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Burn card"
+          }
+        }
+      }
+    },
+    "Poistettu ennen jakoa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed before the deal"
+          }
+        }
+      }
+    },
+    "Poistopakka": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard pile"
+          }
+        }
+      }
+    },
+    "Tarkastele poistopakkaa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspect discard pile"
           }
         }
       }

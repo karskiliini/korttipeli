@@ -6,7 +6,7 @@ describe('botti: neljä samaa (burnFour/keepFour)', () => {
   it('kaataa aina, ja kaikki pelit päättyvät oletus-, neloset- ja legacy-asetuksilla', () => {
     const game = GAMES.find((g) => g.id === 'paskahousu')!;
     let burns = 0;
-    for (const cfg of [{}, { fourOfKindBurns: true, multiCardMaxRank: 15 }, { strictBurners: false, fourOfKindChoice: false, fourOfKindBurns: false }]) {
+    for (const cfg of [{}, { fourOfKindBurns: true, multiCardMaxRank: 15 }, { fourOfKindChoice: false, fourOfKindBurns: false }]) {
       for (const n of [2, 3, 5]) {
         for (const seed of [1, 2, 3, 4]) {
           const pick = createBotPicker(createBotRandom(seed));

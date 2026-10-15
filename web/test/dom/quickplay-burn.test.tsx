@@ -312,35 +312,43 @@ describe('Paskahousun kaato: kaatokortti jää näkyviin 2 s', () => {
     await open(h, pre());
     h.push({ type: 'game.event', tableId: 't1', seq: 5, events: burnEvents } as never);
     h.push({ type: 'game.view', tableId: 't1', seq: 5, view: post(), turn: { activeSeats: [2], deadline: null } });
+    expect(screen.queryByTestId('burn-banner')).toBeNull();
+    expect(audio).toHaveLength(0);
+    act(() => void vi.advanceTimersByTime(600)); // kaatokortin lyönti lentää ensin loppuun
     expect(screen.getByTestId('burn-banner')).toHaveTextContent('Kaato!');
     expect(document.querySelectorAll('[data-pile="pile"] [data-pcard]')).toHaveLength(3);
     expect(document.querySelector('[data-pile="pile"] [data-pcard="TH"]')).not.toBeNull();
     expect(audio.length).toBeGreaterThan(0);
     act(() => void vi.advanceTimersByTime(1900));
     expect(document.querySelectorAll('[data-pile="pile"] [data-pcard]')).toHaveLength(3);
-    expect(document.querySelectorAll('[data-testid="flight"][data-card="back"]')).toHaveLength(0);
+    // Jonossa olevat lentoelementit ovat DOM:ssa, mutta niiden animaatioviive alkaa vasta pidätyksen jälkeen.
+    expect(document.querySelectorAll('[data-testid="flight"][data-card="back"]')).toHaveLength(3);
     act(() => void vi.advanceTimersByTime(150)); // t = 2050: pidätys päättynyt, mutta selkäpuolilento ei ole vielä alkanut
     expect(document.querySelectorAll('[data-pile="pile"] [data-pcard]')).toHaveLength(0);
     expect(screen.queryByTestId('burn-banner')).toBeNull();
-    expect(document.querySelectorAll('[data-testid="flight"][data-card="back"]')).toHaveLength(0);
+    expect(document.querySelectorAll('[data-testid="flight"][data-card="back"]')).toHaveLength(3);
     act(() => void vi.advanceTimersByTime(150)); // t = 2200
     expect(document.querySelectorAll('[data-testid="flight"][data-card="back"]').length).toBeGreaterThanOrEqual(3);
   });
 
   it('englanniksi "Burn!"', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     setLocale('en');
     const h = makeHarness();
     await open(h, pre());
     h.push({ type: 'game.event', tableId: 't1', seq: 5, events: burnEvents } as never);
+    act(() => void vi.advanceTimersByTime(600));
     expect(screen.getByTestId('burn-banner')).toHaveTextContent('Burn!');
   });
 
   it('Äänet pois: ääntä ei soiteta', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const audio = stubAudio();
     localStorage.setItem('korttipeli.sounds', '0');
     const h = makeHarness();
     await open(h, pre());
     h.push({ type: 'game.event', tableId: 't1', seq: 5, events: burnEvents } as never);
+    act(() => void vi.advanceTimersByTime(600));
     expect(audio).toHaveLength(0);
     expect(screen.getByTestId('burn-banner')).toBeInTheDocument();
   });

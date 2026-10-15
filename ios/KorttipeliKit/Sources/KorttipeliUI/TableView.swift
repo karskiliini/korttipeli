@@ -34,11 +34,13 @@ struct TableView: View {
     /// Valepaska: valittu ilmoitettava arvo (1–13), jota "Lyö"-painike käyttää.
     @State private var chosenClaim: Int?
     @State private var showResult = true
+    @State private var showBurnHistory = false
     /// Kasino/laistokasino: jakojen pisteyhteenvedot ja näytetäänkö jaon lopun yhteenveto.
     @State private var dealHistory: [DealSummary] = []
     @State private var showDealSummary = false
     /// Pidättää tulosikkunan hetken, kun peli päättyy katsottaessa, jotta voitto/häviö-reaktiot ehtivät näkyä himmentämättöminä.
     @State private var resultHeld = false
+    @State private var resultDelayTask: Task<Void, Never>?
     @Environment(\.kpReduceMotion) private var reduceMotion
     @State private var panelOpen = false
     @State private var containerWidth: CGFloat = 390
@@ -57,6 +59,7 @@ struct TableView: View {
     /// Aktiiviset lentoerät (kortit lentävät lähteestä kohteeseen) ja juokseva erätunniste.
     @State private var flightBatches: [FlightBatch] = []
     @State private var flightCounter = 0
+    @State private var flightQueueEnd = Date.distantPast
     /// Valittu (esikatseltava) ottokombinaatio.
     @State private var previewIndex: Int?
     /// Lennot, jotka ovat jo laskeutuneet (kohdekortit piilotetaan laskeutumiseen asti).
@@ -163,7 +166,10 @@ struct TableView: View {
         .environment(\.tablePick, tablePick)
         .environment(\.pileTaps, pileTaps)
         .onChange(of: mainPileCards) { _, new in if !new.isEmpty { knownPile = new } }
-        .onAppear { knownPile = mainPileCards }
+        .onAppear {
+            knownPile = mainPileCards
+            startInitialDealIfNeeded()
+        }
         .environment(\.redKingReveal, redKingReveal)
         .onChange(of: session.seq) { _, _ in selected = []; selectedTable = []; previewIndex = nil }
         .onChange(of: selected) { _, _ in previewIndex = nil }
@@ -189,8 +195,8 @@ struct TableView: View {
             react(ReactionMapper.reactions(game: session.table?.gameType ?? "", events: fresh))
             if let r = RedKingRejection.latest(in: fresh) { showRejection(r) }
             let pileBefore = knownPile
-            startBurnHold(fresh)
-            startFlights(fresh, pileBefore: pileBefore)
+            let burnDelay = startFlights(fresh, pileBefore: pileBefore)
+            startBurnHold(fresh, delay: burnDelay)
             if CaptureChoice.supports(game: gameType) {
                 let r = DealSummaryLogic.apply(events: fresh, to: dealHistory, showing: showDealSummary, mySeat: mySeat)
                 dealHistory = r.history
@@ -202,13 +208,21 @@ struct TableView: View {
                 showDealSummary = false
                 react(ReactionMapper.reactions(result: r))
                 resultHeld = true
-                Task {
-                    try? await Task.sleep(for: .seconds(ReactionMapper.duration))
-                    withAnimation(.easeInOut(duration: 0.3).unless(reduceMotion)) { resultHeld = false }
-                }
+                Task { await Task.yield(); scheduleResultAfterAnimations() }
+            } else {
+                resultDelayTask?.cancel()
+                resultHeld = false
             }
         }
+        .onChange(of: flightBatches.isEmpty) { _, _ in scheduleResultAfterAnimations() }
+        .onChange(of: burnHold == nil) { _, _ in scheduleResultAfterAnimations() }
+        .onChange(of: revealHold == nil) { _, _ in scheduleResultAfterAnimations() }
         .overlay { if let r = session.result, showResult, !resultHeld { resultOverlay(r) } }
+        .overlay {
+            if showBurnHistory, let history = BurnHistoryDetails.from(details: session.result?.details) {
+                burnHistoryOverlay(history)
+            }
+        }
         .overlay {
             if showDealSummary, session.result == nil, !dealHistory.isEmpty { dealSummaryOverlay }
         }
@@ -232,8 +246,16 @@ struct TableView: View {
 
     /// Pinon nosto napauttamalla pinoa, kun nosto on laillinen siirto (oma vuoro).
     private var pileTaps: [PileTap] {
-        guard myTurn else { return [] }
         var taps: [PileTap] = []
+        if gameType == "paskahousu",
+           session.result != nil,
+           BurnHistoryDetails.from(details: session.result?.details) != nil {
+            taps.append(PileTap(
+                pileID: "removed",
+                label: String(localized: "Tarkastele poistopakkaa", bundle: .module)
+            ) { showBurnHistory = true })
+        }
+        guard myTurn else { return taps }
         if gameType == "paskahousu", let m = MoveSelection.pickUpMove(in: moves) {
             taps.append(PileTap(pileID: "pile", label: String(localized: "Nosta pino", bundle: .module)) { play(m) })
         }
@@ -246,37 +268,47 @@ struct TableView: View {
     }
 
     /// Kaato: pidä kaatokortit pinon päällä, soita ääni ja näytä "Kaato!".
-    private func startBurnHold(_ fresh: [JSONValue]) {
+    private func startBurnHold(_ fresh: [JSONValue], delay: Double) {
         guard gameType == "paskahousu" else { return }
         let types = fresh.compactMap { $0["type"]?.stringValue }
         defer { if types.contains("burn") || types.contains("pickUp") { knownPile = [] } }
         burnCounter += 1
         guard let hold = BurnLogic.hold(events: fresh, knownPile: knownPile, n: burnCounter) else { return }
-        burnHold = hold
-        BurnSound.play()
-        // Tapahtuma tulee ennen kaadon jälkeistä näkymää: nykyinen poistomäärä on kaatoa edeltävä (peräkkäisessä kaadossa pidetään ensimmäinen).
-        if removedBefore == nil { removedBefore = base?.piles.first { $0.id == "removed" }?.count ?? 0 }
-        removedHeldCount += hold.count
-        let held = removedHeldCount
-        removedTask?.cancel()
-        removedTask = Task {
-            try? await Task.sleep(for: .seconds(BurnLogic.removedHoldTime(count: held, reduceMotion: reduceMotion)))
-            if !Task.isCancelled { removedBefore = nil; removedHeldCount = 0 }
-        }
         burnTask?.cancel()
         burnTask = Task {
+            if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
+            guard !Task.isCancelled else { return }
+            burnHold = hold
+            BurnSound.play()
+            // Tapahtuma tulee ennen kaadon jälkeistä näkymää: nykyinen poistomäärä on kaatoa edeltävä.
+            if removedBefore == nil { removedBefore = base?.piles.first { $0.id == "removed" }?.count ?? 0 }
+            removedHeldCount += hold.count
+            let held = removedHeldCount
+            removedTask?.cancel()
+            removedTask = Task {
+                try? await Task.sleep(for: .seconds(BurnLogic.removedHoldTime(count: held, reduceMotion: reduceMotion)))
+                if !Task.isCancelled { removedBefore = nil; removedHeldCount = 0 }
+            }
             try? await Task.sleep(for: .seconds(BurnLogic.holdTime))
             if !Task.isCancelled { withAnimation(.easeOut(duration: 0.2).unless(reduceMotion)) { burnHold = nil } }
         }
     }
 
     /// Käynnistää tapahtumista johdetun lentoerän; poistaa sen kun animaatio on päättynyt. Reduce Motion: ei liikettä.
-    private func startFlights(_ events: [JSONValue], pileBefore: [Card]) {
+    @discardableResult
+    private func startFlights(_ events: [JSONValue], pileBefore: [Card]) -> Double {
         let ctx = FlightContext(game: gameType, mySeat: mySeat, numPlayers: base?.numPlayers ?? seats.count,
                                 pileIDs: Set(base?.piles.map(\.id) ?? []))
         flightCounter += 1
-        guard let batch = FlightPlanner.batch(id: flightCounter, events: events, context: ctx, reduceMotion: reduceMotion) else { return }
+        guard var batch = FlightPlanner.batch(id: flightCounter, events: events, context: ctx, reduceMotion: reduceMotion) else { return 0 }
+        let queued = max(0, flightQueueEnd.timeIntervalSinceNow)
+        if queued > 0 {
+            for i in batch.flights.indices { batch.flights[i].delay += queued }
+        }
+        flightQueueEnd = Date().addingTimeInterval(batch.duration + FlightPlanner.eventGap)
         flightBatches.append(batch)
+        let burnStart = batch.flights.filter { $0.to == .pile("removed") }
+            .map { max(0, $0.delay - BurnLogic.flightDelay) }.min() ?? queued
         let id = batch.id
         if gameType == "paskahousu", let hold = RevealHold.make(events: events, knownPile: pileBefore, batch: batch) {
             revealHold = hold
@@ -290,6 +322,31 @@ struct TableView: View {
             try? await Task.sleep(for: .seconds(batch.duration + 0.2))
             flightBatches.removeAll { $0.id == id }
             landedFlights = landedFlights.filter { !$0.hasPrefix("\(id)-") }
+        }
+        return burnStart
+    }
+
+    private func startInitialDealIfNeeded() {
+        guard flightBatches.isEmpty, let base else { return }
+        flightCounter += 1
+        guard let batch = FlightPlanner.initialDealBatch(id: flightCounter, view: base, game: gameType, reduceMotion: reduceMotion) else { return }
+        flightQueueEnd = Date().addingTimeInterval(batch.duration + FlightPlanner.eventGap)
+        flightBatches.append(batch)
+        let id = batch.id
+        Task {
+            try? await Task.sleep(for: .seconds(batch.duration + 0.2))
+            flightBatches.removeAll { $0.id == id }
+            landedFlights = landedFlights.filter { !$0.hasPrefix("\(id)-") }
+        }
+    }
+
+    private func scheduleResultAfterAnimations() {
+        resultDelayTask?.cancel()
+        guard session.result != nil, flightBatches.isEmpty, burnHold == nil, revealHold == nil else { return }
+        resultDelayTask = Task {
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled, flightBatches.isEmpty, burnHold == nil, revealHold == nil else { return }
+            withAnimation(.easeInOut(duration: 0.3).unless(reduceMotion)) { resultHeld = false }
         }
     }
 
@@ -619,9 +676,6 @@ struct TableView: View {
                     .buttonStyle(.borderedProminent).tint(Color(hex: 0x1B6B3A))
                     .lineLimit(2)
             }
-            if !none {
-                Button { selected = []; selectedTable = [] } label: { Text("Tyhjennä valinta", bundle: .module) }.buttonStyle(.bordered)
-            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -679,7 +733,7 @@ struct TableView: View {
                 guard let start = swipeStart else { return }
                 let x = v.location.x
                 let cur = x < 0 ? 0 : (SwipeSelection.cardIndex(atX: x, count: hand.count, step: step, cardWidth: cw) ?? hand.count - 1)
-                let next = SwipeSelection.swept(hand: hand, start: start, current: cur)
+                let next = SwipeSelection.swept(hand: hand, start: start, current: cur, moves: moves)
                 if next != swipeSel { swipeSel = next }
             }
             .onEnded { _ in
@@ -881,6 +935,66 @@ struct TableView: View {
         return AnyView(plainResultOverlay(r))
     }
 
+    private func burnHistoryOverlay(_ history: BurnHistoryDetails) -> some View {
+        ZStack {
+            Color.black.opacity(0.55).ignoresSafeArea()
+                .onTapGesture { showBurnHistory = false }
+                .accessibilityHidden(true)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack {
+                        Text("Poistopakka", bundle: .module).font(.title2.bold())
+                        Spacer()
+                        Button { showBurnHistory = false } label: {
+                            Image(systemName: "xmark.circle.fill").font(.title2)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Sulje", bundle: .module))
+                    }
+                    if !history.removedBeforeDeal.isEmpty {
+                        burnHistoryGroup(
+                            title: String(localized: "Poistettu ennen jakoa", bundle: .module),
+                            cards: history.removedBeforeDeal,
+                            burnCard: nil
+                        )
+                    }
+                    ForEach(Array(history.burns.enumerated()), id: \.offset) { index, burn in
+                        burnHistoryGroup(
+                            title: String(localized: "Kaato \(index + 1)", bundle: .module),
+                            cards: burn.cards,
+                            burnCard: burn.burnCard
+                        )
+                    }
+                }
+                .padding(18)
+            }
+            .frame(maxWidth: 560, maxHeight: 620)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+            .padding()
+        }
+        .transition(.opacity)
+    }
+
+    private func burnHistoryGroup(title: String, cards: [Card], burnCard: Card?) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(title).font(.headline)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 52), spacing: 8)], spacing: 8) {
+                ForEach(Array(cards.enumerated()), id: \.offset) { _, card in
+                    VStack(spacing: 3) {
+                        CardFaceView(card: card, width: 46, finnishIndex: finnishIndex)
+                        if card == burnCard {
+                            Text("Kaatokortti", bundle: .module)
+                                .font(.caption2.bold())
+                                .foregroundStyle(.orange)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(10)
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
+    }
+
     private func casinoResultOverlay(_ r: GameResult, _ d: CasinoResultDetails) -> some View {
         ZStack {
             Color.black.opacity(0.55).ignoresSafeArea()
@@ -951,6 +1065,33 @@ struct TableView: View {
             .padding()
         }
         .transition(.opacity)
+    }
+}
+
+struct BurnHistoryDetails: Equatable, Sendable {
+    struct Burn: Equatable, Sendable {
+        let cards: [Card]
+        let burnCard: Card?
+    }
+
+    let removedBeforeDeal: [Card]
+    let burns: [Burn]
+
+    static func from(details: JSONValue?) -> BurnHistoryDetails? {
+        guard let details = details?.objectValue else { return nil }
+        let removed = cards(details["removedBeforeDeal"])
+        let burns = details["burnHistory"]?.arrayValue?.compactMap { value -> Burn? in
+            guard let item = value.objectValue else { return nil }
+            let group = cards(item["cards"])
+            guard !group.isEmpty else { return nil }
+            return Burn(cards: group, burnCard: item["burnCard"]?.stringValue.flatMap(Card.init))
+        } ?? []
+        guard !removed.isEmpty || !burns.isEmpty else { return nil }
+        return BurnHistoryDetails(removedBeforeDeal: removed, burns: burns)
+    }
+
+    private static func cards(_ value: JSONValue?) -> [Card] {
+        value?.arrayValue?.compactMap { $0.stringValue.flatMap(Card.init) } ?? []
     }
 }
 

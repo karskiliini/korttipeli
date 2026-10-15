@@ -35,7 +35,7 @@
 // - 10 kaataa, kun päällä on 3–9 (hardTwo=false: myös kakkonen, koska se on tällöin pienin kortti,
 //   eli 10 kaataa 2–9; aceIsHigh14: 10 kaataa minkä tahansa kortin). Ässä kaataa, kun
 //   päällä on kuvakortti J/Q/K (aceIsHigh14: ässä on tavallinen ylin kortti, arvo 14). Ässä ja 10
-//   voi muuten pelata normaalin vähintään-yhtä-suuri-säännön mukaan vain strictBurners=false (legacy); ks. strictBurners.
+//   eivät ole laillisia muille korteille.
 //   Kaadossa pino ja kaataja poistetaan ("Poistetut") ja kaataja jatkaa.
 // - 10 (ja ässä, jos ei aceIsHigh14) tyhjään pöytään ei kaada: se jää pinoon ja seuraavan pelaajan
 //   ainoa siirto on nostaa se (hän menettää vuoronsa, nosto päättää vuoron).
@@ -61,7 +61,8 @@
 //   (sen päälle käy mikä tahansa, myös musta kakkonen) eikä esim. K:n päälle. TULKINNAT: punaisia kakkosia
 //   saa lyödä useita multiCardMaxRank-rajan mukaan; 10 kaataa punaisen kakkosen päällä kuten 3–9 (ei hard);
 //   (15.10. korjattu: kuvakortin vähimmäispohja estää kuvakortin punaisen kakkosen päälle, ks. minRankForFaceCards); neljä samaa
-//   -kaato käyttää oikeaa arvoa (rankOf). Aloittajasääntö (punainen 2, 3 …) ei muutu. Valepaskassa ilmoitus
+//   -kaato käyttää efektiivistä arvoa (effRank), joten punaiset ja mustat kakkoset eivät muodosta neljää samaa.
+//   Aloittajasääntö (punainen 2, 3 …) ei muutu. Valepaskassa ilmoitus
 //   on pelkkä arvo ilman maata, joten ilmoitus "2" tarkoittaa aina kovaa kakkosta (punaisen kakkosen saa
 //   ilmoittaa kakkoseksi, kuten mitä tahansa korttia). Ilman hardTwo:ta kaikki kakkoset ovat tavallisia.
 //   Legacy: vanhoille tallennetuille peleille redTwoOrdinary = false (kaikki kakkoset kovia).
@@ -79,13 +80,13 @@
 //   vain ilmoitetun 7+ päälle). 3 = ei rajoitusta (silloin punainenkaan 2 ei estä). Aiemmin koodi käsitteli
 //   punaisen kakkosen arvona 3, joten pohjalla > 3 se esti jo, mutta oletus 3 ei rajoittanut mitään. Legacy:
 //   vanhoille tallennetuille peleille minRankForFaceCards = 3 (GameModule.legacyConfigDefaults), replay ennallaan.
-// - strictBurners (oletus päällä; käyttäjä 15.10.): ässän saa lyödä VAIN kuvakortin (J/Q/K) päälle (kaataa)
+// - Kaatokorttien perussääntö (käyttäjä 15.10.): ässän saa lyödä VAIN kuvakortin (J/Q/K) päälle (kaataa)
 //   ja 10:n VAIN päälle 2–9 (punainen 2 mukaan lukien, redTwoOrdinary; kaataa). Ässä 3–9:n, 10:n, ässän tai
 //   punaisen kakkosen päälle ja 10 kuvakortin, ässän tai 10:n päälle on laiton (koodit paskahousu.aceOnlyOnFace /
 //   tenOnlyOnLow). Mustan kovan kakkosen päälle edelleen vain kakkonen (onTwoOnlyTwo ensin). Tyhjään pöytään
 //   lyöty 10/A ja kuollut pino ennallaan. TULKINTA: aceIsHigh14-tilassa sääntö ei koske ässää (tavallinen ylin
-//   kortti) eikä 10:tä (kaataa kaiken), joten strictBurners ei vaikuta siellä. Valepaskassa sama sääntö
-//   ilmoitetuille arvoille (legalClaims käyttää canPlayRank:ia). Legacy: vanhoille peleille false.
+//   kortti) eikä 10:tä (kaataa kaiken). Valepaskassa sama sääntö koskee ilmoitettuja arvoja
+//   (legalClaims käyttää canPlayRank:ia). Sääntö ei ole asetuksella pois kytkettävissä.
 // - fourOfKindBurns (oletus nyt päällä): jos pinon neljä päällimmäistä korttia ovat samanarvoiset (usealla
 //   lyönnillä, kenen tahansa lyöminä; viides+ samaa keepFourin jälkeen tarjoaa valinnan uudelleen), pino saa
 //   kaataa. fourOfKindChoice (oletus päällä): lyöjä valitsee siirrolla burnFour (pino poistetaan, sama burn-
@@ -218,6 +219,7 @@ import type {
 
 export interface PaskahousuConfig {
   handSize: number;
+  burnFiveBeforeDeal: boolean;
   aceIsHigh14: boolean;
   hardTwo: boolean;
   anyOnTwo: boolean;
@@ -230,7 +232,6 @@ export interface PaskahousuConfig {
   tryDeckAlways: boolean;
   fourOfKindBurns: boolean;
   fourOfKindChoice: boolean;
-  strictBurners: boolean;
   faceDownTableCards: boolean;
   tableCardSwap: boolean;
   bluffMode: 'none' | 'valepaska';
@@ -245,6 +246,10 @@ export interface PaskahousuState extends BaseState<PaskahousuConfig> {
   pile: Card[];
   /** Kaadetut kortit. */
   removed: Card[];
+  /** Kortit, jotka poistettiin ennen jakoa (osa removed-pakkaa). Puuttuu vanhoista tiloista. */
+  removedBeforeDeal?: Card[];
+  /** Toteutuneet kaadot muodostumisjärjestyksessä. Puuttuu vanhoista tiloista. */
+  burnHistory?: { cards: Card[]; burnCard: Card | null }[];
   current: PlayerIndex;
   /** Tyhjäksi päässeet. */
   out: boolean[];
@@ -323,6 +328,14 @@ export const configSchema: ConfigSchema = {
       enum: [5, 6],
       enumTitles: ['5 korttia', '6 korttia'],
       enumTitlesEn: ['5 cards', '6 cards'],
+    },
+    burnFiveBeforeDeal: {
+      type: 'boolean',
+      title: 'Viisi korttia poistoon ennen jakoa',
+      titleEn: 'Remove five cards before the deal',
+      description: 'Sekoitetusta pakasta siirretään viisi korttia kuvapuoli alaspäin poistopakkaan ennen jakoa. Kortit paljastetaan vasta pelin päätyttyä.',
+      descriptionEn: 'Five cards are moved face down from the shuffled deck to the discard pile before the deal. They are revealed only after the game ends.',
+      default: true,
     },
     aceIsHigh14: {
       type: 'boolean',
@@ -422,14 +435,6 @@ export const configSchema: ConfigSchema = {
       titleEn: 'Four of a kind is optional',
       description: 'Lyöjä valitsee, kaadetaanko pino (jatkaa itse) vai jääkö se (vuoro seuraavalle). Ilman tätä pino kaatuu aina automaattisesti. Vaikuttaa vain, kun neljä samaa kaataa.',
       descriptionEn: 'The player chooses whether to burn the pile (and continue) or leave it (turn passes on). Without this the pile always burns automatically. Only matters when four of a kind burns.',
-      default: true,
-    },
-    strictBurners: {
-      type: 'boolean',
-      title: 'Ässä ja 10 vain kaatamaan',
-      titleEn: 'Ace and 10 only to burn',
-      description: 'Ässän saa lyödä vain kuvakortin (J, Q, K) päälle ja 10:n vain 2–9:n päälle; molemmat kaatavat. Muuten ne ovat laittomia (tyhjään pöytään edelleen kuollut pino). Ei vaikuta, jos ässä on ylin.',
-      descriptionEn: 'An ace may only be played on a face card (J, Q, K) and a 10 only on a 2–9; both burn the pile. Otherwise they are illegal (on an empty table they still make a dead pile). No effect when the ace is high.',
       default: true,
     },
     faceDownTableCards: {
@@ -535,7 +540,7 @@ function canPlayRank(cfg: PaskahousuConfig, top: number | null, dead: boolean, r
   // Kova kakkonen käy kaiken päälle paitsi 10:n ja ässän (kaatajakortit).
   if (rank === 2) return cfg.hardTwo ? topR !== 10 && topR !== 1 : topR === 2;
   if (rank === 10 && cfg.aceIsHigh14) return true;
-  if (cfg.strictBurners && !cfg.aceIsHigh14) {
+  if (!cfg.aceIsHigh14) {
     // Ässä vain kuvakortin päälle, 10 vain 2–9:n (myös punainen 2, pseudoarvo 0) päälle.
     if (rank === 1 && !(topR >= 11 && topR <= 13)) return false;
     if (rank === 10 && !(topR === 0 || (topR >= 2 && topR <= 9))) return false;
@@ -726,8 +731,21 @@ function finishGame(s: PaskahousuState): void {
     winners: [...s.finishOrder],
     losers: left,
     ...(left.length === 1 ? summaryOf('eng.paskahousu.result.loser', { seat: loser + 1 }) : summaryOf('eng.common.gameEnded')),
-    details: { finishOrder: [...s.finishOrder] },
+    details: {
+      finishOrder: [...s.finishOrder],
+      removedBeforeDeal: [...(s.removedBeforeDeal ?? [])],
+      burnHistory: (s.burnHistory ?? []).map((group) => ({ cards: [...group.cards], burnCard: group.burnCard })),
+    },
   };
+}
+
+/** Siirtää nykyisen pinon poistoon ja tallentaa sen yhdeksi tarkasteltavaksi kaatoryhmäksi. */
+function recordBurn(s: PaskahousuState): number {
+  const cards = [...s.pile];
+  s.removed.push(...cards);
+  (s.burnHistory ??= []).push({ cards, burnCard: cards.at(-1) ?? null });
+  s.pile = [];
+  return cards.length;
 }
 
 /**
@@ -750,15 +768,13 @@ function resolvePlay(s: PaskahousuState, player: PlayerIndex, cards: Card[], eve
   let fourChoice = false;
   if (!burn && !s.dead && cfg.fourOfKindBurns && s.pile.length >= 4) {
     const last4 = s.pile.slice(-4);
-    if (last4.every((c) => rankOf(c) === rankOf(cards[0]))) {
+    if (last4.every((c) => effRank(cfg, c) === effRank(cfg, cards[0]))) {
       if (cfg.fourOfKindChoice) fourChoice = true;
       else burn = true;
     }
   }
   if (burn) {
-    s.removed.push(...s.pile);
-    events.push({ type: 'burn', player, count: s.pile.length });
-    s.pile = [];
+    events.push({ type: 'burn', player, count: recordBurn(s) });
   }
 
   refill(s, player, events);
@@ -769,9 +785,7 @@ function resolvePlay(s: PaskahousuState, player: PlayerIndex, cards: Card[], eve
     if (fourChoice) {
       // Pääsi ulos neljännellä: ei valintaa, pino kaadetaan automaattisesti (kuten ennen valintaa).
       fourChoice = false;
-      s.removed.push(...s.pile);
-      events.push({ type: 'burn', player, count: s.pile.length });
-      s.pile = [];
+      events.push({ type: 'burn', player, count: recordBurn(s) });
     }
   }
   if (s.out.filter((o) => !o).length <= 1) {
@@ -928,9 +942,7 @@ function applyBluff(s: PaskahousuState, player: PlayerIndex, m: PaskahousuMove, 
   if (m.type === 'accept') {
     const burner = s.lastPlay!.player;
     events.push({ type: 'accept', player });
-    events.push({ type: 'burn', player: burner, count: s.pile.length });
-    s.removed.push(...s.pile);
-    s.pile = [];
+    events.push({ type: 'burn', player: burner, count: recordBurn(s) });
     s.claims = [];
     s.lastPlay = null;
     s.burnPending = false;
@@ -988,7 +1000,7 @@ function explainCards(s: PaskahousuState, cards: readonly Card[], pool: readonly
     if (rank === 0) return { code: 'paskahousu.redTwoOrdinary', params: { topRank: topChar } };
     if (top === 2 && cfg.hardTwo) return { code: 'paskahousu.onTwoOnlyTwo' };
     if (rank === 2 && cfg.hardTwo && (top === 10 || top === 1)) return { code: 'paskahousu.twoNotOnBurner', params: { topRank: topChar } };
-    if (cfg.strictBurners && !cfg.aceIsHigh14) {
+    if (!cfg.aceIsHigh14) {
       if (rank === 1) return { code: 'paskahousu.aceOnlyOnFace', params: { topRank: topChar } };
       if (rank === 10) return { code: 'paskahousu.tenOnlyOnLow', params: { topRank: topChar } };
     }
@@ -1086,13 +1098,13 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
   configSchema,
   presets,
   legacyConfigDefaults: {
+    burnFiveBeforeDeal: false,
     kaatoSingle: false,
     twoSingle: false,
     redTwoOrdinary: false,
     minRankForFaceCards: 3,
     tryDeckAlways: false,
     noFaceOnEmptyWhileDeck: false,
-    strictBurners: false,
     fourOfKindBurns: false,
     fourOfKindChoice: false,
   },
@@ -1106,6 +1118,7 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     const cfg = resolveConfig<PaskahousuConfig>(configSchema, config);
     const shuffled = shuffle(paskahousu.fullDeck(cfg, numPlayers), seedRng(seed));
     const deck = shuffled.items;
+    const removedBeforeDeal = cfg.burnFiveBeforeDeal ? deck.splice(0, 5) : [];
     if (cfg.faceDownTableCards && numPlayers * (2 * TABLE_SLOTS + cfg.handSize) > deck.length) {
       throw new ConfigError(
         `Paskahousu (pöytä- ja piilokortit): jako vaatii ${2 * TABLE_SLOTS + cfg.handSize} korttia/pelaaja, pakka riittää enintään ${Math.floor(deck.length / (2 * TABLE_SLOTS + cfg.handSize))} pelaajalle${cfg.twoDecks ? '' : ' (kokeile kahta pakkaa: twoDecks)'}`,
@@ -1135,7 +1148,9 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       hands,
       deck,
       pile: [],
-      removed: [],
+      removed: [...removedBeforeDeal],
+      removedBeforeDeal: [...removedBeforeDeal],
+      burnHistory: [],
       current: starter?.player ?? 0,
       out: hands.map(() => false),
       finishOrder: [],
@@ -1248,9 +1263,7 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       }
     } else if (m.type === 'burnFour') {
       s.fourPending = false;
-      s.removed.push(...s.pile);
-      events.push({ type: 'burn', player, count: s.pile.length });
-      s.pile = [];
+      events.push({ type: 'burn', player, count: recordBurn(s) });
       s.current = player;
     } else if (m.type === 'keepFour') {
       s.fourPending = false;

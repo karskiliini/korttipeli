@@ -42,8 +42,8 @@ struct FlightContext: Sendable {
 enum FlightPlanner {
     /// Yhden kortin lennon kesto sekunteina.
     static let flightTime = 0.5
-    /// Peräkkäisten tapahtumien porrastus.
-    static let eventGap = 0.45
+    /// Lyhyen asettumisen aika tapahtumien välissä; seuraava tapahtuma alkaa vasta edellisen lennon loputtua.
+    static let eventGap = 0.08
     /// Saman tapahtuman korttien porrastus.
     static let cardGap = 0.07
     /// Yhden tapahtuman korkeintaan näin monta korttia lentää (nosto 20 korttia ei tuki kerrosta).
@@ -108,15 +108,36 @@ enum FlightPlanner {
             }
             guard !fs.isEmpty else { continue }
             if revealed != nil { revealEnd = t + flightTime + revealPause }
+            var eventEnd = t
             for (i, f) in fs.prefix(maxCardsPerEvent).enumerated() {
                 var g = f
                 g.id = out.count
                 g.delay = t + Double(i) * cardGap + (e["type"]?.stringValue == "burn" ? BurnLogic.flightDelay : 0)
                 out.append(g)
+                eventEnd = max(eventEnd, g.delay + flightTime)
             }
-            t += eventGap
+            t = eventEnd + eventGap
         }
         return out
+    }
+
+    /// Uuden Paskahousu-pöydän aloitusjako: viisi selkäkorttia poistoon, sitten kädet paikoille.
+    static func initialDealBatch(id: Int, view: BaseView, game: String, reduceMotion: Bool) -> FlightBatch? {
+        guard !reduceMotion, game == "paskahousu", view.phase != "finished",
+              (view.piles.first { $0.id == "removed" }?.count ?? 0) == 5 else { return nil }
+        var flights: [CardFlight] = []
+        for i in 0..<5 {
+            flights.append(CardFlight(id: flights.count, from: .pile("deck"), to: .pile("removed"), card: nil, delay: Double(i) * cardGap))
+        }
+        var t = Double(4) * cardGap + flightTime + eventGap
+        let maxHand = view.players.map(\.handCount).max() ?? 0
+        for round in 0..<min(maxHand, maxCardsPerEvent) {
+            for seat in view.players.indices where view.players[seat].handCount > round {
+                flights.append(CardFlight(id: flights.count, from: .pile("deck"), to: .seat(seat), card: nil, delay: t))
+                t += cardGap
+            }
+        }
+        return FlightBatch(id: id, flights: flights)
     }
 
     /// Julkinen (vain määrä) ja yksityinen (kortit) versio samasta tapahtumasta: vain yksi animoidaan.

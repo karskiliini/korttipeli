@@ -14,11 +14,32 @@ enum SwipeSelection {
 
     /// Liukuman valinta: aloituskortti + kaikki samanarvoiset kortit aloituksen ja nykyisen kohdan välillä (suljettu väli).
     /// Eriarvoiset kortit ohitetaan mutta liuku jatkuu niiden yli. Paluu taaksepäin supistaa valintaa.
-    static func swept(hand: [Card], start: Int, current: Int) -> Set<Int> {
+    static func swept(hand: [Card], start: Int, current: Int, moves: [LabeledMove]? = nil) -> Set<Int> {
         guard hand.indices.contains(start) else { return [] }
         let rank = hand[start].rank
         let lo = max(0, min(start, current)), hi = min(hand.count - 1, max(start, current))
-        return Set((lo...hi).filter { hand[$0].rank == rank }).union([start])
+        var selected: Set<Int> = [start]
+        for i in lo...hi where i != start && hand[i].rank == rank {
+            let candidate = selected.union([i])
+            guard let moves else {
+                selected = candidate
+                continue
+            }
+            let cards = candidate.sorted().map { hand[$0] }
+            if moves.contains(where: { contains(cards, in: MoveSelection.cards(of: $0)) }) {
+                selected = candidate
+            }
+        }
+        return selected
+    }
+
+    private static func contains(_ chosen: [Card], in moveCards: [Card]) -> Bool {
+        var left = moveCards.map(\.code)
+        for card in chosen {
+            guard let i = left.firstIndex(of: card.code) else { return false }
+            left.remove(at: i)
+        }
+        return true
     }
 
     /// Onko liukuvalinta käytössä: oma vuoro, lyöntejä on, ei kasino/laisto (vain yksi kortti kerrallaan)

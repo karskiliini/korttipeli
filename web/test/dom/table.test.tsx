@@ -68,13 +68,14 @@ describe('TableScreen', () => {
     expect(handCard('7H')).toHaveAttribute('aria-pressed', 'false'); // valinta nollautuu
   });
 
-  it('valinta ilman vastaavaa siirtoa antaa vihjeen; Tyhjennä valinta toimii', async () => {
+  it('valinta ilman vastaavaa siirtoa antaa vihjeen; valittu kortti poistaa valinnan', async () => {
     const h = makeHarness();
     await open(h, { mySeat: 0 });
     const user = userEvent.setup();
     await user.click(handCard('KD'));
     expect(screen.getByText('Valitulle yhdistelmälle ei ole siirtoa.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Tyhjennä valinta' }));
+    expect(screen.queryByRole('button', { name: 'Tyhjennä valinta' })).toBeNull();
+    await user.click(handCard('KD'));
     expect(screen.queryByText('Valitulle yhdistelmälle ei ole siirtoa.')).toBeNull();
   });
 
@@ -248,16 +249,50 @@ describe('Paskahousu: piilotettu poistopakka', () => {
     expect(document.querySelectorAll('[data-pile="pile"] [data-pcard]')).toHaveLength(2);
   });
 
+  it('pelin päätyttyä poistopakan voi avata kaadoittain ja kaatokortti on merkitty', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+    const h = makeHarness();
+    const result = {
+      winners: [0], losers: [1], summary: 'Paikka 2 on paskahousu',
+      details: {
+        removedBeforeDeal: [],
+        burnHistory: [
+          { cards: ['5H', 'TH'], burnCard: 'TH' },
+          { cards: ['7C', '7D', '7H', '7S'], burnCard: '7S' },
+        ],
+      },
+    };
+    await open(h, { mySeat: 0, v: pileView(6) });
+    act(() => h.push({ type: 'game.view', tableId: 't1', seq: 5, view: view({ ...pileView(6), phase: 'finished', result, activePlayers: [], legalMoves: [] }), turn: { activeSeats: [], deadline: null } } as never));
+    expect(screen.queryByRole('button', { name: 'Katso pöytää' })).toBeNull();
+    act(() => void vi.advanceTimersByTime(2999));
+    expect(screen.queryByRole('button', { name: 'Katso pöytää' })).toBeNull();
+    act(() => void vi.advanceTimersByTime(1));
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.click(screen.getByRole('button', { name: 'Katso pöytää' }));
+    await user.click(screen.getByRole('button', { name: 'Tarkastele poistopakkaa' }));
+    const dialog = screen.getByRole('dialog', { name: 'Poistopakka' });
+    expect(within(dialog).getAllByText(/Kaato \d/)).toHaveLength(2);
+    expect(within(dialog).getAllByText('Kaatokortti')).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('kaato-tapahtuma lennättää kortit pinosta poistoon selkäpuoli ylöspäin (2 s pidätyksen jälkeen)', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const h = makeHarness();
       await open(h, { mySeat: 0, v: pileView(0) });
       h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'burn', player: 1, count: 2 }] } as never);
-      expect(document.querySelectorAll('[data-testid="flight"]')).toHaveLength(0);
-      act(() => void vi.advanceTimersByTime(2200));
       const fl = [...document.querySelectorAll('[data-testid="flight"]')] as HTMLElement[];
       expect(fl.map((f) => f.dataset.card)).toEqual(['back', 'back']);
+      expect(screen.getByText('Kaato!')).toBeInTheDocument();
+      act(() => void vi.advanceTimersByTime(1999));
+      expect(screen.getByText('Kaato!')).toBeInTheDocument();
+      act(() => void vi.advanceTimersByTime(2));
+      expect(screen.queryByText('Kaato!')).toBeNull();
     } finally {
       vi.useRealTimers();
     }
