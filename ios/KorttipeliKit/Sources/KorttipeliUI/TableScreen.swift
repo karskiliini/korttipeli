@@ -34,6 +34,12 @@ struct TableScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             ConnectionBanner().padding(.horizontal, 8)
+            // Sääntö-toast pöydän ulkopuolella (oma rivi pöydän yläpuolella): ei peitä pöytää eikä kättä.
+            if let p = rulePopup, rulePopups {
+                RulePopupView(text: p.text, onClose: { rulePopup = nil })
+                    .id(p.id)
+                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+            }
             if let session {
                 TableView(session: session, actions: TableActions(
                     move: { m in Task { await model.sendMove(m, tableId: tableId) } },
@@ -60,15 +66,7 @@ struct TableScreen: View {
         } message: {
             Text("Peli on kesken. Poistuessasi botti ottaa paikkasi ja peli jatkuu ilman sinua.", bundle: .module)
         }
-        .overlay(alignment: .top) {
-            if let p = rulePopup, rulePopups {
-                RulePopupView(text: p.text, onClose: { rulePopup = nil }, onDisable: { rulePopups = false; rulePopup = nil })
-                    .padding(.top, 54)
-                    .id(p.id)
-                    .transition(reduceMotion ? .opacity : .scale(scale: 0.9).combined(with: .opacity).combined(with: .move(edge: .top)))
-            }
-        }
-        .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.7), value: rulePopup)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: rulePopup)
         .overlay {
             OptionsDrawer(isOpen: $drawerOpen, onOpenRules: { drawerOpen = false; showGuide = true },
                           onLeave: { drawerOpen = false; requestLeave() })

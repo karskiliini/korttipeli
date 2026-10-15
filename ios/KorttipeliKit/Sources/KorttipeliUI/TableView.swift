@@ -27,6 +27,7 @@ struct TableView: View {
     var actions = TableActions()
 
     @AppStorage(CardIndex.storageKey) private var finnishIndex = false
+    @AppStorage(DimPreference.storageKey) private var dimUnplayable = true
     @State private var selected: Set<Int> = []
     /// Valitut omat avoimet pöytäkortit (indeksit pöytäpinon näkyviin kortteihin).
     @State private var selectedTable: Set<Int> = []
@@ -83,7 +84,7 @@ struct TableView: View {
     }
     private var hand: [Card] {
         guard let base, let s = mySeat, s < base.players.count else { return [] }
-        return base.players[s].handCards
+        return HandOrder.sorted(base.players[s].handCards, game: gameType, config: session.table?.variantConfig ?? [:])
     }
     /// Uusi peli -nappi: päättyneen pelin jälkeen istuvalle pelaajalle.
     private var canRematch: Bool { !isSpectator && mySeat != nil && session.result != nil && session.table?.status == .finished }
@@ -150,7 +151,7 @@ struct TableView: View {
         .animation(.snappy(duration: 0.25).unless(reduceMotion), value: selected)
         .animation(.snappy(duration: 0.25).unless(reduceMotion), value: selectedTable)
         .environment(\.tablePick, tablePick)
-        .environment(\.pileTap, pileTap)
+        .environment(\.pileTaps, pileTaps)
         .onChange(of: mainPileCards) { _, new in if !new.isEmpty { knownPile = new } }
         .onAppear { knownPile = mainPileCards }
         .environment(\.redKingReveal, redKingReveal)
@@ -219,9 +220,18 @@ struct TableView: View {
     }
 
     /// Pinon nosto napauttamalla pinoa, kun nosto on laillinen siirto (oma vuoro).
-    private var pileTap: PileTap? {
-        guard myTurn, gameType == "paskahousu", let m = MoveSelection.pickUpMove(in: moves) else { return nil }
-        return PileTap(pileID: "pile") { play(m) }
+    private var pileTaps: [PileTap] {
+        guard myTurn else { return [] }
+        var taps: [PileTap] = []
+        if gameType == "paskahousu", let m = MoveSelection.pickUpMove(in: moves) {
+            taps.append(PileTap(pileID: "pile", label: String(localized: "Nosta pino", bundle: .module)) { play(m) })
+        }
+        // Kokeile pakasta napauttamalla ottopakkaa (kaikki pelit, joilla on pakkasiirto).
+        if let m = MoveSelection.tryDeckMove(in: moves),
+           let deck = base?.piles.first(where: { DeckStack.isDeck($0) }) {
+            taps.append(PileTap(pileID: deck.id, label: EngineText.label(m)) { play(m) })
+        }
+        return taps
     }
 
     /// Kaato: pidä kaatokortit pinon päällä, soita ääni ja näytä "Kaato!".
@@ -487,7 +497,13 @@ struct TableView: View {
         var shown = MoveSelection.matching(moves, selected: sel, selectedTable: selTable)
         // Kasino: ottokombinaatiot ovat valintanappeina pöydän päällä; muut siirrot (esim. "Lyö pöytään") jäävät tähän.
         if !captureOptions.isEmpty { shown = CaptureChoice.withoutCaptures(shown) }
+        // Paskahousu, neljä samaa: kaksi selkeää nappia (Kaada / Älä kaada) muiden siirtojen sijaan.
+        let four = myTurn ? MoveSelection.fourChoice(in: moves) : nil
+        if four != nil { shown = MoveSelection.withoutFourChoice(shown) }
         return VStack(spacing: 4) {
+            if let four {
+                fourChoiceButtons(four)
+            }
             if canAct {
                 if myTurn, !none && shown.isEmpty && captureOptions.isEmpty {
                     Text("Ei laillista siirtoa valituilla korteilla.", bundle: .module).font(.caption).foregroundStyle(.secondary)
@@ -512,6 +528,23 @@ struct TableView: View {
             }
             if let m = session.message { Text(m).font(.caption).foregroundStyle(.red) }
         }
+    }
+
+    private func fourChoiceButtons(_ four: (burn: LabeledMove, keep: LabeledMove)) -> some View {
+        VStack(spacing: 6) {
+            Text("Neljä samaa – kaadetaanko pino?", bundle: .module).font(.callout.weight(.semibold))
+            HStack(spacing: 12) {
+                Button { play(four.burn) } label: { Text("Kaada", bundle: .module).frame(minWidth: 90) }
+                    .buttonStyle(.borderedProminent).tint(Color(hex: 0xC0392B))
+                    .accessibilityIdentifier("burnFour")
+                Button { play(four.keep) } label: { Text("Älä kaada", bundle: .module).frame(minWidth: 90) }
+                    .buttonStyle(.borderedProminent).tint(Color(hex: 0x1B6B3A))
+                    .accessibilityIdentifier("keepFour")
+            }
+            .controlSize(.large)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 4)
     }
 
     /// Valepaska: ilmoitettavan arvon laatat (2…A tai 1…13) ja "Lyö"-vahvistus valitulla arvolla.
@@ -609,7 +642,7 @@ struct TableView: View {
                         let isSel = selected.contains(i)
                         let a = angles[i]
                         CardFaceView(card: card, width: cw, finnishIndex: finnishIndex,
-                                     dimmed: MoveSelection.isDimmed(card, moves: moves, myTurn: myTurn))
+                                     dimmed: dimUnplayable && MoveSelection.isDimmed(card, moves: moves, myTurn: myTurn))
                             .cardMatch(id: pair.0, in: cardNS)
                             .rotationEffect(.degrees(a), anchor: .bottom)
                             .offset(x: CGFloat(i) * st.step, y: (isSel ? 0 : 16) + CGFloat(abs(a)) * 0.35)

@@ -7,7 +7,7 @@ enum RuleHints {
     /// Kytkin "sääntö-popupit päällä"; oletus päällä.
     static let storageKey = "korttipeli.rulePopups"
     /// Popupin automaattinen sulkeutumisaika (s).
-    static let popupSeconds: Double = 5.2
+    static let popupSeconds: Double = 5.0
 
     private static let preferredTypes = ["play", "trail", "card"]
 
@@ -33,32 +33,32 @@ enum RuleHints {
     }
 }
 
-/// Laittoman siirron sääntö-popup: pomppaa pöydän ylälaitaan, sulkeutuu itsestään.
+/// Laittoman siirron sääntö-popup toastina: näytetään pöydän ulkopuolella (pöytäruudun yläreunassa omalla rivillään),
+/// ei peitä pöytää eikä kättä. Sulkeutuu napauttamalla; ajastus (5 s) TableScreenissä.
 struct RulePopupView: View {
     let text: String
     let onClose: () -> Void
-    let onDisable: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label { Text("Siirto ei ole sallittu", bundle: .module).font(.headline) } icon: { Image(systemName: "xmark.octagon.fill") }
-                .foregroundStyle(.red)
-            Text(text).font(.callout).fixedSize(horizontal: false, vertical: true)
-            HStack {
-                Button(role: .none, action: onDisable) { Text("Älä näytä näitä", bundle: .module).font(.caption).underline() }
-                    .buttonStyle(.plain).foregroundStyle(.secondary)
-                Spacer()
-                Button(action: onClose) { Text("Sulje", bundle: .module) }.buttonStyle(.bordered).controlSize(.small)
+        Button(action: onClose) {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
+                Text(text).font(.callout).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(.secondary)
             }
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .frame(maxWidth: 520)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(.red.opacity(0.8), lineWidth: 1.5))
+            .shadow(radius: 4, y: 2)
         }
-        .padding(14)
-        .frame(maxWidth: 420)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(.red, lineWidth: 2))
-        .shadow(radius: 12)
-        .padding(.horizontal, 16)
+        .buttonStyle(.plain)
+        .padding(.horizontal, 10).padding(.vertical, 4)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isStaticText)
+        .accessibilityLabel(Text(text))
+        .accessibilityHint(Text("Napauta sulkeaksesi", bundle: .module))
+        .accessibilityIdentifier("rule-toast")
     }
 }
 
@@ -111,6 +111,7 @@ struct OptionsDrawer: View {
     @AppStorage(CardIndex.storageKey) private var finnishIndex = false
     @AppStorage(CardIndex.fourColorKey) private var fourColor = false
     @AppStorage(RuleHints.storageKey) private var rulePopups = true
+    @AppStorage(DimPreference.storageKey) private var dimUnplayable = true
     @AppStorage(BurnSound.storageKey) private var sounds = true
     @Environment(\.kpReduceMotion) private var reduceMotion
 
@@ -132,6 +133,9 @@ struct OptionsDrawer: View {
                         .buttonStyle(.borderedProminent)
                     Toggle(isOn: $rulePopups) { Text("Näytä sääntöviestit laittomista siirroista", bundle: .module) }
                     Text("Kun kortti ei käy, ruudulle nousee viesti säännöstä, joka estää siirron.", bundle: .module)
+                        .font(.caption).foregroundStyle(.secondary)
+                    Toggle(isOn: $dimUnplayable) { Text("Tummenna pelaamattomat kortit", bundle: .module) }
+                    Text("Omalla vuorollasi kortit, joita ei voi lyödä, näytetään tummennettuina.", bundle: .module)
                         .font(.caption).foregroundStyle(.secondary)
                     Toggle(isOn: $finnishIndex) { Text("Suomalaiset indeksit (1, 11–13)", bundle: .module) }
                     Toggle(isOn: $fourColor) { Text("Nelivärinen pakka", bundle: .module) }

@@ -10777,6 +10777,66 @@
           }
         }
       }
+    },
+    "Tummenna pelaamattomat kortit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dim unplayable cards"
+          }
+        }
+      }
+    },
+    "Omalla vuorollasi kortit, joita ei voi lyödä, näytetään tummennettuina.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On your turn, cards that cannot be played are shown dimmed."
+          }
+        }
+      }
+    },
+    "Napauta sulkeaksesi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to dismiss"
+          }
+        }
+      }
+    },
+    "Neljä samaa – kaadetaanko pino?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four of a kind – burn the pile?"
+          }
+        }
+      }
+    },
+    "Kaada": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Burn"
+          }
+        }
+      }
+    },
+    "Älä kaada": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't burn"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
