@@ -409,7 +409,10 @@ describe('paskahousu valepaska: kaato', () => {
     const k = bs({ pile: ['KD'], hands: [['AS', '9D', '3S'], ['8C', 'QD', '3H'], ['4H', '5C', 'JD']] });
     expect(ok(k, 0, claimMove('A', 'AS')).state.burnPending).toBe(true);
     const low = bs({ pile: ['5D'], hands: [['AS', '9D', '3S'], ['8C', 'QD', '3H'], ['4H', '5C', 'JD']] });
-    expect(ok(low, 0, claimMove('A', 'AS')).state.burnPending).toBe(false);
+    // strictBurners: ässää ei saa ilmoittaa 3–9:n päälle
+    expect(() => paskahousu.apply(low, 0, claimMove('A', 'AS'))).toThrow();
+    const old = bs({ config: { strictBurners: false }, pile: ['5D'], hands: [['AS', '9D', '3S'], ['8C', 'QD', '3H'], ['4H', '5C', 'JD']] });
+    expect(ok(old, 0, claimMove('A', 'AS')).state.burnPending).toBe(false);
   });
   it('ilmoitettu 10 tyhjään pöytään = kuollut pino: seuraava voi vain nostaa tai epäillä', () => {
     const r = ok(bs(), 0, claimMove('T', '7H'));
@@ -449,7 +452,7 @@ describe('paskahousu valepaska: viimeinen kortti', () => {
   });
   it('ei epäilyä: ulos; väärä epäily: ulos ja epäilijä nostaa; oikea epäily: lyöjä palaa peliin', () => {
     const t = ok(last(), 0, claimMove('7', '7H')).state;
-    const n = ok(t, 1, claimMove('A', '8C'));
+    const n = ok(t, 1, claimMove('K', '8C'));
     expect(n.state.out[0]).toBe(true);
     expect(n.state.finishOrder).toEqual([0]);
     expect(events(n, 'out')).toHaveLength(1);

@@ -203,8 +203,8 @@
   "msg": {
    "key": "eng.guide.paskahousu"
   },
-  "fi": "Tavoite: päästä korteista eroon; viimeinen kortillinen on paskahousu.\nPinoon lyödään vähintään yhtä suuri kortti kuin päällimmäinen (3 < … < K < A). Samanarvoisia kortteja saa lyödä useita kerralla asetuksen mukaan.\nKakkonen on kova: se käy minkä tahansa päälle paitsi 10:n ja ässän, ja sen päälle voi lyödä vain kakkosen. Vain mustat kakkoset ovat kovia, jos punainen kakkonen on asetettu tavalliseksi.\n10 kaataa kortit 3–9 päällä, ässä kaataa kuvakortin päällä; kaadossa pino poistetaan ja kaataja jatkaa. Tyhjään pöytään lyöty kaatokortti jää pinoon, ja seuraavan on nostettava se.\nEi lyötävää: kokeile pakan päällimmäistä (jos pakkaa on) tai nosta pino. Pinon voi nostaa myös vapaaehtoisesti.\nKäsi täydennetään pakasta niin kauan kuin pakkaa riittää. Aloittaja on punaisen kakkosen haltija.",
-  "en": "Goal: get rid of your cards; the last player holding cards is the paskahousu (loser).\nPlay a card at least as high as the top of the pile (3 < … < K < A). Several cards of the same rank may be played together, depending on the settings.\nA two is hard: it goes on anything except a 10 or an ace, and only a two goes on it. Only black twos are hard if the red two is set to be ordinary.\nA 10 burns the pile on 3–9, an ace burns on a face card; when burning, the pile is removed and the burner continues. A burner played on an empty table stays on the pile and the next player must pick it up.\nNothing to play: try the top card of the draw pile (if any) or pick up the pile. You may also pick up the pile voluntarily.\nHands are refilled from the draw pile while it lasts. The holder of the red two starts."
+  "fi": "Tavoite: päästä korteista eroon; viimeinen kortillinen on paskahousu.\nPinoon lyödään vähintään yhtä suuri kortti kuin päällimmäinen (3 < … < K < A). Samanarvoisia kortteja saa lyödä useita kerralla asetuksen mukaan.\nKakkonen on kova: se käy minkä tahansa päälle paitsi 10:n ja ässän, ja sen päälle voi lyödä vain kakkosen. Vain mustat kakkoset ovat kovia, jos punainen kakkonen on asetettu tavalliseksi.\n10:n saa lyödä vain kortin 2–9 päälle ja ässän vain kuvakortin (J, Q, K) päälle; silloin ne kaatavat: pino poistetaan ja kaataja jatkaa. Muiden korttien päälle niitä ei saa lyödä. Tyhjään pöytään lyöty kaatokortti jää pinoon, ja seuraavan on nostettava se.\nNeljä samanarvoista korttia pinon päällä (kenen tahansa lyömänä): lyöjä valitsee, kaadetaanko pino (hän jatkaa) vai jätetäänkö se (vuoro siirtyy).\nEi lyötävää: kokeile pakan päällimmäistä (jos pakkaa on) tai nosta pino. Pinon voi nostaa myös vapaaehtoisesti.\nKäsi täydennetään pakasta niin kauan kuin pakkaa riittää. Aloittaja on punaisen kakkosen haltija.",
+  "en": "Goal: get rid of your cards; the last player holding cards is the paskahousu (loser).\nPlay a card at least as high as the top of the pile (3 < … < K < A). Several cards of the same rank may be played together, depending on the settings.\nA two is hard: it goes on anything except a 10 or an ace, and only a two goes on it. Only black twos are hard if the red two is set to be ordinary.\nA 10 may only be played on a 2–9 and an ace only on a face card (J, Q, K); then they burn: the pile is removed and the burner continues. They may not be played on other cards. A burner played on an empty table stays on the pile and the next player must pick it up.\nFour cards of the same rank on top of the pile (played by anyone): the player who made it chooses whether to burn the pile (and continue) or leave it (the turn passes on).\nNothing to play: try the top card of the draw pile (if any) or pick up the pile. You may also pick up the pile voluntarily.\nHands are refilled from the draw pile while it lasts. The holder of the red two starts."
  },
  {
   "msg": {
@@ -1049,10 +1049,24 @@
  },
  {
   "msg": {
+   "key": "eng.paskahousu.move.burnFour"
+  },
+  "fi": "Kaada",
+  "en": "Burn"
+ },
+ {
+  "msg": {
    "key": "eng.paskahousu.move.challenge"
   },
   "fi": "Valetta! (epäile)",
   "en": "Bluff! (challenge)"
+ },
+ {
+  "msg": {
+   "key": "eng.paskahousu.move.keepFour"
+  },
+  "fi": "Älä kaada",
+  "en": "Do not burn"
  },
  {
   "msg": {
@@ -1224,6 +1238,16 @@
   },
   "fi": "Lyö pöytäkortit risti-7, hertta-7",
   "en": "Play table cards 7 of clubs, 7 of hearts"
+ },
+ {
+  "msg": {
+   "key": "eng.paskahousu.move.playTableMany",
+   "params": {
+    "tableCards": "8D,8D"
+   }
+  },
+  "fi": "Lyö pöytäkortit ruutu-8, ruutu-8",
+  "en": "Play table cards 8 of diamonds, 8 of diamonds"
  },
  {
   "msg": {
@@ -1409,6 +1433,16 @@
  },
  {
   "msg": {
+   "key": "eng.paskahousu.result.loser",
+   "params": {
+    "seat": 4
+   }
+  },
+  "fi": "Paikka 4 on paskahousu",
+  "en": "Seat 4 is the paskahousu (loser)"
+ },
+ {
+  "msg": {
    "key": "eng.paskahousu.status.claimed",
    "params": {
     "turn": 1,
@@ -1424,12 +1458,12 @@
    "key": "eng.paskahousu.status.claimed",
    "params": {
     "turn": 1,
-    "claimRank": "J",
+    "claimRank": "9",
     "count": 1
    }
   },
-  "fi": "Paikan 1 vuoro: ilmoitettu jätkä (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
-  "en": "Seat 1’s turn: jack claimed (1 card face down, anyone else may call bluff)"
+  "fi": "Paikan 1 vuoro: ilmoitettu 9 (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
+  "en": "Seat 1’s turn: 9 claimed (1 card face down, anyone else may call bluff)"
  },
  {
   "msg": {
@@ -1448,12 +1482,23 @@
    "key": "eng.paskahousu.status.claimed",
    "params": {
     "turn": 2,
-    "claimRank": "7",
+    "claimRank": "Q",
     "count": 1
    }
   },
-  "fi": "Paikan 2 vuoro: ilmoitettu 7 (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
-  "en": "Seat 2’s turn: 7 claimed (1 card face down, anyone else may call bluff)"
+  "fi": "Paikan 2 vuoro: ilmoitettu rouva (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
+  "en": "Seat 2’s turn: queen claimed (1 card face down, anyone else may call bluff)"
+ },
+ {
+  "msg": {
+   "key": "eng.paskahousu.status.claimedBurner",
+   "params": {
+    "turn": 1,
+    "claimRank": "2"
+   }
+  },
+  "fi": "Paikan 1 vuoro: pinon päälle ilmoitettiin kaataja (2) – epäile vai hyväksy (muut voivat epäillä)",
+  "en": "Seat 1’s turn: a burner (2) was claimed on the pile – call bluff or accept (others may call bluff too)"
  },
  {
   "msg": {
@@ -1470,12 +1515,12 @@
   "msg": {
    "key": "eng.paskahousu.status.claimedBurner",
    "params": {
-    "turn": 1,
-    "claimRank": "T"
+    "turn": 2,
+    "claimRank": "2"
    }
   },
-  "fi": "Paikan 1 vuoro: pinon päälle ilmoitettiin kaataja (10) – epäile vai hyväksy (muut voivat epäillä)",
-  "en": "Seat 1’s turn: a burner (10) was claimed on the pile – call bluff or accept (others may call bluff too)"
+  "fi": "Paikan 2 vuoro: pinon päälle ilmoitettiin kaataja (2) – epäile vai hyväksy (muut voivat epäillä)",
+  "en": "Seat 2’s turn: a burner (2) was claimed on the pile – call bluff or accept (others may call bluff too)"
  },
  {
   "msg": {
@@ -1487,17 +1532,6 @@
   },
   "fi": "Paikan 2 vuoro: pinon päälle ilmoitettiin kaataja (ässä) – epäile vai hyväksy (muut voivat epäillä)",
   "en": "Seat 2’s turn: a burner (ace) was claimed on the pile – call bluff or accept (others may call bluff too)"
- },
- {
-  "msg": {
-   "key": "eng.paskahousu.status.claimedBurner",
-   "params": {
-    "turn": 2,
-    "claimRank": "T"
-   }
-  },
-  "fi": "Paikan 2 vuoro: pinon päälle ilmoitettiin kaataja (10) – epäile vai hyväksy (muut voivat epäillä)",
-  "en": "Seat 2’s turn: a burner (10) was claimed on the pile – call bluff or accept (others may call bluff too)"
  },
  {
   "msg": {
@@ -1625,25 +1659,76 @@
  },
  {
   "msg": {
+   "key": "eng.paskahousu.status.fourChoice",
+   "params": {
+    "turn": 1
+   }
+  },
+  "fi": "Paikan 1 vuoro: neljä samaa pinon päällä – kaada pino tai jätä se",
+  "en": "Seat 1’s turn: four of a kind on the pile – burn it or leave it"
+ },
+ {
+  "msg": {
+   "key": "eng.paskahousu.status.fourChoice",
+   "params": {
+    "turn": 2
+   }
+  },
+  "fi": "Paikan 2 vuoro: neljä samaa pinon päällä – kaada pino tai jätä se",
+  "en": "Seat 2’s turn: four of a kind on the pile – burn it or leave it"
+ },
+ {
+  "msg": {
+   "key": "eng.paskahousu.status.fourChoice",
+   "params": {
+    "turn": 3
+   }
+  },
+  "fi": "Paikan 3 vuoro: neljä samaa pinon päällä – kaada pino tai jätä se",
+  "en": "Seat 3’s turn: four of a kind on the pile – burn it or leave it"
+ },
+ {
+  "msg": {
+   "key": "eng.paskahousu.status.fourChoice",
+   "params": {
+    "turn": 4
+   }
+  },
+  "fi": "Paikan 4 vuoro: neljä samaa pinon päällä – kaada pino tai jätä se",
+  "en": "Seat 4’s turn: four of a kind on the pile – burn it or leave it"
+ },
+ {
+  "msg": {
    "key": "eng.paskahousu.status.onTop",
    "params": {
     "turn": 1,
-    "topCard": "AH"
+    "topCard": "6S"
    }
   },
-  "fi": "Paikan 1 vuoro: päällä hertta-ässä",
-  "en": "Seat 1’s turn: on top: ace of hearts"
+  "fi": "Paikan 1 vuoro: päällä pata-6",
+  "en": "Seat 1’s turn: on top: 6 of spades"
  },
  {
   "msg": {
    "key": "eng.paskahousu.status.onTop",
    "params": {
     "turn": 2,
-    "topCard": "4D"
+    "topCard": "2C"
    }
   },
-  "fi": "Paikan 2 vuoro: päällä ruutu-4",
-  "en": "Seat 2’s turn: on top: 4 of diamonds"
+  "fi": "Paikan 2 vuoro: päällä risti-2",
+  "en": "Seat 2’s turn: on top: 2 of clubs"
+ },
+ {
+  "msg": {
+   "key": "eng.paskahousu.status.onTop",
+   "params": {
+    "turn": 2,
+    "topCard": "3H"
+   }
+  },
+  "fi": "Paikan 2 vuoro: päällä hertta-3",
+  "en": "Seat 2’s turn: on top: 3 of hearts"
  },
  {
   "msg": {
@@ -1655,17 +1740,6 @@
   },
   "fi": "Paikan 2 vuoro: päällä pata-6",
   "en": "Seat 2’s turn: on top: 6 of spades"
- },
- {
-  "msg": {
-   "key": "eng.paskahousu.status.onTop",
-   "params": {
-    "turn": 2,
-    "topCard": "AD"
-   }
-  },
-  "fi": "Paikan 2 vuoro: päällä ruutu-ässä",
-  "en": "Seat 2’s turn: on top: ace of diamonds"
  },
  {
   "msg": {
@@ -3000,6 +3074,16 @@
  },
  {
   "msg": {
+   "key": "eng.rule.paskahousu.aceOnlyOnFace",
+   "params": {
+    "topRank": "K"
+   }
+  },
+  "fi": "Ässän saa lyödä vain kuvakortin (J, Q, K) päälle; päällimmäinen on kuningas.",
+  "en": "An ace may only be played on a face card (J, Q, K); the top of the pile is king."
+ },
+ {
+  "msg": {
    "key": "eng.rule.paskahousu.burnerSingle"
   },
   "fi": "Kaatokortit (10 ja ässä) lyödään yksi kerrallaan.",
@@ -3018,6 +3102,13 @@
   },
   "fi": "Tyhjään pöytään lyöty kaatokortti jäi pinoon: seuraavan pelaajan on nostettava pino.",
   "en": "A burner played on an empty table stayed on the pile: the next player must pick up the pile."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.fourChoicePending"
+  },
+  "fi": "Neljä samaa on pinon päällä: valitse Kaada tai Älä kaada.",
+  "en": "Four of a kind is on the pile: choose Burn or Do not burn."
  },
  {
   "msg": {
@@ -3081,6 +3172,13 @@
  },
  {
   "msg": {
+   "key": "eng.rule.paskahousu.noFourChoice"
+  },
+  "fi": "Nyt ei ole neljän samaa valintaa.",
+  "en": "There is no four-of-a-kind choice right now."
+ },
+ {
+  "msg": {
    "key": "eng.rule.paskahousu.noTableCards"
   },
   "fi": "Tässä pelissä ei ole pöytä- eikä piilokortteja.",
@@ -3137,6 +3235,16 @@
   },
   "fi": "Pöytäkortit lyödään vasta, kun nostopakka ja käsi ovat tyhjät.",
   "en": "Table cards are played only after the draw pile and your hand are empty."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.tenOnlyOnLow",
+   "params": {
+    "topRank": "K"
+   }
+  },
+  "fi": "Kympin saa lyödä vain kortin 2–9 päälle; päällimmäinen on kuningas.",
+  "en": "A 10 may only be played on a 2–9; the top of the pile is king."
  },
  {
   "msg": {
