@@ -121,6 +121,7 @@ struct PileStackView: View {
     let finnishIndex: Bool
     let namespace: Namespace.ID
     var showsLabel = true
+    var showsCount = true
     /// Kasino/laisto: kortit rivittyvät ruudukkona (ei päällekkäin).
     var spread = false
     @Environment(\.tablePick) private var tablePick
@@ -138,7 +139,7 @@ struct PileStackView: View {
         VStack(spacing: 3) {
             if showsLabel {
                 // Ottopakan korttimäärää ei näytetä numerona (vain paksuus kerroksina).
-                Text(EngineText.label(pile) + (pile.count > 0 && !isDeck ? " (\(pile.count))" : ""))
+                Text(EngineText.label(pile) + (pile.count > 0 && !isDeck && showsCount ? " (\(pile.count))" : ""))
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.85))
                     .lineLimit(1)
@@ -173,7 +174,7 @@ struct PileStackView: View {
         .flightAnchor("pile:\(pile.id)")
         .modifier(PileTapModifier(tap: pileTaps.first { $0.pileID == pile.id }, hovering: $hovering))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(isDeck ? Text(EngineText.label(pile)) : Text("\(EngineText.label(pile)), \(pile.count) korttia", bundle: .module))
+        .accessibilityLabel(isDeck || !showsCount ? Text(EngineText.label(pile)) : Text("\(EngineText.label(pile)), \(pile.count) korttia", bundle: .module))
     }
 
     /// Ottopakka: selkäpuolet kerroksina (paksuus kertoo määrän suuruusluokan), ei numeroa. Tyhjä pakka: pino katoaa
@@ -200,10 +201,12 @@ struct PileStackView: View {
             ForEach(0..<min(3, max(1, n / 8 + 1)), id: \.self) { i in
                 CardBackView(width: cardWidth).offset(x: CGFloat(i) * 1.5, y: -CGFloat(i) * 1.5)
             }
-            Text("\(n)")
-                .font(.system(size: cardWidth * 0.4, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
-                .shadow(radius: 2)
+            if showsCount {
+                Text("\(n)")
+                    .font(.system(size: cardWidth * 0.4, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .shadow(radius: 2)
+            }
         }
         .frame(width: cardWidth + 4, height: cardWidth * 1.4 + 4)
     }

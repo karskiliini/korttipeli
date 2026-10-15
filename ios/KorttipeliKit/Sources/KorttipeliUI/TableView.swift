@@ -405,13 +405,23 @@ struct TableView: View {
             let seatBox = CGSize(width: TableSeatView.size.width * scale, height: TableSeatView.size.height * scale)
             let order = TableLayout.displayOrder(count: n, mySeat: mySeat)
             let bubbleRoom = 26 * scale   // kuplan korkeus avatarin yläpuolella (skaalattuna)
+            let center = TableLayout.centerSize(table: size, seatBox: seatBox, seatCount: n)
+            let removed = TableLayout.separateRemoved(base?.piles ?? [], game: gameType).removed
             ZStack {
                 feltBackground(size)
-                let center = TableLayout.centerSize(table: size, seatBox: seatBox, seatCount: n)
                 centerArea(in: center)
                     .frame(width: center.width, height: center.height)
                     .flightAnchor("center")
                     .position(x: size.width / 2, y: size.height / 2)
+                if let rawPile = removed {
+                    let pile = BurnLogic.displayed(rawPile, hold: burnHold, removedBefore: removedBefore)
+                    let cw = TableLayout.cardWidth(forTable: center)
+                    PileStackView(pile: pile, cardWidth: cw, maxWidth: cw * 1.5,
+                                  finnishIndex: finnishIndex, namespace: cardNS,
+                                  showsCount: TableLayout.showsPileCount(game: gameType, pileID: pile.id))
+                        .position(x: max(cw * 0.65, size.width * 0.1), y: size.height / 2)
+                        .zIndex(2)
+                }
                 if !captureOptions.isEmpty {
                     // Oman paikan yläpuolelle (ei peitä nimeä/avataria eikä "Napauta uudelleen" -vihjettä sen päälle).
                     CaptureChooserView(options: captureOptions, preview: $previewIndex, finnishIndex: finnishIndex,
@@ -472,11 +482,12 @@ struct TableView: View {
     private func centerArea(in size: CGSize) -> some View {
         if let base {
             let (rows, regular) = TableLayout.splitPiles(base.piles)
+            let centerPiles = TableLayout.separateRemoved(regular, game: gameType).center
             let cw = TableLayout.cardWidth(forTable: size)
             let rowCW = rows.isEmpty ? cw : min(cw, size.height / CGFloat(max(rows.count, 1)) / 1.55)
             // Paljon pinoja (ruotsalainen paskahousu: pöytä- ja piilopinot paikoittain): pienemmät kortit.
-            let (seatPiles, others) = TableLayout.splitSeatPiles(regular)
-            let regularCW = regular.count > 5 ? cw * 0.75 : cw
+            let (seatPiles, others) = TableLayout.splitSeatPiles(centerPiles)
+            let regularCW = centerPiles.count > 5 ? cw * 0.75 : cw
             ScaledToFit(available: size) {
             VStack(spacing: 6) {
                 FlowLayout(spacing: 12) {

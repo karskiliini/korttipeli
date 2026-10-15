@@ -114,7 +114,7 @@ function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: numb
 /** Pinon näkyvä korttimäärä pelinaikaisessa pino-näkymässä (päällimmäiset); `all` näyttää kaikki. */
 const PILE_VIEW_LIMIT = 8;
 
-function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all, spread, onPickUp, onDeck }: { pile: PileView; finnish: boolean; fourColor: boolean; rk?: { anim: RedKingAnim; flip: boolean }; pick?: { playable: Set<string>; selected: number[]; toggle: (i: number) => void }; take?: Set<string>; hidden?: ReadonlySet<string>; all?: boolean; spread?: boolean; onPickUp?: () => void; onDeck?: () => void }) {
+function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all, spread, hideCount, onPickUp, onDeck }: { pile: PileView; finnish: boolean; fourColor: boolean; rk?: { anim: RedKingAnim; flip: boolean }; pick?: { playable: Set<string>; selected: number[]; toggle: (i: number) => void }; take?: Set<string>; hidden?: ReadonlySet<string>; all?: boolean; spread?: boolean; hideCount?: boolean; onPickUp?: () => void; onDeck?: () => void }) {
   const { t } = useI18n();
   // Ottopakka (selkäpuoli ylös): kerrospino ilman korttimäärää. Näkyvät kortit (ramina: valttikortti) piirretään kuten ennen.
   if (isDeckPile(pile.id) && pile.cards.length === 0) {
@@ -152,7 +152,7 @@ function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all, spread, o
           </div>
         )}
       </div>
-      <div className="pile-label">{tMsg(pile.labelMsg, pile.label)}{isDeckPile(pile.id) ? '' : ` · ${pile.count}`}</div>
+      <div className="pile-label">{tMsg(pile.labelMsg, pile.label)}{isDeckPile(pile.id) || hideCount ? '' : ` · ${pile.count}`}</div>
     </div>
   );
 }
@@ -551,6 +551,15 @@ export function TableScreen({ tableId }: { tableId: string }) {
     myTurn,
   };
 
+  const displayPile = (rawPile: PileView): PileView => burn && rawPile.id === 'pile'
+    ? { ...rawPile, cards: burn.cards, count: burn.count }
+    : reveal && rawPile.id === 'pile'
+      ? { ...rawPile, cards: reveal.cards, count: reveal.cards.length }
+      : rawPile.id === 'removed' && removedBefore !== null
+        ? { ...rawPile, cards: rawPile.cards.slice(0, removedShownCount(rawPile.count, removedBefore)), count: removedShownCount(rawPile.count, removedBefore) }
+        : rawPile;
+  const removedPile = base?.game === 'paskahousu' ? base.piles.find((pile) => pile.id === 'removed') : undefined;
+
   return (
     <div className="table-screen" ref={rootRef}>
       <header className="topbar">
@@ -563,6 +572,11 @@ export function TableScreen({ tableId }: { tableId: string }) {
       <div className="table-body">
         <section className="stage">
           <div className="felt" data-seats={count} aria-label={t('table.felt')}>
+            {removedPile && (
+              <div className="removed-side">
+                <Pile pile={displayPile(removedPile)} finnish={finnish} fourColor={fourColor} hideCount />
+              </div>
+            )}
             <div className="felt-center">
               {waiting ? (
                 <div className="waiting">
@@ -582,15 +596,9 @@ export function TableScreen({ tableId }: { tableId: string }) {
                     </div>
                   )}
                   <div className="piles">
-                    {base?.piles.map((rawPile) => {
+                    {base?.piles.filter((rawPile) => !(base.game === 'paskahousu' && rawPile.id === 'removed')).map((rawPile) => {
                       // Kaato: kaatokortit pidetään pinon päällä näkyvissä BURN_HOLD_MS ajan.
-                      const p = burn && rawPile.id === 'pile'
-                        ? { ...rawPile, cards: burn.cards, count: burn.count }
-                        : reveal && rawPile.id === 'pile'
-                          ? { ...rawPile, cards: reveal.cards, count: reveal.cards.length }
-                        : rawPile.id === 'removed' && removedBefore !== null
-                          ? { ...rawPile, cards: rawPile.cards.slice(0, removedShownCount(rawPile.count, removedBefore)), count: removedShownCount(rawPile.count, removedBefore) }
-                          : rawPile;
+                      const p = displayPile(rawPile);
                       return (
                       <Pile
                         key={p.id}

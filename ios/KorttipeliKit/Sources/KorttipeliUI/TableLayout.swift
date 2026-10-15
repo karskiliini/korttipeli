@@ -143,6 +143,17 @@ extension TableLayout {
     static func splitPiles(_ piles: [PileView]) -> (rows: [PileView], regular: [PileView]) {
         (piles.filter { $0.id.hasPrefix("row") }, piles.filter { !$0.id.hasPrefix("row") })
     }
+
+    /// Paskahousun kaadetut kortit näytetään omana sivupinona, ei pelipinojen keskellä.
+    static func separateRemoved(_ piles: [PileView], game: String) -> (center: [PileView], removed: PileView?) {
+        guard game == "paskahousu" else { return (piles, nil) }
+        return (piles.filter { $0.id != "removed" }, piles.first { $0.id == "removed" })
+    }
+
+    /// Paskahousun poistopakan tarkkaa kokoa ei paljasteta käyttöliittymässä.
+    static func showsPileCount(game: String, pileID: String) -> Bool {
+        !(game == "paskahousu" && pileID == "removed")
+    }
 }
 
 /// Reaktiokuplan sijainti avatariin nähden.

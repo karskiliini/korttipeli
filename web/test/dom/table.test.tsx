@@ -234,11 +234,13 @@ describe('Paskahousu: piilotettu poistopakka', () => {
       ],
     });
 
-  it('poisto näytetään selkäpuolin korttimäärän kanssa, kortteja ei näy', async () => {
+  it('poisto näytetään sivussa selkäpuolin ilman korttimäärää', async () => {
     const h = makeHarness();
     await open(h, { mySeat: 0, v: pileView(6) });
     const removed = document.querySelector('[data-pile="removed"]') as HTMLElement;
-    expect(removed.querySelector('.pile-label')?.textContent).toBe('Poistetut · 6');
+    expect(removed.querySelector('.pile-label')?.textContent).toBe('Poistetut');
+    expect(removed.closest('.removed-side')).not.toBeNull();
+    expect(removed.closest('.felt-center')).toBeNull();
     expect(removed.querySelectorAll('[data-pcard]')).toHaveLength(0);
     expect(removed.querySelector('.pile-cards')?.children.length).toBeGreaterThan(0); // selkäkortti
     expect(removed.querySelector('.pile-empty')).toBeNull();

@@ -179,7 +179,7 @@ struct TableLayoutTests {
     }
 
     @Test func paskahousuRemovedPileIsFaceDown() throws {
-        // Poistopakka (kaadetut): engine antaa vain määrän -> piirtyy selkinä korttimäärän kanssa, ei kuvapuolia.
+        // Poistopakka (kaadetut): sivuun erilleen, selkinä ja ilman tarkkaa lukumäärää.
         let json = #"""
         [{"id":"pile","label":"Pino","cards":["4H","6H"],"count":2},
          {"id":"removed","label":"Poistetut","cards":[],"count":6}]
@@ -187,6 +187,11 @@ struct TableLayoutTests {
         let piles = try JSONDecoder().decode([PileView].self, from: Data(json.utf8))
         let (rows, regular) = TableLayout.splitPiles(piles)
         #expect(rows.isEmpty && regular.map(\.id) == ["pile", "removed"])
+        let separated = TableLayout.separateRemoved(regular, game: "paskahousu")
+        #expect(separated.center.map(\.id) == ["pile"])
+        #expect(separated.removed?.id == "removed")
+        #expect(!TableLayout.showsPileCount(game: "paskahousu", pileID: "removed"))
+        #expect(TableLayout.showsPileCount(game: "kasino", pileID: "removed"))
         let removed = piles[1]
         #expect(removed.visibleCards.isEmpty)
         #expect(removed.count - removed.visibleCards.count == 6)   // PileStackView: backStack(6)
