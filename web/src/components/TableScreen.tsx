@@ -434,7 +434,8 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const ids = uniqueIds(hand);
   const pickUp = canAct ? pickUpMove(moves) : null;
   const deckTry = canAct ? deckMove(moves) : null;
-  const four = canAct ? fourChoice(moves) : null;
+  // Neljä samaa -napit vasta kun lyöntilento on perillä (Reduce Motion: ei lentoja -> heti).
+  const four = canAct && flights.length === 0 ? fourChoice(moves) : null;
   const toggleOrTry = (i: number): void => {
     // Kielletty punainen kurko: kortin napsautus lähettää tryRedKing-yrityksen (ei erillistä painiketta).
     const tryMove = myTurn ? tryRedKingMove(hand[i], moves) : null;

@@ -52,6 +52,10 @@ struct TableExtrasTests {
         #expect(c?.keep.move["type"]?.stringValue == "keepFour")
         #expect(MoveSelection.fourChoice(in: [mv("burnFour")]) == nil)
         #expect(MoveSelection.withoutFourChoice(four + [mv("pickUp")]).count == 1)
+        // Napit odottavat käynnissä olevaa lentoa.
+        #expect(MoveSelection.fourChoiceReady(c, flightsActive: true) == nil)
+        #expect(MoveSelection.fourChoiceReady(c, flightsActive: false) != nil)
+        #expect(MoveSelection.fourChoiceReady(nil, flightsActive: false) == nil)
     }
 
     @Test func fourChoiceAndToastTextsTranslated() {

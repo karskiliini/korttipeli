@@ -249,4 +249,35 @@ describe('Lentävät kortit', () => {
     expect(flights()).toHaveLength(0);
     expect(document.querySelector('[data-testid="seat-pulse"]')).toBeNull();
   });
+
+  describe('neljä samaa -napit odottavat lentoa', () => {
+    const FOUR = [{ move: { type: 'burnFour' }, label: 'Kaada' }, { move: { type: 'keepFour' }, label: 'Älä kaada' }];
+    const fourGroup = () => screen.queryByRole('group', { name: 'Neljä samaa' });
+
+    it('napit piilossa lennon ajan ja ilmestyvät kun lento on perillä', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        const h = makeHarness();
+        await open(h, kasinoView({ legalMoves: FOUR }));
+        expect(fourGroup()).not.toBeNull();
+        h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'trail', player: 1, card: '2C' }] } as never);
+        expect(flights()).toHaveLength(1);
+        expect(fourGroup()).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Kaada' })).toBeNull();
+        act(() => void vi.advanceTimersByTime(1500));
+        expect(flights()).toHaveLength(0);
+        expect(fourGroup()).not.toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('prefers-reduced-motion: napit heti', async () => {
+      vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+      const h = makeHarness();
+      await open(h, kasinoView({ legalMoves: FOUR }));
+      h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'trail', player: 1, card: '2C' }] } as never);
+      expect(fourGroup()).not.toBeNull();
+    });
+  });
 });

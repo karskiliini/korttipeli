@@ -66,6 +66,11 @@ extension MoveSelection {
         return (b, k)
     }
 
+    /// Neljä samaa -napit odottavat käynnissä olevaa lentoa.
+    static func fourChoiceReady(_ four: (burn: LabeledMove, keep: LabeledMove)?, flightsActive: Bool) -> (burn: LabeledMove, keep: LabeledMove)? {
+        flightsActive ? nil : four
+    }
+
     static func withoutFourChoice(_ moves: [LabeledMove]) -> [LabeledMove] {
         moves.filter { !["burnFour", "keepFour"].contains($0.move["type"]?.stringValue ?? "") }
     }

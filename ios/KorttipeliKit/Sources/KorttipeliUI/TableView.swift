@@ -498,8 +498,10 @@ struct TableView: View {
         // Kasino: ottokombinaatiot ovat valintanappeina pöydän päällä; muut siirrot (esim. "Lyö pöytään") jäävät tähän.
         if !captureOptions.isEmpty { shown = CaptureChoice.withoutCaptures(shown) }
         // Paskahousu, neljä samaa: kaksi selkeää nappia (Kaada / Älä kaada) muiden siirtojen sijaan.
-        let four = myTurn ? MoveSelection.fourChoice(in: moves) : nil
-        if four != nil { shown = MoveSelection.withoutFourChoice(shown) }
+        // Napit näytetään vasta kun lyöntilento on perillä (Reduce Motion: ei lentoeriä -> heti); siirtoja ei silti listata yleisinä nappeina.
+        let fourAll = myTurn ? MoveSelection.fourChoice(in: moves) : nil
+        let four = MoveSelection.fourChoiceReady(fourAll, flightsActive: !flightBatches.isEmpty)
+        if fourAll != nil { shown = MoveSelection.withoutFourChoice(shown) }
         return VStack(spacing: 4) {
             if let four {
                 fourChoiceButtons(four)
