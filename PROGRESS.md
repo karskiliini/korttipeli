@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 13:35
+Päivitetty: 2026-10-15 13:40
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -258,7 +258,7 @@ Päivitetty: 2026-10-15 13:35
 - **Paskahousu: useamman kortin lyönti (käyttäjä 15.10., 861b30c):** `multiCardMaxRank` (= käyttäjän "multiPlayMaxRank") oletus 7 → 13,
   uudet `kaatoSingle` (10 ja kaatava ässä aina yksitellen; kädestä, pöydältä ja valepaskan ilmoituksena) ja `twoSingle`
   (kova/nollaava kakkonen yksitellen) oletuksena päällä. `GameModule.legacyConfigDefaults` + `restore()`: vanhat tallennetut
-  pelit saavat uusille avaimille vanhan käytöksen (false), joten replay ei muutu (palvelimen restore-polulle ei vielä omaa testiä).
+  pelit saavat uusille avaimille vanhan käytöksen (false), joten replay ei muutu (palvelimen restore-polun testi 071ce35).
   Testit: TS 1421 ok (+25 pg ohitettu; ramina-satunnaistesti aikakatkaisi kerran kuormassa, erikseen ok), typecheck ok, lint 0 virhettä.
 
 - **Paskahousu 15.10. klo 09:30:** `redTwoOrdinary` (oletus päällä: vain mustat kakkoset kovia, punainen 2 tavallinen pienin kortti,
@@ -339,6 +339,10 @@ Päivitetty: 2026-10-15 13:35
 - **Selvitetty 15.10. klo 13:30:** engine-simulaatio (2 p. paskahousu, aina `legalMoves()[0]`, siemenet 1–200): 21/200 kiertää ikuisesti
   (lyö → nosta pino → samat kortit takaisin). Deterministisen strategian sykli, ei engine-virhe; satunnaispelit ja botit (25 % satunnaisuus)
   päättyvät testeissä. Ei muutoksia koodiin.
+- **Palvelimen restore + legacyConfigDefaults (15.10. klo 13:35, 071ce35):** `server/test/legacy-restore.test.ts`: paskahousu
+  vanhoilla arvoilla, avaimet poistetaan kannasta, uudelleenkäynnistys → config saa legacy-arvot, näkymä/seq/vuoro identtiset,
+  peli pelataan loppuun; testi kaatuu ilman täyttöä (tarkistettu). Testit: TS 1613 ok (+25 pg ohitettu) 3/4 täydessä ajossa,
+  yhdessä ajossa 1 satunnainen kaatuminen kuormassa (ei tunnistettu, ei toistunut), typecheck ok, lint 0 virhettä.
 
 ## Seuraavaksi
 - Katsomatta livenä: macOS-hover (headless-ympäristössä `screencapture` ei toimi), pakan kerrosrajat tarkasti (vain yksikkötestit), ääni.
