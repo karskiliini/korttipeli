@@ -12,6 +12,7 @@ import { parseRedKingRejected, useRedKingAnim } from '../game/redking.ts';
 import type { RedKingAnim } from '../game/redking.ts';
 import { FINNISH_INDEX_KEY, FOUR_COLOR_KEY } from '../state/controller.ts';
 import { useAppState, useController, useLocalFlag } from '../state/useApp.ts';
+import { namedResultMsg } from '@korttipeli/engine';
 import { tMsg } from '../i18n/index.ts';
 import { useI18n } from '../i18n/react.ts';
 import { gameLabel } from '../game/config.ts';
@@ -158,7 +159,7 @@ function ResultDialog({ session, seats, name, onClose, finnish, fourColor }: { s
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={t('result.aria')}>
       <div className={`modal result${casino ? ' wide' : ''}`}>
         <h2>{t('result.title')}</h2>
-        <p>{(casino && casinoResultTitle(r, casino, name, t)) ?? tMsg(r.summaryMsg, r.summary)}</p>
+        <p>{(casino && casinoResultTitle(r, casino, name, t)) ?? tMsg(namedResultMsg(r.summaryMsg, name) ?? r.summaryMsg, r.summary)}</p>
         <div className="result-faces" aria-hidden="true">
           {r.winners.map((i) => face(i, 'win'))}
           {r.losers.map((i) => face(i, 'lose'))}

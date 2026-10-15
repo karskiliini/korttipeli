@@ -5117,6 +5117,23 @@
         }
       }
     },
+    "eng.marjapussi.result.pair.1.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{a} voitti pisteillä {points}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{a} won with {points} points"
+          }
+        }
+      }
+    },
     "eng.marjapussi.result.pair.2": {
       "extractionState": "manual",
       "localizations": {
@@ -5130,6 +5147,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pairs {a} and {b} won with {points} points"
+          }
+        }
+      }
+    },
+    "eng.marjapussi.result.pair.2.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{a} ja {b} voittivat pisteillä {points}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{a} and {b} won with {points} points"
           }
         }
       }
@@ -5151,6 +5185,23 @@
         }
       }
     },
+    "eng.marjapussi.result.seat.1.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{a} voitti pisteillä {points}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{a} won with {points} points"
+          }
+        }
+      }
+    },
     "eng.marjapussi.result.seat.2": {
       "extractionState": "manual",
       "localizations": {
@@ -5168,6 +5219,23 @@
         }
       }
     },
+    "eng.marjapussi.result.seat.2.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{a} ja {b} voittivat pisteillä {points}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{a} and {b} won with {points} points"
+          }
+        }
+      }
+    },
     "eng.marjapussi.result.seat.3": {
       "extractionState": "manual",
       "localizations": {
@@ -5181,6 +5249,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seats {a}, {b} and {c} won with {points} points"
+          }
+        }
+      }
+    },
+    "eng.marjapussi.result.seat.3.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{a}, {b} ja {c} voittivat pisteillä {points}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{a}, {b} and {c} won with {points} points"
           }
         }
       }
@@ -5606,6 +5691,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seat {seat} is the paskahousu (loser)"
+          }
+        }
+      }
+    },
+    "eng.paskahousu.result.loser.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} on paskahousu"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} is the paskahousu (loser)"
           }
         }
       }
@@ -6050,6 +6152,23 @@
         }
       }
     },
+    "eng.ramina.result.win.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} sai {score} pistettä ja voitti pelin"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} reached {score} points and won the game"
+          }
+        }
+      }
+    },
     "eng.ramina.result.winPot": {
       "extractionState": "manual",
       "localizations": {
@@ -6063,6 +6182,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seat {seat} reached {score} points and won the game (pot {pot})"
+          }
+        }
+      }
+    },
+    "eng.ramina.result.winPot.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} sai {score} pistettä ja voitti pelin (potti {pot})"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} reached {score} points and won the game (pot {pot})"
           }
         }
       }
@@ -6475,6 +6611,23 @@
         }
       }
     },
+    "eng.ristikontra.result.kusi.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{w1} ja {w2} voittivat {wp}–{lp}. {l1} ja {l2}: kusi (1 kusi)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{w1} and {w2} won {wp}–{lp}. {l1} and {l2}: kusi (1 kus)."
+          }
+        }
+      }
+    },
     "eng.ristikontra.result.kusilappi": {
       "extractionState": "manual",
       "localizations": {
@@ -6488,6 +6641,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Team {w} (seats {w1} and {w2}) won {wp}–{lp}. Team {l} (seats {l1} and {l2}): kusilappi ({kusi} kus)."
+          }
+        }
+      }
+    },
+    "eng.ristikontra.result.kusilappi.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{w1} ja {w2} voittivat {wp}–{lp}. {l1} ja {l2}: kusilappi ({kusi} kusta)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{w1} and {w2} won {wp}–{lp}. {l1} and {l2}: kusilappi ({kusi} kus)."
           }
         }
       }
@@ -6509,6 +6679,23 @@
         }
       }
     },
+    "eng.ristikontra.result.lappi.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{w1} ja {w2} voittivat {wp}–{lp}. {l1} ja {l2}: lappi ({kusi} kusta)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{w1} and {w2} won {wp}–{lp}. {l1} and {l2}: lappi ({kusi} kus)."
+          }
+        }
+      }
+    },
     "eng.ristikontra.result.lost": {
       "extractionState": "manual",
       "localizations": {
@@ -6522,6 +6709,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Team {w} (seats {w1} and {w2}) won {wp}–{lp}. Team {l} (seats {l1} and {l2}) lost."
+          }
+        }
+      }
+    },
+    "eng.ristikontra.result.lost.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{w1} ja {w2} voittivat {wp}–{lp}. {l1} ja {l2} hävisivät."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{w1} and {w2} won {wp}–{lp}. {l1} and {l2} lost."
           }
         }
       }
@@ -6849,6 +7053,23 @@
         }
       }
     },
+    "eng.ristiseiska.result.win.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} pääsi korteistaan eroon ensimmäisenä"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} got rid of their cards first"
+          }
+        }
+      }
+    },
     "eng.ristiseiska.result.win.ace": {
       "extractionState": "manual",
       "localizations": {
@@ -6862,6 +7083,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seat {seat} got rid of their cards first. Ace: {aceKey}"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.result.win.ace.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} pääsi korteistaan eroon ensimmäisenä. Ässä: {aceKey}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} got rid of their cards first. Ace: {aceKey}"
           }
         }
       }
@@ -6883,6 +7121,23 @@
         }
       }
     },
+    "eng.ristiseiska.result.winScored.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} pääsi korteistaan eroon ensimmäisenä. Pisteet: {totals}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} got rid of their cards first. Scores: {totals}"
+          }
+        }
+      }
+    },
     "eng.ristiseiska.result.winScored.ace": {
       "extractionState": "manual",
       "localizations": {
@@ -6896,6 +7151,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seat {seat} got rid of their cards first. Scores: {totals}. Ace: {aceKey}"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.result.winScored.ace.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} pääsi korteistaan eroon ensimmäisenä. Pisteet: {totals}. Ässä: {aceKey}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} got rid of their cards first. Scores: {totals}. Ace: {aceKey}"
           }
         }
       }
@@ -7172,6 +7444,23 @@
         }
       }
     },
+    "eng.seiskanvaihto.result.stalled.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peli pysähtyi: vähiten kortteja ({fewest}) oli pelaajalla {names}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The game stalled: {names} had the fewest cards ({fewest})"
+          }
+        }
+      }
+    },
     "eng.seiskanvaihto.result.win": {
       "extractionState": "manual",
       "localizations": {
@@ -7185,6 +7474,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seat {seat} won"
+          }
+        }
+      }
+    },
+    "eng.seiskanvaihto.result.win.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} voitti"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} won"
           }
         }
       }

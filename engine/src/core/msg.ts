@@ -117,3 +117,57 @@ export function finishedStatus(
   if (!result) return statusOf(fallbackKey);
   return result.summaryMsg ? { status: result.summary, statusMsg: result.summaryMsg } : { status: result.summary };
 }
+
+// ---- Tulosviesti pelaajien nimillä ----
+// Tulosviestien perusmallit sanovat "Paikka 2 voitti" (moottori tuntee vain paikkanumerot). Asiakas voi näyttää nimet:
+// jos avaimelle on `<avain>.named`-malli, sen paikkaparametrit korvataan nimillä.
+// Taulukko: avain -> { paikkaparametri: nimiparametri }. Arvo on yksi paikka (1-pohjainen) tai luettelo "1,3" / pari "1+3".
+// Luettelo-parametri (winnerSeats) tulee nimiparametriin `names`; mallit sanamuodoltaan yksikkö/monikko-neutraaleja.
+
+const NAMED_SEATS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'eng.paskahousu.result.loser': { seat: 'seat' },
+  'eng.ramina.result.win': { seat: 'seat' },
+  'eng.ramina.result.winPot': { seat: 'seat' },
+  'eng.ristiseiska.result.win': { seat: 'seat' },
+  'eng.ristiseiska.result.win.ace': { seat: 'seat' },
+  'eng.ristiseiska.result.winScored': { seat: 'seat' },
+  'eng.ristiseiska.result.winScored.ace': { seat: 'seat' },
+  'eng.seiskanvaihto.result.win': { seat: 'seat' },
+  'eng.seiskanvaihto.result.stalled': { winnerSeats: 'names' },
+  'eng.marjapussi.result.pair.1': { a: 'a' },
+  'eng.marjapussi.result.pair.2': { a: 'a', b: 'b' },
+  'eng.marjapussi.result.seat.1': { a: 'a' },
+  'eng.marjapussi.result.seat.2': { a: 'a', b: 'b' },
+  'eng.marjapussi.result.seat.3': { a: 'a', b: 'b', c: 'c' },
+  ...Object.fromEntries(
+    ['kusilappi', 'lappi', 'kusi', 'lost'].map((k) => [`eng.ristikontra.result.${k}`, { w1: 'w1', w2: 'w2', l1: 'l1', l2: 'l2' }]),
+  ),
+};
+
+/** Paikka(luettelo) nimiksi: 5 -> nimi, "1,3" -> "A, C", "1+3" -> "A + C". Tuntematon muoto jää ennalleen. */
+function seatNames(v: string | number, name: (seat: number) => string): string {
+  if (typeof v === 'number') return name(v - 1);
+  const sep = v.includes('+') ? ' + ' : ', ';
+  const parts = v.split(/[+,]/);
+  return parts.every((p) => /^\d+$/.test(p)) ? parts.map((p) => name(Number(p) - 1)).join(sep) : v;
+}
+
+/**
+ * Tulosviesti nimillä: `.named`-versio viestistä, jossa paikkanumerot on korvattu `name`-funktion nimillä (paikka 0-pohjainen),
+ * tai undefined jos viestille ei ole nimettyä muotoa (kutsuja näyttää silloin alkuperäisen viestin).
+ */
+export function namedResultMsg(m: Msg | undefined, name: (seat: number) => string): Msg | undefined {
+  const map = m && NAMED_SEATS[m.key];
+  if (!m || !map) return undefined;
+  const dict = ENG_FI as Dict;
+  const params: MsgParams = { ...m.params };
+  for (const [from, to] of Object.entries(map)) {
+    const v = params[from];
+    if (v === undefined) return undefined;
+    delete params[from];
+    params[to] = seatNames(v, name);
+  }
+  const key = `${m.key}.named`;
+  if (!(key in dict)) return undefined;
+  return { key, params };
+}

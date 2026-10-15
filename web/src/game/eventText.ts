@@ -1,6 +1,7 @@
 // Pelikohtaiset tapahtumatekstit (game.event), käännetty (i18n/fi.ts, en.ts: avaimet `ev.*`). Peilaa iOS:n EventText.swift.
 // Tyyppi tulkitaan pelin id:n mukaan, koska sama tyyppinimi voi tarkoittaa eri asiaa eri peleissä.
 
+import { namedResultMsg } from '@korttipeli/engine';
 import type { GameEvent, Msg } from '@korttipeli/engine';
 import type { TableNoticeKind } from '@korttipeli/protocol';
 import { getLocale, hasMessage, t, translateMsg } from '../i18n/index.ts';
@@ -49,9 +50,9 @@ class Ctx {
     return typeof v === 'string' ? v : undefined;
   }
   /** Tekstikenttä k kielen mukaan: rakenteinen `<k>Msg` käännetään, muuten moottorin (suomenkielinen) merkkijono. */
-  text(k: string): string | undefined {
+  text(k: string, named = false): string | undefined {
     const m = this.ev[`${k}Msg`] as { key?: unknown; params?: unknown } | undefined;
-    if (m && typeof m.key === 'string') return translateMsg(getLocale(), m as Msg);
+    if (m && typeof m.key === 'string') return translateMsg(getLocale(), (named ? namedResultMsg(m as Msg, this.resolve) : undefined) ?? (m as Msg));
     return this.str(k);
   }
   bool(k: string): boolean {
@@ -153,7 +154,7 @@ function ristikontra(type: string, c: Ctx): string | null {
     }
     case 'drawCount': return c.count === undefined ? c.said('ev.drewSome') : c.said('ev.drewCards', { count: c.count });
     case 'draw': return c.said('ev.drewSome');
-    case 'gameOver': return c.text('summary') ? t('ev.gameOverSummary', { summary: c.text('summary') ?? '' }) : t('ev.gameOver');
+    case 'gameOver': return c.text('summary', true) ? t('ev.gameOverSummary', { summary: c.text('summary', true) ?? '' }) : t('ev.gameOver');
     default: return null;
   }
 }

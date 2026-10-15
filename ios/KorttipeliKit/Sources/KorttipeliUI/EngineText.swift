@@ -31,6 +31,17 @@ enum EngineText {
     static func label(_ move: LabeledMove, loc: EventLoc = .current) -> String { text(move.labelMsg, fallback: move.label, loc: loc) }
     static func summary(_ result: GameResult, loc: EventLoc = .current) -> String { text(result.summaryMsg, fallback: result.summary, loc: loc) }
 
+    /// Tulosviesti pelaajien nimillä (`name` = paikka 0-pohjaisesti nimeksi): jos viestille on `.named`-malli, paikkanumerot
+    /// korvataan nimillä; muuten kuten `text`.
+    static func text(_ m: Msg?, fallback: String, name: (Int) -> String, loc: EventLoc = .current) -> String {
+        if let named = m?.named(name), let t = renderer(loc).render(named) { return t }
+        return text(m, fallback: fallback, loc: loc)
+    }
+
+    static func summary(_ result: GameResult, name: (Int) -> String, loc: EventLoc = .current) -> String {
+        text(result.summaryMsg, fallback: result.summary, name: name, loc: loc)
+    }
+
     /// Tilarivi. Vuoroparametrilla alkava viesti muotoillaan "Sinun vuorosi: …" / "Vuorossa <nimi>: …" (kuten web);
     /// muuten moottorin oma "Paikan N vuoro: …".
     static func status(_ base: BaseView?, mySeat: Int?, nameOf: @escaping (Int) -> String?, loc: EventLoc = .current) -> String {

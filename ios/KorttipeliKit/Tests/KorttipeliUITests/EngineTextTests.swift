@@ -132,4 +132,46 @@ struct EngineTextTests {
         let old = ConfigProperty(type: .boolean, title: "Vain suomi", default: .bool(false))
         #expect(old.displayTitle(english: true) == "Vain suomi")
     }
+
+    // MARK: - Tulosviesti pelaajien nimillä (peilaa web/test/result-names.test.ts)
+
+    private static let seatNames = ["Minä", "Pekka", "Liisa", "Botti 1"]
+    private static func nm(_ i: Int) -> String { seatNames[i] }
+    private func named(_ x: Msg, _ loc: EventLoc) -> String { EngineText.text(x, fallback: "FALLBACK", name: Self.nm, loc: loc) }
+
+    @Test func namedResults() {
+        let cases: [(String, [String: JSONValue], String, String)] = [
+            ("eng.paskahousu.result.loser", ["seat": 2], "Pekka on paskahousu", "Pekka is the paskahousu (loser)"),
+            ("eng.ramina.result.win", ["seat": 1, "score": 100], "Minä sai 100 pistettä ja voitti pelin", "Minä reached 100 points and won the game"),
+            ("eng.ramina.result.winPot", ["seat": 3, "score": 100, "pot": 8], "Liisa sai 100 pistettä ja voitti pelin (potti 8)", "Liisa reached 100 points and won the game (pot 8)"),
+            ("eng.ristiseiska.result.win", ["seat": 4], "Botti 1 pääsi korteistaan eroon ensimmäisenä", "Botti 1 got rid of their cards first"),
+            ("eng.ristiseiska.result.winScored.ace", ["seat": 2, "totals": "1, 2", "aceKey": "eng.ristiseiska.ace.low"],
+             "Pekka pääsi korteistaan eroon ensimmäisenä. Pisteet: 1, 2. Ässä: alimmaisena", "Pekka got rid of their cards first. Scores: 1, 2. Ace: low"),
+            ("eng.seiskanvaihto.result.win", ["seat": 2], "Pekka voitti", "Pekka won"),
+            ("eng.seiskanvaihto.result.stalled", ["winnerSeats": "2", "fewest": 3], "Peli pysähtyi: vähiten kortteja (3) oli pelaajalla Pekka", "The game stalled: Pekka had the fewest cards (3)"),
+            ("eng.seiskanvaihto.result.stalled", ["winnerSeats": "1,3", "fewest": 3], "Peli pysähtyi: vähiten kortteja (3) oli pelaajalla Minä, Liisa", "The game stalled: Minä, Liisa had the fewest cards (3)"),
+            ("eng.marjapussi.result.seat.1", ["a": 2, "points": 90], "Pekka voitti pisteillä 90", "Pekka won with 90 points"),
+            ("eng.marjapussi.result.seat.3", ["a": 1, "b": 2, "c": 3, "points": 90], "Minä, Pekka ja Liisa voittivat pisteillä 90", "Minä, Pekka and Liisa won with 90 points"),
+            ("eng.marjapussi.result.pair.1", ["a": "1+3", "points": 120], "Minä + Liisa voitti pisteillä 120", "Minä + Liisa won with 120 points"),
+            ("eng.marjapussi.result.pair.2", ["a": "1+3", "b": "2+4", "points": 120], "Minä + Liisa ja Pekka + Botti 1 voittivat pisteillä 120", "Minä + Liisa and Pekka + Botti 1 won with 120 points"),
+            ("eng.ristikontra.result.lost", ["w": 1, "w1": 1, "w2": 3, "l": 2, "l1": 2, "l2": 4, "wp": 10, "lp": 5, "kusi": 0],
+             "Minä ja Liisa voittivat 10–5. Pekka ja Botti 1 hävisivät.", "Minä and Liisa won 10–5. Pekka and Botti 1 lost."),
+            ("eng.ristikontra.result.kusilappi", ["w": 2, "w1": 2, "w2": 4, "l": 1, "l1": 1, "l2": 3, "wp": 10, "lp": 0, "kusi": 2],
+             "Pekka ja Botti 1 voittivat 10–0. Minä ja Liisa: kusilappi (2 kusta).", "Pekka and Botti 1 won 10–0. Minä and Liisa: kusilappi (2 kus)."),
+        ]
+        for (key, params, fiText, enText) in cases {
+            #expect(named(m(key, params), .finnish) == fiText, "fi \(key)")
+            #expect(named(m(key, params), .english) == enText, "en \(key)")
+        }
+    }
+
+    @Test func namedFallsBackToPlainMessage() {
+        // Ei nimettyä muotoa: tavallinen renderöinti (tai varateksti, jos avainta ei tunneta)
+        #expect(named(m("eng.ristikontra.result.draw", ["p0": 1, "p1": 1]), .finnish) == "Tasapeli 1–1.")
+        #expect(named(m("eng.ramina.result.capped", ["deals": 9, "best": 80]), .english) == en(m("eng.ramina.result.capped", ["deals": 9, "best": 80])))
+        #expect(named(m("eng.tuntematon"), .finnish) == "FALLBACK")
+        // Puuttuva paikkaparametri: ei nimiä
+        #expect(m("eng.ramina.result.win", ["score": 100]).named(Self.nm) == nil)
+        #expect(EngineText.text(nil, fallback: "Varateksti", name: Self.nm, loc: .finnish) == "Varateksti")
+    }
 }

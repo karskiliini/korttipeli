@@ -90,7 +90,7 @@ enum EventText {
             return c.L("\(a) yritti pelata \(tried) – ei sallittu: \(first) on jo pelattu")
         case "gameOver":
             if let summary = c.str("summary") {
-                return c.L("Peli päättyi: \(EngineText.text(json: c.event["summaryMsg"], fallback: summary, loc: c.loc))")
+                return c.L("Peli päättyi: \(EngineText.text(Msg(json: c.event["summaryMsg"]), fallback: summary, name: c.resolve, loc: c.loc))")
             }
             return c.L("Peli päättyi")
         default: return nil

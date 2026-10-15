@@ -136,3 +136,55 @@ public struct MsgRenderer {
         return tr("eng.common.turn", ["seat": .int(turn), "rest": .string(text)])
     }
 }
+
+// MARK: - Tulosviesti pelaajien nimillä
+
+public extension Msg {
+    /// Paikkaparametrit, jotka tulosviestissä voidaan korvata nimillä (peilaa engine/src/core/msg.ts `NAMED_SEATS`):
+    /// avain -> [paikkaparametri: nimiparametri].
+    private static let namedSeats: [String: [String: String]] = {
+        var m: [String: [String: String]] = [
+            "eng.paskahousu.result.loser": ["seat": "seat"],
+            "eng.ramina.result.win": ["seat": "seat"],
+            "eng.ramina.result.winPot": ["seat": "seat"],
+            "eng.ristiseiska.result.win": ["seat": "seat"],
+            "eng.ristiseiska.result.win.ace": ["seat": "seat"],
+            "eng.ristiseiska.result.winScored": ["seat": "seat"],
+            "eng.ristiseiska.result.winScored.ace": ["seat": "seat"],
+            "eng.seiskanvaihto.result.win": ["seat": "seat"],
+            "eng.seiskanvaihto.result.stalled": ["winnerSeats": "names"],
+            "eng.marjapussi.result.pair.1": ["a": "a"],
+            "eng.marjapussi.result.pair.2": ["a": "a", "b": "b"],
+            "eng.marjapussi.result.seat.1": ["a": "a"],
+            "eng.marjapussi.result.seat.2": ["a": "a", "b": "b"],
+            "eng.marjapussi.result.seat.3": ["a": "a", "b": "b", "c": "c"],
+        ]
+        for k in ["kusilappi", "lappi", "kusi", "lost"] {
+            m["eng.ristikontra.result.\(k)"] = ["w1": "w1", "w2": "w2", "l1": "l1", "l2": "l2"]
+        }
+        return m
+    }()
+
+    /// Paikka(luettelo) nimiksi: 5 -> nimi, "1,3" -> "A, C", "1+3" -> "A + C"; tuntematon muoto jää ennalleen.
+    private static func seatNames(_ v: JSONValue, _ name: (Int) -> String) -> String? {
+        if let n = v.intValue { return name(n - 1) }
+        guard let s = v.stringValue else { return nil }
+        let parts = s.split(omittingEmptySubsequences: false, whereSeparator: { $0 == "+" || $0 == "," })
+        let nums = parts.compactMap { Int($0) }
+        guard nums.count == parts.count, !nums.isEmpty else { return s }
+        return nums.map { name($0 - 1) }.joined(separator: s.contains("+") ? " + " : ", ")
+    }
+
+    /// Tulosviestin `.named`-muoto (paikkanumerot korvattu `name`-funktion nimillä, paikka 0-pohjainen), tai nil jos viestille
+    /// ei ole nimettyä muotoa. Kutsuja renderöi tuloksen; jos `.named`-mallia ei ole katalogissa, renderöinti palauttaa nil
+    /// ja kutsuja näyttää alkuperäisen viestin.
+    func named(_ name: (Int) -> String) -> Msg? {
+        guard let map = Self.namedSeats[key] else { return nil }
+        var p = params
+        for (from, to) in map {
+            guard let v = p.removeValue(forKey: from), let text = Self.seatNames(v, name) else { return nil }
+            p[to] = .string(text)
+        }
+        return Msg(key: key + ".named", params: p)
+    }
+}

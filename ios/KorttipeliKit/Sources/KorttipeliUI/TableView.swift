@@ -690,7 +690,7 @@ struct TableView: View {
 
     /// Otsikko pelaajien nimillä (engine tuntee vain paikkanumerot); palvelimen teksti jos ei voittajaa/häviäjää.
     private func casinoTitle(_ r: GameResult, _ d: CasinoResultDetails) -> String {
-        guard let t = d.title(for: r) else { return EngineText.summary(r) }
+        guard let t = d.title(for: r) else { return EngineText.summary(r, name: seatName) }
         let names = t.seatGroups.map { $0.map(seatName).joined(separator: " + ") }.joined(separator: ", ")
         if t.isPlural {
             return t.lost
@@ -707,7 +707,7 @@ struct TableView: View {
             Color.black.opacity(0.55).ignoresSafeArea()
             VStack(spacing: 10) {
                 Text("Peli päättyi", bundle: .module).font(.title2.bold())
-                Text(EngineText.summary(r)).multilineTextAlignment(.center)
+                Text(EngineText.summary(r, name: seatName)).multilineTextAlignment(.center)
                 if !r.winners.isEmpty {
                     Text("Voittajat: \(r.winners.map(seatName).joined(separator: ", "))", bundle: .module).font(.callout.bold()).foregroundStyle(.green)
                 }
