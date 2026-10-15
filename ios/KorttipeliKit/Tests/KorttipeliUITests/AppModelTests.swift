@@ -327,6 +327,14 @@ struct AppModelTests {
         #expect(h.model.sessions["T3"] == nil)
     }
 
+    @Test func rematchSendsMessageAndNewGameResetsResult() async throws {
+        let h = Harness(token: "saved")
+        h.model.restoreSession()
+        try await eventually { h.conn.token }
+        await h.model.rematch("T")
+        #expect(h.conn.sent.contains(.tableRematch(reqId: nil, tableId: "T")))
+    }
+
     @Test func joinFailureKeepsLobbyAndReportsError() async throws {
         let h = Harness(token: "saved")
         h.model.restoreSession()

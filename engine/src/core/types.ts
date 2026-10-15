@@ -174,8 +174,14 @@ export interface GameModule<
 
   /** Koko pakka tällä konfiguraatiolla (korttien säilyvyystestiä varten). */
   fullDeck(config: C, numPlayers: number): Card[];
-  /** Heittää ConfigError-virheen, jos pelaajamäärä tai config ei kelpaa. */
-  init(config: C, numPlayers: number, seed: Seed): S;
+  /**
+   * Heittää ConfigError-virheen, jos pelaajamäärä tai config ei kelpaa. Valinnainen `dealer` = ensimmäisen jaon jakaja
+   * (paikka); puuttuessa pelin oletusjakaja (`initialDealer`), joten vanhat replayt toistuvat entisellään. Aloittaja on
+   * jakajan vasemmalla puolella (dealer + 1), ellei pelin sääntö määrää aloittajaa muuten (esim. ristiseiska: ♣7).
+   */
+  init(config: C, numPlayers: number, seed: Seed, dealer?: PlayerIndex): S;
+  /** Valinnainen: oletusjakaja, kun `init` kutsutaan ilman `dealer`ia (oletus: viimeinen paikka, jolloin paikka 0 aloittaa). */
+  initialDealer?(numPlayers: number): PlayerIndex;
   /** Paikat, joilla on nyt siirtovuoro. Tyhjä vain kun phase === 'finished'. */
   activePlayers(state: S): PlayerIndex[];
   /**

@@ -158,6 +158,12 @@ export type ClientMessage =
   | { type: 'table.addBot'; reqId?: string; tableId: string; seat?: number }
   /** Isäntä täyttää tyhjät paikat boteilla ja aloittaa heti. Muuten peli alkaa kun kaikki paikat ovat täynnä. */
   | { type: 'table.start'; reqId?: string; tableId: string }
+  /**
+   * Uusi peli: pelin päätyttyä kuka tahansa pöydässä istuva ihminen aloittaa saman pelin samoilla säännöillä ja samoilla
+   * paikoilla uudelleen (uusi siemen, jakaja siirtyy seuraavalle myötäpäivään). Kesken pelin poistuneiden paikat
+   * vapautuvat: jos kaikki paikat ovat täynnä peli alkaa heti, muuten pöytä palaa odotustilaan (`status: 'waiting'`).
+   */
+  | { type: 'table.rematch'; reqId?: string; tableId: string }
   | { type: 'game.move'; reqId?: string; tableId: string; move: BaseMove; /** Asiakkaan näkemä siirtonumero (vanhentuneen siirron torjunta). */ seq: number }
   | { type: 'game.resync'; reqId?: string; tableId: string }
   | { type: 'chat.send'; reqId?: string; tableId: string; text: string }

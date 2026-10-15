@@ -929,7 +929,7 @@ function legal(state: KasinoState, player: PlayerIndex): KasinoMove[] {
   return out;
 }
 
-function init(partialConfig: KasinoConfig, numPlayers: number, seed: Seed): KasinoState {
+function init(partialConfig: KasinoConfig, numPlayers: number, seed: Seed, dealer?: PlayerIndex): KasinoState {
   checkPlayerCount(kasino, numPlayers);
   const config = resolveConfig<KasinoConfig>(configSchema, partialConfig);
   if (config.partnership && numPlayers !== 4) {
@@ -957,7 +957,7 @@ function init(partialConfig: KasinoConfig, numPlayers: number, seed: Seed): Kasi
     scores: Array.from({ length: units }, () => 0),
     carryCards: 0,
     carrySpades: 0,
-    dealer: numPlayers - 1,
+    dealer: dealer ?? numPlayers - 1,
     current: 0,
     lastCapturer: null,
     dealNo: 1,

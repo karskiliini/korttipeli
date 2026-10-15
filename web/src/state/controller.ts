@@ -362,6 +362,11 @@ export class AppController {
     if (r) this.closeTable(tableId);
   }
 
+  /** Uusi peli samalla porukalla ja säännöillä (pelin päätyttyä; kuka tahansa istuva pelaaja). */
+  async rematch(tableId: string): Promise<void> {
+    await this.run({ type: 'table.rematch', tableId }, t('err.rematchFailed'));
+  }
+
   async startTable(tableId: string): Promise<void> {
     await this.run({ type: 'table.start', tableId }, t('err.startFailed'));
   }

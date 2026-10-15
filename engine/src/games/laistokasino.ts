@@ -416,7 +416,7 @@ function endRound(state: LaistokasinoState, events: GameEvent[]): void {
 
 // ---------- Moduuli ----------
 
-function init(partialConfig: LaistokasinoConfig, numPlayers: number, seed: Seed): LaistokasinoState {
+function init(partialConfig: LaistokasinoConfig, numPlayers: number, seed: Seed, dealer?: PlayerIndex): LaistokasinoState {
   checkPlayerCount(laistokasino, numPlayers);
   // Poistettu asetus (noMokkiAfter10) pudotetaan, jotta vanhat tallennetut configit hyväksytään.
   const current: Record<string, unknown> = { ...partialConfig };
@@ -439,7 +439,7 @@ function init(partialConfig: LaistokasinoConfig, numPlayers: number, seed: Seed)
     captured: [],
     mokit: [],
     scores: seats(numUnits(config, numPlayers)).map(() => 0),
-    dealer: numPlayers - 1,
+    dealer: dealer ?? numPlayers - 1,
     current: 0,
     lastCapturer: null,
     roundNo: 1,

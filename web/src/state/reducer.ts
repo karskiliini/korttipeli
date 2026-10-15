@@ -122,14 +122,19 @@ export function reduceServerMessage(state: AppState, msg: ServerMessage): AppSta
       return state.tables[msg.table.id] ? { ...next, tables: { ...next.tables, [msg.table.id]: msg.table } } : next;
     }
     case 'game.view':
-      return withSession(state, msg.tableId, (s) => ({
-        ...s,
-        view: msg.view,
-        seq: msg.seq,
-        turn: msg.turn,
-        result: msg.view.phase === 'finished' && msg.view.result ? msg.view.result : s.result,
-        message: null,
-      }));
+      return withSession(state, msg.tableId, (s) => {
+        // Uusi peli samassa pöydässä (table.rematch): seq alkaa alusta, edellisen pelin tapahtumat ja tulos pois.
+        const restarted = msg.seq === 0 && s.seq > 0;
+        return {
+          ...s,
+          view: msg.view,
+          seq: msg.seq,
+          turn: msg.turn,
+          events: restarted ? [] : s.events,
+          result: msg.view.phase === 'finished' && msg.view.result ? msg.view.result : restarted ? null : s.result,
+          message: null,
+        };
+      });
     case 'game.event': {
       if (!state.sessions[msg.tableId]) return state;
       return withSession(state, msg.tableId, (s) => ({ ...s, events: [...s.events, ...msg.events].slice(-MAX_EVENTS) }));

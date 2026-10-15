@@ -8972,6 +8972,90 @@
           }
         }
       }
+    },
+    "Uusi peli": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New game"
+          }
+        }
+      }
+    },
+    "Poistu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave"
+          }
+        }
+      }
+    },
+    "Poistutaanko pöydästä?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave the table?"
+          }
+        }
+      }
+    },
+    "Peli on kesken. Poistuessasi botti ottaa paikkasi ja peli jatkuu ilman sinua.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The game is in progress. If you leave, a bot takes your seat and the game continues without you."
+          }
+        }
+      }
+    },
+    "Uuden pelin aloitus epäonnistui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting a new game failed."
+          }
+        }
+      }
+    },
+    "srv.table.rematchNotFinished": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uuden pelin voi aloittaa vasta, kun peli on päättynyt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new game can only be started after the game has ended"
+          }
+        }
+      }
+    },
+    "srv.table.rematchSeatedOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vain pöydässä istuva pelaaja voi aloittaa uuden pelin"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only a player seated at the table can start a new game"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

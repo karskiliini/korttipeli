@@ -388,7 +388,7 @@ function apply(
   return { state: s, events };
 }
 
-function init(config: SeiskanvaihtoConfig, numPlayers: number, seed: Seed): SeiskanvaihtoState {
+function init(config: SeiskanvaihtoConfig, numPlayers: number, seed: Seed, dealer?: PlayerIndex): SeiskanvaihtoState {
   checkPlayerCount(module_, numPlayers);
   const cfg = resolveConfig<SeiskanvaihtoConfig>(configSchema, config);
   if (numPlayers > 6 && !cfg.twoDecks) {
@@ -412,7 +412,7 @@ function init(config: SeiskanvaihtoConfig, numPlayers: number, seed: Seed): Seis
     stock,
     discard: [start],
     suit: suitOf(start),
-    current: 0,
+    current: ((dealer ?? numPlayers - 1) + 1) % numPlayers,
     direction: 1,
     draws: 0,
     idlePasses: 0,

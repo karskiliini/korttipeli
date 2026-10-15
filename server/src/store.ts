@@ -53,6 +53,8 @@ export interface GameRow {
   startedAt: string;
   endedAt: string | null;
   result: GameResult | null;
+  /** Ensimmäisen jaon jakaja (paikka), kun peli on uusinta samassa pöydässä; puuttuu = pelin oletusjakaja. Osa replayta. */
+  dealer?: number;
 }
 
 export interface MoveRow {
@@ -191,6 +193,11 @@ export class SqliteStore implements Store {
     const seatCols = this.db.prepare('PRAGMA table_info(seats)').all() as { name: string }[];
     if (!seatCols.some((c) => c.name === 'bot_avatar')) {
       this.db.exec('ALTER TABLE seats ADD COLUMN bot_avatar TEXT');
+    }
+    // Uusinnan jakaja (lisätty Uusi peli -toiminnon yhteydessä).
+    const gameCols = this.db.prepare('PRAGMA table_info(games)').all() as { name: string }[];
+    if (!gameCols.some((c) => c.name === 'dealer')) {
+      this.db.exec('ALTER TABLE games ADD COLUMN dealer INTEGER');
     }
     // Push-ilmoitusten kieli (lisätty englannin tuen yhteydessä).
     const pushCols = this.db.prepare('PRAGMA table_info(push_tokens)').all() as { name: string }[];
@@ -347,12 +354,13 @@ export class SqliteStore implements Store {
     return {
       id: r.id, tableId: r.table_id, seed: r.seed, engineVersion: r.engine_version,
       startedAt: r.started_at, endedAt: r.ended_at, result: r.result ? JSON.parse(r.result) : null,
+      ...(r.dealer === null || r.dealer === undefined ? {} : { dealer: Number(r.dealer) }),
     };
   }
   async createGame(g: GameRow): Promise<void> {
     this.run(
-      'INSERT INTO games (id, table_id, seed, engine_version, started_at, ended_at, result) VALUES (?,?,?,?,?,?,?)',
-      g.id, g.tableId, g.seed, g.engineVersion, g.startedAt, g.endedAt, g.result ? JSON.stringify(g.result) : null,
+      'INSERT INTO games (id, table_id, seed, engine_version, started_at, ended_at, result, dealer) VALUES (?,?,?,?,?,?,?,?)',
+      g.id, g.tableId, g.seed, g.engineVersion, g.startedAt, g.endedAt, g.result ? JSON.stringify(g.result) : null, g.dealer ?? null,
     );
   }
   async finishGame(gameId: string, endedAt: string, result: GameResult): Promise<void> {

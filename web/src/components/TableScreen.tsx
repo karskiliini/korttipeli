@@ -140,7 +140,7 @@ function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all, spread, o
   );
 }
 
-function ResultDialog({ session, seats, name, onClose, finnish, fourColor }: { session: TableSession; seats: SeatDisplay[]; name: (i: number) => string; onClose: () => void; finnish: boolean; fourColor: boolean }) {
+function ResultDialog({ session, seats, name, onClose, onRematch, onLeave, finnish, fourColor }: { session: TableSession; seats: SeatDisplay[]; name: (i: number) => string; onClose: () => void; onRematch: (() => void) | null; onLeave: (() => void) | null; finnish: boolean; fourColor: boolean }) {
   const { t } = useI18n();
   const r = session.result;
   if (!r) return null;
@@ -181,7 +181,9 @@ function ResultDialog({ session, seats, name, onClose, finnish, fourColor }: { s
         )}
         {casino && <CasinoResultView details={casino} unitName={(u) => unitLabel(u, name)} finnish={finnish} fourColor={fourColor} />}
         <div className="modal-actions">
+          {onLeave && <button type="button" onClick={onLeave}>{t('table.leave')}</button>}
           <button type="button" onClick={onClose}>{t('result.watchTable')}</button>
+          {onRematch && <button type="button" className="primary" onClick={onRematch}>{t('table.rematch')}</button>}
         </div>
       </div>
     </div>
@@ -271,6 +273,17 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const [selected, setSelected] = useState<number[]>([]);
   const [showResult, setShowResult] = useState(true);
   const [dismissedDeal, setDismissedDeal] = useState<number | null>(null);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  // Uusi peli alkaa seq 0:sta: edellisen pelin sulkemiset nollataan.
+  const seqNow = session?.seq ?? 0;
+  const [prevSeqNow, setPrevSeqNow] = useState(seqNow);
+  if (prevSeqNow !== seqNow) {
+    setPrevSeqNow(seqNow);
+    if (seqNow < prevSeqNow) {
+      setDismissedDeal(null);
+      setShowResult(true);
+    }
+  }
   const [selectedTable, setSelectedTable] = useState<number[]>([]);
   const [previewTake, setPreviewTake] = useState<string[] | null>(null);
   const [hoverCard, setHoverCard] = useState<number | null>(null);
@@ -304,9 +317,10 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const base = view;
   const spectator = !session || session.spectating || base?.viewer === 'spectator' || (session.mySeat === null && base !== null);
   const mySeat = base && typeof base.viewer === 'number' ? base.viewer : spectator ? null : (session?.mySeat ?? null);
-  const hand: string[] = base && mySeat !== null ? (base.players[mySeat]?.hand ?? []) : [];
+  const hand: string[] = base && mySeat !== null && table?.status !== 'waiting' ? (base.players[mySeat]?.hand ?? []) : [];
   const moves: LabeledMove[] = view?.legalMoves ?? [];
-  const finished = base?.phase === 'finished';
+  // Uuden pelin odotustilassa (table.rematch, paikkoja vapaana) vanha päättynyt näkymä ei ole enää "päättynyt peli".
+  const finished = base?.phase === 'finished' && table?.status !== 'waiting';
   // activeSeats = kaikki siirtokelpoiset (valepaskassa myös epäilijät); turnSeats = vuoropaikat (korostus, vuoroaika).
   const activeSeats = session && session.turn.activeSeats.length > 0 ? session.turn.activeSeats : (base?.activePlayers ?? []);
   const turnSeats = session?.turn.turnSeats ?? activeSeats;
@@ -424,6 +438,13 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const order = displayOrder(count, mySeat);
   const scale = count > 6 ? 0.85 : 1;
   const angles = fanAngles(hand.length);
+  // Poistu on aina käytettävissä; kesken pelin (istuvalle pelaajalle) vahvistus, koska botti ottaa paikan.
+  const playingNow = !spectator && !finished && !waiting && table?.status === 'playing';
+  const onLeave = (): void => {
+    if (playingNow) setConfirmLeave(true);
+    else void app.leave(tableId);
+  };
+  const canRematch = !spectator && mySeat !== null && finished && table?.status === 'finished';
   const iAmHost = !!table && table.createdBy === state.user?.id;
   const tableGameName = table ? gameLabel(state.games.find((g) => g.id === table.gameType), table.gameName, locale) : '';
 
@@ -433,7 +454,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
         <button type="button" onClick={() => app.closeTable(tableId)}>{t('table.back')}</button>
         <h2>{table ? (table.number !== undefined ? t('table.titleNumbered', { game: tableGameName, n: table.number }) : tableGameName) : t('table.title')}</h2>
         <span className="muted">{spectator ? t('table.spectating') : ''}</span>
-        <button type="button" onClick={() => void app.leave(tableId)}>{spectator ? t('table.stopWatching') : t('table.leave')}</button>
+        <button type="button" onClick={onLeave}>{spectator ? t('table.stopWatching') : t('table.leave')}</button>
         <div className="topbar-opts">
           <label className="toggle">
             <input type="checkbox" checked={finnish} onChange={(e) => setFinnish(e.target.checked)} /> {t('table.finnishIndex')}
@@ -462,6 +483,11 @@ export function TableScreen({ tableId }: { tableId: string }) {
                 </div>
               ) : (
                 <>
+                  {canRematch && !(showResult) && (
+                    <div className="actions rematch-actions">
+                      <button type="button" className="primary" onClick={() => void app.rematch(tableId)}>{t('table.rematch')}</button>
+                    </div>
+                  )}
                   <div className="piles">
                     {base?.piles.map((rawPile) => {
                       // Kaato: kaatokortit pidetään pinon päällä näkyvissä BURN_HOLD_MS ajan.
@@ -544,7 +570,30 @@ export function TableScreen({ tableId }: { tableId: string }) {
       {showDealPanel && dealSummary && (
         <DealPanel summary={dealSummary} lowerIsBetter={base?.game === 'laistokasino'} name={nameOf} onClose={() => setDismissedDeal(dealSummary.dealNo)} finnish={finnish} fourColor={fourColor} />
       )}
-      {finished && showResult && <ResultDialog session={session} seats={seats} name={nameOf} onClose={() => setShowResult(false)} finnish={finnish} fourColor={fourColor} />}
+      {finished && showResult && (
+        <ResultDialog
+          session={session}
+          seats={seats}
+          name={nameOf}
+          onClose={() => setShowResult(false)}
+          onRematch={canRematch ? () => void app.rematch(tableId) : null}
+          onLeave={spectator ? null : onLeave}
+          finnish={finnish}
+          fourColor={fourColor}
+        />
+      )}
+      {confirmLeave && (
+        <div className="modal-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="leave-title" aria-describedby="leave-desc">
+          <div className="modal">
+            <h2 id="leave-title">{t('table.leaveConfirmTitle')}</h2>
+            <p id="leave-desc">{t('table.leaveConfirmBody')}</p>
+            <div className="modal-actions">
+              <button type="button" onClick={() => setConfirmLeave(false)}>{t('common.cancel')}</button>
+              <button type="button" className="danger" onClick={() => (setConfirmLeave(false), void app.leave(tableId))}>{t('table.leaveConfirm')}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

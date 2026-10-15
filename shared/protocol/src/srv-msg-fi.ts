@@ -55,6 +55,8 @@ export const SRV_FI: Readonly<Record<string, string>> = {
   'srv.table.seatTaken': 'Paikka on varattu',
   'srv.table.full': 'Pöytä on täynnä',
   'srv.table.alreadyStarted': 'Peli on jo alkanut',
+  'srv.table.rematchNotFinished': 'Uuden pelin voi aloittaa vasta, kun peli on päättynyt',
+  'srv.table.rematchSeatedOnly': 'Vain pöydässä istuva pelaaja voi aloittaa uuden pelin',
   'srv.table.alreadyJoined': 'Olet jo tässä pöydässä',
   'srv.table.notSeated': 'Et ole tässä pöydässä',
   'srv.table.alreadySeated': 'Istut jo pöydässä',

@@ -56,7 +56,8 @@ CREATE TABLE IF NOT EXISTS games (
   engine_version TEXT NOT NULL,
   started_at     TEXT NOT NULL,
   ended_at       TEXT,
-  result         TEXT                            -- JSONB
+  result         TEXT,                           -- JSONB
+  dealer         INTEGER                         -- uusinnan jakaja (paikka); NULL = pelin oletus
 );
 CREATE INDEX IF NOT EXISTS games_table ON games(table_id);
 

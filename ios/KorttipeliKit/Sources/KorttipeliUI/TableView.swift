@@ -4,6 +4,9 @@ import KorttipeliCore
 struct TableActions {
     var move: (LabeledMove) -> Void = { _ in }
     var chat: (String) -> Void = { _ in }
+    var rematch: () -> Void = {}
+    /// Poistu pöydästä (tulosikkunan Poistu-painike).
+    var leave: () -> Void = {}
     var start: () -> Void = {}
     var addBot: () -> Void = {}
     var back: () -> Void = {}
@@ -74,6 +77,9 @@ struct TableView: View {
         guard let base, let s = mySeat, s < base.players.count else { return [] }
         return base.players[s].handCards
     }
+    /// Uusi peli -nappi: päättyneen pelin jälkeen istuvalle pelaajalle.
+    private var canRematch: Bool { !isSpectator && mySeat != nil && session.result != nil && session.table?.status == .finished }
+
     private var myTurn: Bool { !isSpectator && session.isMyTurn && base?.phase != "finished" }
     /// Oma vuoro tai vuoron ulkopuolinen epäily (Valetta!): siirtopainikkeet näkyvät.
     private var canAct: Bool { !isSpectator && session.canAct && base?.phase != "finished" }
@@ -294,6 +300,9 @@ struct TableView: View {
                 Spacer(minLength: 0)
                 if session.result != nil, !showResult {
                     Button { showResult = true } label: { Text("Tulos", bundle: .module) }.buttonStyle(.bordered).controlSize(.small)
+                }
+                if canRematch, !showResult {
+                    Button(action: actions.rematch) { Text("Uusi peli", bundle: .module) }.buttonStyle(.borderedProminent).controlSize(.small)
                 }
             }
             Text(statusText)
@@ -725,7 +734,9 @@ struct TableView: View {
                 }),
                 footer: AnyView(HStack {
                     Button { showResult = false } label: { Text("Näytä pöytä", bundle: .module) }.buttonStyle(.bordered)
-                    Button(action: actions.back) { Text("Takaisin lobbyyn", bundle: .module) }.buttonStyle(.borderedProminent)
+                    if !isSpectator { Button(action: actions.leave) { Text("Poistu", bundle: .module) }.buttonStyle(.bordered) }
+                    if canRematch { Button(action: actions.rematch) { Text("Uusi peli", bundle: .module) }.buttonStyle(.borderedProminent) }
+                    else { Button(action: actions.back) { Text("Takaisin lobbyyn", bundle: .module) }.buttonStyle(.borderedProminent) }
                 })
             )
         }
@@ -768,7 +779,9 @@ struct TableView: View {
                 }
                 HStack {
                     Button { showResult = false } label: { Text("Näytä pöytä", bundle: .module) }.buttonStyle(.bordered)
-                    Button(action: actions.back) { Text("Takaisin lobbyyn", bundle: .module) }.buttonStyle(.borderedProminent)
+                    if !isSpectator { Button(action: actions.leave) { Text("Poistu", bundle: .module) }.buttonStyle(.bordered) }
+                    if canRematch { Button(action: actions.rematch) { Text("Uusi peli", bundle: .module) }.buttonStyle(.borderedProminent) }
+                    else { Button(action: actions.back) { Text("Takaisin lobbyyn", bundle: .module) }.buttonStyle(.borderedProminent) }
                 }
             }
             .padding(20)

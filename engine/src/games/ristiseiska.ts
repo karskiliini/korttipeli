@@ -406,7 +406,8 @@ export const ristiseiska: GameModule<RistiseiskaConfig, RistiseiskaState, Ristis
     return standardDeck();
   },
 
-  init(config, numPlayers, seed: Seed): RistiseiskaState {
+  // Jakajalla ei ole merkitystä (♣7:n haltija aloittaa); `dealer` hyväksytään yhteisen rajapinnan vuoksi.
+  init(config, numPlayers, seed: Seed, _dealer?: PlayerIndex): RistiseiskaState {
     checkPlayerCount(ristiseiska, numPlayers);
     const cfg = resolveConfig<RistiseiskaConfig>(configSchema, config);
     const shuffled = shuffle(standardDeck(), seedRng(seed));

@@ -319,6 +319,8 @@ public final class AppModel {
         case .tableState(let s):
             var session = sessions[s.table.id] ?? TableSession(tableId: s.table.id)
             session.table = s.table
+            // Uuden pelin odotustila (paikkoja vapaana): edellisen pelin tulos ei enää koske pöytää.
+            if s.table.status == .waiting { session.result = nil }
             session.mySeat = s.mySeat
             session.spectating = s.spectating
             session.spectators = s.spectators
@@ -326,6 +328,8 @@ public final class AppModel {
             if tables[s.table.id] != nil { tables[s.table.id] = s.table }
         case .gameView(let g):
             var session = sessions[g.tableId] ?? TableSession(tableId: g.tableId)
+            // Uusi peli samassa pöydässä (table.rematch): seq alkaa alusta, edellisen pelin tulos ja tapahtumat pois.
+            if g.seq == 0 && session.seq > 0 { session.result = nil; session.events = [] }
             session.view = g.view
             session.seq = g.seq
             session.turn = g.turn
@@ -414,6 +418,11 @@ public final class AppModel {
         if await run(.tableLeave(reqId: nil, tableId: tableId), failure: String(localized: "Poistuminen epäonnistui.", bundle: .module)) != nil {
             closeTable(tableId)
         }
+    }
+
+    /// Uusi peli samalla porukalla ja säännöillä (pelin päätyttyä).
+    public func rematch(_ tableId: String) async {
+        _ = await run(.tableRematch(reqId: nil, tableId: tableId), failure: String(localized: "Uuden pelin aloitus epäonnistui.", bundle: .module))
     }
 
     public func startTable(_ tableId: String) async {

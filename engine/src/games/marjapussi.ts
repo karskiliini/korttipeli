@@ -279,7 +279,7 @@ function dealHands(s: MarjapussiState): GameEvent[] {
   s.dealNo += 1;
   if (s.dealNo === 1) {
     const ace = s.hands.findIndex((h) => h.includes('AC'));
-    s.dealLeader = ace >= 0 ? ace : 0;
+    s.dealLeader = ace >= 0 ? ace : s.dealLeader;
   } else {
     s.dealLeader = (s.dealLeader + 1) % n;
   }
@@ -404,7 +404,7 @@ export const marjapussi: GameModule<MarjapussiConfig, MarjapussiState, Marjapuss
     return deckOfRanks(deckRanks(config.deck));
   },
 
-  init(config, numPlayers, seed: Seed) {
+  init(config, numPlayers, seed: Seed, dealer?: PlayerIndex) {
     checkPlayerCount(marjapussi, numPlayers);
     const cfg = resolveConfig<MarjapussiConfig>(marjapussiConfigSchema, config);
     const numTeams = numPlayers === 4 ? 2 : numPlayers;
@@ -418,7 +418,7 @@ export const marjapussi: GameModule<MarjapussiConfig, MarjapussiState, Marjapuss
       numTeams,
       stage: 'lead',
       dealNo: 0,
-      dealLeader: 0,
+      dealLeader: ((dealer ?? numPlayers - 1) + 1) % numPlayers,
       leader: 0,
       turn: 0,
       acted: true,
