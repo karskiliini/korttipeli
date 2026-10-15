@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 10:25
+Päivitetty: 2026-10-15 10:40
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -283,9 +283,16 @@ Päivitetty: 2026-10-15 10:25
   Katsomatta livenä: popupit, laatikko ja Uusi peli -napit selaimessa/simulaattorissa; iOS:n tulosikkunan 3 napin rivi kapealla näytöllä.
   Rajaus: popup vain kortin napautuksesta/"Miksi ei?" -napista, ei huutovaiheiden tms. hylkäyksistä; opas staattinen teksti + asetuslista.
 
+- **iOS-livetarkistus 15.10. klo 10:20–10:35 (iPhone 17 -simulaattori, kuvat /tmp/kps/kp-{ph,quick,pile,opt}-*.png):**
+  toimivat: sääntö-popup + "Älä näytä näitä" (kytkin tallentuu Options-laatikkoon), pikalyönti (2 rouvaa → "Lyö risti-rouva, hertta-rouva"
+  + tuplanapautus), pinon nosto pinoa napauttamalla, Options-laatikko, sääntöopas. Löydetyt ja korjatut: popup ei tullut, kun ainoa
+  laillinen siirto oli pinon nosto (web + iOS, ae70845); web-sääntöopas ei sulkeutunut Escillä (ae70845). Uudet XCUITestit (aef316d).
+  Merge e58c204: TS 1538 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä.
+  **Avoin bugi (korjaus työn alla):** kaadossa kuvapuoli alas siirtyvä kortti peittää "Kaato!"-tekstin, eikä kaatokortti näy 2 s kuvapuoli ylöspäin.
+
 ## Seuraavaksi
-- Web-livetarkistus ESTETTY 15.10. klo 10:25: Playwright-MCP:n käyttöoikeutta ei ole myönnetty (evätty sekä aliagentilta että orkestroijalta; estoa ei kierretty). Jatketaan, kun käyttäjä sallii `mcp__plugin_playwright_playwright__*`. iOS-simulaattoritarkistus työn alla 10:20.
-- Livetarkistus (Playwright + simulaattori) 15.10. tehdyille UI-ominaisuuksille: pikalyönti, kaato, käsiviuhka, sääntö-popupit, Options, Uusi peli/Poistu.
+- Web-livetarkistus ESTETTY 15.10. klo 10:25: Playwright-MCP:n käyttöoikeutta ei ole myönnetty (evätty sekä aliagentilta että orkestroijalta; estoa ei kierretty). Jatketaan, kun käyttäjä sallii `mcp__plugin_playwright_playwright__*`.
+- Livetarkistus vielä tekemättä: web kokonaan; iOS:ssä käsiviuhka animoituna, Uusi peli/Poistu, kaato korjauksen jälkeen.
 - Englanti: muut palvelimen virheet kuin "peli jo alkanut" katsomatta livenä (tulospaneelit tarkistettu web + iOS 15.10.; 15.10. klo 05:18 tarkistettu: fi/en-avainjoukot identtiset (80 srv.*), testit `server/test/i18n.test.ts` + `web/test/server-msg.test.ts` vihreät).
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
