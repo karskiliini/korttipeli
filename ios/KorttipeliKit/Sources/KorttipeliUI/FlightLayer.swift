@@ -13,7 +13,8 @@ struct FlightAnchorKey: PreferenceKey {
 
 extension View {
     func flightAnchor(_ key: String) -> some View {
-        anchorPreference(key: FlightAnchorKey.self, value: .bounds) { [key: $0] }
+        // Yhdistää lapsinäkymien ankkurit (esim. "center"-alueen sisällä olevat pinot); pelkkä anchorPreference korvaisi ne.
+        transformAnchorPreference(key: FlightAnchorKey.self, value: .bounds) { $0[key] = $1 }
     }
 }
 
