@@ -524,3 +524,11 @@ Päivitetty: 2026-10-15 17:58
 - Paskahousu: Poista asetus strictBurners ("Ässä ja 10 vain kaatamaan") kokonaan (käyttäjä 15.10.): se ei ole oikea Paskahousun sääntö. Poista se enginestä, pöytäasetuksista, sääntöoppaasta, web- ja iOS-UI:sta ja testeistä. (Kysytty käyttäjältä, jääkö 15.10. sanottu käyttäytyminen – ässä vain kuvien päälle ja 10 kaataa 2–9 – perussäännöksi ilman asetusta. Älä muuta perussääntöä ennen vastausta.)
 - Paskahousu: Viisi korttia kaatopakkaan ennen jakoa (käyttäjä 15.10., uusi asetus burnFiveBeforeDeal, oletuksena päällä): sekoitetusta pakasta laitetaan ennen korttien jakoa 5 korttia kuvapuoli alaspäin kaatopakkaan (poistopakkaan). Ne eivät ole pelissä, eikä kukaan näe niitä pelin aikana. Kun peli on loppunut, ne näkyvät kaatopakan tarkastelussa erikseen merkittyinä ("poistettu ennen jakoa"). Asetus näkyy pöytäasetuksissa ja sääntöoppaassa. Jaon animaatio näyttää viiden kortin siirron kaatopakkaan ennen jakoa.
 - UI: Poista valinta -nappi poistetaan (käyttäjä 15.10., yleinen, kaikki pelit ja UI:t): erillistä "Poista valinta" -nappia ei ole. Valinta poistetaan klikkaamalla valittua korttia uudelleen (tai valitsemalla toinen kortti).
+
+## Codex-korjaukset 15.10.
+- Laiston pakollinen otto ja sääntökoodi sekä web/iOS-pikasiirto: `67e82ef`.
+- Casinon ja laiston pöytä-/käsikorttien arvot summaotoissa: `fe4da4c`.
+- Maksimaaliset, toisistaan riippumattomat ottoyhdistelmät ja vain patojen perusteella näytettävät vaihtoehdot: `b6e4220`.
+- Paskahousun kuvakortti-, ässä-, kymppi-, musta kakkonen- ja pakastalyöntisäännöt: `ed823b6`; botin voittava lyönti ennen nostoa: `1731446`.
+- Paskahousun poistopakka erotettiin webissä ja iOS:ssä pöydän sivuun ja sen numeromäärä piilotettiin; muutos ja regressiotestit ovat työpuussa, koska sandbox esti `.git/index.lock`-tiedoston luonnin eikä commitia voitu tehdä tässä ajossa.
+- Testit: kohdetestit, TypeScript-typecheck, web-build ja muutettujen TS-tiedostojen lint läpi; Swift 271 testiä läpi. Koko `npm test`: 1525 läpi, 26 ohitettu, 134 palvelinintegraatiotestiä estyi sandboxin `listen EPERM 127.0.0.1` -kiellosta. Koko lintin yksi virhe on tehtävään kuulumattomassa `.remember/tmp/last-ndc.ts`-tiedostossa.
