@@ -19,6 +19,8 @@ struct CardFlight: Hashable, Sendable, Identifiable {
     var card: Card?
     /// Sekunteina erän alusta.
     var delay: Double
+    /// Lähtee selkäpuoli ylöspäin ja kääntyy kasvot ylöspäin kesken lennon (pakan/piilokortin paljastus).
+    var flip: Bool = false
 }
 
 /// Yhdestä tapahtumaerästä johdettu lentoerä (näytetään kerralla).
@@ -76,8 +78,28 @@ enum FlightPlanner {
         let evs = dedupe(events.suffix(maxEvents))
         var out: [CardFlight] = []
         var t = 0.0
+        /// Edellisen tapahtuman paljastama kortti (pakasta tai piilosta) ja pelaaja: seuraava play/pickUp jatkaa siitä.
+        var revealed: (player: Int, card: Card)?
         for e in evs {
-            let fs = flights(for: e, context: context)
+            let type = e["type"]?.stringValue
+            let revealedNow = revealed
+            revealed = nil
+            if type == "reveal", let p = e["player"]?.intValue, e["fromDeck"]?.boolValue == true || e["hidden"]?.boolValue == true,
+               let c = e["card"]?.stringValue.flatMap(Card.init) {
+                revealed = (p, c)
+            }
+            var fs = flights(for: e, context: context)
+            if let r = revealedNow, e["player"]?.intValue == r.player {
+                if type == "play", e["cards"]?.arrayValue?.compactMap({ $0.stringValue.flatMap(Card.init) }) == [r.card] {
+                    // Paljastuksen lento kattoi jo kortin matkan pinoon: ei toista lentoa pelaajan kädestä.
+                    fs = []
+                } else if type == "pickUp", let first = fs.first {
+                    // Paljastettu kortti on mukana pinon nostossa (kasvot ylöspäin), loput selkäpuolia.
+                    var head = first
+                    head.card = r.card
+                    fs = [head] + fs.dropFirst()
+                }
+            }
             guard !fs.isEmpty else { continue }
             for (i, f) in fs.prefix(maxCardsPerEvent).enumerated() {
                 var g = f
@@ -172,7 +194,11 @@ enum FlightPlanner {
         case "reveal":
             guard let p else { return [] }
             if e["hidden"]?.boolValue == true {
-                return f(firstExisting(["hidden-\(p)"], in: c) ?? .seat(p), firstExisting(["pile"], in: c) ?? .center, cards(["card", "cards"]))
+                return f(firstExisting(["hidden-\(p)"], in: c) ?? .seat(p), firstExisting(["pile"], in: c) ?? .center, cards(["card", "cards"])).map(flipped)
+            }
+            if e["fromDeck"]?.boolValue == true {
+                // Pakan kortti käännetään animoidusti ja lähtee pakasta pinoon.
+                return f(deck, firstExisting(["pile"], in: c) ?? .center, cards(["card", "cards"])).map(flipped)
             }
             let pile = firstExisting(["pile"], in: c) ?? .center
             return f(pile, pile, cards(["cards", "card"]))
@@ -210,6 +236,13 @@ enum FlightPlanner {
     }
 
     // MARK: Apurit
+
+    /// Kääntyvä lento (vain jos kortin identiteetti tunnetaan).
+    private static func flipped(_ f: CardFlight) -> CardFlight {
+        var g = f
+        g.flip = f.card != nil
+        return g
+    }
 
     private static func cardList(_ v: JSONValue?) -> [Card?] {
         (v?.arrayValue ?? []).map { $0.stringValue.flatMap(Card.init) }

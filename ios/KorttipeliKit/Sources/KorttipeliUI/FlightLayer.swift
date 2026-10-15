@@ -99,12 +99,25 @@ struct FlyingCardView: View {
     @State private var phase = 0
     /// Lähtöpaikka lukitaan lennon alussa (asettelun muutos ei saa siirtää korttia kesken lennon).
     @State private var frozenFrom: CGPoint?
+    /// Käännön kulma: 0 = selkäpuoli, 180 = kasvot (vain `flight.flip`).
+    @State private var flipAngle: Double = 0
     private let width: CGFloat = 34
 
     var body: some View {
         Group {
             if let card = flight.card {
-                CardFaceView(card: card, width: width, finnishIndex: finnishIndex)
+                if flight.flip {
+                    // Käännös: alussa selkäpuoli, puolivälistä kasvot (kasvopuoli peilattu takaisin 180 asteen kierron jäljiltä).
+                    ZStack {
+                        CardBackView(width: width).opacity(flipAngle < 90 ? 1 : 0)
+                        CardFaceView(card: card, width: width, finnishIndex: finnishIndex)
+                            .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
+                            .opacity(flipAngle < 90 ? 0 : 1)
+                    }
+                    .rotation3DEffect(.degrees(flipAngle), axis: (x: 0, y: 1, z: 0))
+                } else {
+                    CardFaceView(card: card, width: width, finnishIndex: finnishIndex)
+                }
             } else {
                 CardBackView(width: width)
             }
@@ -120,7 +133,10 @@ struct FlyingCardView: View {
             frozenFrom = from
             phase = 1
             try? await Task.sleep(for: .milliseconds(30))
-            withAnimation(.easeInOut(duration: FlightPlanner.flightTime)) { phase = 2 }
+            withAnimation(.easeInOut(duration: FlightPlanner.flightTime)) {
+                phase = 2
+                if flight.flip { flipAngle = 180 }
+            }
             try? await Task.sleep(for: .seconds(FlightPlanner.flightTime))
             phase = 3
             onLand()
