@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 03:50
+Päivitetty: 2026-10-15 04:35
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -242,9 +242,14 @@ Päivitetty: 2026-10-15 03:50
   tulos, voittajat/häviäjät ja pistetaulukko englanniksi, ei suomea; palvelimen virhe ("The game has already started", vanhentunut Liity) englanniksi.
   Termit "kusi"/"lappi"/"kus" jätetty pelitermeinä englantiin (käyttäjä voi päättää). Korjattu: lobbyn yläpalkki ei rivittynyt 390 px:llä
   (sivu 580 px, modaalit leikkautuivat; 9ce3e4d + CSS-testi), loki lakkasi vierittymästä 60 rivin jälkeen (b59eb3a). TS 1396 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä.
+- **Ristikontra + ramina: tulospaneeli englanniksi iOS-simulaattorissa (15.10. klo 04:30):** iPhone 17, uusi XCUITest `testResultEnglish`
+  (ad3e462, 9be4664): pelaa loppuun ja kuvaa paneelin. Ristikontra 4 p. ("Team 2 (seats 2 and 4) won 71–49…", Winners/Losers, pistetaulukko)
+  ja ramina 2 p. ("Seat 1 reached 10 points and won the game (pot 8)") — ei suomea, ei leikkautumista; sovelluskoodia ei muutettu.
+  Ramina päättyy nopeasti vain autopilotilla (`TEST_RUNNER_KP_TURN_TIMEOUT=1`) + palvelin `botDelayMs: 0`; käsin pelaten 400–550 s → 2–9 p.
+  Huomio: muiden pelien kuin kasinon tulosotsikot käyttävät paikkanumeroa ("Seat 1"/"Paikka 1") nimen sijaan (enginen yleinen tapa).
 
 ## Seuraavaksi
-- Englanti: ristikontran/raminan tulospaneeli iOS-simulaattorissa katsomatta (web tarkistettu 15.10.); muut palvelimen virheet kuin "peli jo alkanut" katsomatta livenä.
+- Englanti: muut palvelimen virheet kuin "peli jo alkanut" katsomatta livenä (tulospaneelit tarkistettu web + iOS 15.10.).
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
@@ -268,6 +273,7 @@ Päivitetty: 2026-10-15 03:50
 - Englanninkieliset tapahtumaverbit (`ev.verb.*`, esim. "dead pile", "sweep") ovat kömpelöitä, mutta sidottu iOS:n String Catalogiin;
   korjaus vaatii molempien muuttamisen yhtä aikaa.
 - Ristikontran englanninkielisessä tuloksessa "kusi", "lappi" ja "kus" ovat suomeksi pelitermeinä — käännetäänkö?
+- Tulosotsikot (paitsi kasino/laisto) näyttävät paikkanumeron ("Seat 1 reached 10 points…") eikä pelaajan nimeä — korvataanko nimillä kuten kasinossa?
 - Hahmot: Sibelius (k. 1957), Einstein (nimen kaupalliset oikeudet) ja Mannerheimin sävy kannattaa tarkistaa ennen julkaisua.
 - (Ratkaistu 14.10. klo 18.10, toteutettu) Chat-ilmoitukset: 6 kk säilytys, anonymisointi tilin poistossa.
 - (Ratkaistu 14.10. klo 17.24) Katsojien chat yhteinen kaikille ilman rajoitusta; tilalle hiljennys/bannaus.
