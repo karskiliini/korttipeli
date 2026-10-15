@@ -101,6 +101,8 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - Vastustajien kädet (kaikki pelit ja UI:t): muiden pelaajien kortit näytetään viuhkana selkäpuoli ylöspäin, jolloin korttimäärä näkyy viuhkan leveydestä, ei pelkkänä pinona. Viuhka päivittyy animoidusti, kun kortteja lähtee tai tulee. (käyttäjä 15.10.)
 
+- Uusi peli ja Poistu (yleinen sääntö, kaikki pelit ja UI:t, käyttäjä 15.10.): pelin päätyttyä näytetään Uusi peli -nappi, jolla sama peli samoilla säännöillä alkaa uudelleen samalla porukalla samoilla paikoilla (jakaja vaihtuu seuraavalle). Jokainen pelaaja voi poistua pöydästä milloin tahansa Poistu-napilla. Oletus kesken pelin poistuttaessa: botti ottaa paikan ja peli jatkuu, ja paikka vapautuu uudelle pelaajalle seuraavaan peliin.
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
