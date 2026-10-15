@@ -1,12 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { kasino } from '../../src/games/kasino.ts';
-import { laistokasino } from '../../src/games/laistokasino.ts';
 import { resolveConfig } from '../../src/core/config.ts';
 import { seedRng, randomInt } from '../../src/core/rng.ts';
 
-// Käyttäjän bugiraportti 2026-10-14: ottaminen ei ole koskaan pakollista – jokaisella käsikortilla on aina trail-siirto
-// (paitsi laiston valinnainen mustCapture=true).
-function check(mod: typeof kasino | typeof laistokasino, numPlayers: number, seeds: number): void {
+// Casinossa ottaminen ei ole pakollista: jokaisella käsikortilla on aina trail-siirto.
+function check(mod: typeof kasino, numPlayers: number, seeds: number): void {
   let trailsWithCapture = 0;
   for (let seed = 1; seed <= seeds; seed++) {
     const config = resolveConfig(mod.configSchema as never, {} as never) as never;
@@ -34,9 +32,8 @@ function check(mod: typeof kasino | typeof laistokasino, numPlayers: number, see
   expect(trailsWithCapture).toBeGreaterThan(0);
 }
 
-describe('kasino/laistokasino: trail aina laillinen (oletusconfig)', () => {
+describe('kasino: trail aina laillinen (oletusconfig)', () => {
   for (const n of [2, 3, 4]) {
     it(`kasino ${n} pelaajaa`, () => check(kasino, n, 40));
-    it(`laistokasino ${n} pelaajaa`, () => check(laistokasino, n, 40));
   }
 });

@@ -134,6 +134,17 @@ describe('Kasino: ottokombinaatiot pöydän päällä', () => {
     expect(h.requests.some((r) => r.type === 'game.move' && (r.move as { type: string }).type === 'capture')).toBe(false);
   });
 
+  it('laiston ainoa pakollinen otto tehdään tuplaklikkauksella ilman valintanappia', async () => {
+    const h = makeHarness();
+    await open(h, kasinoView({ game: 'laistokasino', legalMoves: [CAP_B, OTHER] }));
+    const user = userEvent.setup();
+    await user.click(handCard('8H'));
+    expect(document.querySelector('.take-options')).toBeNull();
+    expect(document.querySelector('.move-bar')?.querySelectorAll('button.move')).toHaveLength(0);
+    await user.dblClick(handCard('8H'));
+    expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: CAP_B.move, seq: 4 });
+  });
+
   it('vain yksi otto: valintanappi pöydän päällä (otto + Lyö pöytään); tuplaklikkaus lähettää trailin', async () => {
     const h = makeHarness();
     await open(h, kasinoView({ legalMoves: [CAP_B, TRAIL, OTHER] }));

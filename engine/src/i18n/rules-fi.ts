@@ -41,7 +41,7 @@ export const ENG_RULES_FI = {
   // ---- Kasino ja laistokasino ----
   'eng.rule.casino.oneCardAtATime': 'Kädestä pelataan yksi kortti kerrallaan.',
   'eng.rule.casino.captureSum': 'Otettavien pöytäkorttien arvojen summan pitää olla täsmälleen käsikortin arvo ({value}); useita ryhmiä saa ottaa, jos kunkin ryhmän summa on {value}.',
-  'eng.rule.casino.mustCapture': 'Ottopakko: kun jollain käsikortilla voi ottaa, korttia ei saa laittaa pöytään vaan on otettava.',
+  'eng.rule.casino.mustCapture': 'Ottopakko: jos pelatulla kortilla voi ottaa, sitä ei saa laittaa pöytään vaan sillä on otettava.',
   'eng.rule.casino.ownBuildFirst': 'Sinulla on oma rakennus: sinun on otettava se tai rakennettava siihen, korttia ei voi laittaa pöytään.',
   'eng.rule.casino.noBuilding': 'Tässä pelissä ei rakenneta pöytään.',
 
@@ -129,7 +129,7 @@ export const ENG_RULES_FI = {
   'eng.guide.laistokasino':
     'Kuten kasino, mutta pisteitä vältetään: eniten pisteitä saanut häviää.\n' +
     'Vuorolla pelataan yksi käsikortti: otetaan pöydästä kortteja, joiden arvojen summa on käsikortin arvo, tai laitetaan kortti pöytään.\n' +
-    'Ottaminen ei ole pakollista, ellei ottopakko ole päällä: silloin pöytään ei saa laittaa korttia, jos jollain käsikortilla voi ottaa.\n' +
+    'Ottaminen on pakollista: jos pelatulla kortilla voi ottaa, sillä on otettava. Muun kortin, jolla ei voi ottaa, saa laittaa pöytään.\n' +
     'Mökki on haitta (+1 piste). Peli päättyy asetuksen mukaan yhden kierroksen jälkeen tai kun joku saavuttaa häviörajan.',
   'eng.guide.ristiseiska':
     'Tavoite: päästä ensimmäisenä korteista eroon.\n' +

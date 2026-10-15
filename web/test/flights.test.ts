@@ -3,7 +3,7 @@ import type { BaseView, GameEvent } from '@korttipeli/engine';
 import { deriveFlights, handGrowthFlights } from '../src/game/flights.ts';
 import type { FlightCtx } from '../src/game/flights.ts';
 import { lookup } from '../src/game/flightDom.ts';
-import { takeOf, takeOptions } from '../src/game/moves.ts';
+import { automaticCapture, takeOf, takeOptions } from '../src/game/moves.ts';
 
 const ctx = (game: string, over: Partial<FlightCtx> = {}): FlightCtx => ({ game, mySeat: 0, numPlayers: 3, prev: null, pileIds: [], ...over });
 const derive = (game: string, events: GameEvent[], over: Partial<FlightCtx> = {}) => deriveFlights(events, ctx(game, over));
@@ -176,5 +176,10 @@ describe('takeOptions', () => {
     const o = takeOptions([sum, trail]);
     expect(o?.captures).toEqual([sum]);
     expect(o?.trail).toBe(trail);
+  });
+  it('laiston ainoa pakollinen otto ei näytä turhaa valintanappia', () => {
+    const forced = cap(['4H', '6S']);
+    expect(takeOptions([forced])).toBeNull();
+    expect(automaticCapture([forced])).toBe(forced);
   });
 });

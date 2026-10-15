@@ -34,9 +34,10 @@ struct CaptureChoiceTests {
     }
 
     @Test func chooserWhenAnyCaptureOption() {
-        #expect(CaptureChoice.isActive(CaptureChoice.options(for: Card("7H")!, in: moves)))
-        #expect(CaptureChoice.isActive(CaptureChoice.options(for: Card("9H")!, in: moves)))
-        #expect(!CaptureChoice.isActive(CaptureChoice.options(for: Card("2H")!, in: moves)))
+        #expect(CaptureChoice.isActive(CaptureChoice.options(for: Card("7H")!, in: moves), hasTrail: true))
+        #expect(CaptureChoice.isActive(CaptureChoice.options(for: Card("9H")!, in: moves), hasTrail: true))
+        #expect(!CaptureChoice.isActive(CaptureChoice.options(for: Card("9H")!, in: moves), hasTrail: false))
+        #expect(!CaptureChoice.isActive(CaptureChoice.options(for: Card("2H")!, in: moves), hasTrail: false))
         #expect(CaptureChoice.supports(game: "kasino") && CaptureChoice.supports(game: "laistokasino"))
         #expect(!CaptureChoice.supports(game: "paskahousu"))
     }
@@ -57,15 +58,19 @@ struct CaptureChoiceTests {
         // Esikatselu toiselle kortille ei vaikuta.
         let other = CaptureChoice.options(for: Card("9H")!, in: moves)[0]
         #expect(CaptureChoice.doubleTapMove(for: card, preview: other, in: moves)?.move["type"]?.stringValue == "trail")
-        // Jos trail ei ole laillinen (vain otto): ei siirtoa.
+        // Jos trail ei ole laillinen ja ottoja on useita: valinta vaaditaan.
         let onlyCapture = [capture("7H", ["3C", "4D"]), capture("7H", ["7S"])]
         #expect(CaptureChoice.doubleTapMove(for: card, preview: nil, in: onlyCapture) == nil)
+        // Yksi pakollinen otto tehdään suoraan.
+        let forced = [capture("7H", ["3C", "4D"])]
+        #expect(CaptureChoice.automaticMove(for: card, in: forced) == forced[0])
+        #expect(CaptureChoice.doubleTapMove(for: card, preview: nil, in: forced) == forced[0])
     }
 
     @Test func singleCaptureStillAllowsTrail() {
         let card = Card("7H")!
         let one = [capture("7H", ["7S"]), trailMove("7H")]
-        #expect(CaptureChoice.isActive(CaptureChoice.options(for: card, in: one)))   // yksittäinenkin otto on valintanappi
+        #expect(CaptureChoice.isActive(CaptureChoice.options(for: card, in: one), hasTrail: true))
         // Otto ei ole pakollinen: tuplanapautus lyö pöytään.
         let shown = MoveSelection.matching(one, selected: [card])
         #expect(shown.count == 2 && shown.contains { $0.move["type"]?.stringValue == "trail" })

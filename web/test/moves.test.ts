@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LabeledMove } from '@korttipeli/engine';
-import { cardsOf, hasCardMoves, isDimmed, matchingMoves, moveButtons, playableCards, quickMove, quickPlayMove, pickUpMove, sameCards, tableCardsOf, toggleHandSelection, trailMove, uniqueIds } from '../src/game/moves.ts';
+import { cardsOf, casinoQuickMove, hasCardMoves, isDimmed, matchingMoves, moveButtons, playableCards, quickMove, quickPlayMove, pickUpMove, sameCards, tableCardsOf, toggleHandSelection, trailMove, uniqueIds } from '../src/game/moves.ts';
 import { configFor, currentPreset, CUSTOM_PRESET, DEFAULT_PRESET } from '../src/game/config.ts';
 import { GAMES } from '@korttipeli/engine';
 
@@ -104,5 +104,13 @@ describe('käsikortin valinta', () => {
     const mv = (move: object): LabeledMove => ({ move, label: '' }) as LabeledMove;
     const moves = [mv({ type: 'capture', cards: ['8H'], take: ['8C'] }), mv({ type: 'trail', cards: ['8H'] })];
     expect(trailMove('8H', moves)?.move).toEqual({ type: 'trail', cards: ['8H'] });
+  });
+  it('casinoQuickMove pöytää casinossa mutta ottaa laiston ainoan pakollisen vaihtoehdon', () => {
+    const labeled = (move: object): LabeledMove => ({ move, label: '' }) as LabeledMove;
+    const capture = labeled({ type: 'capture', cards: ['AH'], take: ['6D', '8H'] });
+    const trail = labeled({ type: 'trail', cards: ['AH'] });
+    expect(casinoQuickMove('AH', [capture, trail])).toBe(trail);
+    expect(casinoQuickMove('AH', [capture])).toBe(capture);
+    expect(casinoQuickMove('AH', [capture, labeled({ type: 'capture', cards: ['AH'], take: ['5S', '9H'] })])).toBeNull();
   });
 });

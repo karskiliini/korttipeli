@@ -10,6 +10,17 @@
   "msg": {
    "key": "eng.casino.move.capture",
    "params": {
+    "moveCard": "2D",
+    "takeCards": "AC,AD,2C"
+   }
+  },
+  "fi": "ruutu-2 ottaa: risti-ässä, ruutu-ässä, risti-2",
+  "en": "2 of diamonds takes: ace of clubs, ace of diamonds, 2 of clubs"
+ },
+ {
+  "msg": {
+   "key": "eng.casino.move.capture",
+   "params": {
     "moveCard": "4D",
     "takeCards": "4C"
    }
@@ -21,34 +32,23 @@
   "msg": {
    "key": "eng.casino.move.capture",
    "params": {
+    "moveCard": "9H",
+    "takeCards": "AC,8H"
+   }
+  },
+  "fi": "hertta-9 ottaa: risti-ässä, hertta-8",
+  "en": "9 of hearts takes: ace of clubs, 8 of hearts"
+ },
+ {
+  "msg": {
+   "key": "eng.casino.move.capture",
+   "params": {
     "moveCard": "QC",
     "takeCards": "QH,QS"
    }
   },
   "fi": "risti-rouva ottaa: hertta-rouva, pata-rouva",
   "en": "queen of clubs takes: queen of hearts, queen of spades"
- },
- {
-  "msg": {
-   "key": "eng.casino.move.capture",
-   "params": {
-    "moveCard": "QC",
-    "takeCards": "QH"
-   }
-  },
-  "fi": "risti-rouva ottaa: hertta-rouva",
-  "en": "queen of clubs takes: queen of hearts"
- },
- {
-  "msg": {
-   "key": "eng.casino.move.capture",
-   "params": {
-    "moveCard": "QC",
-    "takeCards": "QS"
-   }
-  },
-  "fi": "risti-rouva ottaa: pata-rouva",
-  "en": "queen of clubs takes: queen of spades"
  },
  {
   "msg": {
@@ -189,8 +189,8 @@
   "msg": {
    "key": "eng.guide.laistokasino"
   },
-  "fi": "Kuten kasino, mutta pisteitä vältetään: eniten pisteitä saanut häviää.\nVuorolla pelataan yksi käsikortti: otetaan pöydästä kortteja, joiden arvojen summa on käsikortin arvo, tai laitetaan kortti pöytään.\nOttaminen ei ole pakollista, ellei ottopakko ole päällä: silloin pöytään ei saa laittaa korttia, jos jollain käsikortilla voi ottaa.\nMökki on haitta (+1 piste). Peli päättyy asetuksen mukaan yhden kierroksen jälkeen tai kun joku saavuttaa häviörajan.",
-  "en": "Like casino, but points are avoided: whoever scores the most loses.\nOn your turn you play one hand card: capture table cards whose values add up to the hand card, or trail the card to the table.\nCapturing is not compulsory unless forced capture is on: then you may not trail a card if any hand card can capture.\nA sweep is a penalty (+1 point). The game ends after one round or when someone reaches the losing score, depending on the settings."
+  "fi": "Kuten kasino, mutta pisteitä vältetään: eniten pisteitä saanut häviää.\nVuorolla pelataan yksi käsikortti: otetaan pöydästä kortteja, joiden arvojen summa on käsikortin arvo, tai laitetaan kortti pöytään.\nOttaminen on pakollista: jos pelatulla kortilla voi ottaa, sillä on otettava. Muun kortin, jolla ei voi ottaa, saa laittaa pöytään.\nMökki on haitta (+1 piste). Peli päättyy asetuksen mukaan yhden kierroksen jälkeen tai kun joku saavuttaa häviörajan.",
+  "en": "Like casino, but points are avoided: whoever scores the most loses.\nOn your turn you play one hand card: capture table cards whose values add up to the hand card, or trail the card to the table.\nCapturing is compulsory: if the played card can capture, it must do so. You may trail another card that cannot capture.\nA sweep is a penalty (+1 point). The game ends after one round or when someone reaches the losing score, depending on the settings."
  },
  {
   "msg": {
@@ -239,44 +239,44 @@
    "key": "eng.kasino.result.winSeat",
    "params": {
     "seats": "1",
-    "points": 16
+    "points": 25
    }
   },
-  "fi": "Paikka 1 voitti 16 pisteellä",
-  "en": "Seat 1 won with 16 points"
+  "fi": "Paikka 1 voitti 25 pisteellä",
+  "en": "Seat 1 won with 25 points"
  },
  {
   "msg": {
    "key": "eng.kasino.result.winSeat",
    "params": {
     "seats": "1",
-    "points": 18
+    "points": 26
    }
   },
-  "fi": "Paikka 1 voitti 18 pisteellä",
-  "en": "Seat 1 won with 18 points"
+  "fi": "Paikka 1 voitti 26 pisteellä",
+  "en": "Seat 1 won with 26 points"
  },
  {
   "msg": {
    "key": "eng.kasino.result.winSeat",
    "params": {
     "seats": "2",
-    "points": 19
+    "points": 25
    }
   },
-  "fi": "Paikka 2 voitti 19 pisteellä",
-  "en": "Seat 2 won with 19 points"
+  "fi": "Paikka 2 voitti 25 pisteellä",
+  "en": "Seat 2 won with 25 points"
  },
  {
   "msg": {
    "key": "eng.kasino.result.winSeat",
    "params": {
-    "seats": "3",
-    "points": 19
+    "seats": "4",
+    "points": 26
    }
   },
-  "fi": "Paikka 3 voitti 19 pisteellä",
-  "en": "Seat 3 won with 19 points"
+  "fi": "Paikka 4 voitti 26 pisteellä",
+  "en": "Seat 4 won with 26 points"
  },
  {
   "msg": {
@@ -310,12 +310,12 @@
    "params": {
     "deal": 2,
     "seat": 1,
-    "scores": "2 – 8",
+    "scores": "3 – 7",
     "target": 16
    }
   },
-  "fi": "Jako 2, vuorossa paikka 1. Pisteet: 2 – 8 (tavoite 16)",
-  "en": "Deal 2, seat 1 to play. Score: 2 – 8 (target 16)"
+  "fi": "Jako 2, vuorossa paikka 1. Pisteet: 3 – 7 (tavoite 16)",
+  "en": "Deal 2, seat 1 to play. Score: 3 – 7 (target 16)"
  },
  {
   "msg": {
@@ -323,34 +323,45 @@
    "params": {
     "deal": 2,
     "seat": 2,
-    "scores": "2 – 8",
+    "scores": "3 – 7",
     "target": 16
    }
   },
-  "fi": "Jako 2, vuorossa paikka 2. Pisteet: 2 – 8 (tavoite 16)",
-  "en": "Deal 2, seat 2 to play. Score: 2 – 8 (target 16)"
+  "fi": "Jako 2, vuorossa paikka 2. Pisteet: 3 – 7 (tavoite 16)",
+  "en": "Deal 2, seat 2 to play. Score: 3 – 7 (target 16)"
  },
  {
   "msg": {
    "key": "eng.laistokasino.result.most.seat",
    "params": {
     "seats": "1",
-    "points": 8
+    "points": 6
    }
   },
-  "fi": "Eniten pisteitä (8) saanut: paikka 1 hävisi",
-  "en": "Most points (8): seat 1 lost"
+  "fi": "Eniten pisteitä (6) saanut: paikka 1 hävisi",
+  "en": "Most points (6): seat 1 lost"
  },
  {
   "msg": {
    "key": "eng.laistokasino.result.most.seat",
    "params": {
-    "seats": "2",
-    "points": 4
+    "seats": "1",
+    "points": 7
    }
   },
-  "fi": "Eniten pisteitä (4) saanut: paikka 2 hävisi",
-  "en": "Most points (4): seat 2 lost"
+  "fi": "Eniten pisteitä (7) saanut: paikka 1 hävisi",
+  "en": "Most points (7): seat 1 lost"
+ },
+ {
+  "msg": {
+   "key": "eng.laistokasino.result.most.seat",
+   "params": {
+    "seats": "1",
+    "points": 9
+   }
+  },
+  "fi": "Eniten pisteitä (9) saanut: paikka 1 hävisi",
+  "en": "Most points (9): seat 1 lost"
  },
  {
   "msg": {
@@ -365,36 +376,36 @@
  },
  {
   "msg": {
-   "key": "eng.laistokasino.result.most.seat",
-   "params": {
-    "seats": "2",
-    "points": 9
-   }
-  },
-  "fi": "Eniten pisteitä (9) saanut: paikka 2 hävisi",
-  "en": "Most points (9): seat 2 lost"
- },
- {
-  "msg": {
    "key": "eng.laistokasino.result.most.team",
    "params": {
     "seats": "1+3",
-    "points": 7
+    "points": 9
    }
   },
-  "fi": "Eniten pisteitä (7) saanut: joukkue 1+3 hävisi",
-  "en": "Most points (7): team 1+3 lost"
+  "fi": "Eniten pisteitä (9) saanut: joukkue 1+3 hävisi",
+  "en": "Most points (9): team 1+3 lost"
  },
  {
   "msg": {
    "key": "eng.laistokasino.result.most.team",
    "params": {
     "seats": "2+4",
-    "points": 7
+    "points": 8
    }
   },
-  "fi": "Eniten pisteitä (7) saanut: joukkue 2+4 hävisi",
-  "en": "Most points (7): team 2+4 lost"
+  "fi": "Eniten pisteitä (8) saanut: joukkue 2+4 hävisi",
+  "en": "Most points (8): team 2+4 lost"
+ },
+ {
+  "msg": {
+   "key": "eng.laistokasino.result.most.team",
+   "params": {
+    "seats": "2+4",
+    "points": 9
+   }
+  },
+  "fi": "Eniten pisteitä (9) saanut: joukkue 2+4 hävisi",
+  "en": "Most points (9): team 2+4 lost"
  },
  {
   "msg": {
@@ -412,40 +423,33 @@
    "key": "eng.laistokasino.result.reached.seat",
    "params": {
     "seats": "1",
-    "points": 21
+    "points": 18
    }
   },
-  "fi": "Paikka 1 saavutti 21 pistettä ja hävisi",
-  "en": "Seat 1 reached 21 points and lost"
+  "fi": "Paikka 1 saavutti 18 pistettä ja hävisi",
+  "en": "Seat 1 reached 18 points and lost"
  },
  {
   "msg": {
    "key": "eng.laistokasino.result.reached.seat",
    "params": {
-    "seats": "4",
-    "points": 16
+    "seats": "2",
+    "points": 19
    }
   },
-  "fi": "Paikka 4 saavutti 16 pistettä ja hävisi",
-  "en": "Seat 4 reached 16 points and lost"
+  "fi": "Paikka 2 saavutti 19 pistettä ja hävisi",
+  "en": "Seat 2 reached 19 points and lost"
  },
  {
   "msg": {
    "key": "eng.laistokasino.result.reached.seat",
    "params": {
-    "seats": "4",
-    "points": 22
+    "seats": "2",
+    "points": 20
    }
   },
-  "fi": "Paikka 4 saavutti 22 pistettä ja hävisi",
-  "en": "Seat 4 reached 22 points and lost"
- },
- {
-  "msg": {
-   "key": "eng.laistokasino.result.tie"
-  },
-  "fi": "Tasapeli: kaikilla sama pistemäärä",
-  "en": "Draw: everyone has the same score"
+  "fi": "Paikka 2 saavutti 20 pistettä ja hävisi",
+  "en": "Seat 2 reached 20 points and lost"
  },
  {
   "msg": {
@@ -527,12 +531,12 @@
    "params": {
     "round": 2,
     "seat": 1,
-    "scores": "8 – 2",
+    "scores": "6 – 4",
     "limit": 16
    }
   },
-  "fi": "Kierros 2, vuorossa paikka 1. Pisteet: 8 – 2 (häviöraja 16)",
-  "en": "Round 2, seat 1 to play. Score: 8 – 2 (losing score 16)"
+  "fi": "Kierros 2, vuorossa paikka 1. Pisteet: 6 – 4 (häviöraja 16)",
+  "en": "Round 2, seat 1 to play. Score: 6 – 4 (losing score 16)"
  },
  {
   "msg": {
@@ -540,12 +544,12 @@
    "params": {
     "round": 2,
     "seat": 2,
-    "scores": "8 – 2",
+    "scores": "6 – 4",
     "limit": 16
    }
   },
-  "fi": "Kierros 2, vuorossa paikka 2. Pisteet: 8 – 2 (häviöraja 16)",
-  "en": "Round 2, seat 2 to play. Score: 8 – 2 (losing score 16)"
+  "fi": "Kierros 2, vuorossa paikka 2. Pisteet: 6 – 4 (häviöraja 16)",
+  "en": "Round 2, seat 2 to play. Score: 6 – 4 (losing score 16)"
  },
  {
   "msg": {
@@ -1203,6 +1207,16 @@
   "msg": {
    "key": "eng.paskahousu.move.playTable",
    "params": {
+    "tableCard": "AH"
+   }
+  },
+  "fi": "Lyö pöytäkortti hertta-ässä",
+  "en": "Play table card ace of hearts"
+ },
+ {
+  "msg": {
+   "key": "eng.paskahousu.move.playTable",
+   "params": {
     "tableCard": "KS"
    }
   },
@@ -1218,26 +1232,6 @@
   },
   "fi": "Lyö pöytäkortti hertta-10",
   "en": "Play table card 10 of hearts"
- },
- {
-  "msg": {
-   "key": "eng.paskahousu.move.playTable",
-   "params": {
-    "tableCard": "TS"
-   }
-  },
-  "fi": "Lyö pöytäkortti pata-10",
-  "en": "Play table card 10 of spades"
- },
- {
-  "msg": {
-   "key": "eng.paskahousu.move.playTableMany",
-   "params": {
-    "tableCards": "7C,7H"
-   }
-  },
-  "fi": "Lyö pöytäkortit risti-7, hertta-7",
-  "en": "Play table cards 7 of clubs, 7 of hearts"
  },
  {
   "msg": {
@@ -1433,37 +1427,15 @@
  },
  {
   "msg": {
-   "key": "eng.paskahousu.result.loser",
-   "params": {
-    "seat": 4
-   }
-  },
-  "fi": "Paikka 4 on paskahousu",
-  "en": "Seat 4 is the paskahousu (loser)"
- },
- {
-  "msg": {
    "key": "eng.paskahousu.status.claimed",
    "params": {
     "turn": 1,
-    "claimRank": "6",
+    "claimRank": "8",
     "count": 1
    }
   },
-  "fi": "Paikan 1 vuoro: ilmoitettu 6 (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
-  "en": "Seat 1’s turn: 6 claimed (1 card face down, anyone else may call bluff)"
- },
- {
-  "msg": {
-   "key": "eng.paskahousu.status.claimed",
-   "params": {
-    "turn": 1,
-    "claimRank": "9",
-    "count": 1
-   }
-  },
-  "fi": "Paikan 1 vuoro: ilmoitettu 9 (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
-  "en": "Seat 1’s turn: 9 claimed (1 card face down, anyone else may call bluff)"
+  "fi": "Paikan 1 vuoro: ilmoitettu 8 (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
+  "en": "Seat 1’s turn: 8 claimed (1 card face down, anyone else may call bluff)"
  },
  {
   "msg": {
@@ -1482,23 +1454,24 @@
    "key": "eng.paskahousu.status.claimed",
    "params": {
     "turn": 2,
-    "claimRank": "Q",
+    "claimRank": "8",
     "count": 1
    }
   },
-  "fi": "Paikan 2 vuoro: ilmoitettu rouva (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
-  "en": "Seat 2’s turn: queen claimed (1 card face down, anyone else may call bluff)"
+  "fi": "Paikan 2 vuoro: ilmoitettu 8 (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
+  "en": "Seat 2’s turn: 8 claimed (1 card face down, anyone else may call bluff)"
  },
  {
   "msg": {
-   "key": "eng.paskahousu.status.claimedBurner",
+   "key": "eng.paskahousu.status.claimed",
    "params": {
-    "turn": 1,
-    "claimRank": "2"
+    "turn": 2,
+    "claimRank": "K",
+    "count": 1
    }
   },
-  "fi": "Paikan 1 vuoro: pinon päälle ilmoitettiin kaataja (2) – epäile vai hyväksy (muut voivat epäillä)",
-  "en": "Seat 1’s turn: a burner (2) was claimed on the pile – call bluff or accept (others may call bluff too)"
+  "fi": "Paikan 2 vuoro: ilmoitettu kuningas (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
+  "en": "Seat 2’s turn: king claimed (1 card face down, anyone else may call bluff)"
  },
  {
   "msg": {
@@ -1515,23 +1488,34 @@
   "msg": {
    "key": "eng.paskahousu.status.claimedBurner",
    "params": {
-    "turn": 2,
-    "claimRank": "2"
+    "turn": 1,
+    "claimRank": "T"
    }
   },
-  "fi": "Paikan 2 vuoro: pinon päälle ilmoitettiin kaataja (2) – epäile vai hyväksy (muut voivat epäillä)",
-  "en": "Seat 2’s turn: a burner (2) was claimed on the pile – call bluff or accept (others may call bluff too)"
+  "fi": "Paikan 1 vuoro: pinon päälle ilmoitettiin kaataja (10) – epäile vai hyväksy (muut voivat epäillä)",
+  "en": "Seat 1’s turn: a burner (10) was claimed on the pile – call bluff or accept (others may call bluff too)"
  },
  {
   "msg": {
    "key": "eng.paskahousu.status.claimedBurner",
    "params": {
     "turn": 2,
-    "claimRank": "A"
+    "claimRank": "6"
    }
   },
-  "fi": "Paikan 2 vuoro: pinon päälle ilmoitettiin kaataja (ässä) – epäile vai hyväksy (muut voivat epäillä)",
-  "en": "Seat 2’s turn: a burner (ace) was claimed on the pile – call bluff or accept (others may call bluff too)"
+  "fi": "Paikan 2 vuoro: pinon päälle ilmoitettiin kaataja (6) – epäile vai hyväksy (muut voivat epäillä)",
+  "en": "Seat 2’s turn: a burner (6) was claimed on the pile – call bluff or accept (others may call bluff too)"
+ },
+ {
+  "msg": {
+   "key": "eng.paskahousu.status.claimedBurner",
+   "params": {
+    "turn": 2,
+    "claimRank": "T"
+   }
+  },
+  "fi": "Paikan 2 vuoro: pinon päälle ilmoitettiin kaataja (10) – epäile vai hyväksy (muut voivat epäillä)",
+  "en": "Seat 2’s turn: a burner (10) was claimed on the pile – call bluff or accept (others may call bluff too)"
  },
  {
   "msg": {
@@ -1702,11 +1686,22 @@
    "key": "eng.paskahousu.status.onTop",
    "params": {
     "turn": 1,
-    "topCard": "6S"
+    "topCard": "2S"
    }
   },
-  "fi": "Paikan 1 vuoro: päällä pata-6",
-  "en": "Seat 1’s turn: on top: 6 of spades"
+  "fi": "Paikan 1 vuoro: päällä pata-2",
+  "en": "Seat 1’s turn: on top: 2 of spades"
+ },
+ {
+  "msg": {
+   "key": "eng.paskahousu.status.onTop",
+   "params": {
+    "turn": 1,
+    "topCard": "4D"
+   }
+  },
+  "fi": "Paikan 1 vuoro: päällä ruutu-4",
+  "en": "Seat 1’s turn: on top: 4 of diamonds"
  },
  {
   "msg": {
@@ -1729,17 +1724,6 @@
   },
   "fi": "Paikan 2 vuoro: päällä hertta-3",
   "en": "Seat 2’s turn: on top: 3 of hearts"
- },
- {
-  "msg": {
-   "key": "eng.paskahousu.status.onTop",
-   "params": {
-    "turn": 2,
-    "topCard": "6S"
-   }
-  },
-  "fi": "Paikan 2 vuoro: päällä pata-6",
-  "en": "Seat 2’s turn: on top: 6 of spades"
  },
  {
   "msg": {
@@ -2897,8 +2881,8 @@
   "msg": {
    "key": "eng.rule.casino.mustCapture"
   },
-  "fi": "Ottopakko: kun jollain käsikortilla voi ottaa, korttia ei saa laittaa pöytään vaan on otettava.",
-  "en": "Forced capture: if any hand card can capture, you may not trail a card; you must capture."
+  "fi": "Ottopakko: jos pelatulla kortilla voi ottaa, sitä ei saa laittaa pöytään vaan sillä on otettava.",
+  "en": "Forced capture: if the played card can capture, you may not trail it; you must capture with it."
  },
  {
   "msg": {

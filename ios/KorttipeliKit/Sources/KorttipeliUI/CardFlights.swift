@@ -306,9 +306,11 @@ enum CaptureChoice {
         }
     }
 
-    /// Valintanapit näytetään pöydän päällä, kun ottovaihtoehtoja on vähintään yksi (myös yksittäinen summaotto,
-    /// koska ottaminen ei ole pakollista ja pöytäys on aina vaihtoehto).
-    static func isActive(_ options: [CaptureOption]) -> Bool { !options.isEmpty }
+    /// Valitsin tarvitaan usealle ottovaihtoehdolle tai casinon otto/pöytäys-valinnalle.
+    /// Laiston ainoa pakollinen otto tehdään suoraan ilman turhaa valintanappia.
+    static func isActive(_ options: [CaptureOption], hasTrail: Bool) -> Bool {
+        options.count > 1 || (!options.isEmpty && hasTrail)
+    }
 
     /// Siirrot ilman ottosiirtoja (esim. "Lyö pöytään", rakennus) – ne jäävät siirtopalkkiin.
     static func withoutCaptures(_ moves: [LabeledMove]) -> [LabeledMove] {
@@ -320,11 +322,18 @@ enum CaptureChoice {
         moves.first { $0.move["type"]?.stringValue == "trail" && MoveSelection.sameCards(MoveSelection.cards(of: $0), [card]) }
     }
 
-    /// Käsikortin tuplanapautus kasinossa: valittu ottoyhdistelmä (jos sen käsikortti on tämä) tai muuten lyönti pöytään.
-    /// Ottoa ei koskaan pakoteta: ilman valittua yhdistelmää pelataan vain trail.
+    /// Laiston ainoa pakollinen otto, jota varten ei tarvita valitsinta.
+    static func automaticMove(for card: Card, in moves: [LabeledMove]) -> LabeledMove? {
+        guard trailMove(for: card, in: moves) == nil else { return nil }
+        let options = options(for: card, in: moves)
+        return options.count == 1 ? options[0].move : nil
+    }
+
+    /// Käsikortin tuplanapautus: valittu ottovaihtoehto, casinossa pöytäys tai laistossa ainoa pakollinen otto.
     static func doubleTapMove(for card: Card, preview: CaptureOption?, in moves: [LabeledMove]) -> LabeledMove? {
         if let preview, MoveSelection.sameCards(MoveSelection.cards(of: preview.move), [card]) { return preview.move }
-        return trailMove(for: card, in: moves)
+        if let trail = trailMove(for: card, in: moves) { return trail }
+        return automaticMove(for: card, in: moves)
     }
 
     /// Kortti, jonka ottovaihtoehdot näytetään: yksi valittu käsikortti, tai (valinnan puuttuessa) kortti jonka päällä hiiri on.

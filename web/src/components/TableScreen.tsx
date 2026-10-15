@@ -6,7 +6,7 @@ import { eventLines } from '../game/eventText.ts';
 import { autoAcceptHint, showAutoAcceptHint, displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, spreadScale, statusLine, timerProgress, timerText } from '../game/layout.ts';
 import type { SeatDisplay } from '../game/layout.ts';
 import { swipeAdd, swipeEnabled, swipeFinish } from '../game/swipe.ts';
-import { toggleHandSelection, deckMove, fourChoice, hasCardMoves, isDimmed, isFourChoiceMove, moveButtons, pickUpMove, sortHandRedTwos, playableTableCards, quickPlayMove, takeOptions, trailMove, tryRedKingMove, uniqueIds } from '../game/moves.ts';
+import { toggleHandSelection, automaticCapture, casinoQuickMove, deckMove, fourChoice, hasCardMoves, isDimmed, isFourChoiceMove, moveButtons, pickUpMove, sortHandRedTwos, playableTableCards, quickPlayMove, takeOptions, tryRedKingMove, uniqueIds } from '../game/moves.ts';
 import { useFlights } from '../game/useFlights.ts';
 import { FlightLayer } from './FlightLayer.tsx';
 import { TakeOptions } from './TakeOptions.tsx';
@@ -490,8 +490,16 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const isKasino = base?.game === 'kasino' || base?.game === 'laistokasino';
   const hoveredCard = hoverCard !== null && selectedCards.length === 0 && hoverCard < hand.length ? hand[hoverCard] : null;
   const optionCard = selectedCards.length === 1 ? selectedCards[0] : hoveredCard;
-  const takeChoices = myTurn && isKasino && optionCard ? takeOptions(moveButtons(moves, [optionCard])) : null;
-  const barButtons = takeChoices && selectedCards.length === 1 ? buttons.filter((m) => !takeChoices.captures.includes(m) && m !== takeChoices.trail) : buttons;
+  const optionMoves = myTurn && isKasino && optionCard ? moveButtons(moves, [optionCard]) : [];
+  const takeChoices = optionMoves.length > 0 ? takeOptions(optionMoves) : null;
+  const directCapture = optionMoves.length > 0 ? automaticCapture(optionMoves) : null;
+  const barButtons = selectedCards.length === 1
+    ? takeChoices
+      ? buttons.filter((m) => !takeChoices.captures.includes(m) && m !== takeChoices.trail)
+      : directCapture
+        ? buttons.filter((m) => m !== directCapture)
+        : buttons
+    : buttons;
   const takeHighlight = takeChoices && previewTake && previewTake.length > 0 ? new Set(previewTake) : undefined;
   const ids = uniqueIds(hand);
   const pickUp = canAct ? pickUpMove(moves) : null;
@@ -668,10 +676,10 @@ export function TableScreen({ tableId }: { tableId: string }) {
                         dimmed={help.dimOn && isDimmed(c, moves, myTurn)}
                         onClick={() => toggleOrTry(i)}
                         onDoubleClick={() => {
-                          // Kasino: tuplaklikkaus lyö kortin pöytään (ottoa ei koskaan pakoteta).
+                          // Casino pöytää; laisto tekee ainoan pakollisen oton. Usea ottovaihtoehto vaatii valinnan.
                           // Muut pelit: pikalyönti = valitut samanarvoiset kortit + tämä kortti kerralla (jos laillinen siirto on).
                           const idxs = selected.includes(i) ? selected : [...selected, i];
-                          const q = !myTurn ? null : isKasino ? trailMove(c, moves) : quickPlayMove(idxs.map((x) => hand[x]), moves);
+                          const q = !myTurn ? null : isKasino ? casinoQuickMove(c, moves) : quickPlayMove(idxs.map((x) => hand[x]), moves);
                           if (q) play(q);
                         }}
                       />

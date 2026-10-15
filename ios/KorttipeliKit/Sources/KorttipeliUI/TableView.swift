@@ -119,7 +119,7 @@ struct TableView: View {
     private var captureOptions: [CaptureOption] {
         guard myTurn, CaptureChoice.supports(game: gameType), selectedTable.isEmpty, let card = optionCard else { return [] }
         let o = CaptureChoice.options(for: card, in: moves)
-        return CaptureChoice.isActive(o) ? o : []
+        return CaptureChoice.isActive(o, hasTrail: CaptureChoice.trailMove(for: card, in: moves) != nil) ? o : []
     }
     private var optionCard: Card? {
         CaptureChoice.optionCard(selected: selectedCards, hovered: hoverIndex.flatMap { $0 < hand.count ? hand[$0] : nil })
@@ -127,6 +127,10 @@ struct TableView: View {
     private var previewOption: CaptureOption? {
         let o = captureOptions
         return previewIndex.flatMap { $0 < o.count ? o[$0] : nil }
+    }
+    private var automaticCapture: LabeledMove? {
+        guard myTurn, CaptureChoice.supports(game: gameType), selectedCards.count == 1, let card = selectedCards.first else { return nil }
+        return CaptureChoice.automaticMove(for: card, in: moves)
     }
     private var seats: [SeatDisplay] {
         // Pöytä-/piilokorttien määrät näkyvät jo keskialueen pinoissa: jätetään ne pois paikkakorteista (tilaa).
@@ -511,7 +515,7 @@ struct TableView: View {
         let none = sel.isEmpty && selTable.isEmpty
         var shown = MoveSelection.matching(moves, selected: sel, selectedTable: selTable)
         // Kasino: ottokombinaatiot ovat valintanappeina pöydän päällä; muut siirrot (esim. "Lyö pöytään") jäävät tähän.
-        if !captureOptions.isEmpty { shown = CaptureChoice.withoutCaptures(shown) }
+        if !captureOptions.isEmpty || automaticCapture != nil { shown = CaptureChoice.withoutCaptures(shown) }
         // Paskahousu, neljä samaa: kaksi selkeää nappia (Kaada / Älä kaada) muiden siirtojen sijaan.
         // Napit näytetään vasta kun lyöntilento on perillä (Reduce Motion: ei lentoeriä -> heti); siirtoja ei silti listata yleisinä nappeina.
         let fourAll = myTurn ? MoveSelection.fourChoice(in: moves) : nil
@@ -522,7 +526,7 @@ struct TableView: View {
                 fourChoiceButtons(four)
             }
             if canAct {
-                if myTurn, !none && shown.isEmpty && captureOptions.isEmpty {
+                if myTurn, !none && shown.isEmpty && captureOptions.isEmpty && automaticCapture == nil {
                     Text("Ei laillista siirtoa valituilla korteilla.", bundle: .module).font(.caption).foregroundStyle(.secondary)
                     if sel.count > 1 {
                         Button { explain(sel) } label: { Text("Miksi ei?", bundle: .module) }.buttonStyle(.bordered).controlSize(.small)
@@ -611,7 +615,7 @@ struct TableView: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// Kortin tuplanapautus: kasinossa lyönti pöytään (tai valittu ottoyhdistelmä) – ottoa ei koskaan pakoteta;
+    /// Kortin tuplanapautus: casinossa pöytäys (tai valittu otto), laistossa ainoa pakollinen otto;
     /// muissa peleissä pikasiirto, jos yksiselitteinen.
     private func doubleTapMove(for card: Card, index: Int? = nil) -> LabeledMove? {
         if CaptureChoice.supports(game: gameType) { return CaptureChoice.doubleTapMove(for: card, preview: previewOption, in: moves) }

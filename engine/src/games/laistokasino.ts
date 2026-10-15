@@ -3,17 +3,15 @@
 // tasatilanteiden säännöt, kierros- tai pisteisiin asti -lopetus ja 8 kortin poisto.
 //
 // Tulkinnat:
-// - Ottaminen ei ole pakollista (mustCapture oletuksena false): kortin saa aina laittaa pöytään (trail),
-//   vaikka sillä voisi ottaa. Valittavana on edelleen muunnelma mustCapture=true (esiasetus "Ottopakko").
+// - Ottaminen on pakollista: jos pelatulla kortilla voi ottaa, juuri sitä korttia ei saa laittaa pöytään.
 // - Kääntöpakka: kuten kasinossa (ks. kasino.ts): otetut kortit ovat omassa pakassa kuvapuoli alas, view()
 //   ei paljasta niitä eikä johdettuja tietoja (padat, korttimäärävertailu, pistetilanne) kenellekään ennen
 //   kierroksen/pelin päättymistä; pakan koko ja mökit (julkinen tapahtuma) näkyvät. Pisteet (`scores`)
 //   ovat päättyneiden kierrosten pisteitä. Pelin päätyttyä pakat paljastetaan.
 // - Oletuspaikkamäärä on 2 (defaultPlayers). Esiasetus "Pareittain" vaatii 4 pelaajaa (parit 0+2, 1+3),
 //   joten sen `players` on 4: muuten oletuspöytä ei kävisi esiasetukseen.
-// - Ottopakko (vain mustCapture=true): jos millä tahansa käsikortilla on laillinen otto, pöytääminen (trail) ei ole laillista.
-//   Otettava on siis jollakin kortilla, mutta ei välttämättä maksimiottoa: kaikki kelvolliset
-//   ottovaihtoehdot (myös osittaiset) ovat sallittuja ja valinta on vapaa.
+// - Ottopakko koskee pelattua korttia, ei koko kättä: toisen kortin saa pöydätä, jos juuri sillä ei voi ottaa.
+//   Otto on aina maksimaalinen; vaihtoehtoja jää vain, jos niissä lähtee eri patakortit.
 // - Pisteet: kasinon pisteytys (ruutu-10 2, pata-2 1, ässät 1/kpl, eniten kortteja 1, eniten patoja 2,
 //   mökit 1/kpl), mutta eniten pisteitä saanut häviää ja muut voittavat.
 // - Kortit tasan (useammalla eniten kortteja): korttipistettä ei anneta kenellekään eikä se siirry
@@ -225,9 +223,10 @@ const configSchema: ConfigSchema = {
       type: 'boolean',
       title: 'Ottopakko',
       titleEn: 'Forced capture',
-      description: 'Jos voi ottaa, on otettava. Oletuksena pois: kortin saa aina pelata pöytään.',
-      descriptionEn: 'If you can capture, you must. Off by default: a card can always be trailed to the table.',
-      default: false,
+      description: 'Jos pelatulla kortilla voi ottaa, sillä on otettava eikä sitä saa panna pöytään.',
+      descriptionEn: 'If the played card can capture, it must capture and cannot be trailed.',
+      default: true,
+      readOnly: true,
     },
     mokkiMode: {
       type: 'string',
@@ -288,7 +287,6 @@ const presets: ConfigPreset<LaistokasinoConfig>[] = [
   { id: 'toScore16', name: 'Pisteisiin 16', nameEn: 'To 16 points', config: { endCondition: 'toScore' } },
   { id: 'eight', name: 'Kahdeksan pois', nameEn: 'Eight removed', config: { removeEightCards: true } },
   { id: 'noMokki', name: 'Ei mökkejä', nameEn: 'No sweeps', config: { mokkiMode: 'none' } },
-  { id: 'mustCapture', name: 'Ottopakko', nameEn: 'Forced capture', config: { mustCapture: true } },
   { id: 'partnership', name: 'Pareittain (4 pelaajaa)', nameEn: 'Partnership (4 players)', config: { partnership: true }, players: 4 },
 ];
 
@@ -422,7 +420,9 @@ function init(partialConfig: LaistokasinoConfig, numPlayers: number, seed: Seed,
   // Poistettu asetus (noMokkiAfter10) pudotetaan, jotta vanhat tallennetut configit hyväksytään.
   const current: Record<string, unknown> = { ...partialConfig };
   delete current.noMokkiAfter10;
-  const config = resolveConfig<LaistokasinoConfig>(configSchema, current);
+  // Ennen sääntömuutosta tallennetuissa pöydissä arvo voi olla false; uusi kiinteä sääntö voittaa sen.
+  current.mustCapture = true;
+  const config = { ...resolveConfig<LaistokasinoConfig>(configSchema, current), mustCapture: true };
   if (config.partnership && numPlayers !== 4) {
     throw new ConfigError('Laistokasino: pareittain voi pelata vain neljällä pelaajalla');
   }
@@ -456,16 +456,13 @@ function activePlayers(state: LaistokasinoState): PlayerIndex[] {
 
 function legal(state: LaistokasinoState, player: PlayerIndex): LaistokasinoMove[] {
   if (state.phase !== 'playing' || player !== state.current) return [];
-  const captures: LaistokasinoMove[] = [];
-  const trails: LaistokasinoMove[] = [];
+  const moves: LaistokasinoMove[] = [];
   for (const c of sortCards(state.hands[player])) {
-    for (const take of captureOptions(state.table, c, CAPTURE_OPTS)) {
-      captures.push({ type: 'capture', cards: [c], take });
-    }
-    trails.push({ type: 'trail', cards: [c] });
+    const options = captureOptions(state.table, c, CAPTURE_OPTS);
+    for (const take of options) moves.push({ type: 'capture', cards: [c], take });
+    if (options.length === 0) moves.push({ type: 'trail', cards: [c] });
   }
-  if (state.config.mustCapture && captures.length > 0) return captures;
-  return [...captures, ...trails];
+  return moves;
 }
 
 function apply(
@@ -581,8 +578,9 @@ export const laistokasino: GameModule<LaistokasinoConfig, LaistokasinoState, Lai
   activePlayers,
   legalMoves: legal,
   explainIllegal: (state, player, move) => {
-    const hasCapture = state.config.mustCapture && state.hands[player].some((c) => captureOptions(state.table, c, CAPTURE_OPTS).length > 0);
-    return explainCasinoMove(move, state.hands[player], state.table, [], CAPTURE_OPTS, { mustCapture: state.config.mustCapture, hasCapture });
+    const card = Array.isArray(move.cards) && move.cards.length === 1 ? move.cards[0] : null;
+    const hasCapture = card !== null && captureOptions(state.table, card, CAPTURE_OPTS).length > 0;
+    return explainCasinoMove(move, state.hands[player], state.table, [], CAPTURE_OPTS, { mustCapture: true, hasCapture });
   },
   apply,
   view,

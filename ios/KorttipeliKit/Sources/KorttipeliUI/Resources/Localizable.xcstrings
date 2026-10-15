@@ -9556,13 +9556,13 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ottopakko: kun jollain käsikortilla voi ottaa, korttia ei saa laittaa pöytään vaan on otettava."
+            "value": "Ottopakko: jos pelatulla kortilla voi ottaa, sitä ei saa laittaa pöytään vaan sillä on otettava."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forced capture: if any hand card can capture, you may not trail a card; you must capture."
+            "value": "Forced capture: if the played card can capture, you may not trail it; you must capture with it."
           }
         }
       }
@@ -10570,13 +10570,13 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kuten kasino, mutta pisteitä vältetään: eniten pisteitä saanut häviää.\nVuorolla pelataan yksi käsikortti: otetaan pöydästä kortteja, joiden arvojen summa on käsikortin arvo, tai laitetaan kortti pöytään.\nOttaminen ei ole pakollista, ellei ottopakko ole päällä: silloin pöytään ei saa laittaa korttia, jos jollain käsikortilla voi ottaa.\nMökki on haitta (+1 piste). Peli päättyy asetuksen mukaan yhden kierroksen jälkeen tai kun joku saavuttaa häviörajan."
+            "value": "Kuten kasino, mutta pisteitä vältetään: eniten pisteitä saanut häviää.\nVuorolla pelataan yksi käsikortti: otetaan pöydästä kortteja, joiden arvojen summa on käsikortin arvo, tai laitetaan kortti pöytään.\nOttaminen on pakollista: jos pelatulla kortilla voi ottaa, sillä on otettava. Muun kortin, jolla ei voi ottaa, saa laittaa pöytään.\nMökki on haitta (+1 piste). Peli päättyy asetuksen mukaan yhden kierroksen jälkeen tai kun joku saavuttaa häviörajan."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Like casino, but points are avoided: whoever scores the most loses.\nOn your turn you play one hand card: capture table cards whose values add up to the hand card, or trail the card to the table.\nCapturing is not compulsory unless forced capture is on: then you may not trail a card if any hand card can capture.\nA sweep is a penalty (+1 point). The game ends after one round or when someone reaches the losing score, depending on the settings."
+            "value": "Like casino, but points are avoided: whoever scores the most loses.\nOn your turn you play one hand card: capture table cards whose values add up to the hand card, or trail the card to the table.\nCapturing is compulsory: if the played card can capture, it must do so. You may trail another card that cannot capture.\nA sweep is a penalty (+1 point). The game ends after one round or when someone reaches the losing score, depending on the settings."
           }
         }
       }

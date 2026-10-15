@@ -82,6 +82,11 @@ export function trailMove(card: string, moves: readonly LabeledMove[]): LabeledM
   return moves.find((m) => (m.move as { type?: unknown }).type === 'trail' && sameCards(cardsOf(m), [card])) ?? null;
 }
 
+/** Casino pöytää tuplanapsautuksella; laisto tekee ainoan pakollisen oton suoraan. */
+export function casinoQuickMove(card: string, moves: readonly LabeledMove[]): LabeledMove | null {
+  return trailMove(card, moves) ?? quickMove(card, moves);
+}
+
 /** Kasinon capture-siirron otettavat pöytäkortit (`take`); muilla siirroilla tyhjä. */
 export function takeOf(move: LabeledMove): string[] {
   const m = move.move as { type?: string; take?: unknown };
@@ -105,7 +110,15 @@ export function takeOptions(buttons: readonly LabeledMove[]): TakeOptions | null
   const captures = buttons.filter((m) => takeOf(m).length > 0);
   if (captures.length < 1) return null;
   const trail = buttons.find((m) => (m.move as { type?: unknown }).type === 'trail') ?? null;
+  if (captures.length === 1 && trail === null) return null;
   return { captures, trail };
+}
+
+/** Laiston ainoa pakollinen otto: suoritetaan pikatoiminnolla eikä näytetä valintanappina. */
+export function automaticCapture(buttons: readonly LabeledMove[]): LabeledMove | null {
+  const captures = buttons.filter((m) => takeOf(m).length > 0);
+  const hasTrail = buttons.some((m) => (m.move as { type?: unknown }).type === 'trail');
+  return captures.length === 1 && !hasTrail ? captures[0] : null;
 }
 
 /** Tunniste, joka erottaa toistuvat kortit: "7H#0", "7H#1". */

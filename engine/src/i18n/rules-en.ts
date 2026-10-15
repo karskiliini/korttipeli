@@ -40,7 +40,7 @@ export const ENG_RULES_EN: Readonly<Record<string, string>> = {
   // ---- Casino and laistocasino ----
   'eng.rule.casino.oneCardAtATime': 'You play one hand card at a time.',
   'eng.rule.casino.captureSum': 'The values of the captured table cards must add up to exactly the value of your hand card ({value}); you may take several groups if each group adds up to {value}.',
-  'eng.rule.casino.mustCapture': 'Forced capture: if any hand card can capture, you may not trail a card; you must capture.',
+  'eng.rule.casino.mustCapture': 'Forced capture: if the played card can capture, you may not trail it; you must capture with it.',
   'eng.rule.casino.ownBuildFirst': 'You own a build: you must capture it or build on it; you cannot trail a card.',
   'eng.rule.casino.noBuilding': 'There is no building in this game.',
 
@@ -129,7 +129,7 @@ export const ENG_RULES_EN: Readonly<Record<string, string>> = {
   'eng.guide.laistokasino':
     'Like casino, but points are avoided: whoever scores the most loses.\n' +
     'On your turn you play one hand card: capture table cards whose values add up to the hand card, or trail the card to the table.\n' +
-    'Capturing is not compulsory unless forced capture is on: then you may not trail a card if any hand card can capture.\n' +
+    'Capturing is compulsory: if the played card can capture, it must do so. You may trail another card that cannot capture.\n' +
     'A sweep is a penalty (+1 point). The game ends after one round or when someone reaches the losing score, depending on the settings.',
   'eng.guide.ristiseiska':
     'Goal: be the first to get rid of all your cards.\n' +

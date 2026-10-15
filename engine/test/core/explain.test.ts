@@ -140,10 +140,10 @@ describe('selitys: kasino ja laistokasino', () => {
     expect(explainMove(kasino, s, 0, { type: 'capture', cards: ['9C'], take: sortCards(['4H', '5S']) })).toBeNull();
     expect(explainMove(kasino, s, 0, { type: 'trail', cards: ['9C'] })).toBeNull();
   });
-  it('laisto: mustCapture', () => {
-    const l = (mustCapture: boolean) => ({ ...laistokasino.init({ mustCapture } as never, 2, 1), hands: [['9C', '5D'], ['3C']], table: ['9D'], current: 0 });
-    expect(explainMove(laistokasino, l(true), 0, { type: 'trail', cards: ['5D'] })).toEqual({ code: 'casino.mustCapture' });
-    expect(explainMove(laistokasino, l(false), 0, { type: 'trail', cards: ['5D'] })).toBeNull();
+  it('laisto: ottopakko koskee yritettyä korttia', () => {
+    const l = { ...laistokasino.init({ mustCapture: false } as never, 2, 1), hands: [['9C', '5D'], ['3C']], table: ['9D'], current: 0 };
+    expect(explainMove(laistokasino, l, 0, { type: 'trail', cards: ['9C'] })).toEqual({ code: 'casino.mustCapture' });
+    expect(explainMove(laistokasino, l, 0, { type: 'trail', cards: ['5D'] })).toBeNull();
   });
   it('ei vuoro', () => {
     expect(explainMove(kasino, k(['9C'], ['4H']), 1, { type: 'trail', cards: ['3C'] })).toEqual({ code: 'generic.notYourTurn' });
