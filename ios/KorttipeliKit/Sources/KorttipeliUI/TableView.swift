@@ -74,6 +74,9 @@ struct TableView: View {
     @State private var removedTask: Task<Void, Never>?
     /// Viimeksi nähty ei-tyhjä ottopino (kaadettavien korttien selvitykseen).
     @State private var knownPile: [Card] = []
+    /// Paskahousun pakasta/piilosta paljastettu kortti, joka ei käynyt: edellinen pino pysyy näkyvissä nostolennon alkuun.
+    @State private var revealHold: RevealHold?
+    @State private var revealHoldTask: Task<Void, Never>?
 
     private var base: BaseView? { session.view?.base }
     private var moves: [LabeledMove] { session.view?.legalMoves ?? [] }
@@ -178,8 +181,9 @@ struct TableView: View {
             let fresh = Array(session.events.suffix(n))
             react(ReactionMapper.reactions(game: session.table?.gameType ?? "", events: fresh))
             if let r = RedKingRejection.latest(in: fresh) { showRejection(r) }
+            let pileBefore = knownPile
             startBurnHold(fresh)
-            startFlights(fresh)
+            startFlights(fresh, pileBefore: pileBefore)
             if CaptureChoice.supports(game: gameType) {
                 let r = DealSummaryLogic.apply(events: fresh, to: dealHistory, showing: showDealSummary, mySeat: mySeat)
                 dealHistory = r.history
@@ -260,13 +264,21 @@ struct TableView: View {
     }
 
     /// Käynnistää tapahtumista johdetun lentoerän; poistaa sen kun animaatio on päättynyt. Reduce Motion: ei liikettä.
-    private func startFlights(_ events: [JSONValue]) {
+    private func startFlights(_ events: [JSONValue], pileBefore: [Card]) {
         let ctx = FlightContext(game: gameType, mySeat: mySeat, numPlayers: base?.numPlayers ?? seats.count,
                                 pileIDs: Set(base?.piles.map(\.id) ?? []))
         flightCounter += 1
         guard let batch = FlightPlanner.batch(id: flightCounter, events: events, context: ctx, reduceMotion: reduceMotion) else { return }
         flightBatches.append(batch)
         let id = batch.id
+        if gameType == "paskahousu", let hold = RevealHold.make(events: events, knownPile: pileBefore, batch: batch) {
+            revealHold = hold
+            revealHoldTask?.cancel()
+            revealHoldTask = Task {
+                try? await Task.sleep(for: .seconds(hold.release + 0.03))
+                if !Task.isCancelled { revealHold = nil }
+            }
+        }
         Task {
             try? await Task.sleep(for: .seconds(batch.duration + 0.2))
             flightBatches.removeAll { $0.id == id }
@@ -462,7 +474,7 @@ struct TableView: View {
             VStack(spacing: 6) {
                 FlowLayout(spacing: 12) {
                     ForEach(others) { rawPile in
-                        let pile = BurnLogic.displayed(rawPile, hold: burnHold, removedBefore: removedBefore)
+                        let pile = RevealHold.displayed(BurnLogic.displayed(rawPile, hold: burnHold, removedBefore: removedBefore), hold: revealHold)
                         PileStackView(pile: pile, cardWidth: rows.isEmpty ? regularCW : rowCW, maxWidth: size.width,
                                       finnishIndex: finnishIndex, namespace: cardNS,
                                       spread: (gameType == "kasino" || gameType == "laistokasino") && pile.id == "table")

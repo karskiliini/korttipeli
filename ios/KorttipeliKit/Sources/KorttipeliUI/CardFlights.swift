@@ -48,6 +48,9 @@ enum FlightPlanner {
     static let cardGap = 0.07
     /// Yhden tapahtuman korkeintaan näin monta korttia lentää (nosto 20 korttia ei tuki kerrosta).
     static let maxCardsPerEvent = 6
+    /// Paljastuksen (pakka/piilokortti) lennon laskeuduttua kortti jää näkyviin pinon päälle näin kauan, ennen kuin seuraava
+    /// tapahtuma (pinon nosto) alkaa.
+    static let revealPause = 0.25
     /// Korkeintaan näin monta tapahtumaa kerralla (vanhat tapahtumat esim. uudelleenyhdistyksen jälkeen ohitetaan).
     static let maxEvents = 12
 
@@ -80,6 +83,8 @@ enum FlightPlanner {
         var t = 0.0
         /// Edellisen tapahtuman paljastama kortti (pakasta tai piilosta) ja pelaaja: seuraava play/pickUp jatkaa siitä.
         var revealed: (player: Int, card: Card)?
+        /// Paljastuslennon laskeutumishetki + tauko (sekuntia erän alusta): paljastuksen jatkotapahtuma ei saa alkaa sitä ennen.
+        var revealEnd = 0.0
         for e in evs {
             let type = e["type"]?.stringValue
             let revealedNow = revealed
@@ -94,6 +99,7 @@ enum FlightPlanner {
                     // Paljastuksen lento kattoi jo kortin matkan pinoon: ei toista lentoa pelaajan kädestä.
                     fs = []
                 } else if type == "pickUp", let first = fs.first {
+                    t = max(t, revealEnd)
                     // Paljastettu kortti on mukana pinon nostossa (kasvot ylöspäin), loput selkäpuolia.
                     var head = first
                     head.card = r.card
@@ -101,6 +107,7 @@ enum FlightPlanner {
                 }
             }
             guard !fs.isEmpty else { continue }
+            if revealed != nil { revealEnd = t + flightTime + revealPause }
             for (i, f) in fs.prefix(maxCardsPerEvent).enumerated() {
                 var g = f
                 g.id = out.count

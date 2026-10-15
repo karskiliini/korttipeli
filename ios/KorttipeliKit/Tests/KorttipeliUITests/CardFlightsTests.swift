@@ -343,4 +343,48 @@ struct DeckRevealFlightTests {
         let e = [ev(["type": "reveal", "player": 0, "card": "9H", "fromDeck": true])]
         #expect(FlightPlanner.flights(for: e, context: c, reduceMotion: true).isEmpty)
     }
+
+    @Test func pickUpWaitsForRevealToLandOnPile() {
+        let fs = plan([
+            ev(["type": "reveal", "player": 0, "card": "3C", "fromDeck": true]),
+            ev(["type": "pickUp", "player": 0, "count": 3]),
+        ], c)
+        let landed = fs[0].delay + FlightPlanner.flightTime
+        #expect(fs.dropFirst().allSatisfy { $0.delay >= landed + FlightPlanner.revealPause })
+    }
+
+    @Test func hiddenRevealThenPickUpAlsoWaits() {
+        let fs = plan([
+            ev(["type": "reveal", "player": 0, "card": "4D", "hidden": true]),
+            ev(["type": "pickUp", "player": 0, "count": 3]),
+        ], c)
+        #expect(fs[0].flip && fs[0].from == .pile("hidden-0"))
+        #expect(fs[1].delay >= FlightPlanner.flightTime + FlightPlanner.revealPause)
+    }
+
+    @Test func revealHoldKeepsOldPileUntilPickUpFlight() {
+        let events = [
+            ev(["type": "reveal", "player": 0, "card": "3C", "fromDeck": true]),
+            ev(["type": "pickUp", "player": 0, "count": 3]),
+        ]
+        let batch = FlightPlanner.batch(id: 1, events: events, context: c, reduceMotion: false)!
+        let known = [Card("7H")!, Card("QH")!]
+        let hold = RevealHold.make(events: events, knownPile: known, batch: batch)
+        #expect(hold?.cards == known && hold?.revealed == Card("3C"))
+        #expect(hold?.release == batch.flights[1].delay)
+        let shown = RevealHold.displayed(PileView(id: "pile", label: "Pino"), hold: hold)
+        #expect(shown.cards == ["7H", "QH", "3C"] && shown.count == 3)
+        let other = PileView(id: "deck", label: "Pakka", count: 5)
+        #expect(RevealHold.displayed(other, hold: hold) == other)
+        #expect(RevealHold.displayed(PileView(id: "pile", label: "Pino"), hold: nil).count == 0)
+    }
+
+    @Test func noRevealHoldWhenCardPlays() {
+        let events = [
+            ev(["type": "reveal", "player": 0, "card": "9H", "fromDeck": true]),
+            ev(["type": "play", "player": 0, "cards": cards("9H")]),
+        ]
+        let batch = FlightPlanner.batch(id: 1, events: events, context: c, reduceMotion: false)!
+        #expect(RevealHold.make(events: events, knownPile: [Card("5S")!], batch: batch) == nil)
+    }
 }

@@ -715,6 +715,95 @@ final class LiveUITests: XCTestCase {
         XCTAssertTrue(tried, "Pakan napautus kokeiltu")
     }
 
+    /// Kokeile pakasta -kääntöanimaatio: pelaa kunnes "Kokeile pakasta" on laillinen, napauttaa pakkaa ja ottaa
+    /// tiheän kuvasarjan lennon aikana (kp-<KP_SHOT_PREFIX>-flip-<n>.png) sekä muutaman kuvan lennon jälkeen.
+    /// Palvelin: `KP_DEV_SEEDS=paskahousu:<62 nollaa>3e` (sama kuin testToastDeckTry). Reduce Motion: `KP_REDUCE_MOTION=1`.
+    /// Ruotsalainen (piilokortti): `KP_DEMO=paskahousu:ruotsalainen:2`, kuvaa piilokortin paljastuksen kun kädet ja avokortit ovat loppu.
+    func testDeckFlip() {
+        let env = ProcessInfo.processInfo.environment
+        let prefix = env["KP_SHOT_PREFIX"] ?? "flip"
+        let lang = env["KP_LANG"] ?? "fi"
+        launch(env["KP_DEMO"] ?? "paskahousu::2", lang: lang)
+        let myTurn = app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 20)
+        shot("\(prefix)-flip-start"); XCTAssertTrue(myTurn); wait(1)
+        if let c = handCards(rank: env["KP_FIRST_RANK"] ?? "7").first { c.tap(); wait(0.3); moveButtons().first?.tap() }
+        wait(3)
+        let tryLabel = NSPredicate(format: "label CONTAINS[c] 'pakasta'")
+        var tried = false
+        let end = Date().addingTimeInterval(Double(env["KP_WATCH_SECONDS"] ?? "") ?? 200)
+        while Date() < end, !tried, !app.buttons["Uusi peli"].exists {
+            guard app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 8) else { continue }
+            wait(0.8)
+            if app.buttons.matching(tryLabel).firstMatch.exists {
+                shot("\(prefix)-flip-00-before"); dumpTree("\(prefix)-flip-before")
+                app.otherElements.matching(NSPredicate(format: "label == 'Pakka'")).firstMatch.tap(); tried = true
+                let t0 = Date()
+                // KP_VIDEO=1: ei kuvasarjaa (kuvaus hidastaa), kuvataan simctl recordVideolla.
+                if env["KP_VIDEO"] == "1" { wait(4) } else {
+                    for i in 1...14 { shot("\(prefix)-flip-\(String(format: "%02d", i))"); print(String(format: "KP_OUT flip %d t=%.2f", i, Date().timeIntervalSince(t0))) }
+                }
+                wait(1.5); shot("\(prefix)-flip-90-after")
+                continue
+            }
+            var played = false
+            for c in handCards() {
+                c.tap(); wait(0.3)
+                if let b = moveButtons().first(where: { $0.label != "Nosta pino" }) { b.tap(); played = true; break }
+            }
+            if !played, let b = moveButtons().first { b.tap() }
+            wait(1.2)
+        }
+        XCTAssertTrue(tried, "Pakan napautus kokeiltu")
+    }
+
+    /// Ruotsalainen paskahousu: pelaa käden ja pöytäkortit loppuun, napauttaa piilokorttia ja kuvaa paljastuksen lennon
+    /// (kp-<KP_SHOT_PREFIX>-hidden-<n>.png). Pitkä: KP_WATCH_SECONDS (oletus 400). Reduce Motion: KP_REDUCE_MOTION=1.
+    func testHiddenFlip() {
+        let env = ProcessInfo.processInfo.environment
+        let prefix = env["KP_SHOT_PREFIX"] ?? "flip"
+        launch(env["KP_DEMO"] ?? "paskahousu:ruotsalainen:2")
+        let ready = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Valmis'")).element(boundBy: 0)
+        if ready.waitForExistence(timeout: 5) { ready.tap() }
+        let end = Date().addingTimeInterval(Double(env["KP_WATCH_SECONDS"] ?? "") ?? 400)
+        var done = false
+        while Date() < end, !done, !app.buttons["Uusi peli"].exists {
+            guard app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 8) else { shot("\(prefix)-last-wait"); continue }
+            wait(0.6)
+            shot("\(prefix)-last"); dumpTree("\(prefix)-last")
+            if !handCards().isEmpty {
+                var played = false
+                for c in handCards() {
+                    c.tap(); wait(0.3)
+                    if let b = moveButtons().first(where: { $0.label != "Nosta pino" }) { b.tap(); played = true; break }
+                    if app.buttons["Tyhjennä valinta"].exists { app.buttons["Tyhjennä valinta"].tap() }
+                }
+                if !played, let b = moveButtons().first { b.tap() }
+                wait(1.2); continue
+            }
+            let row = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Pöytä · paikka 1,'")).element(boundBy: 0)
+            let cards = row.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '-' AND NOT label BEGINSWITH 'Pöytä'"))
+            if cards.count > 0 {
+                var played = false
+                for i in 0..<cards.count {
+                    cards.element(boundBy: i).tap(); wait(0.3)
+                    if let b = moveButtons().first(where: { $0.label != "Nosta pino" }) { b.tap(); played = true; break }
+                }
+                if !played, let b = moveButtons().first { b.tap() }
+                wait(1.2); continue
+            }
+            // Vain piilokortit jäljellä.
+            shot("\(prefix)-hidden-00-before"); dumpTree("\(prefix)-hidden-before")
+            let hidden = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Piilo · paikka 1,'")).element(boundBy: 0)
+            guard hidden.exists else { continue }
+            hidden.tap(); wait(0.2)
+            if let b = moveButtons().first(where: { $0.label != "Nosta pino" }) { b.tap() }
+            let t0 = Date()
+            for i in 1...14 { shot("\(prefix)-hidden-\(String(format: "%02d", i))"); print(String(format: "KP_OUT hidden %d t=%.2f", i, Date().timeIntervalSince(t0))) }
+            done = true
+        }
+        XCTAssertTrue(done, "Piilokortti napautettu")
+    }
+
     /// Avaa Valinnat-laatikon, asettaa kytkimen (otsikko) tilaan on/off ja sulkee laatikon.
     func setOption(_ title: String, on: Bool) {
         app.buttons.matching(NSPredicate(format: "label IN {'Valinnat','Options'}")).firstMatch.tap(); wait(1)
