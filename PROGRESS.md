@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 05:18
+Päivitetty: 2026-10-15 05:25
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -288,6 +288,7 @@ Päivitetty: 2026-10-15 05:18
 - (Ratkaistu 13.11, toteutettu) Ruotsalaisen piilokortit/vaihtovaihe ok; valepaskan automaattinen accept + todennäköisyysepäily; laistokasinon noMokkiAfter10 pois; marjapussi perussäännöillä mukana.
 
 ## Huomiot
+- **15.10. klo 05:25:** kaikki ilman käyttäjää tehtävissä oleva SPEC-työ on valmis. Tarkistettu: TS 1411 ok (+25 Postgres ohitettu), typecheck ok, lint 0 virhettä (22 varoitusta), Swift-paketti 232 ok. Jatkossa ei toistuvia tilannetarkistuscommitteja — odotetaan käyttäjän vastauksia "Avoimet kysymykset"- ja "Vaatii käyttäjän" -kohtiin.
 - CI:n Node 24 vs. paikallinen Node 26: palvelin käyttää `node:sqlite`a (vakaa Node 24:ssä); CI:tä ei ole ajettu GitHubissa.
 - Swift-paketti on tehty Swift 6.4 / Xcode 27:llä; GitHubin `macos-latest`-ajurin Xcode voi olla vanhempi.
 - Ei verkkotunnusvarauksia, ei julkaisuja.
