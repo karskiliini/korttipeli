@@ -182,6 +182,8 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
   /* 7–8 pelaajaa kapealla näytöllä: paikkoja myös sivuilla ylhäällä/alhaalla, joten keskialue kapenee ja huopa kasvaa. */
   .felt[data-seats='7'], .felt[data-seats='8'] { min-height: 620px; }
   .felt[data-seats='7'] .felt-center, .felt[data-seats='8'] .felt-center { inset: 28% 25% 25% 25%; }
+  /* 3 paikkaa: pakka, pino ja poistetut rivittyvät kapealla keskialueella kolmelle riville (esim. kaadon pidätyksessä), joten huopa on korkeampi eikä oman paikan avatar peitä tilariviä. */
+  .felt[data-seats='3'] { min-height: 620px; }
 }
 
 /* ---- Avatarien reaktiot (game/reactions.ts) ---- */
