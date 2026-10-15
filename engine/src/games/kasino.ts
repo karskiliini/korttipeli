@@ -249,19 +249,21 @@ export function captureOptions(
     }
   }
   const cap = maxOptions;
-  const dfs = (pos: number, remaining: number, mask: number): void => {
+  // Ryhmät korttimäärän mukaan (1, 2, 3 … korttia): jos raja täyttyy, pois jäävät pisimmät summat,
+  // eivät tavalliset otot kuten 6+4.
+  const dfs = (pos: number, remaining: number, left: number, mask: number): void => {
     if (groups.length >= cap) return;
-    if (remaining === 0) {
-      groups.push(mask);
+    if (left === 0) {
+      if (remaining === 0) groups.push(mask);
       return;
     }
     for (let k = pos; k < usable.length; k++) {
       const i = usable[k];
-      if (vals[i] <= remaining) dfs(k + 1, remaining - vals[i], mask | (1 << i));
+      if (vals[i] <= remaining) dfs(k + 1, remaining - vals[i], left - 1, mask | (1 << i));
       if (groups.length >= cap) return;
     }
   };
-  dfs(0, v, 0);
+  for (let size = 1; size <= usable.length && groups.length < cap; size++) dfs(0, v, size, 0);
 
   const seen = new Set<number>();
   const ordered: number[] = [];
@@ -271,10 +273,16 @@ export function captureOptions(
       ordered.push(m);
     }
   };
+  // Ensin kaikki yksittäiset ryhmät (summaotot), vasta sitten niiden yhdistelmät: muuten täysi pöytä
+  // täyttäisi rajan yhdistelmillä ja yksittäinen laillinen otto (esim. 6+4 kympillä) putoaisi pois.
   for (const g of groups) {
     if (ordered.length >= cap) break;
-    const snapshot = [...ordered];
     add(g);
+  }
+  const singles = [...ordered];
+  for (const g of singles) {
+    if (ordered.length >= cap) break;
+    const snapshot = [...ordered];
     for (const m of snapshot) {
       if (ordered.length >= cap) break;
       if ((m & g) === 0) add(m | g);

@@ -611,4 +611,13 @@ describe('laistokasino: summaotto (regressio 15.10.)', () => {
     expect(moves).toContainEqual({ type: 'capture', cards: ['TS'], take: ['4H', '6S'] });
     expect(moves).toContainEqual({ type: 'trail', cards: ['TS'] });
   });
+  it('täysi pöytä: yksittäinen summaotto 6+4 ei putoa pois otto-optioiden rajan takia', () => {
+    const table = ['AC', 'AD', 'AH', 'AS', '2C', '2D', '2H', '3C', '3D', '3H', '3S', '4C', '4D', '4H', '4S', '6S'];
+    const s = setup({}, 2, [['TH', '9C'], ['8C']], table);
+    const opts = laistokasino
+      .legalMoves(s, 0)
+      .filter((m) => m.type === 'capture' && m.cards[0] === 'TH')
+      .map((m) => m.take);
+    for (const four of ['4C', '4D', '4H', '4S']) expect(opts).toContainEqual([four, '6S']);
+  });
 });
