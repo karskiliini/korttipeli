@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 13:30
+Päivitetty: 2026-10-15 13:35
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -336,6 +336,9 @@ Päivitetty: 2026-10-15 13:30
   sulkeutuu klikkauksella) — ok. TS 1612 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä, Swift 255 ok, iOS Simulator -build ok.
   Huomio: yksi CDP-skriptin 2 p. paskahousu ("pelaa aina ensimmäinen laillinen siirto") ei päättynyt 420 s:ssa, muut 68–96 s;
   todennäköisesti skriptin strategian silmukka, ei selvitetty.
+- **Selvitetty 15.10. klo 13:30:** engine-simulaatio (2 p. paskahousu, aina `legalMoves()[0]`, siemenet 1–200): 21/200 kiertää ikuisesti
+  (lyö → nosta pino → samat kortit takaisin). Deterministisen strategian sykli, ei engine-virhe; satunnaispelit ja botit (25 % satunnaisuus)
+  päättyvät testeissä. Ei muutoksia koodiin.
 
 ## Seuraavaksi
 - Katsomatta livenä: macOS-hover (headless-ympäristössä `screencapture` ei toimi), pakan kerrosrajat tarkasti (vain yksikkötestit), ääni.
