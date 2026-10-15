@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 13:40
+Päivitetty: 2026-10-15 13:50
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -343,6 +343,12 @@ Päivitetty: 2026-10-15 13:40
   vanhoilla arvoilla, avaimet poistetaan kannasta, uudelleenkäynnistys → config saa legacy-arvot, näkymä/seq/vuoro identtiset,
   peli pelataan loppuun; testi kaatuu ilman täyttöä (tarkistettu). Testit: TS 1613 ok (+25 pg ohitettu) 3/4 täydessä ajossa,
   yhdessä ajossa 1 satunnainen kaatuminen kuormassa (ei tunnistettu, ei toistunut), typecheck ok, lint 0 virhettä.
+- **Worktree-auditointi + summaottokorjaus (15.10. klo 13:50, e61811e):** 7 vanhan agentti-worktreen commitoimattomat muutokset
+  verrattu mainiin: 6 jo mainissa (toisin toteutettuna) tai hylättävää demo-/kuvakaappausapuria. Yksi puute otettu talteen ja
+  korjattu kunnolla: kasinon/laiston `captureOptions` pudotti täydellä pöydällä (16 korttia) tavallisen summaoton 6+4, koska
+  300 vaihtoehdon raja täyttyi pitkillä summilla → ryhmät luetellaan korttimäärän mukaan ja yhdistelmät vasta niiden jälkeen
+  (pahin tapaus ~1 ms). Regressiotesti `laistokasino.test.ts`. Mahdollinen jatko (ei tehty): rematchin `vacated`-paikat ovat vain
+  muistissa, joten palvelimen uudelleenkäynnistys pöydän päätyttyä unohtaa ne. TS 1614 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä.
 
 ## Seuraavaksi
 - Katsomatta livenä: macOS-hover (headless-ympäristössä `screencapture` ei toimi), pakan kerrosrajat tarkasti (vain yksikkötestit), ääni.
