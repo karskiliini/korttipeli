@@ -269,7 +269,21 @@ final class LiveUITests: XCTestCase {
             for c in hand { byRank[String(c.label.split(separator: "-").last ?? ""), default: []].append(c) }
             for (rank, cs) in byRank where cs.count >= 2 && rank != "2" {
                 shot("swipe-before-\(rank)")
-                cs[0].press(forDuration: 0.1, thenDragTo: cs[cs.count - 1])
+                // Kuvat liukuman AIKANA taustasäikeestä (korostus).
+                let g = DispatchGroup(); g.enter()
+                let dir = ProcessInfo.processInfo.environment["KP_SHOTS"] ?? "/tmp"
+                nonisolated(unsafe) let grp = g
+                Thread.detachNewThread {
+                    Thread.sleep(forTimeInterval: 0.5)
+                    for i in 0..<4 {
+                        let data = XCUIScreen.main.screenshot().pngRepresentation
+                        try? data.write(to: URL(fileURLWithPath: "\(dir)/kp-swipe-during-\(i).png"))
+                        Thread.sleep(forTimeInterval: 0.15)
+                    }
+                    grp.leave()
+                }
+                cs[0].press(forDuration: 0.6, thenDragTo: cs[cs.count - 1], withVelocity: .slow, thenHoldForDuration: 0.8)
+                g.wait()
                 wait(0.8); shot("swipe-after-\(rank)")
                 return
             }
@@ -785,11 +799,13 @@ final class LiveUITests: XCTestCase {
     func testHiddenFlip() {
         let env = ProcessInfo.processInfo.environment
         let prefix = env["KP_SHOT_PREFIX"] ?? "flip"
+        var done = false
+        // Uusi peli jos botti ehtii voittaa ennen piilokortteja (satunnaisjako).
+        for attempt in 0..<10 where !done {
         launch(env["KP_DEMO"] ?? "paskahousu:ruotsalainen:2")
         let ready = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Valmis'")).element(boundBy: 0)
         if ready.waitForExistence(timeout: 5) { ready.tap() }
         let end = Date().addingTimeInterval(Double(env["KP_WATCH_SECONDS"] ?? "") ?? 400)
-        var done = false
         while Date() < end, !done, !app.buttons["Uusi peli"].exists {
             guard app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 8) else { shot("\(prefix)-last-wait"); continue }
             wait(0.6)
@@ -824,6 +840,7 @@ final class LiveUITests: XCTestCase {
             let t0 = Date()
             for i in 1...14 { shot("\(prefix)-hidden-\(String(format: "%02d", i))"); print(String(format: "KP_OUT hidden %d t=%.2f", i, Date().timeIntervalSince(t0))) }
             done = true
+        }
         }
         XCTAssertTrue(done, "Piilokortti napautettu")
     }
