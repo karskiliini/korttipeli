@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 09:05
+Päivitetty: 2026-10-15 09:35
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -261,12 +261,17 @@ Päivitetty: 2026-10-15 09:05
   pelit saavat uusille avaimille vanhan käytöksen (false), joten replay ei muutu (palvelimen restore-polulle ei vielä omaa testiä).
   Testit: TS 1421 ok (+25 pg ohitettu; ramina-satunnaistesti aikakatkaisi kerran kuormassa, erikseen ok), typecheck ok, lint 0 virhettä.
 
+- **Paskahousu 15.10. klo 09:30:** `redTwoOrdinary` (oletus päällä: vain mustat kakkoset kovia, punainen 2 tavallinen pienin kortti,
+  ei K:n päälle; regressiotesti) ja `noFaceOnEmptyWhileDeck` (oletus päällä; varasääntö: pelkät kuvakortit kädessä saa lyödä);
+  vanhoille peleille legacy false. Botit: punainen 2 ei enää säästettävä kortti.
+- **Kasino/laisto 15.10. klo 09:30:** summaotto 6+4=10 oli enginessä tarjolla, mutta UI näytti valintanapit vasta ≥2 otolla →
+  nyt yksittäinenkin otto on valintanappi pöytäyksen rinnalla (web + iOS); pöytäkortit rivittyvät ruudukkona ilman päällekkäisyyttä
+  ja pienenevät korttimäärän mukaan (`spreadScale`). Testit: TS 1438 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä, Swift 234 ok.
+
 ## Seuraavaksi
-- **15.10. klo 09:20 aliagenteilla työn alla:** (1) paskahousu mustat kakkoset + noFaceOnEmptyWhileDeck, (2) kasino/laisto summaotto + pöytäkortit.
-- **Käynnissä 15.10. klo 09 (käyttäjän uudet vaatimukset):** (1) paskahousu: vain mustat kakkoset kovia + `noFaceOnEmptyWhileDeck`;
-  (2) kasino/laisto: summaottobugi + pöytäkorttien päällekkäisyys; (3) Uusi peli + Poistu (palvelin + web + iOS).
-  Sen jälkeen: hylkäyssyyt sääntökoodeina + sääntö-popupit + Options-drawer + sääntöopas; pikalyönti (monivalinta + tuplaklikkaus);
-  pinon nosto klikkaamalla; vastustajien kädet viuhkana; paskahousun kaadon esitys (2 s + ääni + "Kaato!").
+- **15.10. klo 09:35 aliagenteilla työn alla (erilliset worktreet):** (1) Uusi peli + Poistu (palvelin + web + iOS);
+  (2) hylkäyssyyt sääntökoodeina + sääntö-popupit + Options-drawer + sääntöopas; (3) pikalyönti (monivalinta + tuplaklikkaus),
+  pinon nosto klikkaamalla, vastustajien kädet viuhkana, paskahousun kaadon esitys (2 s + ääni + "Kaato!").
 - Englanti: muut palvelimen virheet kuin "peli jo alkanut" katsomatta livenä (tulospaneelit tarkistettu web + iOS 15.10.; 15.10. klo 05:18 tarkistettu: fi/en-avainjoukot identtiset (80 srv.*), testit `server/test/i18n.test.ts` + `web/test/server-msg.test.ts` vihreät).
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
