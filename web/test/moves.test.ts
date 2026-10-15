@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LabeledMove } from '@korttipeli/engine';
-import { cardsOf, hasCardMoves, isDimmed, matchingMoves, moveButtons, playableCards, quickMove, sameCards, tableCardsOf, toggleHandSelection, trailMove, uniqueIds } from '../src/game/moves.ts';
+import { cardsOf, hasCardMoves, isDimmed, matchingMoves, moveButtons, playableCards, quickMove, quickPlayMove, pickUpMove, sameCards, tableCardsOf, toggleHandSelection, trailMove, uniqueIds } from '../src/game/moves.ts';
 import { configFor, currentPreset, CUSTOM_PRESET, DEFAULT_PRESET } from '../src/game/config.ts';
 import { GAMES } from '@korttipeli/engine';
 
@@ -79,6 +79,26 @@ describe('käsikortin valinta', () => {
   it('muut pelit: monivalinta', () => {
     expect(toggleHandSelection([2], 0, false)).toEqual([0, 2]);
     expect(toggleHandSelection([0, 2], 0, false)).toEqual([2]);
+  });
+  it('laillisten siirtojen perusteella: samanarvoiset lisätään, eriarvoinen korvaa', () => {
+    const hand = ['7H', '7S', '9C'];
+    expect(toggleHandSelection([0], 1, false, hand, moves)).toEqual([0, 1]);
+    expect(toggleHandSelection([0, 1], 2, false, hand, moves)).toEqual([2]);
+    // punainen ja musta kakkonen: ei yhteistä siirtoa -> korvaa
+    const twos = [mv('play', 'a', ['2H']), mv('play', 'b', ['2S'])];
+    expect(toggleHandSelection([0], 1, false, ['2H', '2S'], twos)).toEqual([1]);
+    // ei siirtoja (ei oma vuoro): vapaa monivalinta
+    expect(toggleHandSelection([0], 2, false, hand, [])).toEqual([0, 2]);
+  });
+  it('pikalyönti: yksi täsmäävä siirto monelle kortille', () => {
+    expect(quickPlayMove(['7S', '7H'], moves)?.label).toBe('Pelaa 7♥7♠');
+    expect(quickPlayMove(['7H', '9C'], moves)).toBeNull();
+    expect(quickPlayMove(['9C'], moves)?.label).toBe('Pelaa 9♣');
+    expect(quickPlayMove([], moves)).toBeNull();
+  });
+  it('pickUpMove löytää noston', () => {
+    expect(pickUpMove(moves)?.label).toBe('Nosta pino');
+    expect(pickUpMove([moves[0]])).toBeNull();
   });
   it('trailMove löytyy kortille, jolla on otto', () => {
     const mv = (move: object): LabeledMove => ({ move, label: '' }) as LabeledMove;

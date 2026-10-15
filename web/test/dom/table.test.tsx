@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TableScreen } from '../../src/components/TableScreen.tsx';
@@ -241,12 +241,19 @@ describe('Paskahousu: piilotettu poistopakka', () => {
     expect(document.querySelectorAll('[data-pile="pile"] [data-pcard]')).toHaveLength(2);
   });
 
-  it('kaato-tapahtuma lennättää kortit pinosta poistoon selkäpuoli ylöspäin', async () => {
-    const h = makeHarness();
-    await open(h, { mySeat: 0, v: pileView(0) });
-    h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'burn', player: 1, count: 2 }] } as never);
-    const fl = [...document.querySelectorAll('[data-testid="flight"]')] as HTMLElement[];
-    expect(fl.map((f) => f.dataset.card)).toEqual(['back', 'back']);
+  it('kaato-tapahtuma lennättää kortit pinosta poistoon selkäpuoli ylöspäin (2 s pidätyksen jälkeen)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const h = makeHarness();
+      await open(h, { mySeat: 0, v: pileView(0) });
+      h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'burn', player: 1, count: 2 }] } as never);
+      expect(document.querySelectorAll('[data-testid="flight"]')).toHaveLength(0);
+      act(() => void vi.advanceTimersByTime(2000));
+      const fl = [...document.querySelectorAll('[data-testid="flight"]')] as HTMLElement[];
+      expect(fl.map((f) => f.dataset.card)).toEqual(['back', 'back']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('aloittajan tapahtumateksti kertoo aloituskortin (fi ja en)', () => {

@@ -118,11 +118,47 @@ export function uniqueIds(cards: readonly string[]): string[] {
   });
 }
 
+/** Onko `sub` (multijoukko) kokonaan `all`:n sisällä. */
+function isSubMultiset(sub: readonly string[], all: readonly string[]): boolean {
+  const left = [...all];
+  for (const c of sub) {
+    const i = left.indexOf(c);
+    if (i < 0) return false;
+    left.splice(i, 1);
+  }
+  return true;
+}
+
 /**
  * Käsikortin valinnan vaihto. Kasino/laisto (singleSelect): vain yksi kortti kerrallaan – toisen kortin valinta
- * korvaa aiemman, saman uudelleen valinta poistaa valinnan. Muut pelit: monivalinta.
+ * korvaa aiemman, saman uudelleen valinta poistaa valinnan.
+ * Muut pelit: monivalinta, mutta kun `hand` ja `moves` tunnetaan (oma vuoro), uusi kortti lisätään valintaan vain jos
+ * jokin laillinen siirto sisältää koko valinnan + uuden kortin (käytännössä: samanarvoiset kortit, pelin omat
+ * rajoitukset huomioiden). Muuten aiemmat valinnat poistuvat ja valituksi jää vain uusi kortti.
  */
-export function toggleHandSelection(cur: readonly number[], i: number, singleSelect: boolean): number[] {
+export function toggleHandSelection(cur: readonly number[], i: number, singleSelect: boolean, hand?: readonly string[], moves?: readonly LabeledMove[]): number[] {
   if (cur.includes(i)) return cur.filter((x) => x !== i);
-  return singleSelect ? [i] : [...cur, i].sort((a, b) => a - b);
+  if (singleSelect) return [i];
+  const next = [...cur, i].sort((a, b) => a - b);
+  if (hand && moves && moves.some((m) => cardsOf(m).length > 0) && cur.length > 0) {
+    const cards = next.map((x) => hand[x]);
+    if (!moves.some((m) => isSubMultiset(cards, cardsOf(m)))) return [i];
+  }
+  return next;
+}
+
+/**
+ * Pikalyönti: valitut kortit (+ kaksoisnapsautettu kortti) lyödään kerralla, jos täsmälleen yksi laillinen siirto
+ * vastaa tätä korttijoukkoa. Yhdelle kortille sama kuin quickMove.
+ */
+export function quickPlayMove(cards: readonly string[], moves: readonly LabeledMove[]): LabeledMove | null {
+  if (cards.length === 0) return null;
+  if (cards.length === 1) return quickMove(cards[0], moves);
+  const m = moves.filter((x) => tableCardsOf(x).length === 0 && sameCards(cardsOf(x), cards));
+  return m.length === 1 ? m[0] : null;
+}
+
+/** Pinon nosto (paskahousun pickUp), jos laillinen. */
+export function pickUpMove(moves: readonly LabeledMove[]): LabeledMove | null {
+  return moves.find((m) => (m.move as { type?: unknown }).type === 'pickUp') ?? null;
 }

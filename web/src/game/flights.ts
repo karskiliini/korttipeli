@@ -4,6 +4,7 @@
 // identiteettiä tapahtuma ei kerro, lentää selkä ylöspäin (card = null).
 
 import type { BaseView, GameEvent } from '@korttipeli/engine';
+import { BURN_HOLD_MS } from './burn.ts';
 import { isCard } from './cards.ts';
 
 export type Anchor =
@@ -25,6 +26,8 @@ export interface Flight {
   to: Anchor;
   /** Viive millisekunteina (porrastus). */
   delay: number;
+  /** Lento alkaa vasta tämän ajan kuluttua tapahtumasta (kaadon pidätys); sijainnit mitataan tapahtuman hetkellä. */
+  defer?: number;
 }
 
 export interface FlightCtx {
@@ -82,10 +85,10 @@ class Builder {
     this.evIdx = i;
     this.inEvent = 0;
   }
-  add(card: string | null, from: Anchor, to: Anchor): void {
+  add(card: string | null, from: Anchor, to: Anchor, defer?: number): void {
     const delay = Math.min(MAX_DELAY, this.evIdx * EVENT_GAP + this.inEvent * CARD_GAP);
     this.inEvent++;
-    this.flights.push({ card, from, to, delay });
+    this.flights.push(defer ? { card, from, to, delay, defer } : { card, from, to, delay });
     if (to.k === 'seat' && to.seat !== this.ctx.mySeat) this.intoSeat[to.seat] = (this.intoSeat[to.seat] ?? 0) + 1;
   }
   get count(): number {
@@ -179,7 +182,7 @@ function paskahousuEvent(ev: GameEvent, b: Builder, ctx: FlightCtx): void {
     case 'burn': {
       const k = n ?? 0;
       // Poistopakka on piilossa: kaadetut kortit lentävät pinosta poistoon selkäpuoli ylöspäin.
-      for (let i = 0; i < Math.min(k, MAX_BACKS * 2); i++) b.add(null, pileAt('pile'), pileAt('removed'));
+      for (let i = 0; i < Math.min(k, MAX_BACKS * 2); i++) b.add(null, pileAt('pile'), pileAt('removed'), BURN_HOLD_MS);
       return;
     }
     case 'pickUp': {

@@ -48,6 +48,31 @@ export function fanAngles(count: number, step = 3, maxTotal = 30): number[] {
   return Array.from({ length: count }, (_, i) => (i - mid) * s);
 }
 
+/** Vastustajan käsiviuhkan enimmäiskorttimäärä, jonka jälkeen viuhka tiivistyy samaan leveyteen. */
+export const OPP_FAN_MAX = 13;
+/** Korttien väli viuhkassa kortin leveyksinä. */
+export const OPP_FAN_STEP = 0.3;
+
+export interface OpponentFan {
+  /** Viuhkan kokonaisleveys kortin leveyksinä (kasvaa korttimäärän mukana, rajattu OPP_FAN_MAX:iin). */
+  width: number;
+  /** Korttien vasen reuna kortin leveyksinä viuhkan vasemmasta reunasta. */
+  lefts: number[];
+  /** Korttien kallistus asteina. */
+  angles: number[];
+}
+
+/** Vastustajan käden viuhka (selkäpuoli ylöspäin): leveys kertoo korttimäärän; yli OPP_FAN_MAX korttia tiivistyy. */
+export function opponentFan(count: number): OpponentFan {
+  if (count <= 0) return { width: 0, lefts: [], angles: [] };
+  const step = count <= OPP_FAN_MAX ? OPP_FAN_STEP : (OPP_FAN_STEP * (OPP_FAN_MAX - 1)) / (count - 1);
+  return {
+    width: 1 + (count - 1) * step,
+    lefts: Array.from({ length: count }, (_, i) => i * step),
+    angles: fanAngles(count, 4, 36),
+  };
+}
+
 export interface SeatDisplay {
   index: number;
   name: string;

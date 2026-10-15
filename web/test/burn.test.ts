@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { BURN_HOLD_MS, burnHoldFrom } from '../src/game/burn.ts';
+import { deriveFlights } from '../src/game/flights.ts';
+
+describe('kaadon pidätys', () => {
+  it('kaatokortti lisätään edellisen pinon päälle', () => {
+    const h = burnHoldFrom([{ type: 'play', player: 1, cards: ['TH'] }, { type: 'burn', player: 1, count: 3 }], ['4H', '6H'], 7);
+    expect(h).toEqual({ n: 7, cards: ['4H', '6H', 'TH'], count: 3 });
+  });
+  it('neljän samanarvoisen kaato: kaikki neljä näkyvät', () => {
+    const h = burnHoldFrom([{ type: 'play', player: 0, cards: ['7S', '7D'] }, { type: 'burn', player: 0, count: 4 }], ['7H', '7C'], 1);
+    expect(h?.cards).toHaveLength(4);
+  });
+  it('piilotetut kortit (määrä ei täsmää): vain määrä', () => {
+    const h = burnHoldFrom([{ type: 'play', player: 0, count: 1, faceDown: true }, { type: 'burn', player: 0, count: 5 }], [], 1);
+    expect(h).toEqual({ n: 1, cards: [], count: 5 });
+  });
+  it('ei kaatoa -> null', () => {
+    expect(burnHoldFrom([{ type: 'play', player: 0, cards: ['7S'] }], [], 1)).toBeNull();
+  });
+  it('kaadon poistolennot viivästetään pidätyksen verran', () => {
+    const d = deriveFlights([{ type: 'burn', player: 1, count: 2 }], { game: 'paskahousu', mySeat: 0, numPlayers: 3, prev: null, pileIds: ['pile', 'removed'] });
+    expect(d.flights).toHaveLength(2);
+    expect(d.flights.every((f) => f.defer === BURN_HOLD_MS)).toBe(true);
+  });
+});

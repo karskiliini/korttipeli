@@ -1,0 +1,250 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { TableScreen } from '../../src/components/TableScreen.tsx';
+import { setLocale } from '../../src/i18n/index.ts';
+import { GAME, makeHarness, table, view } from './helpers.tsx';
+import type { Harness } from './helpers.tsx';
+
+const me = { id: 'me', displayName: 'Minä', avatarId: 'curie' };
+const T = table({
+  id: 't1',
+  number: 7,
+  status: 'playing',
+  seats: [
+    { index: 0, user: me, isBot: false, connected: true },
+    { index: 1, user: null, isBot: true, connected: true, botAvatarId: 'mozart' },
+    { index: 2, user: null, isBot: true, connected: true, botAvatarId: 'tesla' },
+  ],
+});
+
+const pl = (cards: string[]) => ({ move: { type: 'play', cards }, label: `Pelaa ${cards.join(' ')}` });
+const PICKUP = { move: { type: 'pickUp' }, label: 'Nosta pino' };
+
+async function open(h: Harness, v: ReturnType<typeof view>, seq = 4) {
+  await h.signIn();
+  h.push({ type: 'welcome', protocolVersion: 1, user: me, games: [GAME] });
+  h.push({ type: 'lobby.snapshot', tables: [T] });
+  h.push({ type: 'table.state', table: T, mySeat: 0, spectating: false });
+  h.push({ type: 'game.view', tableId: 't1', seq, view: v, turn: { activeSeats: v.activePlayers, deadline: null } });
+  act(() => h.app.openTable('t1'));
+  h.renderWith(<TableScreen tableId="t1" />);
+}
+const handCard = (c: string): HTMLElement => document.querySelector(`.hand [data-card="${c}"]`) as HTMLElement;
+const moveReq = (h: Harness) => h.requests.filter((r) => r.type === 'game.move');
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+  setLocale('fi');
+});
+
+describe('Pikalyönti: valitut samanarvoiset kortit kerralla', () => {
+  const v = (hand: string[], legalMoves: ReturnType<typeof pl>[]) => view({ players: [{ handCount: hand.length, hand }, { handCount: 3 }, { handCount: 3 }], legalMoves });
+
+  it('kaksi seiskaa valitaan ja tuplaklikkaus viimeiseen lyö molemmat', async () => {
+    const h = makeHarness();
+    await open(h, v(['7H', '7S', 'KD'], [pl(['7H']), pl(['7S']), pl(['7H', '7S']), pl(['KD'])]));
+    const user = userEvent.setup();
+    await user.click(handCard('7H'));
+    await user.dblClick(handCard('7S'));
+    const reqs = moveReq(h);
+    expect(reqs).toHaveLength(1);
+    expect((reqs[0] as { move: unknown }).move).toEqual({ type: 'play', cards: ['7H', '7S'] });
+  });
+
+  it('eriarvoisen kortin valinta poistaa aiemmat valinnat', async () => {
+    const h = makeHarness();
+    await open(h, v(['7H', '7S', 'KD'], [pl(['7H']), pl(['7S']), pl(['7H', '7S']), pl(['KD'])]));
+    const user = userEvent.setup();
+    await user.click(handCard('7H'));
+    await user.click(handCard('7S'));
+    expect(handCard('7H')).toHaveAttribute('aria-pressed', 'true');
+    expect(handCard('7S')).toHaveAttribute('aria-pressed', 'true');
+    await user.click(handCard('KD'));
+    expect(handCard('7H')).toHaveAttribute('aria-pressed', 'false');
+    expect(handCard('7S')).toHaveAttribute('aria-pressed', 'false');
+    expect(handCard('KD')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('punainen ja musta kakkonen eivät ole samaa arvoa: laillisten siirtojen perusteella vain yksi kerrallaan', async () => {
+    const h = makeHarness();
+    await open(h, v(['2H', '2S'], [pl(['2H']), pl(['2S'])]));
+    const user = userEvent.setup();
+    await user.click(handCard('2H'));
+    await user.click(handCard('2S'));
+    expect(handCard('2H')).toHaveAttribute('aria-pressed', 'false');
+    expect(handCard('2S')).toHaveAttribute('aria-pressed', 'true');
+    await user.dblClick(handCard('2S'));
+    expect((moveReq(h)[0] as { move: unknown }).move).toEqual({ type: 'play', cards: ['2S'] });
+  });
+
+  it('yhden kortin tuplaklikkaus lyö kortin kuten ennen', async () => {
+    const h = makeHarness();
+    await open(h, v(['7H', 'KD'], [pl(['7H']), pl(['KD'])]));
+    const user = userEvent.setup();
+    await user.dblClick(handCard('KD'));
+    expect((moveReq(h)[0] as { move: unknown }).move).toEqual({ type: 'play', cards: ['KD'] });
+  });
+});
+
+describe('Pinon nosto klikkaamalla', () => {
+  const pv = (legalMoves: unknown[], active = [0]) =>
+    view({
+      activePlayers: active,
+      players: [{ handCount: 2, hand: ['7H', 'KD'] }, { handCount: 3 }, { handCount: 3 }],
+      piles: [
+        { id: 'deck', label: 'Pakka', cards: [], count: 20 },
+        { id: 'pile', label: 'Pino', cards: ['4H', '9S'], count: 2 },
+        { id: 'removed', label: 'Poistetut', cards: [], count: 0 },
+      ],
+      legalMoves: legalMoves as never,
+    });
+
+  it('pino on painike kun nosto on laillinen ja klikkaus nostaa sen', async () => {
+    const h = makeHarness();
+    await open(h, pv([PICKUP, pl(['KD'])]));
+    const user = userEvent.setup();
+    const pile = document.querySelector('.pile-cards.pickable') as HTMLElement;
+    expect(pile).toHaveAttribute('role', 'button');
+    expect(pile.className).toContain('pickable');
+    await user.click(pile);
+    expect((moveReq(h)[0] as { move: unknown }).move).toEqual({ type: 'pickUp' });
+  });
+
+  it('ei painike, jos nosto ei ole laillinen tai ei ole oma vuoro', async () => {
+    const h = makeHarness();
+    await open(h, pv([pl(['KD'])]));
+    expect(document.querySelector('.pile-cards.pickable')).toBeNull();
+  });
+
+  it('ei painike toisen pelaajan vuorolla', async () => {
+    const h = makeHarness();
+    await open(h, pv([], [1]));
+    expect(document.querySelector('.pile-cards.pickable')).toBeNull();
+  });
+});
+
+describe('Vastustajien kädet viuhkana', () => {
+  const width = (seat: number): number => Number((document.querySelector(`[data-seat="${seat}"] .seat-hand`) as HTMLElement).dataset.fanWidth);
+  const cards = (seat: number): number => document.querySelectorAll(`[data-seat="${seat}"] .seat-hand .fan-card`).length;
+
+  it('viuhkan leveys kasvaa korttimäärän mukana, kortit ovat selkäpuoli ylöspäin, ja leveys rajautuu', async () => {
+    const h = makeHarness();
+    await open(h, view({ players: [{ handCount: 2, hand: ['7H', 'KD'] }, { handCount: 3 }, { handCount: 13 }] }));
+    expect(cards(1)).toBe(3);
+    expect(cards(2)).toBe(13);
+    expect(width(2)).toBeGreaterThan(width(1));
+    const w13 = width(2);
+    h.push({ type: 'game.view', tableId: 't1', seq: 5, view: view({ players: [{ handCount: 2, hand: ['7H', 'KD'] }, { handCount: 3 }, { handCount: 20 }] }), turn: { activeSeats: [0], deadline: null } });
+    expect(cards(2)).toBe(20);
+    expect(width(2)).toBeCloseTo(w13, 5);
+    expect(document.querySelector('[data-seat="2"] .seat-hand img')?.getAttribute('src')).toContain('back');
+  });
+
+  it('viuhka päivittyy kun kortteja lähtee', async () => {
+    const h = makeHarness();
+    await open(h, view({ players: [{ handCount: 2, hand: ['7H', 'KD'] }, { handCount: 5 }, { handCount: 3 }] }));
+    expect(cards(1)).toBe(5);
+    h.push({ type: 'game.view', tableId: 't1', seq: 5, view: view({ players: [{ handCount: 2, hand: ['7H', 'KD'] }, { handCount: 3 }, { handCount: 3 }] }), turn: { activeSeats: [0], deadline: null } });
+    expect(cards(1)).toBe(3);
+  });
+});
+
+describe('Paskahousun kaato: kaatokortti jää näkyviin 2 s', () => {
+  const pre = () =>
+    view({
+      players: [{ handCount: 2, hand: ['7H', 'KD'] }, { handCount: 3 }, { handCount: 3 }],
+      piles: [
+        { id: 'deck', label: 'Pakka', cards: [], count: 20 },
+        { id: 'pile', label: 'Pino', cards: ['4H', '6H'], count: 2 },
+        { id: 'removed', label: 'Poistetut', cards: [], count: 0 },
+      ],
+    });
+  const post = () =>
+    view({
+      players: [{ handCount: 2, hand: ['7H', 'KD'] }, { handCount: 3 }, { handCount: 3 }],
+      piles: [
+        { id: 'deck', label: 'Pakka', cards: [], count: 20 },
+        { id: 'pile', label: 'Pino', cards: [], count: 0 },
+        { id: 'removed', label: 'Poistetut', cards: [], count: 3 },
+      ],
+    });
+  const burnEvents = [{ type: 'play', player: 1, cards: ['TH'] }, { type: 'burn', player: 1, count: 3 }];
+
+  function stubAudio() {
+    const created: number[] = [];
+    class FakeAudio {
+      state = 'running';
+      currentTime = 0;
+      sampleRate = 8000;
+      destination = {};
+      constructor() {
+        created.push(1);
+      }
+      resume() { return Promise.resolve(); }
+      createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {}, value: 0 }, connect() {} }; }
+      createBuffer(_c: number, len: number) { return { getChannelData: () => new Float32Array(len) }; }
+      createBufferSource() { return { buffer: null, connect() {}, start() {} }; }
+      createBiquadFilter() { return { type: '', frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; }
+      createOscillator() { return { type: '', frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, start() {}, stop() {} }; }
+    }
+    vi.stubGlobal('AudioContext', FakeAudio);
+    (window as unknown as { AudioContext: unknown }).AudioContext = FakeAudio;
+    return created;
+  }
+
+  it('kaatokortti näkyy pinossa ja teksti "Kaato!" 2 s, sitten kortit lähtevät poistoon; ääni soi', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const audio = stubAudio();
+    const h = makeHarness();
+    await open(h, pre());
+    h.push({ type: 'game.event', tableId: 't1', seq: 5, events: burnEvents } as never);
+    h.push({ type: 'game.view', tableId: 't1', seq: 5, view: post(), turn: { activeSeats: [2], deadline: null } });
+    expect(screen.getByTestId('burn-banner')).toHaveTextContent('Kaato!');
+    expect(document.querySelectorAll('[data-pile="pile"] [data-pcard]')).toHaveLength(3);
+    expect(document.querySelector('[data-pile="pile"] [data-pcard="TH"]')).not.toBeNull();
+    expect(audio.length).toBeGreaterThan(0);
+    act(() => void vi.advanceTimersByTime(1900));
+    expect(document.querySelectorAll('[data-pile="pile"] [data-pcard]')).toHaveLength(3);
+    expect(document.querySelectorAll('[data-testid="flight"][data-card="back"]')).toHaveLength(0);
+    act(() => void vi.advanceTimersByTime(200));
+    expect(document.querySelectorAll('[data-pile="pile"] [data-pcard]')).toHaveLength(0);
+    expect(screen.queryByTestId('burn-banner')).toBeNull();
+    expect(document.querySelectorAll('[data-testid="flight"][data-card="back"]').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('englanniksi "Burn!"', async () => {
+    setLocale('en');
+    const h = makeHarness();
+    await open(h, pre());
+    h.push({ type: 'game.event', tableId: 't1', seq: 5, events: burnEvents } as never);
+    expect(screen.getByTestId('burn-banner')).toHaveTextContent('Burn!');
+  });
+
+  it('Äänet pois: ääntä ei soiteta', async () => {
+    const audio = stubAudio();
+    localStorage.setItem('korttipeli.sounds', '0');
+    const h = makeHarness();
+    await open(h, pre());
+    h.push({ type: 'game.event', tableId: 't1', seq: 5, events: burnEvents } as never);
+    expect(audio).toHaveLength(0);
+    expect(screen.getByTestId('burn-banner')).toBeInTheDocument();
+  });
+
+  it('prefers-reduced-motion: ei lentoja, mutta teksti ja 2 s viive säilyvät', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+    const h = makeHarness();
+    await open(h, pre());
+    h.push({ type: 'game.event', tableId: 't1', seq: 5, events: burnEvents } as never);
+    h.push({ type: 'game.view', tableId: 't1', seq: 5, view: post(), turn: { activeSeats: [2], deadline: null } });
+    expect(screen.getByTestId('burn-banner')).toBeInTheDocument();
+    expect(document.querySelectorAll('[data-pile="pile"] [data-pcard]')).toHaveLength(3);
+    expect(document.querySelectorAll('[data-testid="flight"]')).toHaveLength(0);
+    act(() => void vi.advanceTimersByTime(2100));
+    expect(screen.queryByTestId('burn-banner')).toBeNull();
+    expect(document.querySelectorAll('[data-pile="pile"] [data-pcard]')).toHaveLength(0);
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { showAutoAcceptHint, displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, timerProgress, timerText, turnStatusText } from '../src/game/layout.ts';
+import { OPP_FAN_MAX, opponentFan, showAutoAcceptHint, displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, timerProgress, timerText, turnStatusText } from '../src/game/layout.ts';
 import { eventLine, eventLines } from '../src/game/eventText.ts';
 
 describe('pöytäasettelu', () => {
@@ -128,5 +128,22 @@ describe('oletuspaikkamäärä', () => {
     expect(defaultSeats(g, null)).toBe(2);
     expect(defaultSeats(g, 'p')).toBe(4);
     expect(defaultSeats({ ...g, defaultPlayers: undefined, maxPlayers: 8 }, null)).toBe(4);
+  });
+});
+
+describe('vastustajan käsiviuhka', () => {
+  it('leveys kasvaa korttimäärän mukana ja tiivistyy OPP_FAN_MAX:in jälkeen samaan leveyteen', () => {
+    expect(opponentFan(0).width).toBe(0);
+    expect(opponentFan(1).width).toBe(1);
+    expect(opponentFan(5).width).toBeGreaterThan(opponentFan(3).width);
+    expect(opponentFan(OPP_FAN_MAX).width).toBeGreaterThan(opponentFan(OPP_FAN_MAX - 1).width);
+    expect(opponentFan(20).width).toBeCloseTo(opponentFan(OPP_FAN_MAX).width, 6);
+    expect(opponentFan(20).lefts).toHaveLength(20);
+    expect(opponentFan(52).width).toBeCloseTo(opponentFan(OPP_FAN_MAX).width, 6);
+  });
+  it('kortit järjestyksessä ja kulmat symmetriset', () => {
+    const f = opponentFan(5);
+    expect([...f.lefts].sort((a, b) => a - b)).toEqual(f.lefts);
+    expect(f.angles[0]).toBeCloseTo(-f.angles[4], 6);
   });
 });

@@ -6,6 +6,8 @@ import type { RefObject } from 'react';
 import type { BaseView, GameEvent } from '@korttipeli/engine';
 import { lookup, snapshotRects } from './flightDom.ts';
 import type { Rect, RectMap } from './flightDom.ts';
+import { BURN_HOLD_MS, burnHoldFrom } from './burn.ts';
+import type { BurnHold } from './burn.ts';
 import { deriveFlights, handGrowthFlights } from './flights.ts';
 import type { Flight } from './flights.ts';
 import { eventsAfter } from './reactions.ts';
@@ -33,6 +35,8 @@ export interface FlightsApi {
   pulses: Record<number, number>;
   /** Kortit, joiden kohdekopio on piilossa lennon ajan. */
   hidden: ReadonlySet<string>;
+  /** Paskahousun kaato: pino pidetään näkyvissä BURN_HOLD_MS ajan (null = ei kaatoa käynnissä). */
+  burn: BurnHold | null;
 }
 
 export function useFlights(args: {
@@ -51,6 +55,16 @@ export function useFlights(args: {
   const seenView = useRef<BaseView | null>(null);
   const prevRects = useRef<RectMap>(new Map());
   const credit = useRef<Record<number, number>>({});
+  const [burn, setBurn] = useState<BurnHold | null>(null);
+  const timers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+  const burnTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    const set = timers.current;
+    return () => {
+      for (const t of set) clearTimeout(t);
+      clearTimeout(burnTimer.current);
+    };
+  }, []);
 
   useLayoutEffect(() => {
     const el = root.current;
@@ -78,6 +92,17 @@ export function useFlights(args: {
       pulseSeats = d.pulses;
       for (const [s, n] of Object.entries(d.intoSeat)) credit.current[Number(s)] = (credit.current[Number(s)] ?? 0) + n;
     }
+    if (game === 'paskahousu' && fresh.length > 0) {
+      // Pino ennen kaatoa: tapahtumat tulevat ennen uutta näkymää, joten tuore näkymä ei vielä ole kaadon jälkeinen.
+      const pre = (viewChanged ? prior : view)?.piles.find((p) => p.id === 'pile')?.cards ?? [];
+      const hold = burnHoldFrom(fresh, pre, ++counter.current);
+      if (hold) {
+         
+        setBurn(hold);
+        clearTimeout(burnTimer.current);
+        burnTimer.current = setTimeout(() => setBurn((cur) => (cur && cur.n === hold.n ? null : cur)), BURN_HOLD_MS);
+      }
+    }
     if (viewChanged) {
       if (seenView.current !== null) list = [...list, ...handGrowthFlights(prior, view, mySeat, credit.current)];
       credit.current = {};
@@ -86,13 +111,23 @@ export function useFlights(args: {
     }
     if (prefersReducedMotion()) return;
     const active: ActiveFlight[] = [];
+    const deferred = new Map<number, ActiveFlight[]>();
     for (const f of list) {
       const from = lookup(f.from, mySeat, before, live);
       const to = lookup(f.to, mySeat, live, before);
       if (!from || !to) continue;
-      active.push({ id: ++counter.current, card: f.card, from, to, delay: f.delay, duration: FLIGHT_MS, hides: f.card !== null && (f.to.k === 'pile' || (f.to.k === 'seat' && f.to.seat === mySeat)) });
+      const item: ActiveFlight = { id: ++counter.current, card: f.card, from, to, delay: f.delay, duration: FLIGHT_MS, hides: f.card !== null && (f.to.k === 'pile' || (f.to.k === 'seat' && f.to.seat === mySeat)) };
+      if (f.defer) deferred.set(f.defer, [...(deferred.get(f.defer) ?? []), item]);
+      else active.push(item);
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- DOM-mittaus (ulkoinen järjestelmä) -> tila
+    for (const [ms, items] of deferred) {
+      const t = setTimeout(() => {
+        timers.current.delete(t);
+        setFlights((cur) => [...cur, ...items.map((it) => ({ ...it, id: ++counter.current }))].slice(-MAX_ACTIVE));
+      }, ms);
+      timers.current.add(t);
+    }
+     
     if (active.length > 0) setFlights((cur) => [...cur, ...active].slice(-MAX_ACTIVE));
     if (pulseSeats.length > 0) {
       setPulses((cur) => {
@@ -111,5 +146,5 @@ export function useFlights(args: {
 
   const done = useCallback((id: number): void => setFlights((cur) => cur.filter((f) => f.id !== id)), []);
   const hidden = useMemo(() => new Set(flights.flatMap((f) => (f.hides && f.card ? [f.card] : []))), [flights]);
-  return { flights, done, pulses, hidden };
+  return { flights, done, pulses, hidden, burn };
 }
