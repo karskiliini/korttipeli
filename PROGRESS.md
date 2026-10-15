@@ -530,5 +530,5 @@ Päivitetty: 2026-10-15 17:58
 - Casinon ja laiston pöytä-/käsikorttien arvot summaotoissa: `fe4da4c`.
 - Maksimaaliset, toisistaan riippumattomat ottoyhdistelmät ja vain patojen perusteella näytettävät vaihtoehdot: `b6e4220`.
 - Paskahousun kuvakortti-, ässä-, kymppi-, musta kakkonen- ja pakastalyöntisäännöt: `ed823b6`; botin voittava lyönti ennen nostoa: `1731446`.
-- Paskahousun poistopakka erotettiin webissä ja iOS:ssä pöydän sivuun ja sen numeromäärä piilotettiin; muutos ja regressiotestit ovat työpuussa, koska sandbox esti `.git/index.lock`-tiedoston luonnin eikä commitia voitu tehdä tässä ajossa.
+- Paskahousun poistopakka erotettiin webissä ja iOS:ssä pöydän sivuun ja sen numeromäärä piilotettiin: `9a34679`.
 - Testit: kohdetestit, TypeScript-typecheck, web-build ja muutettujen TS-tiedostojen lint läpi; Swift 271 testiä läpi. Koko `npm test`: 1525 läpi, 26 ohitettu, 134 palvelinintegraatiotestiä estyi sandboxin `listen EPERM 127.0.0.1` -kiellosta. Koko lintin yksi virhe on tehtävään kuulumattomassa `.remember/tmp/last-ndc.ts`-tiedostossa.
