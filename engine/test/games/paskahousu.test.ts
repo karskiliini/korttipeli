@@ -244,7 +244,7 @@ describe('paskahousu: useat kortit', () => {
     expect(r.state.pile).toEqual(['4H', '6H', '6S']);
   });
   it('multiCardMaxRank 15 sallii kaikki, 3 estää kaikki paitsi kolmoset', () => {
-    const a = setup({ config: { multiCardMaxRank: 15, twoSingle: false }, hands: [['KH', 'KS', '2S', '2C', 'QC'], ['5C', '6C']], pile: ['4H'] });
+    const a = setup({ config: { multiCardMaxRank: 15, twoSingle: false }, hands: [['KH', 'KS', '2S', '2C', 'QC'], ['5C', '6C']], pile: ['9H'] });
     expect(has(a, play('KH', 'KS'))).toBe(true);
     expect(has(a, play('2S', '2C'))).toBe(true);
     const b = setup({ config: { multiCardMaxRank: 3 }, hands: [['5H', '5S', '3H', '3S'], ['5C', '6C']], pile: [] });
@@ -427,7 +427,49 @@ describe('paskahousu: kaatajat, tarkennukset', () => {
   });
 });
 
-describe('paskahousu: kuvakortin vähimmäispohja', () => {
+describe('paskahousu: kuvakortin vähimmäispohja (oletus 7, 15.10.)', () => {
+  it('oletus 7; J punaisen kakkosen ja 3-6:n päälle laiton, 7:n päälle ok', () => {
+    expect(cfg().minRankForFaceCards).toBe(7);
+    const base = (pile: Card[]) => setup({ hands: [['JH', '8S'], ['5C', '6C']], pile });
+    const onRed = base(['2D']);
+    expect(has(onRed, play('JH'))).toBe(false);
+    bad(onRed, 0, play('JH'));
+    expect(paskahousu.explainIllegal!(onRed, 0, play('JH'))).toEqual({ code: 'paskahousu.minRankForFaceCards', params: { minRank: '7', topRank: '2' } });
+    for (const c of ['3C', '4C', '5C', '6C']) {
+      const t = base([c]);
+      expect(has(t, play('JH'))).toBe(false);
+      expect(paskahousu.explainIllegal!(t, 0, play('JH'))?.code).toBe('paskahousu.minRankForFaceCards');
+    }
+    for (const c of ['7C', '8C', '9C', 'JC']) expect(has(base([c]), play('JH'))).toBe(true);
+    // tyhjään pöytään sääntö ei koske (pelkät kuvakortit kädessä -varasääntö)
+    expect(has(setup({ hands: [['JH', 'QS'], ['5C']], pile: [] }), play('JH'))).toBe(true);
+  });
+  it('pöytäkortti (ruotsalainen) J punaisen kakkosen päälle laiton', () => {
+    const s = setup({ config: { faceDownTableCards: true, tableCardSwap: false }, hands: [[], ['5C']], emptyDeck: true, pile: ['2D'], tableUp: [['JH', '8S', '9S'], []], hidden: [['4H', '4S', '5S'], []] });
+    expect(has(s, { type: 'playTable', card: 'JH' })).toBe(false);
+    const t = { ...s, pile: ['7C'] };
+    expect(has(t, { type: 'playTable', card: 'JH' })).toBe(true);
+  });
+  it('pakasta käännetty J punaisen kakkosen tai 6:n päälle ei käy, nostetaan', () => {
+    for (const top of ['2D', '6D']) {
+      const s = setup({ hands: [['3H', '4S'], ['5C', '6C']], pile: [top], deckTop: ['JH'] });
+      const r = ok(s, 0, tryDeck);
+      expect(r.state.pile).toEqual([]);
+      expect(r.state.hands[0]).toContain('JH');
+    }
+    const g = setup({ hands: [['3H', '4S'], ['5C', '6C']], pile: ['7C'], deckTop: ['JH'] });
+    expect(ok(g, 0, tryDeck).state.pile).toEqual(['7C', 'JH']);
+  });
+  it('legacy: minRankForFaceCards 3 ei rajoita (myös punainen 2 päällä)', () => {
+    const t = setup({ config: { minRankForFaceCards: 3 }, hands: [['JH', '8S'], ['5C']], pile: ['2D'] });
+    expect(has(t, play('JH'))).toBe(true);
+    expect(has(setup({ config: { minRankForFaceCards: 3 }, hands: [['JH', '8S'], ['5C']], pile: ['4D'] }), play('JH'))).toBe(true);
+  });
+  it('valepaska: kuvakortti ilmoitetaan vain 7+ päälle', () => {
+    const s = paskahousu.init(cfg({ bluffMode: 'valepaska' }), 2, 5);
+    expect(s.config.minRankForFaceCards).toBe(7);
+  });
+
   it('minRankForFaceCards 7: J/Q/K vain vähintään 7:n päälle tai tyhjään pöytään', () => {
     const s = setup({ config: { minRankForFaceCards: 7 }, hands: [['JH', 'QH', 'KH', '9D'], ['5C', '6C']], pile: ['5C'] });
     expect(has(s, play('JH'))).toBe(false);
@@ -453,14 +495,56 @@ describe('paskahousu: nosto ja pakasta kokeilu', () => {
     expect(has(e, pickUp)).toBe(false);
     bad(e, 0, pickUp);
   });
-  it('tryDeck on sallittu vain kun sopivaa korttia ei ole ja pakkaa on', () => {
-    const noPlay = setup({ hands: [['3H', '4S'], ['5C', '6C']], pile: ['9C'], deckTop: ['QH'] });
+  it('tryDeck legacy (tryDeckAlways=false): vain kun sopivaa korttia ei ole ja pakkaa on', () => {
+    const lg = { tryDeckAlways: false };
+    const noPlay = setup({ config: lg, hands: [['3H', '4S'], ['5C', '6C']], pile: ['9C'], deckTop: ['QH'] });
     expect(has(noPlay, tryDeck)).toBe(true);
-    const canPlay = setup({ hands: [['3H', 'KS'], ['5C', '6C']], pile: ['9C'], deckTop: ['QH'] });
+    const canPlay = setup({ config: lg, hands: [['3H', 'KS'], ['5C', '6C']], pile: ['9C'], deckTop: ['QH'] });
     expect(has(canPlay, tryDeck)).toBe(false);
     bad(canPlay, 0, tryDeck);
-    const noDeck = setup({ hands: [['3H', '4S'], ['5C', '6C']], pile: ['9C'], emptyDeck: true });
+    const noDeck = setup({ config: lg, hands: [['3H', '4S'], ['5C', '6C']], pile: ['9C'], emptyDeck: true });
     expect(has(noDeck, tryDeck)).toBe(false);
+    const emptyPile = setup({ config: lg, hands: [['3H', '4S'], ['5C', '6C']], deckTop: ['QH'] });
+    expect(has(emptyPile, tryDeck)).toBe(false);
+    expect(paskahousu.legacyConfigDefaults).toMatchObject({ tryDeckAlways: false, minRankForFaceCards: 3 });
+  });
+  it('tryDeckAlways (oletus): pakasta saa kokeilla aina kun pakkaa on', () => {
+    expect(cfg().tryDeckAlways).toBe(true);
+    // vaikka kädessä on lyötävää
+    const canPlay = setup({ hands: [['3H', 'KS'], ['5C', '6C']], pile: ['9C'], deckTop: ['QH'] });
+    expect(has(canPlay, tryDeck)).toBe(true);
+    expect(has(canPlay, play('KS'))).toBe(true);
+    // musta kova kakkonen päällä, ei kakkosta kädessä
+    const afterTwo = setup({ hands: [['3H', '4S'], ['5C', '6C']], pile: ['9C', '2S'], deckTop: ['2C'] });
+    expect(has(afterTwo, tryDeck)).toBe(true);
+    const r2 = ok(afterTwo, 0, tryDeck);
+    expect(r2.state.pile).toEqual(['9C', '2S', '2C']);
+    // tyhjä pöytä: käy -> lyödään; vain kortti nostetaan jos ei käy
+    const empty = setup({ hands: [['3H', '4S'], ['5C', '6C']], deckTop: ['8H'] });
+    expect(has(empty, tryDeck)).toBe(true);
+    expect(ok(empty, 0, tryDeck).state.pile).toEqual(['8H']);
+    const emptyFace = setup({ hands: [['3H', '4S'], ['5C', '6C']], deckTop: ['KH'] });
+    const rf = ok(emptyFace, 0, tryDeck);
+    expect(rf.state.pile).toEqual([]);
+    expect(rf.state.hands[0]).toContain('KH');
+    expect(rf.state.current).toBe(1);
+    // sopimaton kortti: nostetaan kortti ja pino
+    const miss = setup({ hands: [['9H', 'KS'], ['5C', '6C']], pile: ['9C', 'KD'], deckTop: ['5H'] });
+    const rm = ok(miss, 0, tryDeck);
+    expect(sortCards(rm.state.hands[0])).toEqual(sortCards(['9H', 'KS', '5H', '9C', 'KD']));
+    // ei kun pakka loppu, kuollut pino tai neljä samaa -odotus
+    expect(has(setup({ hands: [['3H'], ['5C']], pile: ['9C'], emptyDeck: true }), tryDeck)).toBe(false);
+    const dead = setup({ hands: [['3H', '4S'], ['5C', '6C']], pile: ['TC'], dead: true, deckTop: ['QH'] });
+    expect(has(dead, tryDeck)).toBe(false);
+    bad(dead, 0, tryDeck);
+    expect(paskahousu.explainIllegal!(dead, 0, tryDeck)?.code).toBe('paskahousu.deadPile');
+    const pending = { ...setup({ hands: [['3H', '4S'], ['5C', '6C']], pile: ['9C'], deckTop: ['QH'] }), fourPending: true };
+    expect(paskahousu.legalMoves(pending, 0).some((m) => m.type === 'tryDeck')).toBe(false);
+    bad(pending, 0, tryDeck);
+  });
+  it('tryDeckAlways: ruotsalaisessa vaihtovaiheessa ei tryDeckiä', () => {
+    const sw = setup({ config: { faceDownTableCards: true }, hands: [['3H'], ['5C']], tableUp: [['4C'], ['6C']], hidden: [['5D'], ['6D']], pile: ['9C'], swapping: true });
+    expect(paskahousu.legalMoves(sw, 0).some((m) => m.type === 'tryDeck')).toBe(false);
   });
   it('tryDeck: sopiva kortti lyödään pinoon', () => {
     const s = setup({ hands: [['3H', '4S'], ['5C', '6C']], pile: ['9C'], deckTop: ['QH', '2D'] });
@@ -848,11 +932,11 @@ describe('paskahousu: useat kortit 15.10. (oletus K asti, kaatokortit ja kakkose
   const o = ['5C', '6C'];
   it('oletus: arvon 13 (K) asti useita samanarvoisia', () => {
     expect(configSchema.properties.multiCardMaxRank.default).toBe(13);
-    const s = setup({ hands: [['9H', '9S', '9D', 'KH', 'KS'], o], pile: ['4H'] });
+    const s = setup({ hands: [['9H', '9S', '9D', 'KH', 'KS'], o], pile: ['8H'] });
     expect(has(s, play('9H', '9S', '9D'))).toBe(true);
     expect(has(s, play('KH', 'KS'))).toBe(true);
     // arvoraja: Q ja yli ei, kun raja 11
-    const t = setup({ config: { multiCardMaxRank: 11 }, hands: [['JH', 'JS', 'QH', 'QS'], o], pile: ['4H'] });
+    const t = setup({ config: { multiCardMaxRank: 11 }, hands: [['JH', 'JS', 'QH', 'QS'], o], pile: ['8H'] });
     expect(has(t, play('JH', 'JS'))).toBe(true);
     expect(has(t, play('QH', 'QS'))).toBe(false);
   });
@@ -936,7 +1020,8 @@ describe('paskahousu: vain mustat kakkoset ovat kovia (15.10. bugikorjaus)', () 
     const s = setup({ hands: [['3S', '2C', 'KH'], o], pile: ['2D'] });
     expect(has(s, play('3S'))).toBe(true);
     expect(has(s, play('2C'))).toBe(true);
-    expect(has(s, play('KH'))).toBe(true);
+    // 15.10.: kuvakortti ei mene punaisen kakkosen päälle (minRankForFaceCards 7)
+    expect(has(s, play('KH'))).toBe(false);
   });
   it('redTwoOrdinary=false palauttaa vanhan käytöksen; legacyConfigDefaults asettaa sen', () => {
     const s = setup({ config: { redTwoOrdinary: false }, hands: [['2D', '9H'], o], pile: ['KH'] });
@@ -970,7 +1055,7 @@ describe('paskahousu: noFaceOnEmptyWhileDeck', () => {
     expect(has(off, play('JH'))).toBe(true);
   });
   it('kuvakortti kortin päälle (ei tyhjä pöytä) käy', () => {
-    const s = setup({ hands: [['JH', '7H'], o], pile: ['4H'] });
+    const s = setup({ hands: [['JH', '7H'], o], pile: ['8H'] });
     expect(has(s, play('JH'))).toBe(true);
   });
   it('vain kuvakortteja kädessä: tyhjällä pöydällä rajoitus ei vie kaikkia siirtoja (varasääntö)', () => {

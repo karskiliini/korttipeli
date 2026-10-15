@@ -84,7 +84,7 @@ describe('selitys: paskahousu', () => {
     expect(pex(ps({ emptyDeck: true, hands: [['KS', '5C'], filler] }), pplay('KS'))).toBeNull();
   });
   it('multiCardMaxRank, twoSingle, burnerSingle, sameRankOnly', () => {
-    expect(pex(ps({ config: { multiCardMaxRank: 10 }, pile: ['3C'], hands: [['KS', 'KD', ...filler], filler] }), pplay('KS', 'KD'))).toEqual({ code: 'paskahousu.multiCardMaxRank', params: { maxRank: 'T' } });
+    expect(pex(ps({ config: { multiCardMaxRank: 10 }, pile: ['9C'], hands: [['KS', 'KD', ...filler], filler] }), pplay('KS', 'KD'))).toEqual({ code: 'paskahousu.multiCardMaxRank', params: { maxRank: 'T' } });
     expect(pex(ps({ pile: ['3C'], hands: [['2S', '2C', ...filler], filler] }), pplay('2S', '2C'))?.code).toBe('paskahousu.twoSingle');
     expect(pex(ps({ pile: ['5C'], hands: [['TC', 'TD', ...filler], filler] }), pplay('TC', 'TD'))?.code).toBe('paskahousu.burnerSingle');
     expect(pex(ps({ pile: ['3C'], hands: [['5C', '6D', ...filler], filler] }), pplay('5C', '6D'))?.code).toBe('paskahousu.sameRankOnly');
@@ -109,7 +109,11 @@ describe('selitys: paskahousu', () => {
   });
   it('tryDeck ja pickUp', () => {
     const s = ps({ pile: ['3C'], hands: [['5C'], ['6C']] });
-    expect(pex(s, { type: 'tryDeck' })?.code).toBe('paskahousu.tryDeckHasPlay');
+    expect(pex(s, { type: 'tryDeck' })).toBeNull();
+    const lg = ps({ config: { tryDeckAlways: false }, pile: ['3C'], hands: [['5C'], ['6C']] });
+    expect(pex(lg, { type: 'tryDeck' })?.code).toBe('paskahousu.tryDeckHasPlay');
+    expect(pex(ps({ config: { tryDeckAlways: false }, hands: [['5C'], ['6C']] }), { type: 'tryDeck' })?.code).toBe('paskahousu.tryDeckEmptyPile');
+    expect(pex(ps({ dead: true, pile: ['TC'], hands: [['5C'], ['6C']] }), { type: 'tryDeck' })?.code).toBe('paskahousu.deadPile');
     expect(pex(ps({ pile: ['3C'], emptyDeck: true, hands: [['5C'], ['6C']] }), { type: 'tryDeck' })?.code).toBe('paskahousu.tryDeckNoDeck');
     expect(pex(ps({ hands: [['5C'], ['6C']] }), { type: 'pickUp' })?.code).toBe('paskahousu.pickUpEmpty');
     expect(pex(s, { type: 'challenge' })?.code).toBe('paskahousu.noChallenge');
