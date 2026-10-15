@@ -37,6 +37,8 @@ export interface HarnessOptions {
   fetchBlocks?: (token: string) => Promise<UserSummary[]>;
   blockUser?: (token: string, userId: string) => Promise<void>;
   unblockUser?: (token: string, userId: string) => Promise<void>;
+  /** Korvaa yhteyden request-vastauksen (esim. heittää ServerErrorin). */
+  request?: (m: ClientMessage) => Promise<{ tableId?: string }>;
 }
 
 export interface Harness {
@@ -71,7 +73,7 @@ export function makeHarness(opts: HarnessOptions = {}): Harness {
         send: (m) => void requests.push(m),
         request: async (m) => {
           requests.push(m);
-          return {};
+          return opts.request ? opts.request(m) : {};
         },
       };
     },

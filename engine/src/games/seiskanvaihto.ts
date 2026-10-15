@@ -49,6 +49,7 @@ import type {
   ConfigSchema,
   GameEvent,
   GameModule,
+  RuleCode,
   PlayerIndex,
   Viewer,
 } from '../core/types.ts';
@@ -454,6 +455,39 @@ function activePlayers(state: SeiskanvaihtoState): PlayerIndex[] {
   return state.phase === 'playing' ? [state.current] : [];
 }
 
+// ---------- Laittoman siirron selitys (sääntökoodit eng.rule.seiskanvaihto.*) ----------
+
+function explainIllegal(state: SeiskanvaihtoState, player: PlayerIndex, move: SeiskanvaihtoMove): RuleCode | null {
+  const hand = state.hands[player];
+  const maxDraws = maxDrawsOf(state.config);
+  const playable = playableCards(state, hand);
+  if (move.type === 'draw') {
+    if (playable.length > 0) return { code: 'seiskanvaihto.drawOnlyIfNoPlay' };
+    if (state.draws >= maxDraws) return { code: 'seiskanvaihto.maxDraws', params: { max: maxDraws } };
+    return { code: 'seiskanvaihto.nothingToDraw' };
+  }
+  if (move.type === 'pass') {
+    if (playable.some((c) => rankOf(c) === 7) && state.draws >= maxDraws) return { code: 'seiskanvaihto.noPassWithSeven' };
+    if (playable.length > 0) return { code: 'seiskanvaihto.passNeedsDraws', params: { max: maxDraws === Infinity ? 0 : maxDraws } };
+    return { code: 'seiskanvaihto.drawFirst' };
+  }
+  const cards = move.cards;
+  if (!Array.isArray(cards) || cards.length === 0 || !cards.every((c) => hand.includes(c))) return null;
+  const topCard = top(state);
+  if (cards.some((c) => rankOf(c) === 7)) {
+    if (cards.length > 1) return { code: 'seiskanvaihto.sevenAlone' };
+    if (rankOf(topCard) === 7) return { code: 'seiskanvaihto.noSevenOnSeven' };
+    if (hand.length === 1 && !state.config.canEndWithSeven) return { code: 'seiskanvaihto.noEndWithSeven' };
+    return null;
+  }
+  if (new Set(cards.map(rankOf)).size > 1) return { code: 'seiskanvaihto.sameRankOnly' };
+  if (!cards.some((c) => startsPlay(state, hand, c))) {
+    return { code: 'seiskanvaihto.suitOrRank', params: { currentSuit: state.suit, topRank: 'A23456789TJQK'[rankOf(topCard) - 1] } };
+  }
+  if (cards.length === hand.length && cards.length > 1 && state.config.mustEndWithSingle) return { code: 'seiskanvaihto.endWithSingle' };
+  return null;
+}
+
 function moveMsg(move: SeiskanvaihtoMove): Msg {
   switch (move.type) {
     case 'draw':
@@ -485,6 +519,7 @@ const module_: GameModule<SeiskanvaihtoConfig, SeiskanvaihtoState, Seiskanvaihto
   init,
   activePlayers,
   legalMoves,
+  explainIllegal,
   apply,
   view,
   allCards: (state) => [...state.hands.flat(), ...state.stock, ...state.discard],

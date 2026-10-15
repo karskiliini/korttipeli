@@ -1,7 +1,7 @@
 // Sovelluksen ohjain: yhteys, tila ja toiminnot (peilaa iOS:n AppModel). Riippuvuudet ovat
 // injektoitavissa, jotta logiikka on testattavissa ilman selainta.
 
-import type { LabeledMove } from '@korttipeli/engine';
+import type { LabeledMove, Msg } from '@korttipeli/engine';
 import { subscribeLocale, t } from '../i18n/index.ts';
 import type { AuthResponse, ClientMessage, ExchangeAuthRequest, GuestAuthRequest, ReportRequest, ServerMessage, UserSummary, Visibility } from '@korttipeli/protocol';
 import { GameConnection, ServerError, UnauthorizedError, wsUrl } from '../net/connection.ts';
@@ -408,6 +408,21 @@ export class AppController {
         }
       }
     }
+  }
+
+  /**
+   * Yrittää laitonta siirtoa palvelimella (ei vaikuta tilaan): palauttaa estävän säännön viestin (`eng.rule.*`) tai null,
+   * jos selitystä ei saatu. Kutsutaan vain siirrolle, jonka asiakas tietää laittomaksi.
+   */
+  async explainIllegal(move: LabeledMove['move'], tableId: string): Promise<Msg | null> {
+    const session = this.state.sessions[tableId];
+    if (!session || !this.conn) return null;
+    try {
+      await this.conn.request({ type: 'game.move', tableId, move, seq: session.seq });
+    } catch (e) {
+      if (e instanceof ServerError && e.code === 'illegal_move' && e.msg) return e.msg;
+    }
+    return null;
   }
 
   dismissToast(id?: number): void {

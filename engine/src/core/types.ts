@@ -146,6 +146,19 @@ export interface BaseView {
   statusMsg?: Msg;
 }
 
+// ---------- Sääntökoodi (laittoman siirron syy) ----------
+
+/**
+ * Laittoman siirron syy sääntökoodina, jonka asiakkaat lokalisoivat (fi/en). `code` on muotoa `<peli|generic>.<nimi>`
+ * (esim. `paskahousu.lowerRank`); käännösavain on `eng.rule.<code>` moottorin katalogeissa ja params noudattavat
+ * Msg-parametrisopimusta (`*Rank` = arvomerkki, `*Suit` = maamerkki jne., ks. core/msg.ts). Koodi ja parametrit
+ * saavat sisältää vain tiedon, jonka siirron yrittäjä jo tietää tai joka on julkista (ei muiden käsikortteja).
+ */
+export interface RuleCode {
+  code: string;
+  params?: Record<string, string | number>;
+}
+
 // ---------- Pelimoduuli ----------
 
 export interface GameModule<
@@ -202,6 +215,12 @@ export interface GameModule<
    * pelaajalla lista ei saa olla tyhjä: jos mitään ei voi tehdä, on oltava ohi-/nostosiirto.
    */
   legalMoves(state: S, player: PlayerIndex): M[];
+  /**
+   * Valinnainen: kun `move` on jo todettu laittomaksi aktiivisen pelaajan siirroksi (ei ole legalMoves-listassa),
+   * palauttaa sen estävän säännön koodina; null = ei tunnistettu (yleinen `generic.illegal`). Ei saa vuotaa
+   * piilotietoa (vain pelaajan omat kortit ja julkinen tila). Käytä `explainMove`a (core/moves.ts).
+   */
+  explainIllegal?(state: S, player: PlayerIndex, move: M): RuleCode | null;
   /** Ei muuta syötetilaa. Heittää IllegalMoveError, jos siirto ei ole legalMoves-listassa. */
   apply(state: S, player: PlayerIndex, move: M): ApplyResult<S>;
   /** Katsojakohtainen näkymä; ei saa sisältää muiden käsikortteja eikä pakan järjestystä. */

@@ -32,6 +32,7 @@ struct SettingsView: View {
     @AppStorage(CardIndex.storageKey) private var finnishIndex = false
     @AppStorage(CardIndex.fourColorKey) private var fourColor = false
     @AppStorage(BurnSound.storageKey) private var sounds = true
+    @AppStorage(RuleHints.storageKey) private var rulePopups = true
     @State private var confirmDelete = false
 
     var body: some View {
@@ -50,6 +51,7 @@ struct SettingsView: View {
                     Toggle(isOn: $finnishIndex) { Text("Suomalaiset indeksit (1, 11–13)", bundle: .module) }
                     Toggle(isOn: $fourColor) { Text("Nelivärinen pakka", bundle: .module) }
                     Toggle(isOn: $sounds) { Text("Äänet", bundle: .module) }
+                    Toggle(isOn: $rulePopups) { Text("Näytä sääntöviestit laittomista siirroista", bundle: .module) }
                 } header: {
                     Text("Kortit", bundle: .module)
                 }

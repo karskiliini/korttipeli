@@ -4,6 +4,8 @@
 // joten se ei voi erkaantua Msg-avaimesta. Englanti: msg-en.ts (sama avainjoukko, testattu).
 // Web (web/src/i18n) levittää molemmat sanakirjoihinsa; iOS käyttää samoja avaimia.
 
+import { ENG_RULES_FI } from './rules-fi.ts';
+
 export const ENG_FI = {
   // ---- Yhteiset ----
   'eng.common.turn': 'Paikan {seat} vuoro: {rest}',
@@ -205,4 +207,5 @@ export const ENG_FI = {
   'eng.seiskanvaihto.move.play': '{playCardsSum}',
   'eng.seiskanvaihto.move.play.lappu': '{playCardsSum} (Lappu!)',
   'eng.seiskanvaihto.move.play.forgot': '{playCardsSum} (unohda lappu)',
+  ...ENG_RULES_FI,
 } as const;

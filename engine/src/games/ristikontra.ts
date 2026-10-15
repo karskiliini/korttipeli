@@ -69,6 +69,7 @@ import type {
   ConfigSchema,
   GameEvent,
   GameModule,
+  RuleCode,
   GameResult,
   PlayerIndex,
   Viewer,
@@ -433,6 +434,24 @@ function init(config: RistikontraConfig, numPlayers: number, seed: Seed, dealer?
   };
 }
 
+// ---------- Laittoman siirron selitys (sääntökoodit eng.rule.ristikontra.*) ----------
+
+function explainIllegal(state: RistikontraState, player: PlayerIndex, move: RistikontraMove): RuleCode | null {
+  if (move.type === 'playFromDeck') return state.deck.length === 0 ? { code: 'ristikontra.deckEmpty' } : null;
+  const cards = move.cards;
+  if (!Array.isArray(cards) || cards.length === 0) return null;
+  if (cards.length > 1) return { code: 'ristikontra.oneCardOnly' };
+  const c = cards[0];
+  if (!state.hands[player].includes(c)) return null;
+  if (isBannedRedKing(state, c)) return { code: 'ristikontra.redKing', params: { count: state.config.cleanseTricks } };
+  if (move.type === 'tryRedKing') return null;
+  if (isForbiddenKing(state, c)) return { code: 'ristikontra.fourthKing' };
+  if (state.trick.length === 0 && isStreakBlocked(state, c)) {
+    return { code: 'ristikontra.sameRankLead', params: { cardRank: 'A23456789TJQK'[rankOf(c) - 1], max: state.config.maxSameRankLeads } };
+  }
+  return null;
+}
+
 function legalMoves(state: RistikontraState, player: PlayerIndex): RistikontraMove[] {
   if (state.phase !== 'playing' || state.turn !== player) return [];
   const moves: RistikontraMove[] = handPlayable(state, player).map((c) => ({ type: 'play', cards: [c] }));
@@ -618,6 +637,7 @@ export const ristikontra: GameModule<RistikontraConfig, RistikontraState, Ristik
   init,
   activePlayers: (state) => (state.turn === null ? [] : [state.turn]),
   legalMoves,
+  explainIllegal,
   apply,
   view,
   allCards,

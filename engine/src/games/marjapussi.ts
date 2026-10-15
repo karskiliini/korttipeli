@@ -49,6 +49,7 @@ import type {
   ConfigSchema,
   GameEvent,
   GameModule,
+  RuleCode,
   PlayerIndex,
   Viewer,
 } from '../core/types.ts';
@@ -378,6 +379,50 @@ function endDeal(s: MarjapussiState, events: GameEvent[]): void {
 
 // ---------- Moduuli ----------
 
+// ---------- Laittoman siirron selitys (sääntökoodit eng.rule.marjapussi.*) ----------
+
+function explainMarjapussi(s: MarjapussiState, player: PlayerIndex, move: MarjapussiMove): RuleCode | null {
+  const hand = s.hands[player];
+  if (s.stage === 'answer') return move.type === 'answer' ? null : { code: 'marjapussi.mustAnswer' };
+  if (move.type === 'answer') return { code: 'marjapussi.noQuestion' };
+  if (move.type === 'declare' || move.type === 'ask') {
+    if (s.stage !== 'lead') return { code: 'marjapussi.leaderOnly' };
+    if (s.acted) return { code: 'marjapussi.oneActionPerTrick' };
+    if (move.type === 'ask') return partnerOf(s, player) === null ? { code: 'marjapussi.askFourOnly' } : null;
+    const suit = move.suit as Suit | null | undefined;
+    if (!suit) return null;
+    if (isDeclared(s, suit)) return { code: 'marjapussi.alreadyDeclared', params: { cardSuit: suit } };
+    if (!hasMarriage(hand, suit)) return { code: 'marjapussi.noMarriage', params: { cardSuit: suit } };
+    return null;
+  }
+  const cards = move.cards;
+  if (!Array.isArray(cards) || cards.length !== 1) return cards && cards.length > 1 ? { code: 'marjapussi.oneCardOnly' } : null;
+  const c = cards[0];
+  if (!hand.includes(c)) return null;
+  if (s.stage === 'lead') {
+    if (s.mustLead && suitOf(c) !== s.mustLead && bySuit(hand, s.mustLead).length > 0) {
+      return { code: 'marjapussi.mustLeadSuit', params: { cardSuit: s.mustLead } };
+    }
+    if (!s.mustLead && !s.trump) {
+      if (rankOf(c) !== 1 && hand.some((x) => rankOf(x) === 1)) return { code: 'marjapussi.aceLead' };
+      if (!hand.some((x) => rankOf(x) === 1) && suitOf(c) !== 'S' && bySuit(hand, 'S').length > 0) return { code: 'marjapussi.spadeLead' };
+    }
+    return null;
+  }
+  const led = suitOf(s.plays[0].card);
+  const best = bestPlay(s.plays, s.trump).card;
+  if (bySuit(hand, led).length > 0) {
+    if (suitOf(c) !== led) return { code: 'marjapussi.followSuit', params: { cardSuit: led } };
+    if (suitOf(best) === led && rankValue(c) < rankValue(best)) return { code: 'marjapussi.mustOvertake', params: { cardSuit: led } };
+    return null;
+  }
+  if (s.trump && bySuit(hand, s.trump).length > 0) {
+    if (suitOf(c) !== s.trump) return { code: 'marjapussi.mustTrump', params: { cardSuit: s.trump } };
+    if (suitOf(best) === s.trump && rankValue(c) < rankValue(best)) return { code: 'marjapussi.mustOvertrump', params: { cardSuit: s.trump } };
+  }
+  return null;
+}
+
 function moveMsg(m: MarjapussiMove): Msg {
   switch (m.type) {
     case 'play':
@@ -441,6 +486,8 @@ export const marjapussi: GameModule<MarjapussiConfig, MarjapussiState, Marjapuss
   activePlayers(s) {
     return s.phase === 'finished' ? [] : [s.turn];
   },
+
+  explainIllegal: explainMarjapussi,
 
   legalMoves(s, player) {
     if (s.phase === 'finished' || player !== s.turn) return [];

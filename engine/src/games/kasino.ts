@@ -100,6 +100,7 @@ import type {
   ConfigSchema,
   GameEvent,
   GameModule,
+  RuleCode,
   PileView,
   PlayerIndex,
   PlayerView,
@@ -929,6 +930,46 @@ function legal(state: KasinoState, player: PlayerIndex): KasinoMove[] {
   return out;
 }
 
+/**
+ * Laittoman kasino-/laistokasinosiirron selitys (sääntökoodit eng.rule.casino.*), yhteinen molemmille peleille.
+ * `own` = pelaajan käsikortit, `table` = irtokortit pöydässä, `buildCards` = rakennuksissa olevat kortit.
+ */
+export function explainCasinoMove(
+  move: { type: string; cards?: Card[]; take?: Card[] },
+  own: readonly Card[],
+  table: readonly Card[],
+  buildCards: readonly Card[],
+  config: CaptureOptionsConfig,
+  extra: { ownBuild?: boolean; mustCapture?: boolean; hasCapture?: boolean; building?: boolean },
+): RuleCode | null {
+  const cards = move.cards;
+  if (!Array.isArray(cards) || cards.length === 0) return null;
+  if (cards.length > 1) return { code: 'casino.oneCardAtATime' };
+  const c = cards[0];
+  if (!own.includes(c)) return null;
+  if (move.type === 'trail') {
+    if (extra.ownBuild) return { code: 'casino.ownBuildFirst' };
+    if (extra.mustCapture && extra.hasCapture) return { code: 'casino.mustCapture' };
+    return null;
+  }
+  if (move.type === 'build') return extra.building ? null : { code: 'casino.noBuilding' };
+  if (move.type === 'capture') {
+    const take = move.take;
+    if (!Array.isArray(take) || take.length === 0) return null;
+    const pool = [...table, ...buildCards];
+    if (!take.every((t) => pool.includes(t))) return null;
+    const ok = captureOptions(table, c, config).some((o) => canonicalJson(o) === canonicalJson(sortCards(take)));
+    return ok ? null : { code: 'casino.captureSum', params: { value: handValue(c) } };
+  }
+  return null;
+}
+
+function explainIllegal(state: KasinoState, player: PlayerIndex, move: KasinoMove): RuleCode | null {
+  const building = state.config.buildingCasino;
+  const ownBuild = building && (state.builds ?? []).some((b) => b.owner === player);
+  return explainCasinoMove(move, state.hands[player], state.table, (state.builds ?? []).flatMap((b) => b.cards), state.config, { ownBuild, building });
+}
+
 function init(partialConfig: KasinoConfig, numPlayers: number, seed: Seed, dealer?: PlayerIndex): KasinoState {
   checkPlayerCount(kasino, numPlayers);
   const config = resolveConfig<KasinoConfig>(configSchema, partialConfig);
@@ -1164,6 +1205,7 @@ export const kasino: GameModule<KasinoConfig, KasinoState, KasinoMove, KasinoVie
   init,
   activePlayers,
   legalMoves: legal,
+  explainIllegal,
   apply,
   view,
   allCards: (state) => [

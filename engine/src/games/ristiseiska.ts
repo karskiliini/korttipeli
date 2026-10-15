@@ -43,6 +43,7 @@ import type {
   ConfigSchema,
   GameEvent,
   GameModule,
+  RuleCode,
   PileView,
   PlayerIndex,
   PlayerView,
@@ -374,6 +375,38 @@ function applyMove(state: RistiseiskaState, player: PlayerIndex, move: Ristiseis
   }
 }
 
+// ---------- Laittoman siirron selitys (sääntökoodit eng.rule.ristiseiska.*) ----------
+
+function explainIllegal(state: RistiseiskaState, player: PlayerIndex, move: RistiseiskaMove): RuleCode | null {
+  if (state.pendingFor !== null) return move.type === 'give' ? null : { code: 'ristiseiska.mustGive' };
+  if (move.type === 'give') return null;
+  if (move.type === 'play') {
+    const cards = move.cards;
+    if (!Array.isArray(cards) || cards.length === 0) return null;
+    if (cards.length > 1) return { code: 'ristiseiska.oneCardOnly' };
+    const c = cards[0];
+    if (!state.hands[player].includes(c)) return null;
+    const r = rankOf(c);
+    const rowSuit = suitOf(c);
+    const row = state.rows[rowSuit];
+    if (!state.started && c !== '7C') return { code: 'ristiseiska.firstSevenOfClubs' };
+    if (r === 7) return row.lo !== 0 ? { code: 'ristiseiska.sevenAlreadyOpen', params: { rowSuit } } : null;
+    if (row.lo === 0) return { code: 'ristiseiska.openWithSeven', params: { rowSuit } };
+    if (state.config.sixBeforeEight && r === 8 && row.lo === 7) return { code: 'ristiseiska.sixBeforeEight', params: { rowSuit } };
+    const lo = nextLo(row, state.aceEnd);
+    const hi = nextHi(row, state.aceEnd);
+    const ch = (v: number): string => (v === 14 || v === 1 ? 'A' : 'A23456789TJQK'[v - 1]);
+    if (r === 1) return { code: 'ristiseiska.aceNotReady' };
+    if (lo !== null && hi !== null) return { code: 'ristiseiska.nextBoth', params: { rowSuit, lowRank: ch(lo), highRank: ch(hi) } };
+    if (lo !== null) return { code: 'ristiseiska.nextLow', params: { rowSuit, lowRank: ch(lo) } };
+    if (hi !== null) return { code: 'ristiseiska.nextHigh', params: { rowSuit, highRank: ch(hi) } };
+    return { code: 'ristiseiska.rowFull', params: { rowSuit } };
+  }
+  // pass / pledge / take / ask: sallittu vain kun mikään kortti ei ole pelattavissa.
+  if (playableCards(state, player).length > 0) return { code: 'ristiseiska.mustPlay' };
+  return null;
+}
+
 function moveMsg(move: RistiseiskaMove): Msg {
   const first = (move.cards as Card[] | undefined)?.[0] ?? '';
   switch (move.type) {
@@ -437,6 +470,7 @@ export const ristiseiska: GameModule<RistiseiskaConfig, RistiseiskaState, Ristis
   },
 
   legalMoves: legalMovesFor,
+  explainIllegal,
 
   apply(state, player, move): ApplyResult<RistiseiskaState> {
     const legal = requireLegal(ristiseiska, state, player, move);

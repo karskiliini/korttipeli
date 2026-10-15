@@ -180,6 +180,62 @@
  },
  {
   "msg": {
+   "key": "eng.guide.kasino"
+  },
+  "fi": "Tavoite: kerätä pisteitä ottamalla pöytäkortteja käsikorteilla.\nVuorolla pelataan yksi käsikortti: joko otetaan pöydästä kortteja, joiden arvojen summa on käsikortin arvo, tai laitetaan kortti pöytään.\nKäsiarvot: ässä 14, pata-2 15, ruutu-10 16; pöydässä ässä 1, pata-2 2, ruutu-10 10. Ottaminen ei ole pakollista.\nMökki: pöytä tyhjenee ottamalla, +1 piste.\nPisteet: eniten kortteja 1, eniten patoja 2, ruutukymppi 2, pata-2 1, ässät 1 kpl, mökit 1 kpl.\nOtetut kortit ovat kuvapuoli alas -pakassa, jota ei saa katsoa kesken pelin.",
+  "en": "Goal: collect points by capturing table cards with hand cards.\nOn your turn you play one hand card: either capture table cards whose values add up to the hand card, or trail the card to the table.\nHand values: ace 14, 2 of spades 15, 10 of diamonds 16; on the table ace 1, 2 of spades 2, 10 of diamonds 10. Capturing is never compulsory.\nSweep: clearing the table by capturing gives +1 point.\nScoring: most cards 1, most spades 2, 10 of diamonds 2, 2 of spades 1, aces 1 each, sweeps 1 each.\nCaptured cards form a face-down pile that you may not look at during the game."
+ },
+ {
+  "msg": {
+   "key": "eng.guide.laistokasino"
+  },
+  "fi": "Kuten kasino, mutta pisteitä vältetään: eniten pisteitä saanut häviää.\nVuorolla pelataan yksi käsikortti: otetaan pöydästä kortteja, joiden arvojen summa on käsikortin arvo, tai laitetaan kortti pöytään.\nOttaminen ei ole pakollista, ellei ottopakko ole päällä: silloin pöytään ei saa laittaa korttia, jos jollain käsikortilla voi ottaa.\nMökki on haitta (+1 piste). Peli päättyy asetuksen mukaan yhden kierroksen jälkeen tai kun joku saavuttaa häviörajan.",
+  "en": "Like casino, but points are avoided: whoever scores the most loses.\nOn your turn you play one hand card: capture table cards whose values add up to the hand card, or trail the card to the table.\nCapturing is not compulsory unless forced capture is on: then you may not trail a card if any hand card can capture.\nA sweep is a penalty (+1 point). The game ends after one round or when someone reaches the losing score, depending on the settings."
+ },
+ {
+  "msg": {
+   "key": "eng.guide.marjapussi"
+  },
+  "fi": "Tavoite: saada tasan 12 pistettä (yli 12 -> 7 p).\nTikkipeli, jossa pelataan 3 pelaajalla yksin tai 4 pelaajalla pareittain.\nTikin voittaja voi ilmoittaa kuningas+rouva-parin: ensimmäinen on valtti (2 p), seuraavat pikkuvaltteja (1 p). Nelinpelissä voi myös kysyä paria.\nMaan tunnustus on pakko; jos voit ylittää tikin voittavan kortin samalla maalla, se on pakko. Maatta on lyötävä valttia, jos on.\nEnnen valttia aloittajan on aloitettava ässällä, ja ilman ässää pataa (jos on).\nJaon pisteet: valtti 2, pikkuvaltit 1/kpl, eniten mattia (ässät ja kympit) 1, viimeinen tikki 1.",
+  "en": "Goal: score exactly 12 points (over 12 -> 7 points).\nA trick-taking game for 3 players on their own or 4 players in teams.\nThe trick winner may declare a king+queen pair: the first is trump (2 pts), later ones are small trumps (1 pt). In the four-player game you can also ask your partner for a pair.\nYou must follow suit; if you can beat the winning card of the suit led, you must. With no card of the suit led you must play trump if you have it.\nBefore trump is declared the leader must lead an ace, and without an ace a spade (if held).\nDeal points: trump 2, small trumps 1 each, most \"matti\" (aces and tens) 1, last trick 1."
+ },
+ {
+  "msg": {
+   "key": "eng.guide.paskahousu"
+  },
+  "fi": "Tavoite: päästä korteista eroon; viimeinen kortillinen on paskahousu.\nPinoon lyödään vähintään yhtä suuri kortti kuin päällimmäinen (3 < … < K < A). Samanarvoisia kortteja saa lyödä useita kerralla asetuksen mukaan.\nKakkonen on kova: se käy minkä tahansa päälle paitsi 10:n ja ässän, ja sen päälle voi lyödä vain kakkosen. Vain mustat kakkoset ovat kovia, jos punainen kakkonen on asetettu tavalliseksi.\n10 kaataa kortit 3–9 päällä, ässä kaataa kuvakortin päällä; kaadossa pino poistetaan ja kaataja jatkaa. Tyhjään pöytään lyöty kaatokortti jää pinoon, ja seuraavan on nostettava se.\nEi lyötävää: kokeile pakan päällimmäistä (jos pakkaa on) tai nosta pino. Pinon voi nostaa myös vapaaehtoisesti.\nKäsi täydennetään pakasta niin kauan kuin pakkaa riittää. Aloittaja on punaisen kakkosen haltija.",
+  "en": "Goal: get rid of your cards; the last player holding cards is the paskahousu (loser).\nPlay a card at least as high as the top of the pile (3 < … < K < A). Several cards of the same rank may be played together, depending on the settings.\nA two is hard: it goes on anything except a 10 or an ace, and only a two goes on it. Only black twos are hard if the red two is set to be ordinary.\nA 10 burns the pile on 3–9, an ace burns on a face card; when burning, the pile is removed and the burner continues. A burner played on an empty table stays on the pile and the next player must pick it up.\nNothing to play: try the top card of the draw pile (if any) or pick up the pile. You may also pick up the pile voluntarily.\nHands are refilled from the draw pile while it lasts. The holder of the red two starts."
+ },
+ {
+  "msg": {
+   "key": "eng.guide.ramina"
+  },
+  "fi": "Tavoite: saada ensimmäisenä 10 pistettä (yksi piste per tikki).\nJokaisessa jaossa kukin päättää, pelaako vai huilaako. Pelaava maksaa pelimerkin pottiin; huilaava heittää korttinsa pois.\nPelaavat vaihtavat vuorollaan kortteja (enintään sallittu määrä), minkä jälkeen pelataan tikit.\nTikissä on tunnustettava maa; jos ei voi, on lyötävä valttia. Ylimenopakko asetuksen mukaan. Tikin voittaa korkein valtti tai korkein aloitusmaan kortti.\nIlman tikkiä jäänyt pelannut palaa: pisteet nollaan ja merkki pottiin. Voittaja saa potin.",
+  "en": "Goal: be first to reach 10 points (one point per trick).\nIn each deal everyone decides whether to play or rest. Playing costs one chip into the pot; resting discards your cards.\nPlayers exchange cards in turn (up to the allowed number), then the tricks are played.\nYou must follow suit; if you cannot, you must play trump. Overtake rule depending on the settings. The highest trump, or else the highest card of the suit led, wins the trick.\nA player who played but won no trick \"burns\": points reset to zero and a chip goes into the pot. The winner takes the pot."
+ },
+ {
+  "msg": {
+   "key": "eng.guide.ristikontra"
+  },
+  "fi": "Neljä pelaajaa pareittain (paikat 1+3 ja 2+4). Pisteet: A 11, 10 10, K 4, Q 3, J 2.\nEtumies ajaa tikkiin; tikin voittaa se, joka viimeksi pelasi aloituskortin numeron (maa ei merkitse). Yksi kortti per pelaaja; kortin voi pelata myös suoraan pakasta.\nSamaa numeroa ei saa ajaa uuteen tikkiin yli asetetun määrän peräkkäin; neljättä kuningasta ei saa pelata ennen pakan loppua.\nAkka on mikä tahansa kuningatar: akan tikissä voittanut joukkue on likainen ja puhdistuu voittamalla punaisen kurkon viimeisillä tikeillä.\nEnsimmäinen punainen kurko jää ottopakkaan piiloon; toista ei saa pelata ennen viimeisiä tikkejä.\nHäviäjälle voi tulla kusi (likainen), lappi (alle 11 pistettä) tai kusilappi (molemmat).",
+  "en": "Four players in two teams (seats 1+3 and 2+4). Points: A 11, 10 10, K 4, Q 3, J 2.\nThe leader leads a trick; the trick is won by whoever last played the number of the leading card (suit does not matter). One card per player; a card may also be played blind from the draw pile.\nThe same number may not lead a new trick more than the set number of times in a row; the fourth king may not be played before the draw pile is empty.\nAny queen is a \"akka\": the team that wins a trick containing one is dirty and is cleansed by winning a red king in the last tricks.\nThe first red king goes hidden into the winner's won pile; a second one may not be played before the last tricks.\nThe losing team may suffer kusi (dirty), lappi (under 11 points) or kusilappi (both)."
+ },
+ {
+  "msg": {
+   "key": "eng.guide.ristiseiska"
+  },
+  "fi": "Tavoite: päästä ensimmäisenä korteista eroon.\nKaikki kortit jaetaan. Ristiseiskan haltija aloittaa, ja ensimmäinen kortti on ristiseiska.\nSeiska avaa maansa rivin; riviä jatketaan alas (6, 5 … 2) ja ylös (8, 9 … K). Muut seiskat voi pelata milloin vain.\nJos voit pelata, sinun on pelattava. Jos et voi, toimit asetuksen mukaan (ohitus, pantti, kortin otto tai antaminen).\nÄssän paikka (alin, ylin tai ensimmäisen päättäjän valinta) sekä kutosen ja kasin järjestys määräytyvät asetuksista.",
+  "en": "Goal: be the first to get rid of all your cards.\nAll cards are dealt. The holder of the seven of clubs starts, and the first card is the seven of clubs.\nA seven opens the row of its suit; rows continue downwards (6, 5 … 2) and upwards (8, 9 … K). Other sevens can be played at any time.\nIf you can play, you must. If you cannot, you act per the settings (pass, pledge, take or be given a card).\nThe ace position (low, high or chosen by the first to decide) and the six-before-eight rule come from the settings."
+ },
+ {
+  "msg": {
+   "key": "eng.guide.seiskanvaihto"
+  },
+  "fi": "Tavoite: päästä ensimmäisenä korteista eroon.\nLyödään samaa maata tai samaa numeroa kuin päällimmäinen kortti; samanumeroisia kortteja saa lyödä useita kerralla.\nSeiska käy minkä tahansa päälle (ei seiskan): pelaaja nimeää uuden maan, ja seiskalla ei saa lopettaa.\nÄssä pakottaa nostamaan asetuksen mukaan. Rouva kääntää kiertosuunnan, jos asetus on päällä.\nEi lyötävää: nosta (enintään sallittu määrä), sitten ohi. Kun käteen jää yksi kortti, sano \"Lappu\" – unohtuessa nostat rangaistuskortit.",
+  "en": "Goal: be the first to get rid of all your cards.\nPlay the same suit or the same number as the top card; several cards of the same number may be played together.\nA seven goes on anything (not on a seven): the player names a new suit, and you may not finish with a seven.\nAn ace forces drawing, depending on the settings. A queen reverses direction if that setting is on.\nNothing to play: draw (up to the allowed number), then pass. With one card left say \"Lappu\" (slip) – if you forget, you draw penalty cards."
+ },
+ {
+  "msg": {
    "key": "eng.kasino.result.winSeat",
    "params": {
     "seats": "1",
@@ -1133,21 +1189,21 @@
   "msg": {
    "key": "eng.paskahousu.move.playTable",
    "params": {
-    "tableCard": "5S"
-   }
-  },
-  "fi": "Lyö pöytäkortti pata-5",
-  "en": "Play table card 5 of spades"
- },
- {
-  "msg": {
-   "key": "eng.paskahousu.move.playTable",
-   "params": {
     "tableCard": "KS"
    }
   },
   "fi": "Lyö pöytäkortti pata-kuningas",
   "en": "Play table card king of spades"
+ },
+ {
+  "msg": {
+   "key": "eng.paskahousu.move.playTable",
+   "params": {
+    "tableCard": "TH"
+   }
+  },
+  "fi": "Lyö pöytäkortti hertta-10",
+  "en": "Play table card 10 of hearts"
  },
  {
   "msg": {
@@ -1343,51 +1399,61 @@
  },
  {
   "msg": {
-   "key": "eng.paskahousu.status.claimed",
+   "key": "eng.paskahousu.result.loser",
    "params": {
-    "turn": 1,
-    "claimRank": "3",
-    "count": 2
+    "seat": 3
    }
   },
-  "fi": "Paikan 1 vuoro: ilmoitettu 3 (2 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
-  "en": "Seat 1’s turn: 3 claimed (2 cards face down, anyone else may call bluff)"
+  "fi": "Paikka 3 on paskahousu",
+  "en": "Seat 3 is the paskahousu (loser)"
  },
  {
   "msg": {
    "key": "eng.paskahousu.status.claimed",
    "params": {
     "turn": 1,
-    "claimRank": "A",
+    "claimRank": "6",
     "count": 1
    }
   },
-  "fi": "Paikan 1 vuoro: ilmoitettu ässä (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
-  "en": "Seat 1’s turn: ace claimed (1 card face down, anyone else may call bluff)"
+  "fi": "Paikan 1 vuoro: ilmoitettu 6 (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
+  "en": "Seat 1’s turn: 6 claimed (1 card face down, anyone else may call bluff)"
+ },
+ {
+  "msg": {
+   "key": "eng.paskahousu.status.claimed",
+   "params": {
+    "turn": 1,
+    "claimRank": "J",
+    "count": 1
+   }
+  },
+  "fi": "Paikan 1 vuoro: ilmoitettu jätkä (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
+  "en": "Seat 1’s turn: jack claimed (1 card face down, anyone else may call bluff)"
  },
  {
   "msg": {
    "key": "eng.paskahousu.status.claimed",
    "params": {
     "turn": 2,
-    "claimRank": "5",
-    "count": 2
+    "claimRank": "6",
+    "count": 1
    }
   },
-  "fi": "Paikan 2 vuoro: ilmoitettu 5 (2 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
-  "en": "Seat 2’s turn: 5 claimed (2 cards face down, anyone else may call bluff)"
+  "fi": "Paikan 2 vuoro: ilmoitettu 6 (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
+  "en": "Seat 2’s turn: 6 claimed (1 card face down, anyone else may call bluff)"
  },
  {
   "msg": {
    "key": "eng.paskahousu.status.claimed",
    "params": {
     "turn": 2,
-    "claimRank": "A",
+    "claimRank": "7",
     "count": 1
    }
   },
-  "fi": "Paikan 2 vuoro: ilmoitettu ässä (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
-  "en": "Seat 2’s turn: ace claimed (1 card face down, anyone else may call bluff)"
+  "fi": "Paikan 2 vuoro: ilmoitettu 7 (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
+  "en": "Seat 2’s turn: 7 claimed (1 card face down, anyone else may call bluff)"
  },
  {
   "msg": {
@@ -1562,44 +1628,44 @@
    "key": "eng.paskahousu.status.onTop",
    "params": {
     "turn": 1,
-    "topCard": "2S"
+    "topCard": "AH"
    }
   },
-  "fi": "Paikan 1 vuoro: päällä pata-2",
-  "en": "Seat 1’s turn: on top: 2 of spades"
- },
- {
-  "msg": {
-   "key": "eng.paskahousu.status.onTop",
-   "params": {
-    "turn": 1,
-    "topCard": "KS"
-   }
-  },
-  "fi": "Paikan 1 vuoro: päällä pata-kuningas",
-  "en": "Seat 1’s turn: on top: king of spades"
+  "fi": "Paikan 1 vuoro: päällä hertta-ässä",
+  "en": "Seat 1’s turn: on top: ace of hearts"
  },
  {
   "msg": {
    "key": "eng.paskahousu.status.onTop",
    "params": {
     "turn": 2,
-    "topCard": "2C"
+    "topCard": "4D"
    }
   },
-  "fi": "Paikan 2 vuoro: päällä risti-2",
-  "en": "Seat 2’s turn: on top: 2 of clubs"
+  "fi": "Paikan 2 vuoro: päällä ruutu-4",
+  "en": "Seat 2’s turn: on top: 4 of diamonds"
  },
  {
   "msg": {
    "key": "eng.paskahousu.status.onTop",
    "params": {
     "turn": 2,
-    "topCard": "JS"
+    "topCard": "6S"
    }
   },
-  "fi": "Paikan 2 vuoro: päällä pata-jätkä",
-  "en": "Seat 2’s turn: on top: jack of spades"
+  "fi": "Paikan 2 vuoro: päällä pata-6",
+  "en": "Seat 2’s turn: on top: 6 of spades"
+ },
+ {
+  "msg": {
+   "key": "eng.paskahousu.status.onTop",
+   "params": {
+    "turn": 2,
+    "topCard": "AD"
+   }
+  },
+  "fi": "Paikan 2 vuoro: päällä ruutu-ässä",
+  "en": "Seat 2’s turn: on top: ace of diamonds"
  },
  {
   "msg": {
@@ -2742,6 +2808,704 @@
   },
   "fi": "Vuorossa paikka 2. Ässä: alimmaisena",
   "en": "Seat 2 to play. Ace: low"
+ },
+ {
+  "msg": {
+   "key": "eng.rule.casino.captureSum",
+   "params": {
+    "value": 3
+   }
+  },
+  "fi": "Otettavien pöytäkorttien arvojen summan pitää olla täsmälleen käsikortin arvo (3); useita ryhmiä saa ottaa, jos kunkin ryhmän summa on 3.",
+  "en": "The values of the captured table cards must add up to exactly the value of your hand card (3); you may take several groups if each group adds up to 3."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.casino.mustCapture"
+  },
+  "fi": "Ottopakko: kun jollain käsikortilla voi ottaa, korttia ei saa laittaa pöytään vaan on otettava.",
+  "en": "Forced capture: if any hand card can capture, you may not trail a card; you must capture."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.casino.noBuilding"
+  },
+  "fi": "Tässä pelissä ei rakenneta pöytään.",
+  "en": "There is no building in this game."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.casino.oneCardAtATime"
+  },
+  "fi": "Kädestä pelataan yksi kortti kerrallaan.",
+  "en": "You play one hand card at a time."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.casino.ownBuildFirst"
+  },
+  "fi": "Sinulla on oma rakennus: sinun on otettava se tai rakennettava siihen, korttia ei voi laittaa pöytään.",
+  "en": "You own a build: you must capture it or build on it; you cannot trail a card."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.generic.finished"
+  },
+  "fi": "Peli on jo päättynyt.",
+  "en": "The game has already ended."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.generic.illegal"
+  },
+  "fi": "Tämä siirto ei ole sallittu nykytilanteessa.",
+  "en": "This move is not allowed in the current situation."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.generic.invalid"
+  },
+  "fi": "Virheellinen siirto.",
+  "en": "Invalid move."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.generic.notYourTurn"
+  },
+  "fi": "Ei ole sinun vuorosi.",
+  "en": "It's not your turn."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.marjapussi.aceLead"
+  },
+  "fi": "Jos sinulla on ässä, sinun on aloitettava ässällä (ässäpakko).",
+  "en": "If you hold an ace, you must lead an ace (ace rule)."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.marjapussi.alreadyDeclared",
+   "params": {
+    "cardSuit": "H"
+   }
+  },
+  "fi": "Maa (hertta) on jo ilmoitettu.",
+  "en": "The suit (hearts) has already been declared."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.marjapussi.askFourOnly"
+  },
+  "fi": "Parilta voi kysyä vain nelinpelissä.",
+  "en": "You can ask your partner only in the four-player game."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.marjapussi.followSuit",
+   "params": {
+    "cardSuit": "H"
+   }
+  },
+  "fi": "Maan tunnustus: sinun on pelattava aloitusmaata (hertta).",
+  "en": "Follow suit: you must play the suit led (hearts)."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.marjapussi.leaderOnly"
+  },
+  "fi": "Ilmoittaa tai kysyä voi vain tikin voittaja ennen aloituskorttia.",
+  "en": "Only the trick winner can declare or ask, before leading."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.marjapussi.mustAnswer"
+  },
+  "fi": "Pari kysyi sinulta: vastaa kysymykseen ensin.",
+  "en": "Your partner asked you: answer the question first."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.marjapussi.mustLeadSuit",
+   "params": {
+    "cardSuit": "H"
+   }
+  },
+  "fi": "Sinun on aloitettava maalla hertta (ilmoituksen velvoite).",
+  "en": "You must lead hearts (declaration obligation)."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.marjapussi.mustOvertake",
+   "params": {
+    "cardSuit": "H"
+   }
+  },
+  "fi": "Ylimenopakko: sinun on lyötävä korkeampi hertta, jos voit.",
+  "en": "Overtake rule: you must play a higher hearts if you can."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.marjapussi.mustOvertrump"
+  },
+  "fi": "Tikki on jo valtitettu: ylivaltita, jos voit.",
+  "en": "The trick has already been trumped: overtrump if you can."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.marjapussi.mustTrump",
+   "params": {
+    "cardSuit": "H"
+   }
+  },
+  "fi": "Maata ei ole: sinun on lyötävä valttia (hertta).",
+  "en": "You have no card of the suit led: you must play trump (hearts)."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.marjapussi.noMarriage",
+   "params": {
+    "cardSuit": "H"
+   }
+  },
+  "fi": "Sinulla ei ole kuningas–rouva-paria maassa hertta.",
+  "en": "You do not hold a king and queen pair in hearts."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.marjapussi.noQuestion"
+  },
+  "fi": "Kysymystä ei ole vastattavana.",
+  "en": "There is no question to answer."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.marjapussi.oneActionPerTrick"
+  },
+  "fi": "Yksi ilmoitus tai kysely per tikinvoitto.",
+  "en": "One declaration or question per trick won."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.marjapussi.oneCardOnly"
+  },
+  "fi": "Tikkiin pelataan yksi kortti.",
+  "en": "You play one card to the trick."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.marjapussi.spadeLead"
+  },
+  "fi": "Ilman ässää ja ennen valttia on aloitettava pataa, jos sitä on (patapakko).",
+  "en": "Without an ace and before trump is declared you must lead a spade if you have one (spade rule)."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.burnerSingle"
+  },
+  "fi": "Kaatokortit (10 ja ässä) lyödään yksi kerrallaan.",
+  "en": "Burner cards (10 and ace) are played one at a time."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.burnPending"
+  },
+  "fi": "Kaato on ilmoitettu: voit vain epäillä tai hyväksyä.",
+  "en": "A burn has been claimed: you can only call bluff or accept."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.deadPile"
+  },
+  "fi": "Tyhjään pöytään lyöty kaatokortti jäi pinoon: seuraavan pelaajan on nostettava pino.",
+  "en": "A burner played on an empty table stayed on the pile: the next player must pick up the pile."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.hiddenAfterTable"
+  },
+  "fi": "Piilokortit pelataan vasta, kun kaikki avoimet pöytäkortit on pelattu.",
+  "en": "Hidden cards are played only after all face-up table cards have been played."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.hiddenNotYet"
+  },
+  "fi": "Piilokortit pelataan vasta, kun nostopakka ja käsi ovat tyhjät.",
+  "en": "Hidden cards are played only after the draw pile and your hand are empty."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.lowerRank",
+   "params": {
+    "topRank": "K",
+    "cardRank": "K"
+   }
+  },
+  "fi": "Pinon päällimmäinen on kuningas: pienempää korttia (kuningas) ei saa lyödä, vaan kortin on oltava vähintään yhtä suuri.",
+  "en": "The top of the pile is king: you may not play a lower card (king); the card must be at least as high."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.minRankForFaceCards",
+   "params": {
+    "minRank": "K",
+    "topRank": "K"
+   }
+  },
+  "fi": "Kuvakortin (J, Q, K) saa lyödä vain, kun pinon päällimmäinen on vähintään kuningas (nyt kuningas).",
+  "en": "A face card (J, Q, K) may only be played when the top of the pile is at least king (now king)."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.multiCardMaxRank",
+   "params": {
+    "maxRank": "K"
+   }
+  },
+  "fi": "Useita kortteja kerralla saa lyödä vain arvoon kuningas asti.",
+  "en": "You may play several cards at once only up to rank king."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.noChallenge"
+  },
+  "fi": "Epäillä ja hyväksyä voi vain valepaskassa kuvapuoli alas lyödyn kortin jälkeen.",
+  "en": "You can call bluff or accept only in bluff mode after a face-down play."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.noFaceOnEmptyWhileDeck"
+  },
+  "fi": "Kuvakorttia ei saa lyödä tyhjään pöytään, niin kauan kuin nostopakassa on kortteja.",
+  "en": "A face card may not be played on an empty table while the draw pile still has cards."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.noTableCards"
+  },
+  "fi": "Tässä pelissä ei ole pöytä- eikä piilokortteja.",
+  "en": "This game has no table or hidden cards."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.onTwoOnlyTwo"
+  },
+  "fi": "Kovan kakkosen päälle saa lyödä vain toisen kakkosen.",
+  "en": "Only another two may be played on a hard two."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.pickUpEmpty"
+  },
+  "fi": "Pino on tyhjä, eikä sitä voi nostaa.",
+  "en": "The pile is empty and cannot be picked up."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.redTwoOrdinary",
+   "params": {
+    "topRank": "K"
+   }
+  },
+  "fi": "Punainen kakkonen on tavallinen pienin kortti: se käy vain tyhjään pöytään tai toisen punaisen kakkosen päälle (nyt päällä on kuningas).",
+  "en": "A red two is an ordinary lowest card: it can only go on an empty table or on another red two (the top is king)."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.sameRankOnly"
+  },
+  "fi": "Kerralla saa lyödä vain samanarvoisia kortteja.",
+  "en": "Only cards of the same rank may be played together."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.swapOver"
+  },
+  "fi": "Vaihtovaihe on jo ohi.",
+  "en": "The swap phase is already over."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.swapPhase"
+  },
+  "fi": "Vaihtovaihe: voit vaihtaa käsikortin pöytäkorttiin tai ilmoittaa olevasi valmis.",
+  "en": "Swap phase: swap a hand card with a table card or declare yourself ready."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.tableAfterHand"
+  },
+  "fi": "Pöytäkortit lyödään vasta, kun nostopakka ja käsi ovat tyhjät.",
+  "en": "Table cards are played only after the draw pile and your hand are empty."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.tryDeckEmptyPile"
+  },
+  "fi": "Pinon ollessa tyhjä pakasta ei kokeilla: lyö kortti kädestä.",
+  "en": "With an empty pile you cannot try the deck: play a card from your hand."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.tryDeckHasPlay"
+  },
+  "fi": "Pakasta voi kokeilla vain, kun kädessä ei ole yhtään lyötävää korttia.",
+  "en": "You may try the deck only when you have no playable card in hand."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.tryDeckNoDeck"
+  },
+  "fi": "Nostopakka on tyhjä, joten pakasta ei voi kokeilla.",
+  "en": "The draw pile is empty, so you cannot try the deck."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.twoNotOnBurner",
+   "params": {
+    "topRank": "K"
+   }
+  },
+  "fi": "Kakkosta ei saa lyödä kaatajakortin (kuningas) päälle.",
+  "en": "A two may not be played on a burner card (king)."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.paskahousu.twoSingle"
+  },
+  "fi": "Kakkoset lyödään yksi kerrallaan.",
+  "en": "Twos are played one at a time."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ramina.dealerMustDiscard"
+  },
+  "fi": "Jakajan on otettava valttikortti ja hylättävä vähintään yksi kortti.",
+  "en": "The dealer must take the trump card and discard at least one card."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ramina.decideFirst"
+  },
+  "fi": "Päätä ensin, pelaatko vai huilaatko.",
+  "en": "First decide whether you play or rest."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ramina.exchangeFirst"
+  },
+  "fi": "Nyt on vaihtovaihe: vaihda kortteja tai jätä vaihtamatta.",
+  "en": "This is the exchange phase: exchange cards or stand pat."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ramina.followSuit",
+   "params": {
+    "cardSuit": "H"
+   }
+  },
+  "fi": "Maan tunnustus: sinun on pelattava aloitusmaata (hertta).",
+  "en": "Follow suit: you must play the suit led (hearts)."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ramina.maxExchange",
+   "params": {
+    "count": 3
+   }
+  },
+  "fi": "Vaihtokortteja saa olla enintään: 3.",
+  "en": "You may exchange at most 3 cards."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ramina.maxRests",
+   "params": {
+    "count": 3
+   }
+  },
+  "fi": "Et voi huilata: olet jo huilannut sallitun määrän (3) jakoa peräkkäin.",
+  "en": "You cannot rest: you have already rested the allowed number of deals (3) in a row."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ramina.mustOvertake"
+  },
+  "fi": "Ylimenopakko: lyö kortti, joka voittaa tikin, jos voit.",
+  "en": "Overtake rule: play a card that wins the trick if you can."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ramina.mustTrump",
+   "params": {
+    "cardSuit": "H"
+   }
+  },
+  "fi": "Maata ei ole: sinun on lyötävä valttia (hertta).",
+  "en": "You have no card of the suit led: you must play trump (hearts)."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ramina.noRestAt9"
+  },
+  "fi": "Huilata ei saa yhdeksän pisteen kohdalla.",
+  "en": "You may not rest at nine points."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ramina.oneCardOnly"
+  },
+  "fi": "Tikkiin pelataan yksi kortti.",
+  "en": "You play one card to the trick."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ramina.tricksPhase"
+  },
+  "fi": "Nyt pelataan tikkejä: lyö kortti.",
+  "en": "Tricks are being played now: play a card."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ristikontra.deckEmpty"
+  },
+  "fi": "Pakka on tyhjä.",
+  "en": "The draw pile is empty."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ristikontra.fourthKing"
+  },
+  "fi": "Neljättä kuningasta ei saa pelata kädestä ennen kuin pakka on tyhjä.",
+  "en": "The fourth king may not be played from hand until the draw pile is empty."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ristikontra.oneCardOnly"
+  },
+  "fi": "Vuorolla pelataan yksi kortti.",
+  "en": "You play one card per turn."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ristikontra.redKing",
+   "params": {
+    "count": 3
+   }
+  },
+  "fi": "Toista punaista kurkoa saa pelata vasta viimeisissä tikeissä (tikkejä jäljellä enintään 3). Ensimmäinen punainen kurko on jo pelattu.",
+  "en": "A second red king may only be played in the final tricks (tricks left: at most 3). The first red king has already been played."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ristikontra.sameRankLead",
+   "params": {
+    "cardRank": "K",
+    "max": 3
+   }
+  },
+  "fi": "Samaa numeroa (kuningas) ei saa ajaa uuteen tikkiin yli 3 kertaa peräkkäin.",
+  "en": "The same rank (king) may not lead a new trick more than 3 times in a row."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ristiseiska.aceNotReady"
+  },
+  "fi": "Ässä pelataan vasta, kun rivi on edennyt kakkoseen (alapää) tai kuninkaaseen (yläpää) ja ässän pää on sen puolella.",
+  "en": "The ace is played only once the row has reached the two (low end) or the king (high end) and the ace end is on that side."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ristiseiska.firstSevenOfClubs"
+  },
+  "fi": "Ensimmäinen kortti on aina ristiseiska.",
+  "en": "The first card is always the seven of clubs."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ristiseiska.mustGive"
+  },
+  "fi": "Sinun on annettava yksi korttisi pyytäjälle.",
+  "en": "You must give one of your cards to the asking player."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ristiseiska.mustPlay"
+  },
+  "fi": "Sinulla on pelattava kortti, joten et voi ohittaa.",
+  "en": "You have a playable card, so you cannot pass."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ristiseiska.nextBoth",
+   "params": {
+    "rowSuit": "H",
+    "lowRank": "K",
+    "highRank": "K"
+   }
+  },
+  "fi": "Maan (hertta) riviä jatketaan vain viereisellä kortilla: alas kuningas tai ylös kuningas.",
+  "en": "The row of hearts continues only with an adjacent card: king downwards or king upwards."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ristiseiska.nextHigh",
+   "params": {
+    "rowSuit": "H",
+    "highRank": "K"
+   }
+  },
+  "fi": "Maan (hertta) riviä jatketaan ylöspäin kortilla kuningas.",
+  "en": "The row of hearts continues upwards with king."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ristiseiska.nextLow",
+   "params": {
+    "rowSuit": "H",
+    "lowRank": "K"
+   }
+  },
+  "fi": "Maan (hertta) riviä jatketaan alaspäin kortilla kuningas.",
+  "en": "The row of hearts continues downwards with king."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ristiseiska.oneCardOnly"
+  },
+  "fi": "Vuorolla pelataan yksi kortti.",
+  "en": "You play one card per turn."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ristiseiska.openWithSeven",
+   "params": {
+    "rowSuit": "H"
+   }
+  },
+  "fi": "Maan (hertta) rivi aukeaa vasta seiskalla.",
+  "en": "The row of hearts opens only with the seven."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ristiseiska.rowFull",
+   "params": {
+    "rowSuit": "H"
+   }
+  },
+  "fi": "Maan (hertta) rivi on jo valmis.",
+  "en": "The row of hearts is already complete."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ristiseiska.sevenAlreadyOpen",
+   "params": {
+    "rowSuit": "H"
+   }
+  },
+  "fi": "Tämän maan (hertta) seiska on jo pelattu.",
+  "en": "The seven of this suit (hearts) has already been played."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ristiseiska.sixBeforeEight",
+   "params": {
+    "rowSuit": "H"
+   }
+  },
+  "fi": "Kasin (hertta) saa pelata vasta, kun saman maan kutonen on pelattu.",
+  "en": "The eight of hearts can be played only after the six of the same suit."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.seiskanvaihto.drawFirst"
+  },
+  "fi": "Ei lyötävää: nosta ensin kortti.",
+  "en": "Nothing to play: draw a card first."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.seiskanvaihto.drawOnlyIfNoPlay"
+  },
+  "fi": "Nostaa saa vain, jos kädessä ei ole lyötävää korttia.",
+  "en": "You may draw only if you have no playable card in hand."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.seiskanvaihto.endWithSingle"
+  },
+  "fi": "Viimeinen kortti on lyötävä yksin, ei usean kortin siirrolla.",
+  "en": "The last card must be played alone, not in a multi-card play."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.seiskanvaihto.maxDraws",
+   "params": {
+    "max": 3
+   }
+  },
+  "fi": "Olet jo nostanut enimmäismäärän kortteja (3) tällä vuorolla.",
+  "en": "You have already drawn the maximum number of cards (3) this turn."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.seiskanvaihto.noEndWithSeven"
+  },
+  "fi": "Seiskalla ei saa lopettaa: se ei saa olla viimeinen kortti.",
+  "en": "You may not finish with a seven: it cannot be your last card."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.seiskanvaihto.noPassWithSeven"
+  },
+  "fi": "Kädessä on lyötävä seiska, jota ei saa pantata.",
+  "en": "You hold a playable seven, which you may not hold back."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.seiskanvaihto.noSevenOnSeven"
+  },
+  "fi": "Seiskan päälle ei saa lyödä seiskaa.",
+  "en": "A seven may not be played on a seven."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.seiskanvaihto.nothingToDraw"
+  },
+  "fi": "Nostettavaa ei ole.",
+  "en": "There is nothing to draw."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.seiskanvaihto.passNeedsDraws"
+  },
+  "fi": "Ohi voi mennä vasta nostettuasi enimmäismäärän kortteja tai kun nostettavaa ei ole.",
+  "en": "You may pass only after drawing the maximum number of cards or when there is nothing to draw."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.seiskanvaihto.sameRankOnly"
+  },
+  "fi": "Kerralla saa lyödä vain samannumeroisia kortteja.",
+  "en": "Only cards of the same number may be played together."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.seiskanvaihto.sevenAlone"
+  },
+  "fi": "Seiska lyödään yksin, ja samalla nimetään uusi maa.",
+  "en": "A seven is played alone, and a new suit is named."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.seiskanvaihto.suitOrRank",
+   "params": {
+    "currentSuit": "H",
+    "topRank": "K"
+   }
+  },
+  "fi": "Lyödä saa vain maata hertta tai samaa numeroa kuin päällimmäinen (kuningas); seiska käy aina (ei seiskan päälle).",
+  "en": "You may play only hearts or the same number as the top card (king); a seven always goes (not on a seven)."
  },
  {
   "msg": {
