@@ -224,9 +224,10 @@ export interface CaptureOptionsConfig {
 }
 
 /**
- * Kaikki pöytäkorttien joukot, jotka käsikortti voi ottaa: joukon voi osittaa erillisiin ryhmiin,
- * joiden kunkin arvosumma = käsikortin arvo. Joukot sortCards-järjestyksessä, lista deterministinen
- * ja kaksoiskappaleeton; tyhjää joukkoa ei palauteta.
+ * Maksimaaliset pöytäkorttien joukot, jotka käsikortti voi ottaa: joukon voi osittaa erillisiin ryhmiin,
+ * joiden kunkin arvosumma = käsikortin arvo. Osittaista joukkoa ei palauteta, jos siihen voi lisätä
+ * toisen erillisen ryhmän. Saman patakorttijoukon ottavat vaihtoehdot ovat pelillisesti vaihtokelpoisia,
+ * joten niistä palautetaan yksi deterministinen edustaja.
  */
 export function captureOptions(
   table: readonly Card[],
@@ -288,7 +289,9 @@ export function captureOptions(
       if ((m & g) === 0) add(m | g);
     }
   }
-  const out = ordered.map((m) => {
+  // Otto on maksimaalinen, jos mikään toinen muodostettu otto ei sisällä sitä aitona osajoukkona.
+  const maximal = ordered.filter((m) => !ordered.some((other) => other !== m && (other & m) === m));
+  const out = maximal.map((m) => {
     const picked: Card[] = [];
     for (let i = 0; i < n; i++) if (m & (1 << i)) picked.push(cards[i]);
     return sortCards(picked);
@@ -298,7 +301,12 @@ export function captureOptions(
     const kb = canonicalJson(b);
     return ka < kb ? -1 : ka > kb ? 1 : 0;
   });
-  return out;
+  const bySpades = new Map<string, Card[]>();
+  for (const take of out) {
+    const key = canonicalJson(take.filter((c) => suitOf(c) === 'S'));
+    if (!bySpades.has(key)) bySpades.set(key, take);
+  }
+  return [...bySpades.values()];
 }
 
 /**
@@ -874,20 +882,12 @@ function setsWithSum(table: readonly Card[], target: number, cfg: KasinoConfig):
 function captureMoves(state: KasinoState, c: Card, ownBuild: KasinoBuild | undefined): KasinoMove[] {
   const builds = (state.builds ?? []).filter((b) => b.value === handValue(c));
   const loose = captureOptions(state.table, c, state.config);
-  if (builds.length === 0 && !ownBuild) return loose.map((take) => ({ type: 'capture', cards: [c], take }));
-  const options: Card[][] = [];
-  const looseOpts: Card[][] = [[], ...loose];
-  for (let mask = 0; mask < 1 << builds.length; mask++) {
-    const bcards: Card[] = [];
-    builds.forEach((b, i) => {
-      if (mask & (1 << i)) bcards.push(...b.cards);
-    });
-    if (ownBuild && !ownBuild.cards.every((x) => bcards.includes(x))) continue;
-    for (const l of looseOpts) {
-      if (bcards.length === 0 && l.length === 0) continue;
-      options.push(sortCards([...bcards, ...l]));
-    }
-  }
+  if (ownBuild && !builds.includes(ownBuild)) return [];
+  if (builds.length === 0) return loose.map((take) => ({ type: 'capture', cards: [c], take }));
+  // Jokainen samanarvoinen rakennus on oma erillinen ottoryhmänsä. Maksimiotossa ne kaikki sekä
+  // yksi maksimaalinen irtokorttivaihtoehto otetaan samalla kertaa.
+  const bcards = builds.flatMap((b) => b.cards);
+  const options = (loose.length > 0 ? loose : [[]]).map((l) => sortCards([...bcards, ...l]));
   options.sort((a, b) => {
     const ka = canonicalJson(a);
     const kb = canonicalJson(b);

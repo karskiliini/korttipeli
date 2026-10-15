@@ -122,12 +122,13 @@ describe('kasino: ottaminen', () => {
     expect(kasino.legalMoves(s, 0)).toContainEqual(cap('7C', take));
     expect(kasino.apply(s, 0, cap('7C', take)).state.table).toEqual(['KD']);
   });
-  it('ottaminen ei ole pakollista ja osittainen otto on sallittu', () => {
+  it('ottaminen ei ole pakollista, mutta valittu otto on maksimaalinen', () => {
     const s = setup({}, 2, [['7C'], ['3C']], ['4H', '3D', '7D', 'KD']);
     const moves = kasino.legalMoves(s, 0);
     expect(moves).toContainEqual(trail('7C'));
-    expect(moves).toContainEqual(cap('7C', ['7D']));
-    expect(moves).toContainEqual(cap('7C', ['3D', '4H']));
+    expect(moves).toContainEqual(cap('7C', ['3D', '4H', '7D']));
+    expect(moves).not.toContainEqual(cap('7C', ['7D']));
+    expect(moves).not.toContainEqual(cap('7C', ['3D', '4H']));
   });
   it('kortti voi kuulua vain yhteen ryhmään', () => {
     const s = setup({}, 2, [['7C'], ['3C']], ['4H', '3D']);
@@ -159,7 +160,7 @@ describe('kasino: ottaminen', () => {
     const s = setup({}, 2, [['AH', '2S', 'TD'], ['3C', '4C', '5C']], ['5H', '9D', '6C', '9H', '7D']);
     const m = kasino.legalMoves(s, 0);
     expect(m).toContainEqual(cap('AH', ['5H', '9D']));
-    expect(m).toContainEqual(cap('2S', ['6C', '9H']));
+    expect(m).toContainEqual(cap('2S', ['6C', '9D']));
     expect(m).toContainEqual(cap('TD', ['7D', '9D']));
     expect(m.filter((x) => x.cards[0] === 'AH' && x.type === 'capture').every((x) => x.take!.length >= 2)).toBe(true);
   });
@@ -401,10 +402,10 @@ describe('kasino: pelin päättyminen', () => {
 
 describe('kasino: pareittain', () => {
   it('paikat 0+2 ja 1+3 jakavat otetut kortit', () => {
-    const s = setup({ partnership: true }, 4, [['7C'], ['3C'], ['7D'], ['4C']], ['7H', '7S'], { deck: ['2C'] });
+    const s = setup({ partnership: true }, 4, [['7C'], ['7S'], ['7D'], ['4C']], ['7H'], { deck: ['2C'] });
     expect(s.captured).toHaveLength(2);
     const r1 = kasino.apply(s, 0, cap('7C', ['7H']));
-    const r2 = kasino.apply(r1.state, 1, trail('3C'));
+    const r2 = kasino.apply(r1.state, 1, trail('7S'));
     const r3 = kasino.apply(r2.state, 2, cap('7D', ['7S']));
     expect(r3.state.captured[0]).toHaveLength(4);
     expect(r3.state.captured[1]).toHaveLength(0);
@@ -446,19 +447,28 @@ describe('kasino: captureOptions (yhteiskäyttö)', () => {
   it('palauttaa tyhjän listan kun mitään ei voi ottaa', () => {
     expect(captureOptions(['KH', '2D'], '9C', cfg)).toEqual([]);
   });
-  it('palauttaa kanonisesti järjestetyt joukot', () => {
+  it('ottaa kaikki samaan ottoon mahtuvat erilliset yhdistelmät', () => {
     const o = captureOptions(['4H', '3D', '7D'], '7C', cfg);
-    expect(o).toContainEqual(['3D', '4H']);
-    expect(o).toContainEqual(['7D']);
-    expect(o).toContainEqual(['3D', '4H', '7D']);
-    expect(o).toHaveLength(3);
+    expect(o).toEqual([['3D', '4H', '7D']]);
+  });
+  it('säilyttää vaihtoehdot vain kun niissä lähtee eri patakortit', () => {
+    const withSpadeChoice = captureOptions(['2S', '2H', '2D', '5C', '9H'], '9C', cfg);
+    expect(withSpadeChoice).toHaveLength(2);
+    expect(withSpadeChoice.every((take) => take.includes('9H') && take.length === 4)).toBe(true);
+    expect(withSpadeChoice.filter((take) => take.includes('2S'))).toHaveLength(1);
+
+    const interchangeable = captureOptions(['2H', '2D', '2C', '5C', '9H'], '9C', cfg);
+    expect(interchangeable).toHaveLength(1);
+    expect(interchangeable[0]).toHaveLength(4);
+    expect(interchangeable[0]).toContain('9H');
   });
   it('rajaa listan koon suurella pöydällä', () => {
     const table = ['AC', 'AD', 'AH', 'AS', '2C', '2D', '2H', '3C', '3D', '3H', '3S', '4C', '4D', '4H', '4S', '5C'];
     const o = captureOptions(table, '9C', cfg);
     expect(o.length).toBeLessThanOrEqual(300);
-    expect(o.length).toBeGreaterThan(10);
+    expect(o.length).toBeGreaterThan(0);
     expect(new Set(o.map((x) => x.join())).size).toBe(o.length);
+    expect(o.every((take) => !o.some((other) => take.length < other.length && take.every((c) => other.includes(c))))).toBe(true);
   });
 });
 
@@ -646,15 +656,12 @@ describe('kasino: rakennuskasino (buildingCasino)', () => {
     const s = setup(B, 2, [['2H'], ['9C', 'TH']], ['9D', '4C', '5C'], { builds: [build(['4H', '5S'], 9, 0)], current: 1 });
     const mv = kasino.legalMoves(s, 1).filter((m) => m.type === 'capture' && m.cards[0] === '9C');
     const takes = mv.map((m) => (m.take ?? []).join(','));
-    expect(takes).toContain('4H,5S');
-    expect(takes).toContain('4H,5S,9D');
-    expect(takes).toContain('4C,4H,5C,5S');
-    expect(takes).toContain('9D');
+    expect(takes).toEqual(['4C,4H,5C,5S,9D']);
     // 10 ei ota arvon 9 rakennusta
     expect(kasino.legalMoves(s, 1).some((m) => m.cards?.[0] === 'TH' && m.type === 'capture' && (m.take ?? []).includes('4H'))).toBe(false);
-    const r = kasino.apply(s, 1, cap('9C', ['4H', '5S', '9D']));
+    const r = kasino.apply(s, 1, cap('9C', ['4C', '4H', '5C', '5S', '9D']));
     expect(r.state.builds).toEqual([]);
-    expect(r.state.table).toEqual(['4C', '5C']);
+    expect(r.state.table).toEqual([]);
     expect(r.events[0]).toMatchObject({ type: 'capture', builds: 1 });
   });
   it('rakennusta ei voi ottaa osittain eikä summana toisen arvoisena', () => {

@@ -212,18 +212,18 @@ describe('laistokasino: ottopakko (mustCapture=true)', () => {
     expect(() => laistokasino.apply(s, 0, trail('7C'))).toThrow(IllegalMoveError);
     expect(laistokasino.legalMoves(s, 0)).toContainEqual(cap('9C', ['9D']));
   });
-  it('valinta on vapaa: kaikki toisensa poissulkevat ottovaihtoehdot ovat sallittuja', () => {
+  it('erilliset ottoryhmät otetaan samalla kertaa', () => {
     const s = setup({}, 2, [['7C'], ['3C']], ['7H', '3D', '4H'], { deck: ['2C'] });
     const moves = laistokasino.legalMoves(s, 0);
-    expect(moves).toContainEqual(cap('7C', ['7H']));
-    expect(moves).toContainEqual(cap('7C', ['3D', '4H']));
-    expect(laistokasino.apply(s, 0, cap('7C', ['7H'])).state.table).toEqual(['3D', '4H']);
-    expect(laistokasino.apply(s, 0, cap('7C', ['3D', '4H'])).state.table).toEqual(['7H']);
+    expect(moves).toContainEqual(cap('7C', ['3D', '4H', '7H']));
+    expect(moves).not.toContainEqual(cap('7C', ['7H']));
+    expect(moves).not.toContainEqual(cap('7C', ['3D', '4H']));
+    expect(laistokasino.apply(s, 0, cap('7C', ['3D', '4H', '7H'])).state.table).toEqual([]);
   });
-  it('ei vaadita maksimiottoa: osittainen otto on laillinen, vaikka suurempi otto olisi mahdollinen', () => {
+  it('maksimiotto koskee pelattua korttia, ei käden muiden korttien vaihtoehtoja', () => {
     const s = setup({}, 2, [['7C', '4D'], ['3C']], ['7H', '3D', '4H'], { deck: ['2C'] });
     expect(laistokasino.legalMoves(s, 0)).toContainEqual(cap('4D', ['4H']));
-    expect(laistokasino.legalMoves(s, 0)).toContainEqual(cap('7C', ['3D', '4H']));
+    expect(laistokasino.legalMoves(s, 0)).toContainEqual(cap('7C', ['3D', '4H', '7H']));
     expect(() => laistokasino.apply(s, 0, cap('4D', ['4H']))).not.toThrow();
   });
   it('laiton otto: väärä summa tai kortti ei pöydässä', () => {
@@ -611,13 +611,15 @@ describe('laistokasino: summaotto (regressio 15.10.)', () => {
     expect(moves).toContainEqual({ type: 'capture', cards: ['TS'], take: ['4H', '6S'] });
     expect(moves).toContainEqual({ type: 'trail', cards: ['TS'] });
   });
-  it('täysi pöytä: yksittäinen summaotto 6+4 ei putoa pois otto-optioiden rajan takia', () => {
+  it('usean samanarvoisen kortin vaihtoehdoista näytetään vain eri padat ottavat', () => {
     const table = ['AC', 'AD', 'AH', 'AS', '2C', '2D', '2H', '3C', '3D', '3H', '3S', '4C', '4D', '4H', '4S', '6S'];
     const s = setup({}, 2, [['TH', '9C'], ['8C']], table);
     const opts = laistokasino
       .legalMoves(s, 0)
       .filter((m) => m.type === 'capture' && m.cards[0] === 'TH')
       .map((m) => m.take);
-    for (const four of ['4C', '4D', '4H', '4S']) expect(opts).toContainEqual([four, '6S']);
+    expect(opts.some((take) => take?.includes('4S') && take.includes('6S'))).toBe(true);
+    const spadeKeys = opts.map((take) => take?.filter((c) => c.endsWith('S')).sort().join(','));
+    expect(new Set(spadeKeys).size).toBe(spadeKeys.length);
   });
 });
