@@ -617,7 +617,21 @@ final class LiveUITests: XCTestCase {
         for c in fours { c.tap(); wait(0.3) }
         shot("\(prefix)-1-selected")
         guard let play = moveButtons().first else { return XCTFail("Ei siirtopainiketta") }
+        let reduceMotion = env["KP_REDUCE_MOTION"] == "1"
+        let tPlay = Date()
         play.tap()
+        // Napit tulevat vasta kun lyöntilento on perillä (Reduce Motion: heti): näytteistä kuvat ja mittaa ensimmäinen näkyminen.
+        var firstButtons: TimeInterval?
+        for i in 0..<40 {
+            let t = Date().timeIntervalSince(tPlay)
+            let visible = app.buttons[burnBtn].exists
+            if i < 14 { shot("\(prefix)-flight-\(String(format: "%02d", i))") }
+            print(String(format: "KP_OUT four choice sample %d t=%.2f buttons=%@", i, t, visible ? "yes" : "no"))
+            if visible { firstButtons = t; break }
+            wait(0.1)
+        }
+        print("KP_OUT four choice firstButtons=\(firstButtons.map { String(format: "%.2f", $0) } ?? "never") reduceMotion=\(reduceMotion)")
+        XCTAssertNotNil(firstButtons, "Kaada-nappi")
         XCTAssertTrue(app.buttons[burnBtn].waitForExistence(timeout: 5), "Kaada-nappi")
         XCTAssertTrue(app.buttons[keepBtn].exists, "Älä kaada -nappi")
         shot("\(prefix)-2-choice"); dumpTree("\(prefix)-choice")
