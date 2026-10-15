@@ -99,6 +99,8 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - Pinon nosto klikkaamalla (kaikki UI:t, yleinen sääntö peleihin joissa pöydän pinon voi nostaa, esim. Paskahousu): pelaaja voi nostaa pinon myös klikkaamalla/napauttamalla pinoa itseään, ei vain Nosta-napista. Pino korostuu hoverissa, kun nosto on sallittu, ja nosto animoidaan pinosta käteen. (käyttäjä 15.10.)
 
+- Vastustajien kädet (kaikki pelit ja UI:t): muiden pelaajien kortit näytetään viuhkana selkäpuoli ylöspäin, jolloin korttimäärä näkyy viuhkan leveydestä, ei pelkkänä pinona. Viuhka päivittyy animoidusti, kun kortteja lähtee tai tulee. (käyttäjä 15.10.)
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
