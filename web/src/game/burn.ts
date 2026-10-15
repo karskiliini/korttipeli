@@ -45,3 +45,17 @@ export function burnHoldFrom(fresh: readonly GameEvent[], prePile: readonly stri
   const cards = [...pre, ...played];
   return { n, cards: cards.length === count && count > 0 ? cards : [], count };
 }
+
+/** Kuinka kauan kaadetut kortit lasketaan vielä poistopakan ulkopuolelle: pidätys + lento (Reduce Motion: vain pidätys). */
+export function burnRemovedHoldMs(count: number, reducedMotion: boolean): number {
+  if (reducedMotion) return BURN_HOLD_MS;
+  return BURN_FLIGHT_DELAY_MS + 520 + 70 * Math.max(0, Math.min(count, 12) - 1) + 100;
+}
+
+/**
+ * Poistopakan näytettävä määrä: kun kaatokortit eivät ole vielä laskeutuneet poistoon (`before` != null), näytetään
+ * kaatoa edeltävä määrä (= nykyinen - pidätetyt, kun uusi näkymä on jo saapunut), muuten todellinen.
+ */
+export function removedShownCount(actual: number, before: number | null): number {
+  return before === null ? actual : Math.min(actual, Math.max(0, before));
+}

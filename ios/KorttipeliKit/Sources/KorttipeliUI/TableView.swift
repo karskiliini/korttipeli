@@ -67,6 +67,10 @@ struct TableView: View {
     @State private var burnHold: BurnHold?
     @State private var burnCounter = 0
     @State private var burnTask: Task<Void, Never>?
+    /// Poistoon vielä saapumattomat kaatokortit (poistopakan näytetty määrä = nykyinen - tämä).
+    @State private var removedBefore: Int?
+    @State private var removedHeldCount = 0
+    @State private var removedTask: Task<Void, Never>?
     /// Viimeksi nähty ei-tyhjä ottopino (kaadettavien korttien selvitykseen).
     @State private var knownPile: [Card] = []
 
@@ -229,6 +233,15 @@ struct TableView: View {
         guard let hold = BurnLogic.hold(events: fresh, knownPile: knownPile, n: burnCounter) else { return }
         burnHold = hold
         BurnSound.play()
+        // Tapahtuma tulee ennen kaadon jälkeistä näkymää: nykyinen poistomäärä on kaatoa edeltävä (peräkkäisessä kaadossa pidetään ensimmäinen).
+        if removedBefore == nil { removedBefore = base?.piles.first { $0.id == "removed" }?.count ?? 0 }
+        removedHeldCount += hold.count
+        let held = removedHeldCount
+        removedTask?.cancel()
+        removedTask = Task {
+            try? await Task.sleep(for: .seconds(BurnLogic.removedHoldTime(count: held, reduceMotion: reduceMotion)))
+            if !Task.isCancelled { removedBefore = nil; removedHeldCount = 0 }
+        }
         burnTask?.cancel()
         burnTask = Task {
             try? await Task.sleep(for: .seconds(BurnLogic.holdTime))
@@ -439,7 +452,7 @@ struct TableView: View {
             VStack(spacing: 6) {
                 FlowLayout(spacing: 12) {
                     ForEach(others) { rawPile in
-                        let pile = BurnLogic.displayed(rawPile, hold: burnHold)
+                        let pile = BurnLogic.displayed(rawPile, hold: burnHold, removedBefore: removedBefore)
                         PileStackView(pile: pile, cardWidth: rows.isEmpty ? regularCW : rowCW, maxWidth: size.width,
                                       finnishIndex: finnishIndex, namespace: cardNS,
                                       spread: (gameType == "kasino" || gameType == "laistokasino") && pile.id == "table")

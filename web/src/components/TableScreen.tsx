@@ -10,6 +10,7 @@ import { useFlights } from '../game/useFlights.ts';
 import { FlightLayer } from './FlightLayer.tsx';
 import { TakeOptions } from './TakeOptions.tsx';
 import { BurnBanner, OpponentHand } from './TableExtras.tsx';
+import { removedShownCount } from '../game/burn.ts';
 import { playBurnSound } from '../game/sound.ts';
 import { parseRedKingRejected, useRedKingAnim } from '../game/redking.ts';
 import type { RedKingAnim } from '../game/redking.ts';
@@ -388,7 +389,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
     return () => clearTimeout(id);
   }, [reactions]);
 
-  const { flights, done: flightDone, pulses, hidden, burn } = useFlights({ root: rootRef, game: base?.game ?? table?.gameType ?? '', events, view: base, mySeat });
+  const { flights, done: flightDone, pulses, hidden, burn, removedBefore } = useFlights({ root: rootRef, game: base?.game ?? table?.gameType ?? '', events, view: base, mySeat });
 
   const burnN = burn?.n;
   useEffect(() => {
@@ -496,7 +497,11 @@ export function TableScreen({ tableId }: { tableId: string }) {
                   <div className="piles">
                     {base?.piles.map((rawPile) => {
                       // Kaato: kaatokortit pidetään pinon päällä näkyvissä BURN_HOLD_MS ajan.
-                      const p = burn && rawPile.id === 'pile' ? { ...rawPile, cards: burn.cards, count: burn.count } : rawPile;
+                      const p = burn && rawPile.id === 'pile'
+                        ? { ...rawPile, cards: burn.cards, count: burn.count }
+                        : rawPile.id === 'removed' && removedBefore !== null
+                          ? { ...rawPile, cards: rawPile.cards.slice(0, removedShownCount(rawPile.count, removedBefore)), count: removedShownCount(rawPile.count, removedBefore) }
+                          : rawPile;
                       return (
                       <Pile
                         key={p.id}

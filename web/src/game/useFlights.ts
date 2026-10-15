@@ -6,7 +6,7 @@ import type { RefObject } from 'react';
 import type { BaseView, GameEvent } from '@korttipeli/engine';
 import { lookup, snapshotRects } from './flightDom.ts';
 import type { Rect, RectMap } from './flightDom.ts';
-import { BURN_HOLD_MS, burnHoldFrom } from './burn.ts';
+import { BURN_HOLD_MS, burnHoldFrom, burnRemovedHoldMs } from './burn.ts';
 import type { BurnHold } from './burn.ts';
 import { deriveFlights, handGrowthFlights } from './flights.ts';
 import type { Flight } from './flights.ts';
@@ -37,6 +37,8 @@ export interface FlightsApi {
   hidden: ReadonlySet<string>;
   /** Paskahousun kaato: pino pidetään näkyvissä BURN_HOLD_MS ajan (null = ei kaatoa käynnissä). */
   burn: BurnHold | null;
+  /** Poistopakan kaatoa edeltävä korttimäärä, kunnes kaatokortit ovat laskeutuneet poistoon (null = ei kaatoa kesken). */
+  removedBefore: number | null;
 }
 
 export function useFlights(args: {
@@ -56,6 +58,9 @@ export function useFlights(args: {
   const prevRects = useRef<RectMap>(new Map());
   const credit = useRef<Record<number, number>>({});
   const [burn, setBurn] = useState<BurnHold | null>(null);
+  const [removedBefore, setRemovedBefore] = useState<number | null>(null);
+  const removedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const removedHeld = useRef(0);
   const timers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
   const burnTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
@@ -63,6 +68,7 @@ export function useFlights(args: {
     return () => {
       for (const t of set) clearTimeout(t);
       clearTimeout(burnTimer.current);
+      clearTimeout(removedTimer.current);
     };
   }, []);
 
@@ -101,6 +107,15 @@ export function useFlights(args: {
         setBurn(hold);
         clearTimeout(burnTimer.current);
         burnTimer.current = setTimeout(() => setBurn((cur) => (cur && cur.n === hold.n ? null : cur)), BURN_HOLD_MS);
+        // Poistopakan määrä pysyy kaatoa edeltävänä, kunnes kortit laskeutuvat (Reduce Motion: pidätyksen loppuun).
+        removedHeld.current += hold.count;
+        const base = (viewChanged ? prior : view)?.piles.find((p) => p.id === 'removed')?.count ?? 0;
+        setRemovedBefore((cur) => cur ?? base);
+        clearTimeout(removedTimer.current);
+        removedTimer.current = setTimeout(() => {
+          removedHeld.current = 0;
+          setRemovedBefore(null);
+        }, burnRemovedHoldMs(removedHeld.current, prefersReducedMotion()));
       }
     }
     if (viewChanged) {
@@ -146,5 +161,5 @@ export function useFlights(args: {
 
   const done = useCallback((id: number): void => setFlights((cur) => cur.filter((f) => f.id !== id)), []);
   const hidden = useMemo(() => new Set(flights.flatMap((f) => (f.hides && f.card ? [f.card] : []))), [flights]);
-  return { flights, done, pulses, hidden, burn };
+  return { flights, done, pulses, hidden, burn, removedBefore };
 }

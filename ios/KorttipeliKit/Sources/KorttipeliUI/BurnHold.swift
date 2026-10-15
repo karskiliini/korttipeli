@@ -35,13 +35,27 @@ enum BurnLogic {
         return BurnHold(n: n, cards: cards, count: count)
     }
 
-    /// Pidätyksen aikana pinon tilalle näytettävä pino (muut pinot sellaisenaan).
-    static func displayed(_ pile: PileView, hold: BurnHold?) -> PileView {
+    /// Pidätyksen aikana pinon tilalle näytettävä pino (muut pinot sellaisenaan). `removedBefore` = poistopakan
+    /// kaatoa edeltävä määrä, kun kaatokortit eivät ole vielä laskeutuneet poistoon (pidätys + lento): näytetty määrä
+    /// on tällöin enintään se (= nykyinen määrä - pidätetyt kortit, kun uusi näkymä on jo saapunut).
+    static func displayed(_ pile: PileView, hold: BurnHold?, removedBefore: Int? = nil) -> PileView {
+        if pile.id == "removed", let removedBefore {
+            var p = pile
+            p.count = min(pile.count, max(0, removedBefore))
+            if p.cards.count > p.count { p.cards = Array(p.cards.prefix(p.count)) }
+            return p
+        }
         guard let hold, pile.id == "pile" else { return pile }
         var p = pile
         p.cards = hold.cards.map(\.code)
         p.count = hold.count
         return p
+    }
+
+    /// Kuinka kauan kaadetut kortit lasketaan vielä poistopakan ulkopuolelle: pidätys + lento (Reduce Motion: vain pidätys).
+    static func removedHoldTime(count: Int, reduceMotion: Bool) -> Double {
+        if reduceMotion { return holdTime }
+        return flightDelay + FlightPlanner.flightTime + FlightPlanner.cardGap * Double(max(0, min(count, FlightPlanner.maxCardsPerEvent) - 1)) + 0.1
     }
 }
 

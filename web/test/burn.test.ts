@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BURN_FLIGHT_DELAY_MS, BURN_HOLD_MS, burnHoldFrom } from '../src/game/burn.ts';
+import { BURN_FLIGHT_DELAY_MS, BURN_HOLD_MS, burnHoldFrom, burnRemovedHoldMs, removedShownCount } from '../src/game/burn.ts';
 import { deriveFlights } from '../src/game/flights.ts';
 
 describe('kaadon pidätys', () => {
@@ -23,5 +23,15 @@ describe('kaadon pidätys', () => {
     expect(d.flights).toHaveLength(2);
     expect(d.flights.every((f) => f.defer === BURN_FLIGHT_DELAY_MS)).toBe(true);
     expect(BURN_FLIGHT_DELAY_MS).toBeGreaterThan(BURN_HOLD_MS);
+  });
+  it('poistopakan näytetty määrä on kaatoa edeltävä, kunnes kortit ovat laskeutuneet', () => {
+    expect(removedShownCount(4, 0)).toBe(0); // näkymä jo päivittynyt: pino 4, poisto 0
+    expect(removedShownCount(7, 3)).toBe(3);
+    expect(removedShownCount(3, 3)).toBe(3); // näkymä ei vielä päivittynyt
+    expect(removedShownCount(4, null)).toBe(4); // laskeutumisen jälkeen todellinen
+  });
+  it('poistomäärän pidätys kestää lennon yli, Reduce Motionissa vain pidätyksen', () => {
+    expect(burnRemovedHoldMs(4, true)).toBe(BURN_HOLD_MS);
+    expect(burnRemovedHoldMs(4, false)).toBeGreaterThan(BURN_FLIGHT_DELAY_MS + 520);
   });
 });
