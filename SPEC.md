@@ -118,6 +118,8 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - Liukuvalinta usean kortin lyöntiin (yleinen UI-sääntö, kaikki pelit joissa usean kortin lyönti on sallittu, käyttäjä 15.10.): pelaaja painaa hiiren napin pohjaan kortin päällä, liu'uttaa viereisten samanarvoisten korttien yli ja päästää irti, jolloin kaikki liukuman aikana valitut kortit lyödään kerralla. Liukuman aikana valitut kortit korostuvat. Eriarvoiset kortit ohitetaan, eikä niitä valita. iOS:llä sama toimii sormella liu'uttamalla. Tämä täydentää monivalintaa ja tuplaklikkausta, eikä korvaa sitä. Pelikohtaiset rajat ovat voimassa.
 
+- Casino/laisto, oma ottopakka (käyttäjä 15.10.): jokaisen pelaajan oma ottopakka (kerätyt kortit) voi sijaita pöydän ulkopuolella, pelaajan avatarin vieressä. Se näytetään selkäpuoli ylöspäin olevana korttipinona, jonka paksuus kasvaa kortteja tullessa, joten määrän voi arvioida silmämääräisesti. Tarkkaa lukumäärää ei näytetä numerona eikä muuten (myös vastustajien pinot). Kortit lentävät pinoon animoidusti.
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
