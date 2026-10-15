@@ -269,7 +269,8 @@ Päivitetty: 2026-10-15 09:35
   ja pienenevät korttimäärän mukaan (`spreadScale`). Testit: TS 1438 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä, Swift 234 ok.
 
 ## Seuraavaksi
-- **15.10. klo 09:35 aliagenteilla työn alla (erilliset worktreet):** (1) Uusi peli + Poistu (palvelin + web + iOS);
+- **15.10. klo 09:45 edellinen istunto katkesi; aliagentit käynnistetty uudelleen jatkamaan samoista worktreeistä
+  (a5886a6 Uusi peli/Poistu, aa56010 sääntökoodit/Options, a0a3567 pikalyönti/kaato).** Alkuperäinen (09:35): (1) Uusi peli + Poistu (palvelin + web + iOS);
   (2) hylkäyssyyt sääntökoodeina + sääntö-popupit + Options-drawer + sääntöopas; (3) pikalyönti (monivalinta + tuplaklikkaus),
   pinon nosto klikkaamalla, vastustajien kädet viuhkana, paskahousun kaadon esitys (2 s + ääni + "Kaato!").
 - Englanti: muut palvelimen virheet kuin "peli jo alkanut" katsomatta livenä (tulospaneelit tarkistettu web + iOS 15.10.; 15.10. klo 05:18 tarkistettu: fi/en-avainjoukot identtiset (80 srv.*), testit `server/test/i18n.test.ts` + `web/test/server-msg.test.ts` vihreät).
