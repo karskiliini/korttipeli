@@ -126,6 +126,8 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - Paskahousu, kaatopakan tarkastelu pelin jälkeen (käyttäjä 15.10.): kun peli on loppunut ja pöytää voi katsoa, kaatopakan (poistopakan) voi kääntää näkyviin. Kortit näytetään siinä järjestyksessä, jossa pakka muodostui, kaadoittain ryhmiteltyinä ja kaatokortti merkittynä. Erikseen merkittyinä näytetään myös ne kortit (5 kpl), jotka on laitettu kaatopakkaan jo ennen pelin alkua. Pelin aikana kaatopakka pysyy piilossa. (Engine tallentaa kaatojärjestyksen ja alkuun poistetut kortit, ja ne paljastetaan vasta pelin päätyttyä.)
 
+- Poista valinta -nappi poistetaan (käyttäjä 15.10., yleinen, kaikki pelit ja UI:t): erillistä "Poista valinta" -nappia ei ole. Valinta poistetaan klikkaamalla valittua korttia uudelleen (tai valitsemalla toinen kortti).
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
