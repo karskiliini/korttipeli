@@ -518,4 +518,64 @@ final class LiveUITests: XCTestCase {
         }
         try? app.debugDescription.write(toFile: "/tmp/kp-rk-tree1.txt", atomically: true, encoding: .utf8)
     }
+
+    /// Katselu: odottaa pelin loppuun (autopilot: KP_TURN_TIMEOUT=1), kuvaa tulosikkunan, painaa "Uusi peli" ja kuvaa uuden jaon.
+    /// Kuvat: kp-watch-<tag>-*.png; KP_DEMO, KP_WATCH_SECONDS. Kaadon ja käsiviuhkan kuvasarjat otetaan rinnalla `simctl io recordVideo`lla.
+    func testWatchToEnd() {
+        let demo = ProcessInfo.processInfo.environment["KP_DEMO"] ?? "paskahousu::3"
+        launch(demo)
+        wait(3); shot("watch-start")
+        let rematch = app.buttons["Uusi peli"]
+        let end = Date().addingTimeInterval(Double(ProcessInfo.processInfo.environment["KP_WATCH_SECONDS"] ?? "") ?? 240)
+        var i = 0
+        while Date() < end, !rematch.exists {
+            i += 1
+            if i % 4 == 0 { shot(String(format: "watch-%03d", i)) }
+            wait(1)
+        }
+        XCTAssertTrue(rematch.exists, "Uusi peli -nappi näkyy pelin päätyttyä")
+        wait(1); shot("watch-result"); dumpTree("watch-result")
+        for b in ["Näytä pöytä", "Poistu", "Uusi peli"] {
+            let e = app.buttons[b]
+            XCTAssertTrue(e.exists, "\(b) näkyy")
+            XCTAssertTrue(app.frame.contains(e.frame), "\(b) mahtuu näytölle: \(e.frame) vs \(app.frame)")
+        }
+        rematch.tap(); wait(3); shot("watch-rematch-1"); wait(4); shot("watch-rematch-2")
+        XCTAssertFalse(app.buttons["Uusi peli"].exists, "Tulosikkuna sulkeutui uuden pelin alkaessa")
+    }
+
+    /// Poistu kesken pelin: Valinnat -> "Poistu pöydästä" -> vahvistusdialogi; "Peruuta" jättää pöytään, "Poistu" vie lobbyyn.
+    func testLeaveMidGame() {
+        launch("paskahousu::3")
+        wait(5)
+        app.buttons["Valinnat"].tap(); wait(1)
+        let leave = app.buttons["Poistu pöydästä"]
+        if !leave.exists { app.swipeUp(); wait(0.6) }
+        XCTAssertTrue(leave.exists); shot("leave-1-options")
+        leave.tap(); wait(1); shot("leave-2-alert"); dumpTree("leave-alert")
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 3), "Vahvistusdialogi")
+        app.alerts.firstMatch.buttons.element(boundBy: 0).tap(); wait(1); shot("leave-3-cancelled")
+        XCTAssertTrue(app.buttons["Valinnat"].exists || leave.exists, "Peruutus jättää pöytään")
+        if !leave.exists, app.buttons["Valinnat"].exists { app.buttons["Valinnat"].tap(); wait(1) }
+        if !leave.exists { app.swipeUp(); wait(0.6) }
+        leave.tap(); wait(1)
+        app.alerts.firstMatch.buttons["Poistu"].tap(); wait(2); shot("leave-4-lobby")
+    }
+
+    /// Kaato: autopilot pelaa; kun "Kaato!"-teksti havaitaan, kirjataan aika (KAATO t=...) videon kehysten tunnistamiseen
+    /// ja otetaan kuvasarja kp-kaato2-<n>.png. Ajetaan `simctl io recordVideo`n kanssa.
+    func testKaato() {
+        launch(ProcessInfo.processInfo.environment["KP_DEMO"] ?? "paskahousu::3")
+        let t0 = Date()
+        let end = t0.addingTimeInterval(Double(ProcessInfo.processInfo.environment["KP_WATCH_SECONDS"] ?? "") ?? 150)
+        var bursts = 0
+        while Date() < end, bursts < 3 {
+            if app.staticTexts["Kaato!"].exists {
+                print(String(format: "KAATO t=%.2f", Date().timeIntervalSince(t0)))
+                for i in 0..<8 { shot("kaato2-\(bursts)-\(i)"); print(String(format: "KAATO shot %d t=%.2f", i, Date().timeIntervalSince(t0))); wait(0.2) }
+                bursts += 1; wait(3)
+            }
+        }
+        XCTAssertGreaterThan(bursts, 0, "Kaato havaittu")
+    }
 }
