@@ -112,6 +112,9 @@ describe('statusLine', () => {
     expect(statusLine({}, 0, names)).toBeNull();
     setLocale('fi', false);
     expect(statusLine({ status: 'x', statusMsg: msg }, 0, names)).toBe('Vuorossa Ann: päällä hertta-7');
+    const end: Msg = { key: 'eng.seiskanvaihto.result.win', params: { seat: 2 } };
+    expect(statusLine({ status: 'x', statusMsg: end }, 0, names)).toBe('Ann voitti');
+    expect(statusLine({ status: 'x', statusMsg: end }, 0, () => null)).toBe('Paikka 2 voitti');
     expect(getLocale()).toBe('fi');
     resetLocale();
   });

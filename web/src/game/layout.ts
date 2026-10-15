@@ -1,6 +1,7 @@
 // Pöytänäkymän geometria ja paikkojen näyttötiedot (peilaa iOS:n TableLayout / SeatDisplay / TurnTimer).
 
 import type { BaseView, Msg } from '@korttipeli/engine';
+import { namedResultMsg } from '@korttipeli/engine';
 import type { SeatInfo, TableSummary } from '@korttipeli/protocol';
 import { getLocale, t, tMsg, translateMsg } from '../i18n/index.ts';
 
@@ -134,7 +135,11 @@ export function statusLine(base: { status?: string; statusMsg?: Msg }, mySeat: n
   const m = base.statusMsg;
   if (!m) return base.status ? turnStatusText(base.status, mySeat, nameOf) : null;
   const turn = m.params?.turn;
-  if (typeof turn !== 'number') return translateMsg(getLocale(), m);
+  if (typeof turn !== 'number') {
+    // Pelin päätyttyä tilarivi = tulosviesti: paikkanumerot nimillä kuten tulosikkunassa.
+    const named = namedResultMsg(m, (i) => nameOf(i) ?? t('seat.name', { n: i + 1 }));
+    return translateMsg(getLocale(), named ?? m);
+  }
   const { turn: _turn, ...rest } = m.params ?? {};
   void _turn;
   const restText = translateMsg(getLocale(), { key: m.key, params: rest });

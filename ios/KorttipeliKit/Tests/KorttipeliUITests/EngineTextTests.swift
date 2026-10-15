@@ -77,6 +77,13 @@ struct EngineTextTests {
         #expect(EngineText.status(base, mySeat: 0, nameOf: { _ in nil }, loc: .english) == "Paikan 2 vuoro: Vuorossa paikka 2, maa: hertta")
     }
 
+    @Test func finishedStatusUsesNames() {
+        let base = BaseView(game: "seiskanvaihto", numPlayers: 3, status: "Paikka 2 voitti", statusMsg: m("eng.seiskanvaihto.result.win", ["seat": 2]))
+        #expect(EngineText.status(base, mySeat: 0, nameOf: { $0 == 1 ? "Ville" : nil }, loc: .finnish) == "Ville voitti")
+        #expect(EngineText.status(base, mySeat: 0, nameOf: { $0 == 1 ? "Ville" : nil }, loc: .english) == "Ville won")
+        #expect(EngineText.status(base, mySeat: 0, nameOf: { _ in nil }, loc: .finnish) == "Paikka 2 voitti")
+    }
+
     @Test func unknownKeyFallsBackToServerText() {
         #expect(EngineText.text(m("eng.ei.olemassa"), fallback: "Palvelimen teksti", loc: .english) == "Palvelimen teksti")
         #expect(EngineText.text(nil, fallback: "Palvelimen teksti", loc: .english) == "Palvelimen teksti")

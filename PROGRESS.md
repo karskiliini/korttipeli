@@ -252,8 +252,8 @@ Päivitetty: 2026-10-15 05:00
 - **Tulosotsikot pelaajien nimillä kaikissa peleissä (15.10. klo 05, 194c6bb):** tulosavaimille `.named`-muunnelmat
   (engine msg-fi/en + iOS String Catalog), `namedResultMsg` (TS) / `Msg.named` (Swift) vaihtaa paikkaparametrit nimiksi;
   web + iOS tulosikkuna ja lokin "Peli päättyi" -rivi. Palvelimen `summary` ja push ennallaan. Kasino/laisto ennallaan.
-  Testit: TS 1411 ok (+25 pg ohitettu), typecheck ok, Swift 231 ok, iOS Simulator -build ok. Pelin päätyttyä tilarivi
-  (`statusMsg`) näyttää yhä paikkanumeron.
+  Testit: TS 1411 ok (+25 pg ohitettu), typecheck ok, Swift 231 ok, iOS Simulator -build ok. Myös pelin päätyttyä
+  näkyvä tilarivi (`statusMsg`) nimillä (web `statusLine`, iOS `EngineText.status`). Swift 232 ok.
 
 ## Seuraavaksi
 - Englanti: muut palvelimen virheet kuin "peli jo alkanut" katsomatta livenä (tulospaneelit tarkistettu web + iOS 15.10.).

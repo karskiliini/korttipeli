@@ -51,6 +51,8 @@ enum EngineText {
             if seat == mySeat { return loc.string("Sinun vuorosi: \(rest)") }
             return nameOf(seat).map { loc.string("Vuorossa \($0): \(rest)") }
         }
+        // Pelin päätyttyä tilarivi = tulosviesti: paikkanumerot nimillä kuten tulosikkunassa.
+        if let named = m.named({ nameOf($0) ?? loc.string("Paikka \($0 + 1)") }), let t = renderer(loc).render(named) { return t }
         return renderer(loc).render(m, turnFormat: turnFormat) ?? base.status ?? ""
     }
 }
