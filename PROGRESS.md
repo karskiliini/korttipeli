@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 05:25
+Päivitetty: 2026-10-15 09:05
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -255,7 +255,17 @@ Päivitetty: 2026-10-15 05:25
   Testit: TS 1411 ok (+25 pg ohitettu), typecheck ok, Swift 231 ok, iOS Simulator -build ok. Myös pelin päätyttyä
   näkyvä tilarivi (`statusMsg`) nimillä (web `statusLine`, iOS `EngineText.status`). Swift 232 ok.
 
+- **Paskahousu: useamman kortin lyönti (käyttäjä 15.10., 861b30c):** `multiCardMaxRank` (= käyttäjän "multiPlayMaxRank") oletus 7 → 13,
+  uudet `kaatoSingle` (10 ja kaatava ässä aina yksitellen; kädestä, pöydältä ja valepaskan ilmoituksena) ja `twoSingle`
+  (kova/nollaava kakkonen yksitellen) oletuksena päällä. `GameModule.legacyConfigDefaults` + `restore()`: vanhat tallennetut
+  pelit saavat uusille avaimille vanhan käytöksen (false), joten replay ei muutu (palvelimen restore-polulle ei vielä omaa testiä).
+  Testit: TS 1421 ok (+25 pg ohitettu; ramina-satunnaistesti aikakatkaisi kerran kuormassa, erikseen ok), typecheck ok, lint 0 virhettä.
+
 ## Seuraavaksi
+- **Käynnissä 15.10. klo 09 (käyttäjän uudet vaatimukset):** (1) paskahousu: vain mustat kakkoset kovia + `noFaceOnEmptyWhileDeck`;
+  (2) kasino/laisto: summaottobugi + pöytäkorttien päällekkäisyys; (3) Uusi peli + Poistu (palvelin + web + iOS).
+  Sen jälkeen: hylkäyssyyt sääntökoodeina + sääntö-popupit + Options-drawer + sääntöopas; pikalyönti (monivalinta + tuplaklikkaus);
+  pinon nosto klikkaamalla; vastustajien kädet viuhkana; paskahousun kaadon esitys (2 s + ääni + "Kaato!").
 - Englanti: muut palvelimen virheet kuin "peli jo alkanut" katsomatta livenä (tulospaneelit tarkistettu web + iOS 15.10.; 15.10. klo 05:18 tarkistettu: fi/en-avainjoukot identtiset (80 srv.*), testit `server/test/i18n.test.ts` + `web/test/server-msg.test.ts` vihreät).
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
