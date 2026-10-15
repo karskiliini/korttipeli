@@ -122,6 +122,8 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - Animaatiojärjestys kaadossa (käyttäjä 15.10., KORKEA PRIORITEETTI, web ja iOS): kun pino kaadetaan, kaatoanimaatio ajetaan ensin loppuun (kaatokortti näkyy 2 s, ääni, "Kaato!", kortit siirtyvät poistopakkaan). Vasta sen jälkeen pöytään tulevat kortit, jotka pelaaja lyö kaadon jälkeen. Animaatiot jonotetaan peräkkäin, eivätkä ne saa mennä päällekkäin tai väärään järjestykseen. Sama koskee kaikkia pelejä: tapahtumat animoidaan tapahtumajärjestyksessä.
 
+- Viive ennen yhteenvetoa (käyttäjä 15.10., yleinen, kaikki pelit ja UI:t): kun viimeinen kortti on lyöty, kaikki animaatiot ajetaan ensin loppuun. Sen jälkeen odotetaan noin 3 sekuntia, jolloin lopputilanne näkyy pöydällä, ja vasta sitten pelin yhteenvetoruutu tulee näkyviin.
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
