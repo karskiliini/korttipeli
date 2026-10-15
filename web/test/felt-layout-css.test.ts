@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 const mobile = /@media \(max-width: 900px\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? '';
 const tabletAndUp = /@media \(min-width: 601px\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? '';
+const desktopMidrange = /@media \(min-width: 901px\) and \(max-width: 1600px\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? '';
 
 describe('mobiilipöytä: oman paikan avatar ei peitä tilariviä (2 ja 4 paikkaa)', () => {
   it('mobiilisääntö löytyy', () => {
@@ -41,5 +42,16 @@ describe('2 pelaajan pöytä: ylävastustajan käsi ei peitä keskialueen pinoja
   it('ei muuta 390 px:n asettelua', () => {
     expect(css).toMatch(/@media \(min-width: 601px\)/);
     expect(tabletAndUp).not.toContain("data-slot='0'");
+  });
+});
+
+describe('2 pelaajan pöytä: poistopakka ei peitä keskialueen pinoja työpöytäleveyksillä', () => {
+  it('varaa poistopakalle kortin leveyden ja pinovälin 901–1600 px leveydellä', () => {
+    expect(desktopMidrange).toMatch(/\.felt\[data-seats='2'\] \.felt-center \{[^}]*right: calc\(clamp\(12px, 5%, 64px\) \+ var\(--card-pile\) \+ 22px\)/);
+  });
+
+  it('ei muuta mobiilisääntöä tai vastustajan viuhkan sijoittelua', () => {
+    expect(mobile).not.toContain('1600px');
+    expect(desktopMidrange).not.toContain("data-slot='1'");
   });
 });

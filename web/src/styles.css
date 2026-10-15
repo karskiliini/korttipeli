@@ -147,6 +147,11 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
   .felt[data-seats='2'] .seat[data-slot='1'] :is(.seat-hand, .seat-infos) { transform: translateX(clamp(-170px, -14vw, -110px)); }
 }
 
+@media (min-width: 901px) and (max-width: 1600px) {
+  /* Varaa kahden pelaajan keskialueen oikealta reunalta poistopakan leveys ja pinoväli. */
+  .felt[data-seats='2'] .felt-center { right: calc(clamp(12px, 5%, 64px) + var(--card-pile) + 22px); }
+}
+
 .controls { flex: 0 0 auto; padding-top: 4px; }
 .move-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-height: 40px; justify-content: center; }
 .hand { flex: 0 0 auto; display: flex; justify-content: safe center; padding: 22px 10px 6px; min-height: calc(var(--card-hand) * 1.4 + 28px); overflow-x: auto; max-width: 100%; }
