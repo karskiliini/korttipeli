@@ -67,7 +67,7 @@ describe('moottorin tekstit englanniksi', () => {
   it('kasino: pinojen nimet, tilarivi ja pelin nimi englanniksi', async () => {
     await openEngineTable('kasino', 2, 'en');
     expect(screen.getByText(/^Table · \d+$/)).toBeInTheDocument();
-    expect(screen.getByText(/^Deck · \d+$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Deck$/)).toBeInTheDocument(); // ottopakalla ei korttimäärää
     expect(screen.getByText(/^Won pile \(seat 1\) · 0$/)).toBeInTheDocument();
     expect(screen.getByText('Deal 1, seat 1 to play. Score: 0 – 0 (target 16)')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Casino · table 3' })).toBeInTheDocument();
@@ -83,7 +83,7 @@ describe('moottorin tekstit englanniksi', () => {
   it('suomeksi teksti on täsmälleen moottorin oma', async () => {
     const { view } = await openEngineTable('kasino', 2, 'fi');
     expect(screen.getByText(view.status!)).toBeInTheDocument();
-    for (const p of view.piles) expect(screen.getAllByText(`${p.label} · ${p.count}`).length).toBeGreaterThan(0);
+    for (const p of view.piles) expect(screen.getAllByText(p.id === 'deck' ? p.label : `${p.label} · ${p.count}`).length).toBeGreaterThan(0);
   });
 
   it('sääntöeditori ja luontidialogi englanniksi', async () => {

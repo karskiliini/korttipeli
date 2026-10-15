@@ -12,6 +12,9 @@ export interface OptionsDrawerProps {
   /** Sääntö-popupit päällä (pelaajakohtainen, tallentuu paikallisesti). */
   rulePopups: boolean;
   setRulePopups: (v: boolean) => void;
+  /** Pelaamattomien korttien tummennus omassa kädessä (oletus päällä, tallentuu paikallisesti). */
+  dimUnplayable: boolean;
+  setDimUnplayable: (v: boolean) => void;
   onOpenRules: () => void;
   onClose: () => void;
 }
@@ -39,6 +42,10 @@ export function OptionsDrawer(p: OptionsDrawerProps) {
           <input type="checkbox" checked={p.rulePopups} onChange={(e) => p.setRulePopups(e.target.checked)} /> {t('options.rulePopups')}
         </label>
         <small className="muted">{t('options.rulePopupsHint')}</small>
+        <label className="toggle">
+          <input type="checkbox" checked={p.dimUnplayable} onChange={(e) => p.setDimUnplayable(e.target.checked)} /> {t('options.dimUnplayable')}
+        </label>
+        <small className="muted">{t('options.dimUnplayableHint')}</small>
         <label className="toggle">
           <input type="checkbox" checked={p.finnish} onChange={(e) => p.setFinnish(e.target.checked)} /> {t('table.finnishIndex')}
         </label>

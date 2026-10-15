@@ -162,3 +162,30 @@ export function quickPlayMove(cards: readonly string[], moves: readonly LabeledM
 export function pickUpMove(moves: readonly LabeledMove[]): LabeledMove | null {
   return moves.find((m) => (m.move as { type?: unknown }).type === 'pickUp') ?? null;
 }
+
+/** Pakkaan liittyvä siirto (paskahousun tryDeck, ristikontran playFromDeck): täsmälleen yksi laillinen -> klikattava pakka. */
+export function deckMove(moves: readonly LabeledMove[]): LabeledMove | null {
+  const m = moves.filter((x) => /deck/i.test(String((x.move as { type?: unknown }).type ?? '')) && cardsOf(x).length === 0);
+  return m.length === 1 ? m[0] : null;
+}
+
+/** Paskahousun "Neljä samaa" -valinta: siirrot burnFour (Kaada) ja keepFour (Älä kaada), jos laillisia. */
+export function fourChoice(moves: readonly LabeledMove[]): { burn: LabeledMove | null; keep: LabeledMove | null } | null {
+  const burn = moves.find((m) => m.move.type === 'burnFour') ?? null;
+  const keep = moves.find((m) => m.move.type === 'keepFour') ?? null;
+  return burn || keep ? { burn, keep } : null;
+}
+
+export function isFourChoiceMove(m: LabeledMove): boolean {
+  return m.move.type === 'burnFour' || m.move.type === 'keepFour';
+}
+
+/**
+ * Paskahousun käden lajittelu: punaiset kakkoset (hertta, ruutu) ovat pienimpiä, joten ne siirretään vasempaan laitaan
+ * ennen kolmosia (kun redTwoOrdinary on päällä). Muu järjestys (engine: 3…K, A, mustat 2) säilyy.
+ */
+export function sortHandRedTwos(hand: readonly string[], redTwoOrdinary: boolean): string[] {
+  if (!redTwoOrdinary) return [...hand];
+  const isRedTwo = (c: string): boolean => c[0] === '2' && (c[1] === 'H' || c[1] === 'D');
+  return [...hand.filter(isRedTwo), ...hand.filter((c) => !isRedTwo(c))];
+}

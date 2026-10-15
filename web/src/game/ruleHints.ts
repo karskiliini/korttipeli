@@ -6,8 +6,13 @@ import { cardsOf, sameCards } from './moves.ts';
 /** Avain on "pois päältä" -lippu, jotta oletus (ei arvoa) = popupit päällä. */
 export const RULE_POPUPS_OFF_KEY = 'korttipeli.rulePopupsOff';
 
-/** Popupin automaattinen sulkeutumisaika (ms). */
-export const RULE_POPUP_MS = 5200;
+/** Pelaamattomien korttien tummennus pois päältä (oletus: tummennus päällä). */
+export const DIM_OFF_KEY = 'korttipeli.dimUnplayableOff';
+
+/** Popupin (toast) näkyvissäoloaika (ms) ennen häipymistä. */
+export const RULE_POPUP_MS = 5000;
+/** Häipymisanimaation kesto (ms). */
+export const RULE_POPUP_EXIT_MS = 300;
 
 const PREFERRED_TYPES = ['play', 'trail', 'card'];
 
