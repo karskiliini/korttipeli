@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 10:15
+Päivitetty: 2026-10-15 10:20
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -284,7 +284,7 @@ Päivitetty: 2026-10-15 10:15
   Rajaus: popup vain kortin napautuksesta/"Miksi ei?" -napista, ei huutovaiheiden tms. hylkäyksistä; opas staattinen teksti + asetuslista.
 
 ## Seuraavaksi
-- Livetarkistus (Playwright + simulaattori) 15.10. tehdyille UI-ominaisuuksille: pikalyönti, kaato, käsiviuhka, sääntö-popupit, Options, Uusi peli/Poistu.
+- (TYÖN ALLA 10:20, aliagentit web + iOS) Livetarkistus (Playwright + simulaattori) 15.10. tehdyille UI-ominaisuuksille: pikalyönti, kaato, käsiviuhka, sääntö-popupit, Options, Uusi peli/Poistu.
 - Englanti: muut palvelimen virheet kuin "peli jo alkanut" katsomatta livenä (tulospaneelit tarkistettu web + iOS 15.10.; 15.10. klo 05:18 tarkistettu: fi/en-avainjoukot identtiset (80 srv.*), testit `server/test/i18n.test.ts` + `web/test/server-msg.test.ts` vihreät).
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
