@@ -7,6 +7,9 @@ import { getGame } from '@korttipeli/engine';
 import { SqliteStore } from '../src/store.ts';
 import { guest, sleep, startServer, TestClient } from './helpers.ts';
 
+// Autoplay-asiakkaat pelaavat viiveettä koko pelin: ilman isoa rajaa rate_limited pudottaa siirron ja peli jää odottamaan.
+const BIG = { rateLimitPerSec: 100000, rateBurst: 100000 };
+
 describe('legacyConfigDefaults restoressa', () => {
   it('vanha tallennettu paskahousu-config saa puuttuvat asetukset entisillä arvoilla ja replay täsmää', async () => {
     const legacy = getGame('paskahousu')!.legacyConfigDefaults as Record<string, unknown>;
@@ -16,7 +19,7 @@ describe('legacyConfigDefaults restoressa', () => {
     const dbPath = join(dir, 'test.sqlite');
     try {
       let store = new SqliteStore(dbPath);
-      let { server } = await startServer({ store });
+      let { server } = await startServer({ store, ...BIG });
       const a = await guest(server, 'Aino');
       const b = await guest(server, 'Beda');
       const ca = await TestClient.connect(server, a.token);
@@ -55,7 +58,7 @@ describe('legacyConfigDefaults restoressa', () => {
       db.close();
 
       store = new SqliteStore(dbPath);
-      ({ server } = await startServer({ store }));
+      ({ server } = await startServer({ store, ...BIG }));
       const ca2 = await TestClient.connect(server, a.token);
       const state = await ca2.waitFor((m) => m.type === 'table.state' && m.table.id === tableId);
       expect(state.table.status).toBe('playing');

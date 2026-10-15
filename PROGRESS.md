@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 13:55
+Päivitetty: 2026-10-15 14:05
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -352,6 +352,11 @@ Päivitetty: 2026-10-15 13:55
   `seats`-tauluun (sqlite + pg, idempotentti migraatio kuten `bot_avatar`), luetaan restoressa → uudelleenkäynnistyksen jälkeenkin
   Uusi peli vapauttaa bottikorvikkeen. Testit `rematch.test.ts` (kaatuu ilman korjausta) + Store-sopimustesti. TS 1616 ok
   (+26 pg ohitettu), Postgres-ajo Dockerissa 293/293 (server, 2 ajoa; ensimmäinen ajo kaatui kerran kontin käynnistyessä), typecheck ok, lint 0 virhettä.
+- **Satunnaisesti kaatunut `legacy-restore.test.ts` korjattu (15.10. klo 14:05):** kaatui n. 1/12 ajossa myös yksinään (`game.over`
+  ei 20 s:ssa). Juurisyy diagnostiikalla: viiveettä pelaava autoplay-testiasiakas ylitti WS-viestirajan (20/s, purske 40) pitkässä
+  paskahousussa → `rate_limited`, siirto putosi eikä asiakas yritä uudelleen → peli odotti. Ei palvelin- eikä engine-virhe (engine-simulaatio
+  300 + 300 peliä vanhoilla ja uusilla asetuksilla: ei kiertoa, enintään 260 siirtoa). Testi nostaa rajan kuten `allgames`/`rematch`.
+  Ennen 3/36 kaatui, nyt 0/36. Muut autoplay-testit (ristiseiska) jäävät purskerajan alle. TS 1616 ok (+26 pg ohitettu), typecheck ok, lint 0 virhettä.
 
 ## Seuraavaksi
 - Katsomatta livenä: macOS-hover (headless-ympäristössä `screencapture` ei toimi), pakan kerrosrajat tarkasti (vain yksikkötestit), ääni.
