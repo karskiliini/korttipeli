@@ -38,7 +38,7 @@ export interface HarnessOptions {
   blockUser?: (token: string, userId: string) => Promise<void>;
   unblockUser?: (token: string, userId: string) => Promise<void>;
   /** Korvaa yhteyden request-vastauksen (esim. heittää ServerErrorin). */
-  request?: (m: ClientMessage) => Promise<unknown>;
+  request?: (m: ClientMessage) => Promise<{ tableId?: string }>;
 }
 
 export interface Harness {
