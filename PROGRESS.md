@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 13:00
+Päivitetty: 2026-10-15 13:30
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -329,11 +329,17 @@ Päivitetty: 2026-10-15 13:00
   englanniksi. Korjattu (80f1238): 390 px / 3 paikkaa kaadon ja neljä samaa -tilan aikana tilarivi jäi oman avatarin alle → `.felt[data-seats='3']`
   korkeampi. Katsomatta: Uusi peli 390 px:llä, toast Reduce Motionilla, ääni. Huomio: Kaada/Älä kaada -napit ilmestyvät ennen kuin lyöntilento
   on perillä. TS 1610 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä.
+- **Kaada/Älä kaada vasta lennon jälkeen (15.10. klo 13:30, 2fd690f + 9b57b75):** web (`TableScreen.tsx`: napit kun `flights` tyhjä) ja iOS
+  (`MoveSelection.fourChoiceReady`, burnFour/keepFour piilossa `flightBatches`-aikana); reduced motion → heti. Livenä: web 390 px — napit
+  3,0 s kohdalla lennon laskeutuessa, RM heti; iPhone 17 — napit 1,8 s lyönnistä, RM 0,33 s, Kaada/Älä kaada ok (`testFourOfKind` mittaa ajan).
+  Web livenä myös: Uusi peli 390 px (napit mahtuvat, uusi jako alkaa) ja sääntö-toast reduced motionilla (1280 + 390 px, katoaa ~5 s,
+  sulkeutuu klikkauksella) — ok. TS 1612 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä, Swift 255 ok, iOS Simulator -build ok.
+  Huomio: yksi CDP-skriptin 2 p. paskahousu ("pelaa aina ensimmäinen laillinen siirto") ei päättynyt 420 s:ssa, muut 68–96 s;
+  todennäköisesti skriptin strategian silmukka, ei selvitetty.
 
 ## Seuraavaksi
-- Katsomatta livenä: macOS-hover (headless-ympäristössä `screencapture` ei toimi), pakan kerrosrajat tarkasti (vain yksikkötestit),
-  web: Uusi peli 390 px:llä ja toast Reduce Motionilla. Web-livetarkistus tehdään jatkossa headless-Chromiumilla CDP:llä (Playwright-MCP:tä ei sallittu).
-- Harkittava: Kaada/Älä kaada -napit vasta lyöntilennon jälkeen (web; iOS tarkistettava).
+- Katsomatta livenä: macOS-hover (headless-ympäristössä `screencapture` ei toimi), pakan kerrosrajat tarkasti (vain yksikkötestit), ääni.
+  Web-livetarkistus tehdään headless-Chromiumilla CDP:llä (Playwright-MCP:tä ei sallittu).
 - Englanti: muut palvelimen virheet kuin "peli jo alkanut" katsomatta livenä (tulospaneelit tarkistettu web + iOS 15.10.; 15.10. klo 05:18 tarkistettu: fi/en-avainjoukot identtiset (80 srv.*), testit `server/test/i18n.test.ts` + `web/test/server-msg.test.ts` vihreät).
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
