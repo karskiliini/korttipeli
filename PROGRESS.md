@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 05:10
+Päivitetty: 2026-10-15 05:15
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -247,7 +247,7 @@ Päivitetty: 2026-10-15 05:10
   ja ramina 2 p. ("Seat 1 reached 10 points and won the game (pot 8)") — ei suomea, ei leikkautumista; sovelluskoodia ei muutettu.
   Ramina päättyy nopeasti vain autopilotilla (`TEST_RUNNER_KP_TURN_TIMEOUT=1`) + palvelin `botDelayMs: 0`; käsin pelaten 400–550 s → 2–9 p.
   Huomio: muiden pelien kuin kasinon tulosotsikot käyttävät paikkanumeroa ("Seat 1"/"Paikka 1") nimen sijaan (enginen yleinen tapa).
-- **Tilannetarkistukset 15.10. klo 04:25, 04:30, 04:41, 05:05 ja 05:10:** rules/ ja SPEC ennallaan 14.10. klo 23:52 jälkeen. TS 1411 ok (05:05; +25 pg ohitettu), typecheck ok,
+- **Tilannetarkistukset 15.10. klo 04:25, 04:30, 04:41, 05:05, 05:10 ja 05:15:** rules/ ja SPEC ennallaan 14.10. klo 23:52 jälkeen. TS 1411 ok (05:05; +25 pg ohitettu), typecheck ok,
   lint 0 virhettä (22 varoitusta). Ilman käyttäjää tehtävää SPEC-työtä ei ole; jäljellä vain käyttäjän päätöksiä vaativat kohdat alla.
 - **Tulosotsikot pelaajien nimillä kaikissa peleissä (15.10. klo 05, 194c6bb):** tulosavaimille `.named`-muunnelmat
   (engine msg-fi/en + iOS String Catalog), `namedResultMsg` (TS) / `Msg.named` (Swift) vaihtaa paikkaparametrit nimiksi;
