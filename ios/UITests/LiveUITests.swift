@@ -565,14 +565,19 @@ final class LiveUITests: XCTestCase {
     /// Kaato: autopilot pelaa; kun "Kaato!"-teksti havaitaan, kirjataan aika (KAATO t=...) videon kehysten tunnistamiseen
     /// ja otetaan kuvasarja kp-kaato2-<n>.png. Ajetaan `simctl io recordVideo`n kanssa.
     func testKaato() {
-        launch(ProcessInfo.processInfo.environment["KP_DEMO"] ?? "paskahousu::3")
+        let env = ProcessInfo.processInfo.environment
+        let lang = env["KP_LANG"] ?? "fi"
+        // KP_SHOT_PREFIX: kuvien nimen alku (oletus kaato2); teksti kielen mukaan (fi "Kaato!", en "Burn!").
+        let prefix = env["KP_SHOT_PREFIX"] ?? "kaato2"
+        let label = lang == "en" ? "Burn!" : "Kaato!"
+        launch(env["KP_DEMO"] ?? "paskahousu::3", lang: lang)
         let t0 = Date()
-        let end = t0.addingTimeInterval(Double(ProcessInfo.processInfo.environment["KP_WATCH_SECONDS"] ?? "") ?? 150)
+        let end = t0.addingTimeInterval(Double(env["KP_WATCH_SECONDS"] ?? "") ?? 150)
         var bursts = 0
         while Date() < end, bursts < 3 {
-            if app.staticTexts["Kaato!"].exists {
+            if app.staticTexts[label].exists {
                 print(String(format: "KAATO t=%.2f", Date().timeIntervalSince(t0)))
-                for i in 0..<8 { shot("kaato2-\(bursts)-\(i)"); print(String(format: "KAATO shot %d t=%.2f", i, Date().timeIntervalSince(t0))); wait(0.2) }
+                for i in 0..<8 { shot("\(prefix)-\(bursts)-\(i)"); print(String(format: "KAATO shot %d t=%.2f", i, Date().timeIntervalSince(t0))); wait(0.2) }
                 bursts += 1; wait(3)
             }
         }
