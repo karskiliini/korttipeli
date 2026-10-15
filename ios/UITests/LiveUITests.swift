@@ -112,6 +112,49 @@ final class LiveUITests: XCTestCase {
         try? seen.sorted().joined(separator: "\n").write(toFile: "\(ProcessInfo.processInfo.environment["KP_SHOTS"] ?? "/tmp")/kp-i18n-\(tag).txt", atomically: true, encoding: .utf8)
     }
 
+    /// Pelaa pelin loppuun (ensimmäinen siirtopainike / käsikortti + siirtopainike) ja tallentaa lopputulospaneelin
+    /// kuvat sekä kaikki näkyvät tekstit (kp-result-<tag>.txt). Käyttö: `TEST_RUNNER_KP_DEMO=ristikontra TEST_RUNNER_KP_LANG=en`.
+    func testResultEnglish() {
+        let demo = ProcessInfo.processInfo.environment["KP_DEMO"] ?? "ristikontra"
+        let lang = ProcessInfo.processInfo.environment["KP_LANG"] ?? "en"
+        let tag = demo.replacingOccurrences(of: ":", with: "-") + "-" + lang
+        let over = lang == "en" ? "Game over" : "Peli päättyi"
+        launch(demo, lang: lang)
+        wait(4)
+        let end = Date().addingTimeInterval(Double(ProcessInfo.processInfo.environment["KP_TOUR_SECONDS"] ?? "") ?? 600)
+        var i = 0
+        func dump(_ name: String) {
+            guard let root = try? app.snapshot() else { return }
+            var lines: [String] = []
+            func walk(_ s: XCUIElementSnapshot) {
+                if !s.label.isEmpty { lines.append("\(s.elementType.rawValue)\t\(s.label)") }
+                s.children.forEach(walk)
+            }
+            walk(root)
+            try? lines.joined(separator: "\n").write(toFile: "\(ProcessInfo.processInfo.environment["KP_SHOTS"] ?? "/tmp")/kp-result-\(tag)-\(name).txt", atomically: true, encoding: .utf8)
+        }
+        while Date() < end {
+            i += 1
+            if app.staticTexts[over].exists {
+                wait(1); shot("result-\(tag)-1"); dump("1")
+                app.swipeUp(); wait(0.5); shot("result-\(tag)-2"); dump("2")
+                return
+            }
+            if i % 10 == 0 { shot("result-\(tag)-progress") }
+            if app.staticTexts["Your turn"].exists || app.staticTexts["Sinun vuorosi"].exists {
+                if let b = moveButtons().first { b.tap(); wait(0.5); continue }
+                for c in handCards() {
+                    c.tap(); wait(0.2)
+                    if let b = moveButtons().first { b.tap(); break }
+                    if let clear = app.buttons.matching(NSPredicate(format: "label IN {'Clear selection','Tyhjennä valinta'}")).allElementsBoundByIndex.first { clear.tap() }
+                }
+            }
+            wait(0.5)
+        }
+        shot("result-\(tag)-timeout"); dump("timeout")
+        XCTFail("Peli ei päättynyt ajassa")
+    }
+
     /// Palvelimen table.notice (vuoromuistutus): ei pelaa, odottaa muistutusta ja kuvaa sekunnin välein.
     /// Käyttö: `TEST_RUNNER_KP_TURN_TIMEOUT=24 TEST_RUNNER_KP_LANG=en`. Kuvat: kp-notice-<kieli>-<n>.png.
     func testNotice() {
