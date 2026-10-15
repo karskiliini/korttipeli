@@ -43,6 +43,8 @@ export interface SeatRow {
   isBot: boolean;
   /** Bottipaikan hahmo (pysyvä; puuttuu/null = ei valittu vielä tai ihmispaikka). */
   botAvatarId?: string | null;
+  /** Ihminen jätti paikan kesken pelin ja bottikorvike vapautuu uusinnassa (puuttuu = false). */
+  vacated?: boolean;
 }
 
 export interface GameRow {
@@ -194,6 +196,10 @@ export class SqliteStore implements Store {
     if (!seatCols.some((c) => c.name === 'bot_avatar')) {
       this.db.exec('ALTER TABLE seats ADD COLUMN bot_avatar TEXT');
     }
+    // Kesken pelin jätetty paikka säilyy uudelleenkäynnistyksen yli (uusinta vapauttaa sen).
+    if (!seatCols.some((c) => c.name === 'vacated')) {
+      this.db.exec('ALTER TABLE seats ADD COLUMN vacated INTEGER NOT NULL DEFAULT 0');
+    }
     // Uusinnan jakaja (lisätty Uusi peli -toiminnon yhteydessä).
     const gameCols = this.db.prepare('PRAGMA table_info(games)').all() as { name: string }[];
     if (!gameCols.some((c) => c.name === 'dealer')) {
@@ -340,13 +346,13 @@ export class SqliteStore implements Store {
   }
   async getSeats(tableId: string): Promise<SeatRow[]> {
     return this.all('SELECT * FROM seats WHERE table_id = ? ORDER BY idx', tableId).map((r) => ({
-      tableId: r.table_id, index: r.idx, userId: r.user_id, isBot: !!r.is_bot, botAvatarId: r.bot_avatar ?? null,
+      tableId: r.table_id, index: r.idx, userId: r.user_id, isBot: !!r.is_bot, botAvatarId: r.bot_avatar ?? null, vacated: !!r.vacated,
     }));
   }
   async setSeat(s: SeatRow): Promise<void> {
     this.run(
-      'INSERT INTO seats (table_id, idx, user_id, is_bot, bot_avatar) VALUES (?,?,?,?,?) ON CONFLICT (table_id, idx) DO UPDATE SET user_id = excluded.user_id, is_bot = excluded.is_bot, bot_avatar = excluded.bot_avatar',
-      s.tableId, s.index, s.userId, s.isBot ? 1 : 0, s.isBot ? (s.botAvatarId ?? null) : null,
+      'INSERT INTO seats (table_id, idx, user_id, is_bot, bot_avatar, vacated) VALUES (?,?,?,?,?,?) ON CONFLICT (table_id, idx) DO UPDATE SET user_id = excluded.user_id, is_bot = excluded.is_bot, bot_avatar = excluded.bot_avatar, vacated = excluded.vacated',
+      s.tableId, s.index, s.userId, s.isBot ? 1 : 0, s.isBot ? (s.botAvatarId ?? null) : null, s.isBot && s.vacated ? 1 : 0,
     );
   }
 

@@ -418,7 +418,7 @@ export class TableManager {
       if (rec.row.status === 'playing') {
         // Kesken pelin: paikka siirtyy botille, peli jatkuu.
         const botAvatarId = this.pickAvatar(rec, index);
-        await this.o.store.setSeat({ tableId: rec.row.id, index, userId: null, isBot: true, botAvatarId });
+        await this.o.store.setSeat({ tableId: rec.row.id, index, userId: null, isBot: true, botAvatarId, vacated: true });
         rec.slots[index] = { user: null, isBot: true };
         rec.botAvatars.set(index, botAvatarId);
         rec.vacated.add(index);
@@ -1110,6 +1110,7 @@ export class TableManager {
       const rec = this.makeRec(row, module, slots);
       for (const id of await store.getTableBans(row.id)) rec.bans.add(id);
       // Bottien hahmot tallennetusta; vanhoille riveille (ei hahmoa) valitaan ja tallennetaan nyt.
+      for (const sr of seatRows) if (sr.isBot && sr.vacated && sr.index < slots.length) rec.vacated.add(sr.index);
       for (const sr of seatRows) if (sr.isBot && sr.botAvatarId && sr.index < slots.length) rec.botAvatars.set(sr.index, sr.botAvatarId);
       for (const sr of seatRows) {
         if (!sr.isBot || sr.botAvatarId || sr.index >= slots.length) continue;

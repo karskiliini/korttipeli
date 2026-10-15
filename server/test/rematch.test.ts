@@ -197,6 +197,35 @@ describe('Uusi peli ja Poistu', () => {
     expect(await store.getGamesByTable(tableId)).toHaveLength(2);
   }, 40000);
 
+  it('kesken pelin lähteneen paikka vapautuu uusinnassa myös uudelleenkäynnistyksen jälkeen', async () => {
+    const { server, store } = await start({ botDelayMs: 100000 });
+    const [a, b] = [await guest(server, 'Aino'), await guest(server, 'Beda')];
+    const [ca, cb] = [await TestClient.connect(server, a.token), await TestClient.connect(server, b.token)];
+    const tableId = (await ca.request({
+      type: 'table.create', gameType: 'ristiseiska', variantConfig: {}, seats: 3, visibility: 'public', turnTimeoutSec: 0,
+    })).tableId as string;
+    await cb.request({ type: 'table.join', tableId });
+    await ca.request({ type: 'table.addBot', tableId });
+    await ca.waitFor((m) => m.type === 'table.state' && m.table.status === 'playing');
+    expect((await cb.request({ type: 'table.leave', tableId })).type).toBe('ok');
+    expect((await store.getSeats(tableId)).filter((x) => x.vacated)).toHaveLength(1);
+    await server.close();
+    servers.length = 0;
+    // Uudelleenkäynnistys samalla tallennuksella: vapautuva paikka palautuu tietokannasta.
+    const s2 = await start({ store, botDelayMs: 0 });
+    const ca2 = await TestClient.connect(s2.server, a.token);
+    await ca2.waitFor((m) => m.type === 'game.view');
+    ca2.autoplay = true;
+    ca2.kick(tableId);
+    await ca2.waitFor((m) => m.type === 'game.over', 30000);
+    const waiting = ca2.waitNext((m) => m.type === 'table.state' && m.table.status === 'waiting');
+    expect((await ca2.request({ type: 'table.rematch', tableId })).type).toBe('ok');
+    const st = await waiting;
+    expect(st.table.seats.filter((x: Msg) => !x.user && !x.isBot)).toHaveLength(1);
+    expect(st.table.seats.filter((x: Msg) => x.isBot)).toHaveLength(1);
+    expect((await store.getSeats(tableId)).some((x) => x.vacated)).toBe(false);
+  }, 60000);
+
   it('uusinnan jakaja säilyy uudelleenkäynnistyksessä (replay: sama käsi ja aloittaja)', async () => {
     const { server, store } = await start({ botDelayMs: 100000 });
     const a = await guest(server, 'Aino');

@@ -82,6 +82,7 @@ export class PgStore implements Store {
       await client.query(sql);
       // Migraatiot (vanhoille kannoille): ALTER TABLE ... ADD COLUMN IF NOT EXISTS.
       await client.query('ALTER TABLE seats ADD COLUMN IF NOT EXISTS bot_avatar TEXT');
+      await client.query('ALTER TABLE seats ADD COLUMN IF NOT EXISTS vacated BOOLEAN NOT NULL DEFAULT FALSE');
       await client.query('ALTER TABLE push_tokens ADD COLUMN IF NOT EXISTS lang TEXT');
       await client.query('ALTER TABLE games ADD COLUMN IF NOT EXISTS dealer INTEGER');
       await client.query('COMMIT');
@@ -228,13 +229,13 @@ export class PgStore implements Store {
   }
   async getSeats(tableId: string): Promise<SeatRow[]> {
     return (await this.rows('SELECT * FROM seats WHERE table_id = $1 ORDER BY idx', [tableId])).map((r) => ({
-      tableId: r.table_id, index: r.idx, userId: r.user_id, isBot: !!r.is_bot, botAvatarId: r.bot_avatar ?? null,
+      tableId: r.table_id, index: r.idx, userId: r.user_id, isBot: !!r.is_bot, botAvatarId: r.bot_avatar ?? null, vacated: !!r.vacated,
     }));
   }
   async setSeat(s: SeatRow): Promise<void> {
     await this.exec(
-      'INSERT INTO seats (table_id, idx, user_id, is_bot, bot_avatar) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (table_id, idx) DO UPDATE SET user_id = EXCLUDED.user_id, is_bot = EXCLUDED.is_bot, bot_avatar = EXCLUDED.bot_avatar',
-      [s.tableId, s.index, s.userId, s.isBot, s.isBot ? (s.botAvatarId ?? null) : null],
+      'INSERT INTO seats (table_id, idx, user_id, is_bot, bot_avatar, vacated) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (table_id, idx) DO UPDATE SET user_id = EXCLUDED.user_id, is_bot = EXCLUDED.is_bot, bot_avatar = EXCLUDED.bot_avatar, vacated = EXCLUDED.vacated',
+      [s.tableId, s.index, s.userId, s.isBot, s.isBot ? (s.botAvatarId ?? null) : null, s.isBot && !!s.vacated],
     );
   }
 

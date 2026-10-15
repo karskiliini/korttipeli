@@ -255,6 +255,20 @@ for (const backend of backends) describe.skipIf(!backend.enabled)(backend.name, 
     expect((await s.getSeats('t1')).map((x) => x.botAvatarId)).toEqual(['tesla', null, null]);
   });
 
+  it('paikan vacated-lippu tallentuu ja nollautuu seuraavassa setSeatissa', async () => {
+    const s = await open();
+    await s.createUser(user('u1'));
+    await s.insertTable(table('t1', 'u1'), [
+      { tableId: 't1', index: 0, userId: 'u1', isBot: false },
+      { tableId: 't1', index: 1, userId: null, isBot: false },
+    ]);
+    expect((await s.getSeats('t1')).map((x) => x.vacated)).toEqual([false, false]);
+    await s.setSeat({ tableId: 't1', index: 0, userId: null, isBot: true, botAvatarId: 'tesla', vacated: true });
+    expect((await s.getSeats('t1')).map((x) => x.vacated)).toEqual([true, false]);
+    await s.setSeat({ tableId: 't1', index: 0, userId: null, isBot: false });
+    expect((await s.getSeats('t1')).map((x) => x.vacated)).toEqual([false, false]);
+  });
+
   it('estot: idempotentti lisäys, järjestys, poisto ja tilin poisto siivoaa molemmat suunnat', async () => {
     const s = await open();
     for (const id of ['u1', 'u2', 'u3']) await s.createUser(user(id));

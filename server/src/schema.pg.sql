@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS seats (
   user_id  TEXT REFERENCES users(id),
   is_bot   BOOLEAN NOT NULL DEFAULT FALSE,
   bot_avatar TEXT,                                -- bottipaikan hahmo (pysyvä)
+  vacated  BOOLEAN NOT NULL DEFAULT FALSE,        -- ihmisen kesken pelin jättämä paikka (vapautuu uusinnassa)
   PRIMARY KEY (table_id, idx)
 );
 
