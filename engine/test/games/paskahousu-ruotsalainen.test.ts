@@ -110,9 +110,10 @@ describe('ruotsalainen A2: avoimet pöytäkortit useita kerralla', () => {
     expect(r.state.out[0]).toBe(false);
     expect(moves(ok(r.state, 1, { type: 'pickUp' }).state, 0).every((m) => m.type === 'playHidden')).toBe(true);
   });
-  it('multiCardMaxRank rajaa: oletuksella 7 kahdeksikkoja ei lyödä yhdessä, seiskat kyllä', () => {
-    expect(sizes(moves(tableSetup(['8H', '8S'], { pile: ['4C'] })), 'playTable')).toEqual([1, 1]);
-    expect(sizes(moves(tableSetup(['7H', '7S'], { pile: ['4C'] })), 'playTable').sort()).toEqual([1, 1, 2]);
+  it('multiCardMaxRank rajaa: rajalla 7 kahdeksikkoja ei lyödä yhdessä, seiskat kyllä', () => {
+    expect(sizes(moves(tableSetup(['8H', '8S'], { config: { multiCardMaxRank: 7 }, pile: ['4C'] })), 'playTable')).toEqual([1, 1]);
+    expect(sizes(moves(tableSetup(['8H', '8S'], { pile: ['4C'] })), 'playTable').sort()).toEqual([1, 1, 2]);
+    expect(sizes(moves(tableSetup(['7H', '7S'], { config: { multiCardMaxRank: 7 }, pile: ['4C'] })), 'playTable').sort()).toEqual([1, 1, 2]);
     expect(sizes(moves(tableSetup(['8H', '8S'], { config: { multiCardMaxRank: 3 }, pile: ['4C'] })), 'playTable')).toEqual([1, 1]);
   });
   it('vain samanarvoisia: eriarvoiset pöytäkortit eivät käy pareina', () => {
@@ -169,7 +170,8 @@ describe('ruotsalainen A2: avoimet pöytäkortit useita kerralla', () => {
 });
 
 describe('ruotsalainen A3: kaatokortit yksi kerrallaan (käsi ja pöytä)', () => {
-  const burn = { multiCardMaxRank: 15 };
+  // kaatoSingle pois: testataan ruotsalaisen tilan alkuperäistä (14.10.) kaatokorttisääntöä.
+  const burn = { multiCardMaxRank: 15, kaatoSingle: false, twoSingle: false };
   it('kaatava 10 (3–9:n päälle) kädestä vain yksin', () => {
     const s = setup({ config: burn, hands: [['TH', 'TS', '4C'], other], pile: ['5D'] });
     const plays = moves(s).filter((m) => m.type === 'play') as { cards: Card[] }[];
@@ -215,9 +217,9 @@ describe('ruotsalainen A3: kaatokortit yksi kerrallaan (käsi ja pöytä)', () =
     expect(sizes(moves(s), 'play').sort()).toEqual([1, 1, 1, 2, 2, 2, 3]);
   });
   it('peruspeli (ei faceDownTableCards) ennallaan: kaatajat saa lyödä useana', () => {
-    const s = setup({ config: { faceDownTableCards: false, multiCardMaxRank: 15 }, hands: [['TH', 'TS'], other], pile: ['5D'] });
+    const s = setup({ config: { faceDownTableCards: false, multiCardMaxRank: 15, kaatoSingle: false }, hands: [['TH', 'TS'], other], pile: ['5D'] });
     expect(sizes(moves(s), 'play').sort()).toEqual([1, 1, 2]);
-    const d = setup({ config: { faceDownTableCards: false, multiCardMaxRank: 15 }, hands: [['TH', 'TS'], other] });
+    const d = setup({ config: { faceDownTableCards: false, multiCardMaxRank: 15, kaatoSingle: false }, hands: [['TH', 'TS'], other] });
     expect(sizes(moves(d), 'play').sort()).toEqual([1, 1, 2]);
   });
 });
@@ -350,4 +352,17 @@ describe('ruotsalainen: satunnaispelit ja invariantit', () => {
   it('standardiharness (replay-determinismi) ruotsalaisella ja moninkertaisilla pöytäkorteilla', () => {
     runPlayouts(paskahousu, cfg({ multiCardMaxRank: 15 }), [2, 3, 4], 8, { choose: choose as never });
   }, 60000);
+});
+
+describe('ruotsalainen 15.10.: uudet oletukset pöydällä', () => {
+  it('oletuksella K asti useita, 10 ja kaatokortti-ässä aina yksin (myös tavallisena lyöntinä)', () => {
+    expect(sizes(moves(tableSetup(['9H', '9S', '9D'], { pile: ['4C'] })), 'playTable').sort()).toEqual([1, 1, 1, 2, 2, 2, 3]);
+    expect(sizes(moves(tableSetup(['TH', 'TS'], { pile: ['TC'] })), 'playTable')).toEqual([1, 1]);
+    expect(sizes(moves(tableSetup(['AH', 'AS'], { pile: ['5D'] })), 'playTable')).toEqual([1, 1]);
+  });
+  it('kovat kakkoset pöydältä yksitellen riippumatta twoSingle-asetuksesta', () => {
+    const base = { config: { multiCardMaxRank: 15 }, pile: ['9C'] as Card[] };
+    expect(sizes(moves(tableSetup(['2H', '2S'], base)), 'playTable')).toEqual([1, 1]);
+    expect(sizes(moves(tableSetup(['2H', '2S'], { ...base, config: { multiCardMaxRank: 15, twoSingle: false } })), 'playTable')).toEqual([1, 1]);
+  });
 });

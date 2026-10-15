@@ -38,6 +38,16 @@
 //   kakkonen on tavallinen pienin kortti (arvo 2) eikä sillä ole erityisvoimia.
 // - multiCardMaxRank: useita samanarvoisia kortteja saa lyödä kerralla, jos kortin arvo (3–13, ässä 14,
 //   kakkonen 15) on enintään tämä; 15 = ei rajaa. Kaikki suitit-yhdistelmät ovat erillisiä siirtoja.
+//   TULKINTA (käyttäjä 15.10.): avain multiCardMaxRank on käyttäjän "multiPlayMaxRank" (nimi säilytetään,
+//   tallennetut configit käyttävät sitä); oletus 13 (K). kaatoSingle (oletus päällä): 10 ja kaatokortti-ässä
+//   (ei aceIsHigh14; sen kanssa ässä on tavallinen kortti, jota koskee vain multiCardMaxRank ≥ 14) lyödään
+//   aina yksitellen kaikista lähteistä (käsi, pöytä, valepaskan ilmoitettu arvo). Pois päältä: entinen
+//   käytös (ruotsalaisessa tilassa vain kaatava/kuollut kaatokortti yksin, burnerSingleOnly). twoSingle
+//   (oletus päällä): kova (hardTwo) tai nollaava (anyOnTwo) kakkonen yksitellen kaikista lähteistä. Pois
+//   päältä: kädestä/ilmoituksesta kakkosia vain multiCardMaxRank-rajalla (15 = ei rajaa), mutta pöytäkortti-
+//   kakkoset ovat silti yksitellen (14.10. ruotsalainen sääntö). Ilman hardTwo/anyOnTwo kakkonen on tavallinen.
+//   Vanhoille tallennetuille peleille (ei näitä avaimia) palvelin täyttää restoressa kaatoSingle/twoSingle
+//   = false (GameModule.legacyConfigDefaults), jolloin replay on entisellään.
 // - minRankForFaceCards: kuvakortin (J/Q/K) saa lyödä vain päälle, jonka arvo on vähintään tämä
 //   (tyhjään pöytään saa aina). 3 = ei rajoitusta.
 // - fourOfKindBurns: jos pinon neljä päällimmäistä korttia ovat samanarvoiset, pino poistetaan ja
@@ -165,6 +175,8 @@ export interface PaskahousuConfig {
   hardTwo: boolean;
   anyOnTwo: boolean;
   multiCardMaxRank: number;
+  kaatoSingle: boolean;
+  twoSingle: boolean;
   minRankForFaceCards: number;
   fourOfKindBurns: boolean;
   faceDownTableCards: boolean;
@@ -282,9 +294,25 @@ export const configSchema: ConfigSchema = {
       titleEn: 'Multiple cards up to rank',
       description: 'Samanarvoisia kortteja saa lyödä kerralla, jos arvo on enintään tämä (J=11, Q=12, K=13, A=14, 15 = ei rajaa).',
       descriptionEn: 'Cards of equal rank can be played together if the rank is at most this (J=11, Q=12, K=13, A=14, 15 = no limit).',
-      default: 7,
+      default: 13,
       minimum: 3,
       maximum: 15,
+    },
+    kaatoSingle: {
+      type: 'boolean',
+      title: 'Kaatokortit yksitellen',
+      titleEn: 'Burning cards one at a time',
+      description: '10 lyödään aina yksi kerrallaan; samoin ässä, kun se on kaatokortti (ei "Ässä ylin"). Ilman tätä ruotsalaisessa tavassa vain kaatava tai kuollut kaatokortti on yksittäin.',
+      descriptionEn: 'A 10 is always played one at a time; so is the ace when it is a burning card (not "Ace high"). Without this, in the Swedish style only a burning or dead burning card is played singly.',
+      default: true,
+    },
+    twoSingle: {
+      type: 'boolean',
+      title: 'Kovat kakkoset yksitellen',
+      titleEn: 'Hard twos one at a time',
+      description: 'Kova tai nollaava kakkonen lyödään aina yksi kerrallaan (käsi, pöytäkortit ja valepaskan ilmoitus). Ilman tätä kädestä saa lyödä useita; pöytäkortit lyödään silti yksitellen.',
+      descriptionEn: 'A hard or zeroing two is always played one at a time (hand, table cards and bluff claims). Without this several may be played from the hand; table cards are still played singly.',
+      default: true,
     },
     minRankForFaceCards: {
       type: 'integer',
@@ -398,9 +426,16 @@ function burnKind(cfg: PaskahousuConfig, topBefore: number | null, rank: number)
   return null;
 }
 
+/**
+ * Saako tämän arvon (tai valepaskassa ilmoituksen) lyödä useita kerralla: arvoraja multiCardMaxRank
+ * ja asetusten kaatokortti-/kakkosrajoitukset (kaatoSingle, twoSingle) kaikissa lähteissä.
+ */
 function multiAllowed(cfg: PaskahousuConfig, rank: number): boolean {
   const v = rank === 1 ? 14 : rank === 2 ? 15 : rank;
-  return v <= cfg.multiCardMaxRank;
+  if (v > cfg.multiCardMaxRank) return false;
+  if (cfg.kaatoSingle && (rank === 10 || (rank === 1 && !cfg.aceIsHigh14))) return false;
+  if (cfg.twoSingle && rank === 2 && (cfg.hardTwo || cfg.anyOnTwo)) return false;
+  return true;
 }
 
 /** Kaikki k-kokoiset osajoukot (järjestys säilyy); identtiset osajoukot (kaksi pakkaa) vain kerran. */
@@ -779,6 +814,7 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
   maxPlayers: 8,
   configSchema,
   presets,
+  legacyConfigDefaults: { kaatoSingle: false, twoSingle: false },
 
   fullDeck(config: PaskahousuConfig): Card[] {
     return config.twoDecks ? [...standardDeck(), ...standardDeck()] : standardDeck();

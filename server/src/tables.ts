@@ -1009,6 +1009,12 @@ export class TableManager {
         logger.error(`Pöytä ${row.id}: tuntematon peli ${row.gameType}`);
         continue;
       }
+      // Myöhemmin lisätyt asetukset: vanhat tallennetut configit saavat entisen käytöksen (replay-turva).
+      if (module.legacyConfigDefaults) {
+        for (const [k, v] of Object.entries(module.legacyConfigDefaults)) {
+          if (!Object.hasOwn(row.variantConfig, k)) row.variantConfig = { ...row.variantConfig, [k]: v };
+        }
+      }
       const seatRows = seatsByTable.get(row.id) ?? [];
       const slots: Slot[] = Array.from({ length: row.seats }, (_, i) => {
         const s = seatRows.find((r) => r.index === i);

@@ -165,6 +165,12 @@ export interface GameModule<
   defaultPlayers?: number;
   configSchema: ConfigSchema;
   presets: ConfigPreset<C>[];
+  /**
+   * Valinnainen: arvot asetuksille, jotka lisättiin schemaan sen jälkeen kun pöytä tallennettiin. Palvelin
+   * täyttää ne restoressa puuttuviin avaimiin ennen replayta, jotta vanhat pelit toistuvat entisillä säännöillä
+   * (uusi oletus ei muuta niiden laillisuutta).
+   */
+  legacyConfigDefaults?: Partial<C>;
 
   /** Koko pakka tällä konfiguraatiolla (korttien säilyvyystestiä varten). */
   fullDeck(config: C, numPlayers: number): Card[];

@@ -234,7 +234,7 @@ describe('paskahousu: pelaaminen', () => {
 
 describe('paskahousu: useat kortit', () => {
   it('samanarvoisia saa lyödä kerralla enintään multiCardMaxRank asti', () => {
-    const s = setup({ hands: [['6H', '6S', '6D', '9H', '9S', ...filler.slice(0, 1)], ['5C', '6C']], pile: ['4H'] });
+    const s = setup({ config: { multiCardMaxRank: 7 }, hands: [['6H', '6S', '6D', '9H', '9S', ...filler.slice(0, 1)], ['5C', '6C']], pile: ['4H'] });
     expect(has(s, play('6H', '6S'))).toBe(true);
     expect(has(s, play('6H', '6S', '6D'))).toBe(true);
     expect(has(s, play('9H', '9S'))).toBe(false);
@@ -244,7 +244,7 @@ describe('paskahousu: useat kortit', () => {
     expect(r.state.pile).toEqual(['4H', '6H', '6S']);
   });
   it('multiCardMaxRank 15 sallii kaikki, 3 estää kaikki paitsi kolmoset', () => {
-    const a = setup({ config: { multiCardMaxRank: 15 }, hands: [['KH', 'KS', '2H', '2S', 'QC'], ['5C', '6C']], pile: ['4H'] });
+    const a = setup({ config: { multiCardMaxRank: 15, twoSingle: false }, hands: [['KH', 'KS', '2H', '2S', 'QC'], ['5C', '6C']], pile: ['4H'] });
     expect(has(a, play('KH', 'KS'))).toBe(true);
     expect(has(a, play('2H', '2S'))).toBe(true);
     const b = setup({ config: { multiCardMaxRank: 3 }, hands: [['5H', '5S', '3H', '3S'], ['5C', '6C']], pile: [] });
@@ -841,4 +841,61 @@ describe('paskahousu: pöytäkorttien vaihto (tableCardSwap)', () => {
       runStandardPlayouts(cfg(sw), [n], 25);
     }, 30000);
   }
+});
+
+describe('paskahousu: useat kortit 15.10. (oletus K asti, kaatokortit ja kakkoset yksitellen)', () => {
+  const o = ['5C', '6C'];
+  it('oletus: arvon 13 (K) asti useita samanarvoisia', () => {
+    expect(configSchema.properties.multiCardMaxRank.default).toBe(13);
+    const s = setup({ hands: [['9H', '9S', '9D', 'KH', 'KS'], o], pile: ['4H'] });
+    expect(has(s, play('9H', '9S', '9D'))).toBe(true);
+    expect(has(s, play('KH', 'KS'))).toBe(true);
+    // arvoraja: Q ja yli ei, kun raja 11
+    const t = setup({ config: { multiCardMaxRank: 11 }, hands: [['JH', 'JS', 'QH', 'QS'], o], pile: ['4H'] });
+    expect(has(t, play('JH', 'JS'))).toBe(true);
+    expect(has(t, play('QH', 'QS'))).toBe(false);
+  });
+  it('10 lyödään oletuksella yksitellen (myös 10:n päälle), kaatoSingle=false palauttaa useat', () => {
+    const s = setup({ hands: [['TH', 'TS'], o], pile: ['TC'] });
+    expect(has(s, play('TH'))).toBe(true);
+    expect(has(s, play('TH', 'TS'))).toBe(false);
+    bad(s, 0, play('TH', 'TS'));
+    const t = setup({ config: { kaatoSingle: false }, hands: [['TH', 'TS'], o], pile: ['TC'] });
+    expect(has(t, play('TH', 'TS'))).toBe(true);
+  });
+  it('ässä kaatokorttina yksitellen; aceIsHigh14: tavallinen kortti, jota rajaa multiCardMaxRank (14 tarvitaan)', () => {
+    const a = setup({ hands: [['AH', 'AS'], o], pile: ['5D'] });
+    expect(has(a, play('AH', 'AS'))).toBe(false);
+    expect(has(setup({ config: { kaatoSingle: false, multiCardMaxRank: 14 }, hands: [['AH', 'AS'], o], pile: ['5D'] }), play('AH', 'AS'))).toBe(true);
+    const h13 = setup({ config: { aceIsHigh14: true }, hands: [['AH', 'AS'], o], pile: ['5D'] });
+    expect(has(h13, play('AH', 'AS'))).toBe(false); // 14 > 13
+    const h14 = setup({ config: { aceIsHigh14: true, multiCardMaxRank: 14 }, hands: [['AH', 'AS'], o], pile: ['5D'] });
+    expect(has(h14, play('AH', 'AS'))).toBe(true);
+  });
+  it('kova kakkonen yksitellen kädestä oletuksella; twoSingle=false + raja 15 sallii useat', () => {
+    const s = setup({ config: { multiCardMaxRank: 15 }, hands: [['2H', '2S', '5D'], o], pile: ['4H'] });
+    expect(has(s, play('2H'))).toBe(true);
+    expect(has(s, play('2H', '2S'))).toBe(false);
+    const t = setup({ config: { multiCardMaxRank: 15, twoSingle: false }, hands: [['2H', '2S', '5D'], o], pile: ['4H'] });
+    expect(has(t, play('2H', '2S'))).toBe(true);
+    // nollaava kakkonen (anyOnTwo) myös yksitellen
+    const u = setup({ config: { multiCardMaxRank: 15, anyOnTwo: true }, hands: [['2H', '2S', '5D'], o], pile: ['4H'] });
+    expect(has(u, play('2H', '2S'))).toBe(false);
+    // ilman hardTwo:ta kakkonen on tavallinen kortti: raja 15 sallii useat
+    const v = setup({ config: { multiCardMaxRank: 15, hardTwo: false }, hands: [['2H', '2S', '5D'], o], pile: [] });
+    expect(has(v, play('2H', '2S'))).toBe(true);
+  });
+  it('neloset-presetti toimii: 10/A/2 yksitellen, muut vapaasti', () => {
+    const preset = presets.find((p) => p.id === 'neloset')!;
+    const s = setup({ config: preset.config, hands: [['9H', '9S', '9D', 'TH', 'TS'], o], pile: ['4H'] });
+    expect(has(s, play('9H', '9S', '9D'))).toBe(true);
+    expect(has(s, play('TH', 'TS'))).toBe(false);
+  });
+  it('pelit päättyvät oletusasetuksilla ja kaikilla uusien asetusten yhdistelmillä', () => {
+    for (const kaatoSingle of [true, false]) {
+      for (const twoSingle of [true, false]) {
+        runStandardPlayouts(cfg({ kaatoSingle, twoSingle, multiCardMaxRank: 15 }), [2, 3], 12);
+      }
+    }
+  });
 });

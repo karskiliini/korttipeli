@@ -102,7 +102,7 @@ describe('paskahousu: kaksi pakkaa (twoDecks)', () => {
 
   it('kaksi samaa pöytäkorttia: lyönti ja vaihto koskevat vain yhtä', () => {
     const tableUp: (Card | null)[][] = [['8S', '8S', '9D'], ['3C', '3D', '4C']];
-    const s = setup({ config: { faceDownTableCards: true, tableCardSwap: false }, hands: [[], ['6C']], tableUp });
+    const s = setup({ config: { faceDownTableCards: true, tableCardSwap: false, multiCardMaxRank: 7 }, hands: [[], ['6C']], tableUp });
     const pt = paskahousu.legalMoves(s, 0).filter((m) => m.type === 'playTable');
     expect(pt.map((m) => (m as { card: string }).card).sort()).toEqual(['8S', '9D']);
     const r = paskahousu.apply(s, 0, { type: 'playTable', card: '8S' });

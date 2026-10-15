@@ -92,7 +92,7 @@ describe('paskahousu valepaska: siirrot ja ilmoitukset', () => {
     bad(s, 0, claimMove('5', '9D'));
   });
   it('vain samanarvoisia kortteja; useat kortit ilmoitetun arvon mukaan (multiCardMaxRank 7)', () => {
-    const s = bs({ hands: [['7H', '7D', 'KS'], ['8C', 'QD', '3S'], ['4H', '5C', 'JD']] });
+    const s = bs({ config: { multiCardMaxRank: 7 }, hands: [['7H', '7D', 'KS'], ['8C', 'QD', '3S'], ['4H', '5C', 'JD']] });
     expect(has(s, claimMove('6', '7H', '7D'))).toBe(true);
     expect(has(s, claimMove('K', '7H', '7D'))).toBe(false);
     expect(has(s, claimMove('K', '7H'))).toBe(true);
@@ -603,5 +603,30 @@ describe('valepaska: autoMove-vihje (kaadon automaattinen accept)', () => {
   it('ei vihjettä ilman valepaskaa', () => {
     const s = paskahousu.init(resolveConfig<PaskahousuConfig>(configSchema, {}), 3, 1);
     expect(paskahousu.autoMove!(s)).toBeNull();
+  });
+});
+
+describe('paskahousu valepaska 15.10.: ilmoitetun arvon rajoitukset', () => {
+  const hands: Card[][] = [['9H', '9D', 'TH', 'TD'], ['8C', 'QD', '3S'], ['4H', '5C', 'JD']];
+  it('oletuksella K asti useita; ilmoitus 10 tai kaatava A vain yhdellä kortilla', () => {
+    const s = bs({ hands });
+    expect(has(s, claimMove('K', '9H', '9D'))).toBe(true);
+    expect(has(s, claimMove('T', 'TH', 'TD'))).toBe(false);
+    expect(has(s, claimMove('T', 'TH'))).toBe(true);
+    expect(has(s, claimMove('T', '9H', '9D'))).toBe(false);
+    expect(has(s, claimMove('A', '9H', '9D'))).toBe(false);
+    expect(has(s, claimMove('A', '9H'))).toBe(true);
+  });
+  it('kaatoSingle=false palauttaa useat 10/A-ilmoitukset', () => {
+    const s = bs({ config: { kaatoSingle: false, multiCardMaxRank: 15 }, hands });
+    expect(has(s, claimMove('T', 'TH', 'TD'))).toBe(true);
+    expect(has(s, claimMove('A', '9H', '9D'))).toBe(true);
+  });
+  it('kakkosen ilmoitus yksitellen (twoSingle), twoSingle=false + raja 15 sallii useat', () => {
+    const s = bs({ config: { multiCardMaxRank: 15 }, hands });
+    expect(has(s, claimMove('2', '9H', '9D'))).toBe(false);
+    expect(has(s, claimMove('2', '9H'))).toBe(true);
+    const t = bs({ config: { multiCardMaxRank: 15, twoSingle: false }, hands });
+    expect(has(t, claimMove('2', '9H', '9D'))).toBe(true);
   });
 });
