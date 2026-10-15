@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TableScreen } from '../../src/components/TableScreen.tsx';
 import { setLocale } from '../../src/i18n/index.ts';
@@ -86,6 +86,96 @@ describe('Pikalyönti: valitut samanarvoiset kortit kerralla', () => {
     const user = userEvent.setup();
     await user.dblClick(handCard('KD'));
     expect((moveReq(h)[0] as { move: unknown }).move).toEqual({ type: 'play', cards: ['KD'] });
+  });
+});
+
+describe('Liukuvalinta', () => {
+  const v = (hand: string[], legalMoves: ReturnType<typeof pl>[], active = [0]) => view({ activePlayers: active, players: [{ handCount: hand.length, hand }, { handCount: 3 }, { handCount: 3 }], legalMoves });
+  const sevens = [pl(['7H']), pl(['7S']), pl(['7D']), pl(['7H', '7S']), pl(['7S', '7D']), pl(['7H', '7D']), pl(['7H', '7S', '7D']), pl(['KD'])];
+  const slide = (cards: string[]): void => {
+    fireEvent.pointerDown(handCard(cards[0]), { button: 0 });
+    for (const c of cards.slice(1)) fireEvent.pointerMove(handCard(c));
+  };
+
+  it('liuku kolmen seiskan yli lyö ne kerralla; liukuman aikana kortit korostuvat', async () => {
+    const h = makeHarness();
+    await open(h, v(['7H', '7S', '7D', 'KD'], sevens));
+    slide(['7H', '7S', '7D']);
+    expect(handCard('7H')).toHaveAttribute('aria-pressed', 'true');
+    expect(handCard('7D')).toHaveAttribute('aria-pressed', 'true');
+    expect(moveReq(h)).toHaveLength(0);
+    fireEvent.pointerUp(handCard('7D'));
+    const reqs = moveReq(h);
+    expect(reqs).toHaveLength(1);
+    expect((reqs[0] as { move: unknown }).move).toEqual({ type: 'play', cards: ['7H', '7S', '7D'] });
+  });
+
+  it('eriarvoinen kortti ohitetaan liukumassa', async () => {
+    const h = makeHarness();
+    await open(h, v(['7H', 'KD', '7S', '7D'], sevens));
+    slide(['7H', 'KD', '7S']);
+    expect(handCard('KD')).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.pointerUp(handCard('7S'));
+    expect((moveReq(h)[0] as { move: unknown }).move).toEqual({ type: 'play', cards: ['7H', '7S'] });
+  });
+
+  it('pelkkä klikkaus (ei liukumaa) valitsee kuten ennen eikä lyö', async () => {
+    const h = makeHarness();
+    await open(h, v(['7H', '7S', '7D', 'KD'], sevens));
+    const user = userEvent.setup();
+    await user.click(handCard('7H'));
+    expect(handCard('7H')).toHaveAttribute('aria-pressed', 'true');
+    expect(moveReq(h)).toHaveLength(0);
+  });
+
+  it('tuplaklikkaus toimii edelleen', async () => {
+    const h = makeHarness();
+    await open(h, v(['7H', '7S', '7D', 'KD'], sevens));
+    const user = userEvent.setup();
+    await user.dblClick(handCard('KD'));
+    expect((moveReq(h)[0] as { move: unknown }).move).toEqual({ type: 'play', cards: ['KD'] });
+  });
+
+  it('laiton joukko ei lyö vaan jää valituksi', async () => {
+    const h = makeHarness();
+    await open(h, v(['7H', '7S', 'KD'], [pl(['7H']), pl(['7S']), pl(['7H', '7S', '7D']), pl(['KD'])]));
+    slide(['7H', '7S']);
+    fireEvent.pointerUp(handCard('7S'));
+    expect(moveReq(h)).toHaveLength(0);
+    expect(handCard('7H')).toHaveAttribute('aria-pressed', 'true');
+    expect(handCard('7S')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('mustat kakkoset yksitellen: liukuma ei lisää toista eikä lyö mitään', async () => {
+    const h = makeHarness();
+    await open(h, v(['2S', '2C', '7H'], [pl(['2S']), pl(['2C']), pl(['7H']), pl(['7H', '7S'])]));
+    slide(['2S', '2C']);
+    fireEvent.pointerUp(handCard('2C'));
+    expect(moveReq(h)).toHaveLength(0);
+  });
+
+  it('ei käytössä, kun ei ole oma vuoro', async () => {
+    const h = makeHarness();
+    await open(h, v(['7H', '7S', 'KD'], sevens, [1]));
+    slide(['7H', '7S']);
+    fireEvent.pointerUp(handCard('7S'));
+    expect(moveReq(h)).toHaveLength(0);
+    expect(document.querySelector('.hand[data-swipe]')).toBeNull();
+  });
+
+  it('pointercancel peruu liukuman', async () => {
+    const h = makeHarness();
+    await open(h, v(['7H', '7S', 'KD'], sevens));
+    slide(['7H', '7S']);
+    fireEvent.pointerCancel(handCard('7S'));
+    expect(moveReq(h)).toHaveLength(0);
+    expect(handCard('7S')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('käsialueella on touch-action-merkki kun liukuvalinta on käytössä', async () => {
+    const h = makeHarness();
+    await open(h, v(['7H', '7S'], sevens));
+    expect(document.querySelector('.hand[data-swipe]')).not.toBeNull();
   });
 });
 
