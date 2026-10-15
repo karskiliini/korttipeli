@@ -370,7 +370,11 @@ Päivitetty: 2026-10-15 17:58
   + regressiotesti `FlightAnchorTests` (kaatuu ilman korjausta). Swift 200 + 31 + 36 ok.
 
 ## Seuraavaksi
-- Ruotsalaisen piilokortin kääntölento livenä (iOS `testHiddenFlip` toisella siemenellä tai parempi pelisilmukka; web), web 390 px + reduced motion, iOS RM-kuvat.
+- **Ruotsalaisen piilokortin kääntölento, web (15.10. klo 19:45):** DOM-testit + siemenhaku `web/scripts/find-hidden-seed.ts` (3ded3bf, Codex);
+  siemen `paskahousu:00000002…0`. Livenä (Playwright, /tmp/kps/hidden/): 1280 px ja 390 px lento piilopaikasta pinoon + kääntö, ei tuplalentoa,
+  ei konsolivirheitä, 390 px ei leikkaannu; reduced motion staattinen. Löydös: 390 px:ssä poistopakka peitti "Table · seat 2" -otsikon → korjattu (poistopakka normaalivirtaan ≤900 px, 2/4 paikkaa; kuvattu 390/768/1280, /tmp/kps/hidden/fix-*). Vanha: 768–1280 px bottikäden viuhka peittää osin sen piilo-/pöytäkorttimerkin.
+  Jäljellä: iOS `testHiddenFlip` tällä siemenellä + iOS RM-kuvat (vaatii simulaattorin → Claude-aliagentti).
+- Codexin hiekkalaatikko (workspace-write) estää porttien avauksen, Chromiumin ja git-commitin → livetarkistukset Claude-aliagentille, commitit orkestroija.
 - iOS `testSwipeSelect` ajettu 15.10. klo 18:56 (iPhone 17 Pro): läpi, kaksi 7:ää korostuu liukuman aikana ja lyödään pinoon (/tmp/kps/sw).
 - **Paskahousu: kuvakortit vasta 7:n päälle + lyönti pakasta aina (15.10. klo 16:40, ed823b6):** `minRankForFaceCards` oletus 7
   (punainen 2 ja 3–6 estävät J/Q/K:n; legacy 3), `tryDeckAlways` (oletus päällä, legacy false): tryDeck aina kun pakkaa on, myös mustan

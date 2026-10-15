@@ -647,16 +647,8 @@ export function TableScreen({ tableId }: { tableId: string }) {
       <div className="table-body">
         <section className="stage">
           <div className="felt" data-seats={count} aria-label={t('table.felt')}>
-            {removedPile && (
-              <div className="removed-side">
-                {burnHistory ? (
-                  <button type="button" className="removed-inspect" aria-label={t('burnHistory.open')} onClick={() => setShowBurnHistory(true)}>
-                    <Pile pile={displayPile(removedPile)} finnish={finnish} fourColor={fourColor} hideCount />
-                  </button>
-                ) : <Pile pile={displayPile(removedPile)} finnish={finnish} fourColor={fourColor} hideCount />}
-              </div>
-            )}
-            <div className="felt-center">
+            <div className="felt-content">
+              <div className="felt-center">
               {waiting ? (
                 <div className="waiting">
                   <p>{table ? t('table.waitingPlayersCount', { filled: table.seats.filter((s) => s.user || s.isBot).length, total: table.seats.length }) : t('table.waitingPlayers')}</p>
@@ -700,6 +692,16 @@ export function TableScreen({ tableId }: { tableId: string }) {
                   {base && (base.status || base.statusMsg) && <div className="status-line">{statusLine(base, mySeat, (i) => playerName(seats, i))}</div>}
                   {!spectator && showAutoAcceptHint(moves) && <div className="status-line muted" data-testid="auto-accept-hint">{autoAcceptHint()}</div>}
                 </>
+              )}
+              </div>
+              {removedPile && (
+                <div className="removed-side">
+                  {burnHistory ? (
+                    <button type="button" className="removed-inspect" aria-label={t('burnHistory.open')} onClick={() => setShowBurnHistory(true)}>
+                      <Pile pile={displayPile(removedPile)} finnish={finnish} fourColor={fourColor} hideCount />
+                    </button>
+                  ) : <Pile pile={displayPile(removedPile)} finnish={finnish} fourColor={fourColor} hideCount />}
+                </div>
               )}
             </div>
             {seats.map((s) => {

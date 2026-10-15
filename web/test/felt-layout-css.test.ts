@@ -10,13 +10,24 @@ describe('mobiilipöytä: oman paikan avatar ei peitä tilariviä (2 ja 4 paikka
   });
   it('keskialue on normaalivuossa ja huopa kasvaa sisällön mukana', () => {
     expect(mobile).toMatch(/\.felt\[data-seats='2'\], \.felt\[data-seats='4'\] \{[^}]*display: flex[^}]*flex-direction: column/);
-    expect(mobile).toMatch(/\.felt\[data-seats='4'\] \.felt-center \{[^}]*position: relative[^}]*inset: auto/);
+    expect(mobile).toMatch(/\.felt\[data-seats='2'\] \.felt-center, \.felt\[data-seats='4'\] \.felt-center \{[^}]*position: static[^}]*inset: auto/);
   });
   it('ylä- ja alapolsteri varaa tilan ylä- ja alapaikan avatarille (>= 110 px)', () => {
-    const pad = Number(/\.felt\[data-seats='4'\] \.felt-center \{[^}]*padding: (\d+)px 0/.exec(mobile)?.[1]);
+    const pad = Number(/\.felt\[data-seats='2'\] \.felt-content, \.felt\[data-seats='4'\] \.felt-content \{[^}]*padding: (\d+)px 0/.exec(mobile)?.[1]);
     expect(pad).toBeGreaterThanOrEqual(110);
   });
   it('7–8 paikan ja 3 paikan asettelu pysyy absoluuttisena (ei flex-sääntöä niille)', () => {
     expect(mobile).not.toMatch(/data-seats='(3|7|8)'\][^{]*\{[^}]*position: relative/);
+  });
+});
+
+describe('mobiilipöytä: poistopakka ei peitä keskialueen pinoja (2 ja 4 paikkaa)', () => {
+  it('poistopakka osallistuu normaalivirtaan enintään 900 px leveällä näytöllä', () => {
+    expect(mobile).toMatch(/\.felt\[data-seats='2'\] \.felt-content, \.felt\[data-seats='4'\] \.felt-content \{[^}]*display: flex[^}]*flex-direction: column/);
+    expect(mobile).toMatch(/\.felt\[data-seats='2'\] \.removed-side, \.felt\[data-seats='4'\] \.removed-side \{[^}]*position: static[^}]*transform: none/);
+  });
+
+  it('leveän näytön poistopakka säilyy huovan reunaan asemoituna', () => {
+    expect(css).toMatch(/\.removed-side \{[^}]*position: absolute[^}]*top: 50%[^}]*right: clamp\(12px, 5%, 64px\)/);
   });
 });
