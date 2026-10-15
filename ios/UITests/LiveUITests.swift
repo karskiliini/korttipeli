@@ -20,6 +20,8 @@ final class LiveUITests: XCTestCase {
         if let server = ProcessInfo.processInfo.environment["KP_SERVER"] { app.launchArguments += ["-serverURL", server] }
         // KP_REDUCE_MOTION=1: pakottaa Reduce Motionin (DEBUG-ohitus, ks. MotionPreference).
         if ProcessInfo.processInfo.environment["KP_REDUCE_MOTION"] == "1" { app.launchArguments.append("-kpReduceMotion") }
+        // KP_TURN_TIMEOUT=20: vuoroaika sekunteina (muistutus-notice puolen välin kohdalla, DEBUG).
+        if let t = ProcessInfo.processInfo.environment["KP_TURN_TIMEOUT"] { app.launchArguments += ["-demoTurnTimeout", t] }
         // KP_DEMO_REACTIONS=1: voitto/häviö-reaktiot kaikille paikoille 3 s välein (DEBUG, ks. TableView).
         if ProcessInfo.processInfo.environment["KP_DEMO_REACTIONS"] == "1" { app.launchArguments.append("-kpDemoReactions") }
         app.launch()
@@ -70,6 +72,53 @@ final class LiveUITests: XCTestCase {
             wait(1.5)
         }
         return false
+    }
+
+    /// Kielitarkistus: pelaa pöytää (fi/en) ja tallentaa kuvat sekä kaikki näkyvät tekstit/painikkeet tiedostoon
+    /// kp-i18n-<nimi>.txt suomen vuotamisen etsimiseen. Käyttö: `TEST_RUNNER_KP_DEMO=ramina TEST_RUNNER_KP_LANG=en`.
+    func testI18nTour() {
+        let demo = ProcessInfo.processInfo.environment["KP_DEMO"] ?? "ristikontra"
+        let lang = ProcessInfo.processInfo.environment["KP_LANG"] ?? "en"
+        let tag = demo.replacingOccurrences(of: ":", with: "-") + "-" + lang
+        launch(demo, lang: lang)
+        wait(4)
+        var seen = Set<String>()
+        let end = Date().addingTimeInterval(Double(ProcessInfo.processInfo.environment["KP_TOUR_SECONDS"] ?? "") ?? 90)
+        var i = 0
+        while Date() < end {
+            i += 1
+            if let root = try? app.snapshot() {
+                func walk(_ s: XCUIElementSnapshot) {
+                    if !s.label.isEmpty { seen.insert("\(s.elementType.rawValue)\t\(s.label)") }
+                    s.children.forEach(walk)
+                }
+                walk(root)
+            }
+            if i == 20, app.buttons["Log and chat"].exists || app.buttons["Loki ja chat"].exists {
+                (app.buttons["Log and chat"].exists ? app.buttons["Log and chat"] : app.buttons["Loki ja chat"]).tap()
+                wait(1); shot("i18n-\(tag)-log"); app.swipeDown(); wait(1)
+            }
+            if i % 3 == 1 { shot("i18n-\(tag)-\(String(format: "%02d", i))") }
+            if app.staticTexts["Your turn"].exists || app.staticTexts["Sinun vuorosi"].exists {
+                if let b = moveButtons().first { b.tap(); wait(0.5); continue }
+                for c in handCards() {
+                    c.tap(); wait(0.2)
+                    if let b = moveButtons().first { b.tap(); break }
+                    if let clear = app.buttons.matching(NSPredicate(format: "label IN {'Clear selection','Tyhjennä valinta'}")).allElementsBoundByIndex.first { clear.tap() }
+                }
+            }
+            wait(0.5)
+        }
+        try? seen.sorted().joined(separator: "\n").write(toFile: "\(ProcessInfo.processInfo.environment["KP_SHOTS"] ?? "/tmp")/kp-i18n-\(tag).txt", atomically: true, encoding: .utf8)
+    }
+
+    /// Palvelimen table.notice (vuoromuistutus): ei pelaa, odottaa muistutusta ja kuvaa sekunnin välein.
+    /// Käyttö: `TEST_RUNNER_KP_TURN_TIMEOUT=24 TEST_RUNNER_KP_LANG=en`. Kuvat: kp-notice-<kieli>-<n>.png.
+    func testNotice() {
+        let lang = ProcessInfo.processInfo.environment["KP_LANG"] ?? "en"
+        launch(ProcessInfo.processInfo.environment["KP_DEMO"] ?? "ristikontra", lang: lang)
+        wait(3)
+        for i in 0..<30 { shot("notice-\(lang)-\(String(format: "%02d", i))"); wait(0.6) }
     }
 
     func testAnimTour() {

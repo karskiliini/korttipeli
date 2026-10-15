@@ -19,6 +19,12 @@ enum DemoLaunch {
         }
     }
 
+    /// `-demoTurnTimeout <sekuntia>`: vuoroaika demopöydälle (palvelimen table.notice-muistutus kuvakaappauksiin).
+    static func turnTimeoutSec(arguments: [String] = ProcessInfo.processInfo.arguments) -> Int {
+        guard let i = arguments.firstIndex(of: "-demoTurnTimeout"), i + 1 < arguments.count else { return 0 }
+        return Int(arguments[i + 1]) ?? 0
+    }
+
     static func spec(arguments: [String] = ProcessInfo.processInfo.arguments) -> Spec? {
         guard let i = arguments.firstIndex(of: "-demoTable"), i + 1 < arguments.count else { return nil }
         return Spec(arguments[i + 1])
@@ -37,7 +43,7 @@ extension AppModel {
         let preset = game.presets.first { $0.id == spec.preset }
         let seats = min(max(spec.seats ?? 4, game.minPlayers), game.maxPlayers)
         await createTable(CreateTableRequest(gameType: game.id, variantConfig: game.config(applying: preset), seats: seats,
-                                             visibility: .private, turnTimeoutSec: 0, fillWithBots: true))
+                                             visibility: .private, turnTimeoutSec: DemoLaunch.turnTimeoutSec(), fillWithBots: true))
     }
 }
 #endif
