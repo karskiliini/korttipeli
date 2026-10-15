@@ -262,6 +262,7 @@ Päivitetty: 2026-10-15 09:05
   Testit: TS 1421 ok (+25 pg ohitettu; ramina-satunnaistesti aikakatkaisi kerran kuormassa, erikseen ok), typecheck ok, lint 0 virhettä.
 
 ## Seuraavaksi
+- **15.10. klo 09:20 aliagenteilla työn alla:** (1) paskahousu mustat kakkoset + noFaceOnEmptyWhileDeck, (2) kasino/laisto summaotto + pöytäkortit.
 - **Käynnissä 15.10. klo 09 (käyttäjän uudet vaatimukset):** (1) paskahousu: vain mustat kakkoset kovia + `noFaceOnEmptyWhileDeck`;
   (2) kasino/laisto: summaottobugi + pöytäkorttien päällekkäisyys; (3) Uusi peli + Poistu (palvelin + web + iOS).
   Sen jälkeen: hylkäyssyyt sääntökoodeina + sääntö-popupit + Options-drawer + sääntöopas; pikalyönti (monivalinta + tuplaklikkaus);
