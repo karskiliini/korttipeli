@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 03:15
+Päivitetty: 2026-10-15 03:35
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -232,9 +232,13 @@ Päivitetty: 2026-10-15 03:15
   `push_tokens.lang` (sqlite + pg -migraatio), englanniksi myös pelin nimi (`nameEn`). Web ja iOS renderöivät `msg`:n
   (iOS String Catalog `srv.*`, fixture `server_msgs.json` generaattorilla `ios/tools/gen-srv-fixture.ts` → pariteettitesti).
   Testit: TS 1395 ok (+25 pg ohitettu), Postgres-ajo Dockerissa 281/281 (server), typecheck ok, lint 0 virhettä, Swift 229 ok.
+- **Ristikontra + ramina englanniksi iOS-simulaattorissa (15.10. klo 03:35):** iPhone 17, `TEST_RUNNER_KP_LANG=en`: tilarivi, pinot,
+  siirtonapit, pelaajatiedot ja loki englanniksi, ei suomea; palvelimen `table.notice` (vuoromuistutus) englanniksi toastina.
+  Uudet XCUITestit `testI18nTour` (kuvat + tekstidumppi) ja `testNotice`, DEBUG `-demoTurnTimeout` (9f602d6). Sovelluskoodia ei muutettu.
+  Kosmeettinen: ristikontran yläpaikalla "34 p" rivittyy. Katsomatta: näiden pelien tulospaneeli englanniksi (peli ei päättynyt ~7 min), palvelimen virheviesti livenä.
 
 ## Seuraavaksi
-- Englanti: ristikontra/ramina englanniksi katsomatta iOS-simulaattorissa; palvelimen englanti livenä katsomatta.
+- Englanti: ristikontran/raminan tulospaneeli ja palvelimen virheviesti englanniksi livenä katsomatta (yksikkötestit kattavat).
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
