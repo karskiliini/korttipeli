@@ -415,6 +415,8 @@ Päivitetty: 2026-10-15 17:58
 - Kasino: rakennuskasino toteutettu mutta piilotettu (`hidden`), koska säännöt ovat muistinvaraisia.
 
 ## Avoimet kysymykset
+- Paskahousu: strictBurners poistettu (15.10.), käytös ennallaan — jääkö "ässä vain kuvien päälle / 10 kaataa 2–9" perussäännöksi ilman asetusta?
+- Kasino: pakollinen otto — varmistettava käyttäjältä.
 - Tietosuojaselosteen paikkamerkit (jätetään auki julkaisuun asti, päätös 18.10): rekisterinpitäjä, tukisähköposti, URL, hosting/tietokannan sijainti (EU-siirrot), ikäraja.
 - Englanninkieliset tapahtumaverbit (`ev.verb.*`, esim. "dead pile", "sweep") ovat kömpelöitä, mutta sidottu iOS:n String Catalogiin;
   korjaus vaatii molempien muuttamisen yhtä aikaa.
