@@ -93,6 +93,8 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - Bugikorjaus 14.10.: kortin pöytääminen pitää olla aina sallittu myös silloin, kun kortilla voisi ottaa (engine ja kaikki UI:t).
 
+- Paskahousu, kaadon esitys (kaikki UI:t): kun pakka kaadetaan, kaatokortti jää näkyviin kaatopakan päälle 2 s ajaksi ennen kuin kortit siirtyvät piiloon poistoon. Samalla soi kaatoon sopiva ääniefekti ja näkyy teksti "Kaato!" (lokalisoitu). (käyttäjä 15.10.)
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
