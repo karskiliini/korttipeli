@@ -469,6 +469,7 @@ describe('paskahousu: nosto ja pakasta kokeilu', () => {
     expect(r.state.hands[0]).toEqual(expect.arrayContaining(s.hands[0]));
     expect(r.state.current).toBe(1);
     expect(r.events.find((e) => e.type === 'reveal')?.card).toBe('QH');
+    expect(r.events.find((e) => e.type === 'reveal')?.fromDeck).toBe(true);
   });
   it('tryDeck: sopimaton kortti ja pino nostetaan käteen', () => {
     const s = setup({ hands: [['3H', '4S'], ['5C', '6C']], pile: ['9C', 'KD'], deckTop: ['5H'] });

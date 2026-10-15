@@ -1244,7 +1244,7 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
       else pickUpPile(s, player, [c], events);
     } else if (m.type === 'tryDeck') {
       const c = s.deck.pop()!;
-      events.push({ type: 'reveal', player, card: c });
+      events.push({ type: 'reveal', player, card: c, fromDeck: true });
       if (canPlayRank(s.config, topRank(s), s.dead, effRank(s.config, c))) {
         resolvePlay(s, player, [c], events);
       } else {
