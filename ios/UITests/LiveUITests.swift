@@ -33,6 +33,25 @@ final class LiveUITests: XCTestCase {
         try? data.write(to: URL(fileURLWithPath: "\(dir)/kp-\(name).png"))
     }
 
+
+    /// Tallentaa kaikki näkyvät elementit (tyyppi, label, frame) tiedostoon kp-tree-<nimi>.txt.
+    func dumpTree(_ name: String) {
+        guard let root = try? app.snapshot() else { return }
+        var lines: [String] = []
+        func walk(_ s: XCUIElementSnapshot, _ d: Int) {
+            if !s.label.isEmpty || s.elementType == .button { lines.append("\(String(repeating: " ", count: d))\(s.elementType.rawValue)\t\(s.label)\t\(s.frame)") }
+            s.children.forEach { walk($0, d + 1) }
+        }
+        walk(root, 0)
+        try? lines.joined(separator: "\n").write(toFile: "\(ProcessInfo.processInfo.environment["KP_SHOTS"] ?? "/tmp")/kp-tree-\(name).txt", atomically: true, encoding: .utf8)
+    }
+
+    /// Koetinkivi: käynnistää demon, odottaa ja tallentaa kuvan + puun. KP_DEMO, KP_LANG.
+    func testProbe() {
+        launch(ProcessInfo.processInfo.environment["KP_DEMO"] ?? "paskahousu::2", lang: ProcessInfo.processInfo.environment["KP_LANG"] ?? "fi")
+        wait(5); shot("probe"); dumpTree("probe")
+    }
+
     func wait(_ s: Double) { Thread.sleep(forTimeInterval: s) }
 
     static let nonMove: Set<String> = ["Log and chat", "Options", "Clear selection", "Lobby", "Valinnat", "Loki ja chat", "Tyhjennä valinta", "Back", "Takaisin"]
@@ -53,7 +72,15 @@ final class LiveUITests: XCTestCase {
     }
 
     func moveButtons() -> [XCUIElement] {
-        app.buttons.allElementsBoundByIndex.filter { !Self.nonMove.contains($0.label) && $0.frame.minY > app.frame.height * 0.3 && $0.frame.minY < app.frame.height * 0.85 }
+        // Luetaan yhdestä snapshotista (indeksikohtainen kysely kilpailee päivittyvän näkymän kanssa, erityisesti hitaalla SE-simulaattorilla).
+        guard let root = try? app.snapshot() else { return [] }
+        var labels: [String] = []
+        func walk(_ s: XCUIElementSnapshot) {
+            if s.elementType == .button, !Self.nonMove.contains(s.label), s.frame.minY > app.frame.height * 0.3, s.frame.minY < app.frame.height * 0.85, !labels.contains(s.label) { labels.append(s.label) }
+            s.children.forEach(walk)
+        }
+        walk(root)
+        return labels.map { app.buttons[$0].firstMatch }
     }
 
     /// Pelaa omat vuorot (käsikortti + ensimmäinen siirtopainike) kunnes käsi on tyhjä. Palauttaa true jos pöytäkorttivaihe saavutettiin.
@@ -104,7 +131,7 @@ final class LiveUITests: XCTestCase {
                 for c in handCards() {
                     c.tap(); wait(0.2)
                     if let b = moveButtons().first { b.tap(); break }
-                    if let clear = app.buttons.matching(NSPredicate(format: "label IN {'Clear selection','Tyhjennä valinta'}")).allElementsBoundByIndex.first { clear.tap() }
+                    if let clear = app.buttons.matching(NSPredicate(format: "label IN {'Clear selection','Tyhjennä valinta'}")).allElementsBoundByIndex.first, clear.exists { clear.tap() }
                 }
             }
             wait(0.5)
@@ -148,7 +175,7 @@ final class LiveUITests: XCTestCase {
                 for c in handCards() {
                     c.tap(); wait(0.2)
                     if let b = moveButtons().first { b.tap(); break }
-                    if let clear = app.buttons.matching(NSPredicate(format: "label IN {'Clear selection','Tyhjennä valinta'}")).allElementsBoundByIndex.first { clear.tap() }
+                    if let clear = app.buttons.matching(NSPredicate(format: "label IN {'Clear selection','Tyhjennä valinta'}")).allElementsBoundByIndex.first, clear.exists { clear.tap() }
                 }
             }
             wait(0.5)
@@ -164,6 +191,103 @@ final class LiveUITests: XCTestCase {
         launch(ProcessInfo.processInfo.environment["KP_DEMO"] ?? "ristikontra", lang: lang)
         wait(3)
         for i in 0..<30 { shot("notice-\(lang)-\(String(format: "%02d", i))"); wait(0.6) }
+    }
+
+    /// Paskahousu 2 p.: monivalinta + tuplanapautus, sääntö-popup ("Älä näytä näitä").
+    func testPaskahousuFeatures() {
+        launch("paskahousu::2")
+        wait(5); shot("ph-0")
+        func cards(_ rank: String) -> [XCUIElement] {
+            app.otherElements.matching(NSPredicate(format: "label ENDSWITH %@ AND NOT label CONTAINS ','", "-" + rank)).allElementsBoundByIndex.filter { $0.frame.minY > app.frame.height * 0.7 }
+        }
+        let sevens = cards("7")
+        print("SEVENS", sevens.count)
+        if sevens.count >= 2 {
+            sevens[0].tap(); wait(0.4); sevens[1].tap(); wait(0.6); shot("ph-multi-selected"); dumpTree("ph-multi")
+            sevens[1].doubleTap(); wait(0.5); shot("ph-doubletap-a"); wait(1.5); shot("ph-doubletap-b")
+        }
+        var popup = false
+        for round in 0..<40 where !popup {
+            if app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 6) {
+                wait(0.8)
+                for c in handCards() {
+                    c.tap(); wait(0.6)
+                    if app.staticTexts["Siirto ei ole sallittu"].exists || app.buttons["Älä näytä näitä"].exists { popup = true; shot("ph-popup-\(round)"); dumpTree("ph-popup"); break }
+                    if let b = moveButtons().first(where: { $0.label != "Nosta pino" }) { b.tap(); wait(1.2); break }
+                }
+            }
+        }
+        print("POPUP", popup)
+        if popup {
+            app.buttons["Älä näytä näitä"].tap(); wait(0.6); shot("ph-popup-disabled")
+        }
+    }
+
+    /// Pikalyönti: etsii vuoron, jossa kaksi samanarvoista korttia on lailliset yhdessä: monivalinta + tuplanapautus.
+    func testQuickPlay() {
+        launch("paskahousu::2")
+        wait(5)
+        let end = Date().addingTimeInterval(240)
+        while Date() < end {
+            guard app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 6) else { continue }
+            wait(1.0)
+            let hand = app.otherElements.matching(NSPredicate(format: "label MATCHES '[a-z]+-[0-9A-Za-z]+'")).allElementsBoundByIndex.filter { $0.frame.minY > app.frame.height * 0.7 && $0.frame.width < 120 }
+            var byRank: [String: [XCUIElement]] = [:]
+            for c in hand { byRank[String(c.label.split(separator: "-").last ?? ""), default: []].append(c) }
+            var done = false
+            for (rank, cs) in byRank where cs.count >= 2 && rank != "2" {
+                cs[0].tap(); wait(0.4)
+                // jos ensimmäinen ei ole laillinen, popup/valinta; jatketaan silti
+                cs[1].tap(); wait(0.7)
+                shot("quick-selected-\(rank)")
+                if let b = moveButtons().first(where: { $0.label != "Nosta pino" }) {
+                    print("KP_OUT quick move button:", b.label)
+                    cs[1].doubleTap(); wait(0.4); shot("quick-dbl-a"); wait(1.5); shot("quick-dbl-b")
+                    done = true; break
+                }
+                if app.buttons["Tyhjennä valinta"].exists { app.buttons["Tyhjennä valinta"].tap() }
+            }
+            if done { return }
+            // pelaa jotain muuta
+            if app.buttons["Nosta pino"].exists { app.buttons["Nosta pino"].tap(); continue }
+            for c in handCards() { c.tap(); wait(0.4); if let b = moveButtons().first { b.tap(); break } else { c.tap() } }
+            wait(1.2)
+        }
+        XCTFail("ei paria")
+    }
+
+    /// Options-sivulaatikko ja sääntöopas.
+    func testOptions() {
+        let lang = ProcessInfo.processInfo.environment["KP_LANG"] ?? "fi"
+        launch(ProcessInfo.processInfo.environment["KP_DEMO"] ?? "paskahousu::2", lang: lang)
+        wait(4)
+        let opt = app.buttons[lang == "en" ? "Options" : "Valinnat"]
+        XCTAssertTrue(opt.waitForExistence(timeout: 5))
+        opt.tap(); wait(1.2); shot("opt-1"); dumpTree("opt-1")
+        app.swipeUp(); wait(0.6); shot("opt-2"); dumpTree("opt-2")
+        let guide = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sääntö' OR label CONTAINS[c] 'rules' OR label CONTAINS[c] 'guide'")).firstMatch
+        if guide.exists { guide.tap(); wait(1.0); shot("opt-guide-1"); dumpTree("opt-guide"); app.swipeUp(); wait(0.5); shot("opt-guide-2") } else { print("KP_OUT ei opas-nappia") }
+    }
+
+    /// Pinon nosto pinoa napauttamalla (pickUp laillinen).
+    func testPileTap() {
+        launch("paskahousu::2")
+        wait(5)
+        let end = Date().addingTimeInterval(240)
+        while Date() < end {
+            if app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 6) {
+                wait(0.8)
+                if app.buttons["Nosta pino"].exists && handCards().count > 0 {
+                    shot("pile-before")
+                    let pile = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Pino,'")).firstMatch
+                    pile.tap(); wait(0.3); shot("pile-after-a"); wait(1.5); shot("pile-after-b")
+                    return
+                }
+                for c in handCards() { c.tap(); wait(0.4); if let b = moveButtons().first(where: { $0.label != "Nosta pino" }) { b.tap(); break } else { c.tap() } }
+                wait(1.2)
+            }
+        }
+        XCTFail("ei nostoa")
     }
 
     func testAnimTour() {

@@ -11,11 +11,21 @@ enum RuleHints {
 
     private static let preferredTypes = ["play", "trail", "card"]
 
+    /// Pelin korttisiirron tyyppi, kun laillisissa siirroissa ei ole korttisiirtoa (esim. paskahousussa vain pinon nosto).
+    private static let fallbackCardType: [String: String] = [
+        "paskahousu": "play", "ristiseiska": "play", "seiskanvaihto": "play", "ristikontra": "play",
+        "marjapussi": "play", "ramina": "card", "kasino": "trail", "laistokasino": "trail",
+    ]
+
     /// Siirto, jolla valitut kortit yritetään pelata: pelin korttisiirron tyyppi (play > trail > card > ensimmäinen kortillinen).
     /// nil jos kortteja ei ole, kortillisia siirtoja ei ole tai siirto on jo laillinen.
-    static func attemptMove(_ moves: [LabeledMove], cards: [Card]) -> JSONValue? {
+    static func attemptMove(_ moves: [LabeledMove], cards: [Card], gameId: String? = nil) -> JSONValue? {
         guard !cards.isEmpty else { return nil }
         let withCards = moves.filter { $0.move["cards"]?.arrayValue != nil }
+        if withCards.isEmpty {
+            guard let gameId, let type = fallbackCardType[gameId] else { return nil }
+            return .object(["type": .string(type), "cards": .array(cards.map { .string($0.code) })])
+        }
         let types = withCards.compactMap { $0.move["type"]?.stringValue }
         guard let type = preferredTypes.first(where: types.contains) ?? types.first else { return nil }
         if withCards.contains(where: { $0.move["type"]?.stringValue == type && MoveSelection.sameCards(MoveSelection.cards(of: $0), cards) }) { return nil }

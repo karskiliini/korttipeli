@@ -46,6 +46,12 @@ describe('attemptMove', () => {
     expect(attemptMove(MOVES, [])).toBeNull();
     expect(attemptMove([{ move: { type: 'take' }, label: '' }], ['KD'])).toBeNull();
   });
+  it('kun vain pinon nosto on laillinen, yritys tehdään pelin oletussiirtotyypillä (liian pieni kortti selitetään)', () => {
+    const onlyPickUp = [{ move: { type: 'pickUp' }, label: 'Nosta' }];
+    expect(attemptMove(onlyPickUp, ['4D'], 'paskahousu')).toEqual({ type: 'play', cards: ['4D'] });
+    expect(attemptMove(onlyPickUp, ['4D'], 'ramina')).toEqual({ type: 'card', cards: ['4D'] });
+    expect(attemptMove(onlyPickUp, ['4D'])).toBeNull();
+  });
 });
 
 describe('sääntö-popup', () => {
@@ -102,6 +108,17 @@ describe('Options ja sääntöopas', () => {
     expect(within(guide).getByText('Tämän pöydän asetukset')).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Valinnat' })).toBeNull();
     await user.click(within(guide).getByRole('button', { name: 'Sulje' }));
+    expect(screen.queryByRole('dialog', { name: 'Sääntöopas' })).toBeNull();
+  });
+  it('Esc sulkee sääntöoppaan', async () => {
+    setLocale('fi', false);
+    const h = makeHarness();
+    await open(h);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Valinnat' }));
+    await user.click(screen.getByRole('button', { name: 'Sääntöopas' }));
+    expect(screen.getByRole('dialog', { name: 'Sääntöopas' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog', { name: 'Sääntöopas' })).toBeNull();
   });
 });
