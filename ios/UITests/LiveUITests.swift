@@ -256,7 +256,7 @@ final class LiveUITests: XCTestCase {
         XCTFail("ei paria")
     }
 
-    /// Liukuvalinta: etsii vuoron, jossa on kaksi samanarvoista korttia, ja liu'uttaa ensimmäisestä viimeiseen (ei ajettu vielä).
+    /// Liukuvalinta: etsii vuoron, jossa on kaksi samanarvoista korttia, ja liu'uttaa ensimmäisestä viimeiseen (ajettu 15.10., läpi).
     func testSwipeSelect() {
         launch("paskahousu::2")
         wait(5)

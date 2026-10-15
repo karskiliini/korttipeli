@@ -371,7 +371,7 @@ Päivitetty: 2026-10-15 17:58
 
 ## Seuraavaksi
 - Ruotsalaisen piilokortin kääntölento livenä (iOS `testHiddenFlip` toisella siemenellä tai parempi pelisilmukka; web), web 390 px + reduced motion, iOS RM-kuvat.
-- iOS `testSwipeSelect` ajamatta simulaattorissa.
+- iOS `testSwipeSelect` ajettu 15.10. klo 18:56 (iPhone 17 Pro): läpi, kaksi 7:ää korostuu liukuman aikana ja lyödään pinoon (/tmp/kps/sw).
 - **Paskahousu: kuvakortit vasta 7:n päälle + lyönti pakasta aina (15.10. klo 16:40, ed823b6):** `minRankForFaceCards` oletus 7
   (punainen 2 ja 3–6 estävät J/Q/K:n; legacy 3), `tryDeckAlways` (oletus päällä, legacy false): tryDeck aina kun pakkaa on, myös mustan
   kakkosen jälkeen ja tyhjällä pöydällä; ei kuolleen pinon (tyhjään pöytään lyöty 10/A) jälkeen, vaihtovaiheessa, neljä samaa -valinnassa
