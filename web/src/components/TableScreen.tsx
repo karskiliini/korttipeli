@@ -224,7 +224,7 @@ function SidePanel({ session, game, name, tableId }: { session: TableSession; ga
   const lines = useMemo(() => eventLines(game, session.events, name, 60), [game, session.events, name, locale]);
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
-  }, [lines.length, session.chat.length]);
+  }, [lines, session.chat.length]);
   return (
     <aside className="side">
       <h3>{t('table.log')}</h3>
