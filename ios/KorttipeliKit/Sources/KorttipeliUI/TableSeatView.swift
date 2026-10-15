@@ -63,6 +63,7 @@ struct TableSeatView: View {
                 badges
                 if let s = seat.scoreText {
                     Text("\(s) p", bundle: .module).font(.caption2.weight(.bold)).foregroundStyle(Color(hex: 0xFFD54F))
+                        .lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
                 }
             }
             .frame(minHeight: 16)
