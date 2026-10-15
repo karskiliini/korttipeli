@@ -267,6 +267,10 @@ Päivitetty: 2026-10-15 09:35
 - **Kasino/laisto 15.10. klo 09:30:** summaotto 6+4=10 oli enginessä tarjolla, mutta UI näytti valintanapit vasta ≥2 otolla →
   nyt yksittäinenkin otto on valintanappi pöytäyksen rinnalla (web + iOS); pöytäkortit rivittyvät ruudukkona ilman päällekkäisyyttä
   ja pienenevät korttimäärän mukaan (`spreadScale`). Testit: TS 1438 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä, Swift 234 ok.
+- **Pikalyönti, pinon nosto, käsiviuhka, kaato (15.10. klo 09:55, debfc8d web + d733419 iOS):** monivalinta vain jos jokin laillinen
+  siirto sisältää valinnan (kaatokortit/kakkoset yksitellen), tuplaklikkaus/-napautus lyö; pinon klikkaus nostaa kun `pickUp` laillinen
+  (iOS: paskahousu); vastustajien kädet selkäviuhkana; kaato pidetään näkyvissä 2 s + syntetisoitu ääni + "Kaato!"/"Burn!", ääniasetus.
+  Testit: TS 1461 ok (+25 pg ohitettu), typecheck ok, Swift 242 ok, iOS Simulator -build ok. Livenä (animaatiot, ääni) katsomatta.
 
 ## Seuraavaksi
 - **15.10. klo 09:45 edellinen istunto katkesi; aliagentit käynnistetty uudelleen jatkamaan samoista worktreeistä
