@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 14:05
+Päivitetty: 2026-10-15 14:15
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -357,8 +357,15 @@ Päivitetty: 2026-10-15 14:05
   paskahousussa → `rate_limited`, siirto putosi eikä asiakas yritä uudelleen → peli odotti. Ei palvelin- eikä engine-virhe (engine-simulaatio
   300 + 300 peliä vanhoilla ja uusilla asetuksilla: ei kiertoa, enintään 260 siirtoa). Testi nostaa rajan kuten `allgames`/`rematch`.
   Ennen 3/36 kaatui, nyt 0/36. Muut autoplay-testit (ristiseiska) jäävät purskerajan alle. TS 1616 ok (+26 pg ohitettu), typecheck ok, lint 0 virhettä.
+- **Kokeile pakasta: kortin kääntöanimaatio (SPEC §10, 15.10. klo 14:10, 54902b6 + b75edc4 + 9e6d821):** puute löytyi auditoinnissa —
+  pakasta paljastettu kortti näytti lentävän pelaajan paikalta (web: `reveal` käsittelemättä; iOS: pino→pino). Engine: tryDeckin `reveal`
+  saa `fromDeck: true`. Web + iOS: kortti lentää pakasta (piilokortti piilopaikasta) pinoon kääntyen selkä→kasvot (`flip`), perään tuleva
+  saman kortin `play` ei lennä toista kertaa, `pickUp` vie paljastetun kortin kasvot ylöspäin pinon mukana käteen; reduced motion ennallaan.
+  Testit: web 406 ok (+5), Swift 195 + 31 + 36 ok (+7), engine paskahousu 284 ok, typecheck ok, lint 0 virhettä, iOS Simulator -build ok.
+  Kääntöä ei ole katsottu livenä selaimessa eikä simulaattorissa.
 
 ## Seuraavaksi
+- Kokeile pakasta -kääntöanimaation livetarkistus (web headless-Chromium + iOS-simulaattori, myös piilokortti ruotsalaisessa).
 - Katsomatta livenä: macOS-hover (headless-ympäristössä `screencapture` ei toimi), pakan kerrosrajat tarkasti (vain yksikkötestit), ääni.
   Web-livetarkistus tehdään headless-Chromiumilla CDP:llä (Playwright-MCP:tä ei sallittu).
 - Englanti: muut palvelimen virheet kuin "peli jo alkanut" katsomatta livenä (tulospaneelit tarkistettu web + iOS 15.10.; 15.10. klo 05:18 tarkistettu: fi/en-avainjoukot identtiset (80 srv.*), testit `server/test/i18n.test.ts` + `web/test/server-msg.test.ts` vihreät).
