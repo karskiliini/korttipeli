@@ -33,10 +33,14 @@ enum DemoLaunch {
 
 extension AppModel {
     /// Kirjautuu (tarvittaessa), odottaa yhteyttä ja pelilistaa, perustaa pöydän ja avaa sen.
-    func runDemoIfRequested() async {
-        guard let spec = DemoLaunch.spec() else { return }
+    func runDemoIfRequested(arguments: [String] = ProcessInfo.processInfo.arguments) async {
+        guard let spec = DemoLaunch.spec(arguments: arguments) else { return }
         UserDefaults.standard.set(true, forKey: DefaultsKey.pushPrompted) // ei ilmoituslupakyselyä kuvakaappauksiin
-        if phase == .signedOut { await signInAsGuest(displayName: "Demo", avatarId: lastAvatarId) }
+        // Demojen on oltava toistettavia myös silloin, kun Keychainissa on edellisen paikallispalvelimen token.
+        // Muuten restoreSession() ehtii asettaa vaiheen signedIn-tilaan ja vanhentunut token ohittaa vieraskirjautumisen.
+        signOut()
+        await signInAsGuest(displayName: "Demo", avatarId: lastAvatarId)
+        guard phase == .signedIn else { return }
         for _ in 0..<100 where !(isConnected && !games.isEmpty) { try? await Task.sleep(for: .milliseconds(100)) }
         if spec.game == "lobby" { return } // vain kirjautuminen: lobbyn kuvakaappaus
         guard let game = game(spec.game) else { errorMessage = "Demo: tuntematon peli \(spec.game)"; return }

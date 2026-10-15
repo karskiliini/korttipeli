@@ -71,12 +71,12 @@ final class LiveUITests: XCTestCase {
         return frames.map { origin.withOffset(CGVector(dx: $0.midX, dy: $0.midY)) }
     }
 
-    func moveButtons() -> [XCUIElement] {
+    func moveButtons(maxY: Double = 0.85) -> [XCUIElement] {
         // Luetaan yhdestä snapshotista (indeksikohtainen kysely kilpailee päivittyvän näkymän kanssa, erityisesti hitaalla SE-simulaattorilla).
         guard let root = try? app.snapshot() else { return [] }
         var labels: [String] = []
         func walk(_ s: XCUIElementSnapshot) {
-            if s.elementType == .button, !Self.nonMove.contains(s.label), s.frame.minY > app.frame.height * 0.3, s.frame.minY < app.frame.height * 0.85, !labels.contains(s.label) { labels.append(s.label) }
+            if s.elementType == .button, !s.label.isEmpty, !Self.nonMove.contains(s.label), s.frame.minY > app.frame.height * 0.3, s.frame.minY < app.frame.height * maxY, !labels.contains(s.label) { labels.append(s.label) }
             s.children.forEach(walk)
         }
         walk(root)
@@ -796,51 +796,70 @@ final class LiveUITests: XCTestCase {
 
     /// Ruotsalainen paskahousu: pelaa käden ja pöytäkortit loppuun, napauttaa piilokorttia ja kuvaa paljastuksen lennon
     /// (kp-<KP_SHOT_PREFIX>-hidden-<n>.png). Pitkä: KP_WATCH_SECONDS (oletus 400). Reduce Motion: KP_REDUCE_MOTION=1.
+    /// Luotettava reitti: palvelin `KP_DEV_SEEDS=paskahousu:0000000200000000000000000000000000000000000000000000000000000000` + KP_SERVER.
     func testHiddenFlip() {
         let env = ProcessInfo.processInfo.environment
         let prefix = env["KP_SHOT_PREFIX"] ?? "flip"
         var done = false
+        // moveButtons() palauttaa myös pakan/pinon/pöytäkorttien napautusalueet (Pakka, Pino (n), Piilo, Pöytä): ne eivät ole siirtoja.
+        // Käsi-/pöytäkortit ovat myös painikkeita (label "ruutu-3"); varsinaiset siirrot ovat "Lyö <kortti>".
+        func plays() -> [XCUIElement] { moveButtons(maxY: 0.95).filter { $0.label.hasPrefix("Lyö") } }
         // Uusi peli jos botti ehtii voittaa ennen piilokortteja (satunnaisjako).
-        for attempt in 0..<10 where !done {
-        launch(env["KP_DEMO"] ?? "paskahousu:ruotsalainen:2")
-        let ready = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Valmis'")).element(boundBy: 0)
-        if ready.waitForExistence(timeout: 5) { ready.tap() }
-        let end = Date().addingTimeInterval(Double(env["KP_WATCH_SECONDS"] ?? "") ?? 400)
-        while Date() < end, !done, !app.buttons["Uusi peli"].exists {
-            guard app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 8) else { shot("\(prefix)-last-wait"); continue }
-            wait(0.6)
-            shot("\(prefix)-last"); dumpTree("\(prefix)-last")
-            if !handCards().isEmpty {
-                var played = false
-                for c in handCards() {
-                    c.tap(); wait(0.3)
-                    if let b = moveButtons().first(where: { $0.label != "Nosta pino" }) { b.tap(); played = true; break }
-                    c.tap()
+        for _ in 0..<10 where !done {
+            launch(env["KP_DEMO"] ?? "paskahousu:ruotsalainen:2")
+            let ready = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Valmis'")).element(boundBy: 0)
+            if ready.waitForExistence(timeout: 5) { ready.tap() }
+            let end = Date().addingTimeInterval(Double(env["KP_WATCH_SECONDS"] ?? "") ?? 400)
+            while Date() < end, !done, !app.buttons["Uusi peli"].exists {
+                guard app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 8) else { shot("\(prefix)-last-wait"); continue }
+                wait(0.6)
+                // Neljä samaa pinon päällä: kaada pino.
+                if app.buttons["Kaada"].exists { app.buttons["Kaada"].tap(); wait(1.2); continue }
+                shot("\(prefix)-last"); dumpTree("\(prefix)-last")
+                if !handCards().isEmpty {
+                    var played = false
+                    let before = handCards().count
+                    for c in handCards() {
+                        c.tap(); wait(0.3)
+                        if handCards().count < before { played = true; break }
+                        if let b = plays().first { b.tap(); played = true; break }
+                        c.tap()
+                    }
+                    if !played, app.buttons["Nosta pino"].exists { app.buttons["Nosta pino"].tap() }
+                    wait(1.2); continue
                 }
-                if !played, let b = moveButtons().first { b.tap() }
-                wait(1.2); continue
-            }
-            let row = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Pöytä · paikka 1,'")).element(boundBy: 0)
-            let cards = row.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '-' AND NOT label BEGINSWITH 'Pöytä'"))
-            if cards.count > 0 {
-                var played = false
-                for i in 0..<cards.count {
-                    cards.element(boundBy: i).tap(); wait(0.3)
-                    if let b = moveButtons().first(where: { $0.label != "Nosta pino" }) { b.tap(); played = true; break }
+                // Avoimet pöytäkortit (kaikki paikat): napautetaan kortti kerrallaan, laiton valinta puretaan uudella napautuksella.
+                let rows = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Pöytä · paikka'"))
+                var tableCards: [XCUIElement] = []
+                for r in 0..<rows.count {
+                    let cs = rows.element(boundBy: r).descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '-' AND NOT label BEGINSWITH 'Pöytä'"))
+                    for i in 0..<cs.count { tableCards.append(cs.element(boundBy: i)) }
                 }
-                if !played, let b = moveButtons().first { b.tap() }
-                wait(1.2); continue
+                if !tableCards.isEmpty {
+                    var played = false
+                    for c in tableCards {
+                        guard c.exists else { continue }
+                        c.tap(); wait(0.3)
+                        if let b = plays().first { b.tap(); played = true; break }
+                        c.tap()
+                    }
+                    if !played, app.buttons["Nosta pino"].exists { app.buttons["Nosta pino"].tap() }
+                    wait(1.2); continue
+                }
+                // Vain piilokortit jäljellä.
+                shot("\(prefix)-hidden-00-before"); dumpTree("\(prefix)-hidden-before")
+                let hidden = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Piilo · paikka 1,'")).element(boundBy: 0)
+                guard hidden.exists else { continue }
+                hidden.tap(); wait(0.2)
+                let hiddenMoves = moveButtons(maxY: 0.95).filter {
+                    $0.label.hasPrefix("Käännä piilokortti") || $0.label.hasPrefix("Flip hidden card")
+                }
+                guard let play = hiddenMoves.first else { continue }
+                play.tap()
+                let t0 = Date()
+                for i in 1...14 { shot("\(prefix)-hidden-\(String(format: "%02d", i))"); print(String(format: "KP_OUT hidden %d t=%.2f", i, Date().timeIntervalSince(t0))) }
+                done = true
             }
-            // Vain piilokortit jäljellä.
-            shot("\(prefix)-hidden-00-before"); dumpTree("\(prefix)-hidden-before")
-            let hidden = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Piilo · paikka 1,'")).element(boundBy: 0)
-            guard hidden.exists else { continue }
-            hidden.tap(); wait(0.2)
-            if let b = moveButtons().first(where: { $0.label != "Nosta pino" }) { b.tap() }
-            let t0 = Date()
-            for i in 1...14 { shot("\(prefix)-hidden-\(String(format: "%02d", i))"); print(String(format: "KP_OUT hidden %d t=%.2f", i, Date().timeIntervalSince(t0))) }
-            done = true
-        }
         }
         XCTAssertTrue(done, "Piilokortti napautettu")
     }

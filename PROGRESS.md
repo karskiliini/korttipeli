@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 17:58
+Päivitetty: 2026-10-15 23:24
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -368,12 +368,22 @@ Päivitetty: 2026-10-15 17:58
 - **iOS: sisäkkäiset lentoankkurit (15.10. klo 15:20, 033d80f):** simulaattorin videolla löytynyt — `anchorPreference` "center"-alueella
   korvasi sen sisällä olevien pinojen ankkurit, joten pakka-/pinolennot lähtivät varapaikasta → `transformAnchorPreference`
   + regressiotesti `FlightAnchorTests` (kaatuu ilman korjausta). Swift 200 + 31 + 36 ok.
+- **iOS-demojen vanhentunut istunto + piilokorttitestin reitti (15.10. klo 23:24):** aiemman `testHiddenFlip`-ajon xcresult osoitti,
+  että testi jäi kirjautumisnäkymään (`Istunto vanheni`): `restoreSession()` ehti asettaa vaiheen kirjautuneeksi, jolloin demo ei tehnyt
+  uutta vieraskirjautumista. DEBUG-demo aloittaa nyt aina puhtaalta istunnolta ja kirjautuu tuoreella tokenilla; regressiotesti varmisti
+  punainen→vihreä-polun. `testHiddenFlip` käsittelee neljän saman valinnan, erottaa varsinaiset `Lyö`-siirrot pinojen/korttien
+  napautusalueista ja hyväksyy piilovaiheessa oikean `Käännä piilokortti` / `Flip hidden card` -painikkeen (aiempi suodatin etsi
+  virheellisesti `Lyö`-alkuista painiketta). Swift-paketin 277 testiä läpi; UI-testitiedoston Swift-jäsennys ja TS-typecheck läpi.
+  Koko `npm test`: 1536 läpi / 26 ohitettu; 134 palvelintestiä estyi odotetusti sandboxin `listen EPERM 127.0.0.1` -kiellosta.
+  Simulaattoriajo ja iOS-targetin build estyivät CoreSimulatorService-/kotihakemiston välimuistirajoituksiin. Koko lintin ainoa virhe
+  on tehtävään kuulumattomassa `.remember/tmp/last-ndc.ts`-tiedostossa (lähdekoodissa vain 22 ennestään tunnettua varoitusta).
 
 ## Seuraavaksi
-- **Ruotsalaisen piilokortin kääntölento, web (15.10. klo 19:45):** DOM-testit + siemenhaku `web/scripts/find-hidden-seed.ts` (3ded3bf, Codex);
-  siemen `paskahousu:00000002…0`. Livenä (Playwright, /tmp/kps/hidden/): 1280 px ja 390 px lento piilopaikasta pinoon + kääntö, ei tuplalentoa,
-  ei konsolivirheitä, 390 px ei leikkaannu; reduced motion staattinen. Löydös: 390 px:ssä poistopakka peitti "Table · seat 2" -otsikon → korjattu (poistopakka normaalivirtaan ≤900 px, 2/4 paikkaa; kuvattu 390/768/1280, /tmp/kps/hidden/fix-*). Vanha: 768–1280 px bottikäden viuhka peittää osin sen piilo-/pöytäkorttimerkin.
-  Jäljellä: iOS `testHiddenFlip` tällä siemenellä + iOS RM-kuvat (vaatii simulaattorin → Claude-aliagentti).
+- **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
+  `paskahousu:0000000200000000000000000000000000000000000000000000000000000000` sandboxin ulkopuolella ja tarkista kuvasarjasta,
+  että kortti lähtee piilopaikasta, kääntyy pinoon eikä lennä kahdesti. Testireitti, piilokortin painikesuodatin ja
+  demokirjautuminen on korjattu; tässä ajossa CoreSimulatorService ei ollut sandboxin käytettävissä. Webin vastaava tarkistus on valmis
+  (3ded3bf, 744fa7d–2588ced).
 - Codexin hiekkalaatikko (workspace-write) estää porttien avauksen, Chromiumin ja git-commitin → livetarkistukset Claude-aliagentille, commitit orkestroija.
 - iOS `testSwipeSelect` ajettu 15.10. klo 18:56 (iPhone 17 Pro): läpi, kaksi 7:ää korostuu liukuman aikana ja lyödään pinoon (/tmp/kps/sw).
 - **Paskahousu: kuvakortit vasta 7:n päälle + lyönti pakasta aina (15.10. klo 16:40, ed823b6):** `minRankForFaceCards` oletus 7

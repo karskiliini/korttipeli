@@ -94,6 +94,22 @@ struct AppModelTests {
         try await eventually { h.conn.stopped ? true : nil }
     }
 
+    @Test func demoLaunchReplacesStaleSessionWithFreshGuestLogin() async throws {
+        let h = Harness(token: "stale")
+        h.model.restoreSession()
+        #expect(h.model.phase == .signedIn)
+
+        Task { @MainActor in
+            _ = try? await eventually { h.tokens.load() == "tok-123" ? true : nil }
+            h.connect()
+        }
+        await h.model.runDemoIfRequested(arguments: ["Korttipeli", "-demoTable", "lobby"])
+
+        #expect(h.tokens.load() == "tok-123")
+        #expect(h.model.lastDisplayName == "Demo")
+        try await eventually { h.conn.token == "tok-123" ? true : nil }
+    }
+
     @Test func deleteAccountCallsServerAndSignsOut() async throws {
         let h = Harness()
         await h.model.signInAsGuest(displayName: "Testi", avatarId: "mozart")
