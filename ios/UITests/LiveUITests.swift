@@ -114,6 +114,8 @@ final class LiveUITests: XCTestCase {
 
     /// Pelaa pelin loppuun (ensimmäinen siirtopainike / käsikortti + siirtopainike) ja tallentaa lopputulospaneelin
     /// kuvat sekä kaikki näkyvät tekstit (kp-result-<tag>.txt). Käyttö: `TEST_RUNNER_KP_DEMO=ristikontra TEST_RUNNER_KP_LANG=en`.
+    /// Nopea loppu (ramina): `TEST_RUNNER_KP_TURN_TIMEOUT=1` (oma paikka siirtyy autopilotille 3 aikakatkaisun jälkeen)
+    /// ja palvelin ilman bottiviivettä (`botDelayMs: 0`); `KP_DEMO=ramina:traditional:2` päättyy ~10 s:ssa.
     func testResultEnglish() {
         let demo = ProcessInfo.processInfo.environment["KP_DEMO"] ?? "ristikontra"
         let lang = ProcessInfo.processInfo.environment["KP_LANG"] ?? "en"
