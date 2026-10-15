@@ -371,7 +371,7 @@ Päivitetty: 2026-10-15 17:58
 
 ## Seuraavaksi
 - Ruotsalaisen piilokortin kääntölento livenä (iOS `testHiddenFlip` toisella siemenellä tai parempi pelisilmukka; web), web 390 px + reduced motion, iOS RM-kuvat.
-- Liukuvalinnan laiton joukko: iOS näyttää sääntö-toastin, web ei — yhtenäistä. iOS `testSwipeSelect` ajamatta.
+- iOS `testSwipeSelect` ajamatta simulaattorissa.
 - **Paskahousu: kuvakortit vasta 7:n päälle + lyönti pakasta aina (15.10. klo 16:40, ed823b6):** `minRankForFaceCards` oletus 7
   (punainen 2 ja 3–6 estävät J/Q/K:n; legacy 3), `tryDeckAlways` (oletus päällä, legacy false): tryDeck aina kun pakkaa on, myös mustan
   kakkosen jälkeen ja tyhjällä pöydällä; ei kuolleen pinon (tyhjään pöytään lyöty 10/A) jälkeen, vaihtovaiheessa, neljä samaa -valinnassa
@@ -388,7 +388,7 @@ Päivitetty: 2026-10-15 17:58
 - **Web: liukuvalinta (15.10. klo 16:50, 669b231):** `web/src/game/swipe.ts` + pointer-käsittely `.hand`:ssa (`touch-action: pan-y`), kortti lisätään
   jos samanarvoinen ja jokin laillinen siirto sisältää joukon, irrotus lyö jos täsmälleen laillinen (muuten valinta jää, ei toastia), pelkkä klikkaus/
   tuplaklikkaus ennallaan, pois kasinossa/laistossa. Livenä headless-Chromiumilla: hiiri 1280 px ja kosketus 390 px ok. Web 430 ok, typecheck + lint ok.
-  Huom: iOS näyttää laittomalla joukolla sääntö-toastin, web ei — yhtenäistettävissä.
+  Yhtenäistetty 17:59 (8a75a8b, Codex): laiton joukko → sääntö-toast myös webissä (asetus huomioitu). Web 431 ok.
 - **iOS/macOS: liukuvalinta usean kortin lyöntiin (15.10. klo 16:30, 2932ecd, merge f679722):** `SwipeSelection.swift` (puhdas logiikka),
   `DragGesture(minimumDistance: 8)` käsiviuhkalla simultaneousGesturena (napautus/tuplanapautus/hover/VoiceOver ennallaan), korostus nosto + keltainen
   kehys, irrotus lyö jos täsmälleen laillinen (`quickPlayMove`), muuten sääntö-toast; pois kasinossa/laistossa ja iOS:n vieritettävässä viuhkassa.
