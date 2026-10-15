@@ -310,6 +310,10 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
 .flight-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
 .flying-card { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
 .flying-card img, .flying-card svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 5px #0009); }
+.flying-card.flip { perspective: 500px; }
+.flip-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.flip-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flip-back { transform: rotateY(180deg); }
 .seat-pulse { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; border: 3px solid var(--accent); animation: seat-pulse 0.85s ease-out both; }
 @keyframes seat-pulse { 0% { transform: scale(0.9); opacity: 0.95; } 100% { transform: scale(1.5); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {

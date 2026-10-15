@@ -26,6 +26,8 @@ export interface ActiveFlight {
   duration: number;
   /** Kohdekortti piilotetaan pinossa/kädessä kunnes lento laskeutuu (ei tuplakopiota). */
   hides: boolean;
+  /** Alkaa selkäpuoli ylöspäin ja kääntyy lennon aikana. */
+  flip?: true;
 }
 
 export interface FlightsApi {
@@ -131,7 +133,7 @@ export function useFlights(args: {
       const from = lookup(f.from, mySeat, before, live);
       const to = lookup(f.to, mySeat, live, before);
       if (!from || !to) continue;
-      const item: ActiveFlight = { id: ++counter.current, card: f.card, from, to, delay: f.delay, duration: FLIGHT_MS, hides: f.card !== null && (f.to.k === 'pile' || (f.to.k === 'seat' && f.to.seat === mySeat)) };
+      const item: ActiveFlight = { id: ++counter.current, card: f.card, from, to, delay: f.delay, duration: FLIGHT_MS, hides: f.card !== null && (f.to.k === 'pile' || (f.to.k === 'seat' && f.to.seat === mySeat)), ...(f.flip ? { flip: true as const } : {}) };
       if (f.defer) deferred.set(f.defer, [...(deferred.get(f.defer) ?? []), item]);
       else active.push(item);
     }

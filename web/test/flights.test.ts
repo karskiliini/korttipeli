@@ -63,6 +63,34 @@ describe('deriveFlights: muut pelit', () => {
     expect(burn.flights[0].from).toEqual({ k: 'pile', id: 'pile' });
     expect(burn.flights[0].to).toEqual({ k: 'pile', id: 'removed' });
   });
+  it('paskahousu: pakkakortti reveal -> play: yksi käännettävä lento pakasta, play ei tuplaa', () => {
+    const d = derive('paskahousu', [{ type: 'reveal', player: 1, card: '9H', fromDeck: true }, { type: 'play', player: 1, cards: ['9H'] }]);
+    expect(d.flights).toHaveLength(1);
+    expect(d.flights[0]).toMatchObject({ card: '9H', from: { k: 'deck' }, to: { k: 'pile', id: 'pile' }, flip: true });
+  });
+  it('paskahousu: pakkakortti reveal -> pickUp: kortti pinoon ja pinon mukana käteen', () => {
+    const prev = view([3, 3, 3], [{ id: 'pile', label: '', cards: ['2C', '3C', '4C'], count: 3 }]);
+    const d = derive('paskahousu', [{ type: 'reveal', player: 2, card: '5D', fromDeck: true }, { type: 'pickUp', player: 2, count: 4 }], { prev });
+    expect(d.flights.map((f) => f.card)).toEqual(['5D', '2C', '3C', '4C', '5D']);
+    expect(d.flights[0]).toMatchObject({ from: { k: 'deck' }, to: { k: 'pile', id: 'pile' }, flip: true });
+    expect(d.flights.slice(1).every((f) => f.to.k === 'seat' && f.to.seat === 2 && !f.flip)).toBe(true);
+    expect(d.flights[4].delay).toBeGreaterThan(d.flights[0].delay);
+    expect(d.intoSeat).toEqual({ 2: 4 });
+  });
+  it('paskahousu: reveal -> play -> burn: kaato säilyy', () => {
+    const d = derive('paskahousu', [{ type: 'reveal', player: 1, card: 'TH', fromDeck: true }, { type: 'play', player: 1, cards: ['TH'] }, { type: 'burn', player: 1, count: 2 }]);
+    expect(d.flights.map((f) => f.card)).toEqual(['TH', null, null]);
+  });
+  it('paskahousu: piilokortin reveal lähtee piilokorttipaikasta tai paikalta', () => {
+    const a = derive('paskahousu', [{ type: 'reveal', player: 1, card: '4S', hidden: true }, { type: 'play', player: 1, cards: ['4S'] }], { pileIds: ['pile', 'hidden-1'] });
+    expect(a.flights).toHaveLength(1);
+    expect(a.flights[0]).toMatchObject({ card: '4S', from: { k: 'pile', id: 'hidden-1' }, flip: true });
+    const b = derive('paskahousu', [{ type: 'reveal', player: 1, card: '4S', hidden: true }, { type: 'play', player: 1, cards: ['4S'] }]);
+    expect(b.flights[0].from).toEqual({ k: 'seat', seat: 1 });
+  });
+  it('paskahousu: epäilyn reveal (cards) ei luo lentoa', () => {
+    expect(derive('paskahousu', [{ type: 'reveal', player: 1, cards: ['7H'], claim: '7', lie: false }]).flights).toHaveLength(0);
+  });
   it('paskahousu: vastustajan nosto selkäkorttina, oma nosto kasvoilla (ei kahdesti)', () => {
     const evs: GameEvent[] = [{ type: 'draw', player: 1, count: 2 }];
     expect(derive('paskahousu', evs).flights.map((f) => f.card)).toEqual([null, null]);

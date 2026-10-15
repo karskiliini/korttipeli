@@ -28,6 +28,8 @@ export interface Flight {
   delay: number;
   /** Lento alkaa vasta tämän ajan kuluttua tapahtumasta (kaadon pidätys); sijainnit mitataan tapahtuman hetkellä. */
   defer?: number;
+  /** Alkaa selkäpuoli ylöspäin ja kääntyy kuvapuoli ylöspäin lennon aikana (pakasta/piilokortista paljastus). */
+  flip?: true;
 }
 
 export interface FlightCtx {
@@ -85,10 +87,15 @@ class Builder {
     this.evIdx = i;
     this.inEvent = 0;
   }
-  add(card: string | null, from: Anchor, to: Anchor, defer?: number): void {
+  /** Paskahousun paljastettu kortti (reveal) ja sen pelaaja: seuraava play/pickUp ei lennä sitä uudestaan. */
+  revealed: { card: string; player: number } | null = null;
+  add(card: string | null, from: Anchor, to: Anchor, defer?: number, flip?: true): void {
     const delay = Math.min(MAX_DELAY, this.evIdx * EVENT_GAP + this.inEvent * CARD_GAP);
     this.inEvent++;
-    this.flights.push(defer ? { card, from, to, delay, defer } : { card, from, to, delay });
+    const f: Flight = { card, from, to, delay };
+    if (defer) f.defer = defer;
+    if (flip) f.flip = true;
+    this.flights.push(f);
     if (to.k === 'seat' && to.seat !== this.ctx.mySeat) this.intoSeat[to.seat] = (this.intoSeat[to.seat] ?? 0) + 1;
   }
   get count(): number {
@@ -167,10 +174,31 @@ function paskahousuEvent(ev: GameEvent, b: Builder, ctx: FlightCtx): void {
   const cards = cardList(ev);
   const n = int(ev.count);
   switch (ev.type) {
+    case 'reveal': {
+      // Pakasta (tryDeck) tai piilokortti (ruotsalainen): käännetään animoidusti pinoon; play/pickUp jatkaa siitä.
+      const c = cards[0];
+      if (p === undefined || c === undefined) return;
+      const hiddenPile = `hidden-${p}`;
+      const from: Anchor = ev.fromDeck === true ? { k: 'deck' } : ev.hidden === true && b.has(hiddenPile) ? pileAt(hiddenPile) : seatAt(p);
+      if (ev.fromDeck !== true && ev.hidden !== true) return;
+      b.add(c, from, pileAt('pile'), undefined, true);
+      b.revealed = { card: c, player: p };
+      return;
+    }
     case 'play': {
       if (p === undefined) return;
-      if (ev.faceDown === true || cards.length === 0) b.backs(n ?? 1, seatAt(p), pileAt('pile'));
-      else for (const c of cards) b.add(c, b.src(p, c), pileAt('pile'));
+      if (ev.faceDown === true || cards.length === 0) {
+        b.backs(n ?? 1, seatAt(p), pileAt('pile'));
+        return;
+      }
+      for (const c of cards) {
+        // Paljastettu kortti on jo lentänyt pinoon.
+        if (b.revealed && b.revealed.player === p && b.revealed.card === c) {
+          b.revealed = null;
+          continue;
+        }
+        b.add(c, b.src(p, c), pileAt('pile'));
+      }
       return;
     }
     case 'draw':
@@ -187,7 +215,11 @@ function paskahousuEvent(ev: GameEvent, b: Builder, ctx: FlightCtx): void {
     }
     case 'pickUp': {
       if (p === undefined) return;
-      for (const c of prevTail(ctx.prev, 'pile', n ?? 0)) b.add(c, pileAt('pile'), seatAt(p));
+      const rev = b.revealed && b.revealed.player === p ? b.revealed.card : null;
+      b.revealed = null;
+      // Paljastettu kortti kuuluu nostettuun määrään (pino + kortti), mutta ei ole edellisen näkymän pinossa.
+      for (const c of prevTail(ctx.prev, 'pile', rev ? Math.max(0, (n ?? 0) - 1) : (n ?? 0))) b.add(c, pileAt('pile'), seatAt(p));
+      if (rev) b.add(rev, b.at(rev, 'pile'), seatAt(p));
       return;
     }
     case 'swap': {
