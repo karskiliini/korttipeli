@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 09:35
+Päivitetty: 2026-10-15 10:15
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -271,12 +271,20 @@ Päivitetty: 2026-10-15 09:35
   siirto sisältää valinnan (kaatokortit/kakkoset yksitellen), tuplaklikkaus/-napautus lyö; pinon klikkaus nostaa kun `pickUp` laillinen
   (iOS: paskahousu); vastustajien kädet selkäviuhkana; kaato pidetään näkyvissä 2 s + syntetisoitu ääni + "Kaato!"/"Burn!", ääniasetus.
   Testit: TS 1461 ok (+25 pg ohitettu), typecheck ok, Swift 242 ok, iOS Simulator -build ok. Livenä (animaatiot, ääni) katsomatta.
+- **Uusi peli + Poistu (15.10. klo 10, 0818a29, merge 0d93aa6):** `table.rematch` (kuka tahansa istuja päättyneessä pöydässä):
+  sama peli, säännöt ja paikat, uusi siemen, jakaja seuraavalle (`init(..., dealer?)`, `games.dealer` sqlite + pg -migraatio; ilman
+  dealeria vanha oletus → replay ennallaan). Kesken poistuneen paikalle botti, joka vapautuu uuteen peliin (täysi pöytä alkaa heti,
+  muuten `waiting`). Web + iOS: Uusi peli -napit tulosikkunassa ja pöydällä, Poistu + vahvistus kesken pelin. SPEC §10 täydennetty.
+- **Sääntökoodit, sääntö-popupit, Options, sääntöopas (15.10. klo 10, d959ccf–dbc79cf, merge 519abb7):** kaikki 8 peliä
+  `explainIllegal` → `eng.rule.*` (fi/en), palvelin liittää säännön `illegal_move`-virheeseen; laittoman kortin napautus → animoitu
+  popup + ravistus, "Älä näytä näitä" (web localStorage, iOS @AppStorage); Options-sivulaatikko (indeksit, neliväri, äänet, push,
+  kieli, popup-kytkin, Poistu) ja sääntöopas (`eng.guide.<peli>` + pöydän asetukset). Reduce Motion huomioitu iOS:ssä.
+  Mergen jälkeen: TS 1536 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä, Swift 246 ok (179+31+36), iOS Simulator -build ok.
+  Katsomatta livenä: popupit, laatikko ja Uusi peli -napit selaimessa/simulaattorissa; iOS:n tulosikkunan 3 napin rivi kapealla näytöllä.
+  Rajaus: popup vain kortin napautuksesta/"Miksi ei?" -napista, ei huutovaiheiden tms. hylkäyksistä; opas staattinen teksti + asetuslista.
 
 ## Seuraavaksi
-- **15.10. klo 09:45 edellinen istunto katkesi; aliagentit käynnistetty uudelleen jatkamaan samoista worktreeistä
-  (a5886a6 Uusi peli/Poistu, aa56010 sääntökoodit/Options, a0a3567 pikalyönti/kaato).** Alkuperäinen (09:35): (1) Uusi peli + Poistu (palvelin + web + iOS);
-  (2) hylkäyssyyt sääntökoodeina + sääntö-popupit + Options-drawer + sääntöopas; (3) pikalyönti (monivalinta + tuplaklikkaus),
-  pinon nosto klikkaamalla, vastustajien kädet viuhkana, paskahousun kaadon esitys (2 s + ääni + "Kaato!").
+- Livetarkistus (Playwright + simulaattori) 15.10. tehdyille UI-ominaisuuksille: pikalyönti, kaato, käsiviuhka, sääntö-popupit, Options, Uusi peli/Poistu.
 - Englanti: muut palvelimen virheet kuin "peli jo alkanut" katsomatta livenä (tulospaneelit tarkistettu web + iOS 15.10.; 15.10. klo 05:18 tarkistettu: fi/en-avainjoukot identtiset (80 srv.*), testit `server/test/i18n.test.ts` + `web/test/server-msg.test.ts` vihreät).
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
