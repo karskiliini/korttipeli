@@ -105,6 +105,8 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - Casino/laisto: kaikki pöytäkortit näkyvät aina erillisinä, ei päällekkäin kasana vaikka kortteja olisi paljon (rivitys/skaalaus). (käyttäjä 15.10.)
 
+- Sääntöopas, sääntö-popupit ja Options (yleinen, kaikki pelit ja UI:t, käyttäjä 15.10.): (1) jokaisessa pelipöydässä on sääntöopas, joka näyttää pöydän sen hetken säännöt ja asetukset. (2) Laiton siirto estetään, ja näytölle nousee kauniisti animoitu popup, jossa lukee juuri se sääntö, joka siirron estää (engine palauttaa hylkäyssyyn sääntökoodina, joka lokalisoidaan). Hylkäysanimaatio säilyy. (3) Sääntö-popupit voi kytkeä pois päältä kesken pelin, pelaajakohtaisesti, ja asetus tallentuu. (4) Pöydässä on Options-nappi, joka avaa sivulaatikon (side drawer). Siinä säädetään kaikki pelaajan asetukset, mukaan lukien sääntö-popupien kytkin, ja sieltä avataan sääntöopas.
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
