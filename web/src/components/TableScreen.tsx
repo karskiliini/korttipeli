@@ -93,14 +93,14 @@ function ReactionProp({ avatarId, kind }: { avatarId: string | null | undefined;
   return <span className={`react-prop${cr.motion === 'rise' ? ' rise' : ''}`} aria-hidden="true">{content}</span>;
 }
 
-function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: number; now: number; left: number; top: number; scale: number; fourColor: boolean; reaction?: { kind: ReactionKind; n: number }; rejection?: RedKingAnim; pulse?: number }) {
-  const { seat, deadline, totalMs, now, left, top, scale, fourColor, reaction, rejection, pulse } = props;
+function Seat(props: { seat: SeatDisplay; slot: number; deadline: string | null; totalMs: number; now: number; left: number; top: number; scale: number; fourColor: boolean; reaction?: { kind: ReactionKind; n: number }; rejection?: RedKingAnim; pulse?: number }) {
+  const { seat, slot, deadline, totalMs, now, left, top, scale, fourColor, reaction, rejection, pulse } = props;
   const { t } = useI18n();
   const rem = seat.isActive ? remainingMs(deadline, now) : null;
   const progress = rem !== null ? timerProgress(rem, totalMs) : 1;
   const cls = ['seat', seat.isActive ? 'active' : '', seat.isMe ? 'me' : '', seat.isFree ? 'free' : '', !seat.connected ? 'offline' : ''].filter(Boolean).join(' ');
   return (
-    <div className={cls} style={{ left: `${left}%`, top: `${top}%`, transform: `translate(-50%, -50%) scale(${scale})` }} data-seat={seat.index} data-active={seat.isActive}>
+    <div className={cls} style={{ left: `${left}%`, top: `${top}%`, transform: `translate(-50%, -50%) scale(${scale})` }} data-seat={seat.index} data-slot={slot} data-active={seat.isActive}>
       <div className="seat-react">
       <div key={`av-${reaction?.n ?? 0}`} className={`seat-avatar ${reactionClass(reaction?.kind, seat.avatarId)}`} style={{ ['--progress' as string]: progress }}>
         {seat.isFree ? <div className="avatar avatar-fallback free-slot" style={{ width: 52, height: 52 }}>?</div> : <Avatar name={seat.name} avatarId={seat.avatarId} size={52} className={seat.isActive ? 'idle-sway' : ''} />}
@@ -707,7 +707,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
             {seats.map((s) => {
               const slot = order.indexOf(s.index);
               const pos = seatPosition(slot < 0 ? 0 : slot, count);
-              return <Seat key={s.index} seat={s} deadline={deadline} totalMs={totalMs} now={now} left={pos.left} top={pos.top} scale={scale} fourColor={fourColor} reaction={reactions[s.index]} rejection={rk?.player === s.index ? rk : undefined} pulse={pulses[s.index]} />;
+              return <Seat key={s.index} seat={s} slot={slot} deadline={deadline} totalMs={totalMs} now={now} left={pos.left} top={pos.top} scale={scale} fourColor={fourColor} reaction={reactions[s.index]} rejection={rk?.player === s.index ? rk : undefined} pulse={pulses[s.index]} />;
             })}
             {takeChoices && <TakeOptions choices={takeChoices} finnish={finnish} fourColor={fourColor} onPreview={setPreviewTake} onPlay={play} onEnter={() => hoverCard !== null && hoverOn(hoverCard)} onLeave={hoverOff} />}
           </div>
