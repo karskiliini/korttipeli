@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 03:30
+Päivitetty: 2026-10-15 03:50
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -238,9 +238,13 @@ Päivitetty: 2026-10-15 03:30
   Kosmeettinen: ristikontran yläpaikalla "34 p" rivittyi (korjattu 03:30). Katsomatta: näiden pelien tulospaneeli englanniksi (peli ei päättynyt ~7 min), palvelimen virheviesti livenä.
 - **iOS: paikan pistetieto ei rivity (15.10. klo 03:30):** ristikontran yläpaikan "34 p" `lineLimit(1)` + `minimumScaleFactor(0.7)` + `layoutPriority(1)` (`TableSeatView.swift`, 5e24852). Swift 229 ok (162 + 31 + 36), iOS Simulator -build ok. Livenä katsomatta.
   rules/ ja SPEC ennallaan 14.10. klo 23:52 jälkeen; ilman käyttäjää tehtävää SPEC-työtä ei ole jäljellä.
+- **Ristikontra + ramina: tulospaneeli englanniksi webissä (15.10. klo 03:50):** Playwright 1280 + 390 px, pelattu boteja vastaan loppuun:
+  tulos, voittajat/häviäjät ja pistetaulukko englanniksi, ei suomea; palvelimen virhe ("The game has already started", vanhentunut Liity) englanniksi.
+  Termit "kusi"/"lappi"/"kus" jätetty pelitermeinä englantiin (käyttäjä voi päättää). Korjattu: lobbyn yläpalkki ei rivittynyt 390 px:llä
+  (sivu 580 px, modaalit leikkautuivat; 9ce3e4d + CSS-testi), loki lakkasi vierittymästä 60 rivin jälkeen (b59eb3a). TS 1396 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä.
 
 ## Seuraavaksi
-- Englanti: ristikontran/raminan tulospaneeli ja palvelimen virheviesti englanniksi livenä katsomatta (yksikkötestit kattavat).
+- Englanti: ristikontran/raminan tulospaneeli iOS-simulaattorissa katsomatta (web tarkistettu 15.10.); muut palvelimen virheet kuin "peli jo alkanut" katsomatta livenä.
 - Animaatiot: hienosäätö laitteella; emojitulkinnat (esim. Da Vinci 🖌️, Kleopatra 💦) käyttäjän arvioitavaksi.
 - Kirjautuminen: päästä päähän -testi oikeaa Supabasea ja Applea vasten (vaatii Supabase-projektin ja Apple-tiimin); Sign in with Apple webiin (Services ID) myöhemmin.
 - Postgres-ajo oikeaa Supabasea vasten (SSL). (Paikallinen Postgres-testiajo tehty 14.10. Colimalla.)
@@ -263,6 +267,7 @@ Päivitetty: 2026-10-15 03:30
 - Tietosuojaselosteen paikkamerkit (jätetään auki julkaisuun asti, päätös 18.10): rekisterinpitäjä, tukisähköposti, URL, hosting/tietokannan sijainti (EU-siirrot), ikäraja.
 - Englanninkieliset tapahtumaverbit (`ev.verb.*`, esim. "dead pile", "sweep") ovat kömpelöitä, mutta sidottu iOS:n String Catalogiin;
   korjaus vaatii molempien muuttamisen yhtä aikaa.
+- Ristikontran englanninkielisessä tuloksessa "kusi", "lappi" ja "kus" ovat suomeksi pelitermeinä — käännetäänkö?
 - Hahmot: Sibelius (k. 1957), Einstein (nimen kaupalliset oikeudet) ja Mannerheimin sävy kannattaa tarkistaa ennen julkaisua.
 - (Ratkaistu 14.10. klo 18.10, toteutettu) Chat-ilmoitukset: 6 kk säilytys, anonymisointi tilin poistossa.
 - (Ratkaistu 14.10. klo 17.24) Katsojien chat yhteinen kaikille ilman rajoitusta; tilalle hiljennys/bannaus.
