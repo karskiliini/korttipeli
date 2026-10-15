@@ -416,6 +416,8 @@ export function TableScreen({ tableId }: { tableId: string }) {
     if (burnN !== undefined) playBurnSound();
   }, [burnN]);
 
+  const help = useRuleHelp({ finnish, setFinnish, fourColor, setFourColor });
+
   // Liukuvalinta: pointerdown kortilla aloittaa, liu'utus viereisten samanarvoisten yli kerää, pointerup lyö/valitsee.
   // Vain jos liukuma kattaa >= 2 korttia; yhden kortin "liukuma" on tavallinen klikkaus (valinta/tuplaklikkaus ennallaan).
   const swipeOn = swipeEnabled(myTurn, (base?.game ?? table?.gameType) === 'kasino' || (base?.game ?? table?.gameType) === 'laistokasino', moves);
@@ -423,7 +425,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
   // Jos vuoro/siirrot muuttuvat kesken liukuman (swipeOn false), liukuma ei näy eikä toteudu.
   const swipe = swipeOn ? swipeRaw : null;
   const swipeRef = useRef<number[] | null>(null);
-  const swipeCtx = useRef({ on: swipeOn, hand, moves, play: (_m: LabeledMove): void => {}, keep: (_i: number[]): void => {} });
+  const swipeCtx = useRef({ on: swipeOn, hand, moves, play: (_m: LabeledMove): void => {}, keep: (_i: number[]): void => {}, explain: (_cards: string[]): void => {} });
   const swipeClickBlock = useRef(false);
   useEffect(() => {
     swipeCtx.current = { on: swipeOn, hand, moves, play: (m) => {
@@ -433,7 +435,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
         setPreviewTake(null);
         setHoverCard(null);
         void app.sendMove(m, tableId);
-      }, keep: (idx) => setSelected(idx) };
+      }, keep: (idx) => setSelected(idx), explain: help.explain };
   });
   const swipeSet = (v: number[] | null): void => {
     swipeRef.current = v;
@@ -447,7 +449,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
       swipeRef.current = null;
       setSwipe(null);
       if (!path || cancel) return;
-      const { on, hand: h, moves: mv, play: doPlay, keep } = swipeCtx.current;
+      const { on, hand: h, moves: mv, play: doPlay, keep, explain } = swipeCtx.current;
       if (!on) return;
       const r = swipeFinish(path, h, mv);
       if (r.kind === 'single') return;
@@ -455,7 +457,10 @@ export function TableScreen({ tableId }: { tableId: string }) {
       swipeClickBlock.current = true;
       setTimeout(() => { swipeClickBlock.current = false; }, 0);
       if (r.kind === 'play') doPlay(r.move);
-      else keep(r.indices);
+      else {
+        keep(r.indices);
+        explain(r.indices.map((i) => h[i]));
+      }
     };
     const up = (): void => end(false);
     const cancel = (): void => end(true);
@@ -467,7 +472,6 @@ export function TableScreen({ tableId }: { tableId: string }) {
     };
   }, [swipeActive]);
 
-  const help = useRuleHelp({ finnish, setFinnish, fourColor, setFourColor });
   if (!session) return null;
 
   // Kasino/laisto: viimeisin jaon/kierroksen yhteenveto tapahtumista (näytetään kunnes suljetaan tai pelin tulos korvaa).

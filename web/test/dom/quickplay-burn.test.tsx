@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TableScreen } from '../../src/components/TableScreen.tsx';
+import { RULE_POPUPS_OFF_KEY } from '../../src/game/ruleHints.ts';
 import { setLocale } from '../../src/i18n/index.ts';
+import { ServerError } from '../../src/net/connection.ts';
 import { GAME, makeHarness, table, view } from './helpers.tsx';
 import type { Harness } from './helpers.tsx';
 
@@ -21,6 +23,8 @@ const T = table({
 
 const pl = (cards: string[]) => ({ move: { type: 'play', cards }, label: `Pelaa ${cards.join(' ')}` });
 const PICKUP = { move: { type: 'pickUp' }, label: 'Nosta pino' };
+const ILLEGAL_RULE = { key: 'eng.rule.paskahousu.lowerRank', params: { topRank: '9', cardRank: '7' } };
+const rejectIllegal = async (): Promise<never> => { throw new ServerError('illegal_move', 'x', ILLEGAL_RULE); };
 
 async function open(h: Harness, v: ReturnType<typeof view>, seq = 4) {
   await h.signIn();
@@ -120,12 +124,13 @@ describe('Liukuvalinta', () => {
   });
 
   it('pelkkä klikkaus (ei liukumaa) valitsee kuten ennen eikä lyö', async () => {
-    const h = makeHarness();
+    const h = makeHarness({ request: rejectIllegal });
     await open(h, v(['7H', '7S', '7D', 'KD'], sevens));
     const user = userEvent.setup();
     await user.click(handCard('7H'));
     expect(handCard('7H')).toHaveAttribute('aria-pressed', 'true');
     expect(moveReq(h)).toHaveLength(0);
+    expect(screen.queryByTestId('rule-popup')).toBeNull();
   });
 
   it('tuplaklikkaus toimii edelleen', async () => {
@@ -136,14 +141,29 @@ describe('Liukuvalinta', () => {
     expect((moveReq(h)[0] as { move: unknown }).move).toEqual({ type: 'play', cards: ['KD'] });
   });
 
-  it('laiton joukko ei lyö vaan jää valituksi', async () => {
-    const h = makeHarness();
+  it('laiton joukko jää valituksi ja näyttää sääntö-toastin', async () => {
+    const h = makeHarness({ request: rejectIllegal });
     await open(h, v(['7H', '7S', 'KD'], [pl(['7H']), pl(['7S']), pl(['7H', '7S', '7D']), pl(['KD'])]));
     slide(['7H', '7S']);
     fireEvent.pointerUp(handCard('7S'));
-    expect(moveReq(h)).toHaveLength(0);
+    expect(moveReq(h)).toHaveLength(1);
+    expect((moveReq(h)[0] as { move: unknown }).move).toEqual({ type: 'play', cards: ['7H', '7S'] });
     expect(handCard('7H')).toHaveAttribute('aria-pressed', 'true');
     expect(handCard('7S')).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByTestId('rule-popup')).toHaveTextContent('pienempää korttia');
+  });
+
+  it('laiton joukko ei näytä sääntö-toastia, kun sääntö-popupit ovat pois päältä', async () => {
+    localStorage.setItem(RULE_POPUPS_OFF_KEY, '1');
+    const h = makeHarness({ request: rejectIllegal });
+    await open(h, v(['7H', '7S', 'KD'], [pl(['7H']), pl(['7S']), pl(['7H', '7S', '7D']), pl(['KD'])]));
+    slide(['7H', '7S']);
+    fireEvent.pointerUp(handCard('7S'));
+    await act(async () => {});
+    expect(moveReq(h)).toHaveLength(1);
+    expect(handCard('7H')).toHaveAttribute('aria-pressed', 'true');
+    expect(handCard('7S')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByTestId('rule-popup')).toBeNull();
   });
 
   it('mustat kakkoset yksitellen: liukuma ei lisää toista eikä lyö mitään', async () => {

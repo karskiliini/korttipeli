@@ -43,7 +43,7 @@ export function swipeAdd(cur: readonly number[], i: number, hand: readonly strin
 /**
  * Liukuman päätös pointerupissa. `single`: liukuma pysyi yhdellä kortilla -> tavallinen klikkaus hoitaa (ei tehdä mitään).
  * `play`: täsmälleen valituilla korteilla on laillinen siirto -> lyö. `keep`: ei laillista siirtoa -> kortit jäävät
- * valituiksi (sama tila kuin monivalinnassa: siirtopalkki kertoo "ei siirtoa" ja "Miksei?"-nappi selittää säännön).
+ * valituiksi ja kutsuja pyytää liu'utettuja kortteja vastaavan sääntöselityksen. Yhden kortin `single` ei pyydä selitystä.
  */
 export type SwipeResult = { kind: 'single' } | { kind: 'play'; move: LabeledMove } | { kind: 'keep'; indices: number[] };
 
