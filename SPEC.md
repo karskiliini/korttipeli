@@ -95,7 +95,7 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - Paskahousu, kaadon esitys (kaikki UI:t): kun pakka kaadetaan, kaatokortti jää näkyviin kaatopakan päälle 2 s ajaksi ennen kuin kortit siirtyvät piiloon poistoon. Samalla soi kaatoon sopiva ääniefekti ja näkyy teksti "Kaato!" (lokalisoitu). (käyttäjä 15.10.)
 
-- Paskahousu, pikalyönti (kaikki UI:t): pelaaja voi valita kädestään useita samanarvoisia kortteja ja tuplaklikata (iOS: tuplanapautus) viimeistä, jolloin kaikki valitut lyödään kerralla. Vain samanarvoiset kortit voi valita yhtä aikaa: eriarvoisen kortin valinta poistaa aiemmat valinnat. Moninkertaisen lyönnin rajoitukset ovat voimassa (kaatokortit ja kakkoset yksi kerrallaan, oletuksena). (käyttäjä 15.10.)
+- Pikalyönti, YLEINEN UI-sääntö kaikkiin peleihin (käyttäjä 15.10.): pelaaja voi valita kädestään useita samanarvoisia kortteja ja tuplaklikata (iOS: tuplanapautus) viimeistä, jolloin kaikki valitut lyödään kerralla. Vain samanarvoiset kortit voi valita yhtä aikaa: eriarvoisen kortin valinta poistaa aiemmat valinnat. Koskee vain pelejä ja tilanteita, joissa sääntöjen mukaan saa lyödä useita kortteja kerralla, ja kunkin pelin rajoitukset ovat voimassa (esim. Paskahousussa kaatokortit ja kakkoset yksi kerrallaan, Casinossa ja laistossa aina vain yksi kortti).
 
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
