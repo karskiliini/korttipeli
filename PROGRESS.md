@@ -372,7 +372,11 @@ Päivitetty: 2026-10-15 15:20
 ## Seuraavaksi
 - **Työn alla (15.10. klo 16:25, aliagentit):** paskahousu `minRankForFaceCards` = 7 (myös punaisen kakkosen päälle kielletty, KORKEA)
   + lyönti pakasta aina kun saa lyödä (myös mustan kakkosen jälkeen; ei pakollisessa 10/A-nostossa) — engine; liukuvalinta usean
-  kortin lyöntiin — web ja iOS/macOS erikseen; kääntöanimaation livetarkistus — web ja iOS-simulaattori.
+  kortin lyöntiin — web; kääntöanimaation livetarkistus — web ja iOS-simulaattori; botti: voittava siirto ensin (Codex).
+- **iOS/macOS: liukuvalinta usean kortin lyöntiin (15.10. klo 16:30, 2932ecd, merge f679722):** `SwipeSelection.swift` (puhdas logiikka),
+  `DragGesture(minimumDistance: 8)` käsiviuhkalla simultaneousGesturena (napautus/tuplanapautus/hover/VoiceOver ennallaan), korostus nosto + keltainen
+  kehys, irrotus lyö jos täsmälleen laillinen (`quickPlayMove`), muuten sääntö-toast; pois kasinossa/laistossa ja iOS:n vieritettävässä viuhkassa.
+  Swift 204 + 31 + 36 ok, iOS- ja macOS-build ok. XCUITest `testSwipeSelect` lisätty, ajamatta; livenä katsomatta.
 - Kokeile pakasta -kääntöanimaation livetarkistus (web headless-Chromium + iOS-simulaattori, myös piilokortti ruotsalaisessa).
 - Katsomatta livenä: macOS-hover (headless-ympäristössä `screencapture` ei toimi), pakan kerrosrajat tarkasti (vain yksikkötestit), ääni.
   Web-livetarkistus tehdään headless-Chromiumilla CDP:llä (Playwright-MCP:tä ei sallittu).
