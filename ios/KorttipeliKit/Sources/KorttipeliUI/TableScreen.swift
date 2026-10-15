@@ -94,7 +94,7 @@ struct TableScreen: View {
 
     /// Laiton yritys palvelimelle: sääntö-popup (jos päällä) ja paluuarvo hylkäysanimaatiolle.
     private func explainIllegal(_ cards: [Card]) async -> Bool {
-        guard let move = RuleHints.attemptMove(session?.view?.legalMoves ?? [], cards: cards),
+        guard let move = RuleHints.attemptMove(session?.view?.legalMoves ?? [], cards: cards, gameId: session?.table?.gameType),
               let msg = await model.explainIllegal(move: move, tableId: tableId) else { return false }
         let text = EngineText.text(msg, fallback: "")
         guard !text.isEmpty else { return false }

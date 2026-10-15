@@ -20,6 +20,14 @@ struct RuleHintsTests {
         #expect(RuleHints.attemptMove([LabeledMove(move: .object(["type": "take"]), label: "")], cards: [kd]) == nil)
     }
 
+    @Test func attemptMoveFallsBackToGameTypeWhenOnlyPickUpIsLegal() {
+        let pickUp = [LabeledMove(move: .object(["type": "pickUp"]), label: "Nosta")]
+        let kd = Card("KD")!
+        #expect(RuleHints.attemptMove(pickUp, cards: [kd], gameId: "paskahousu")?["type"]?.stringValue == "play")
+        #expect(RuleHints.attemptMove(pickUp, cards: [kd], gameId: "ramina")?["type"]?.stringValue == "card")
+        #expect(RuleHints.attemptMove(pickUp, cards: [kd]) == nil)
+    }
+
     @Test func attemptMovePrefersTrailForCasino() {
         let moves = [mv("trail", ["7H"]), mv("capture", ["9H"])]
         #expect(RuleHints.attemptMove(moves, cards: [Card("KD")!])?["type"]?.stringValue == "trail")

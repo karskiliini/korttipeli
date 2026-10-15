@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { summarizeConfig } from '@korttipeli/engine';
 import type { GameInfo, TableSummary } from '@korttipeli/protocol';
 import { useI18n } from '../i18n/react.ts';
@@ -7,6 +8,13 @@ import { DICTIONARIES } from '../i18n/index.ts';
 export function RulesGuide(props: { gameId: string; game: GameInfo | undefined; table: TableSummary | undefined; gameName: string; onClose: () => void }) {
   const { gameId, game, table, gameName, onClose } = props;
   const { t, locale } = useI18n();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
   const guide = DICTIONARIES[locale][`eng.guide.${gameId}`];
   const settings = game && table && Object.keys(game.configSchema.properties).length > 0
     ? summarizeConfig(game.configSchema, table.variantConfig, locale)

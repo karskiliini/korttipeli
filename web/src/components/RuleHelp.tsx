@@ -58,7 +58,7 @@ export function useRuleHelp(input: RuleHelpInput): RuleHelp {
       const c = ctx.current;
       if (!c || !c.myTurn) return;
       const { tableId, moves } = c;
-      const move = attemptMove(moves, cards);
+      const move = attemptMove(moves, cards, c.gameId);
       if (!move) return;
       const n = ++counter.current;
       void app.explainIllegal(move, tableId).then((msg) => {
