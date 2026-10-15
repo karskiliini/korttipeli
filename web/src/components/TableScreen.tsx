@@ -5,11 +5,12 @@ import type { ChatLine, TableSession } from '../state/reducer.ts';
 import { eventLines } from '../game/eventText.ts';
 import { autoAcceptHint, showAutoAcceptHint, displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, spreadScale, statusLine, timerProgress, timerText } from '../game/layout.ts';
 import type { SeatDisplay } from '../game/layout.ts';
-import { toggleHandSelection, hasCardMoves, isDimmed, moveButtons, pickUpMove, playableTableCards, quickPlayMove, takeOptions, trailMove, tryRedKingMove, uniqueIds } from '../game/moves.ts';
+import { toggleHandSelection, deckMove, fourChoice, hasCardMoves, isDimmed, isFourChoiceMove, moveButtons, pickUpMove, sortHandRedTwos, playableTableCards, quickPlayMove, takeOptions, trailMove, tryRedKingMove, uniqueIds } from '../game/moves.ts';
 import { useFlights } from '../game/useFlights.ts';
 import { FlightLayer } from './FlightLayer.tsx';
 import { TakeOptions } from './TakeOptions.tsx';
-import { BurnBanner, OpponentHand } from './TableExtras.tsx';
+import { BurnBanner, DeckStack, OpponentHand } from './TableExtras.tsx';
+import { isDeckPile } from '../game/deck.ts';
 import { removedShownCount } from '../game/burn.ts';
 import { playBurnSound } from '../game/sound.ts';
 import { parseRedKingRejected, useRedKingAnim } from '../game/redking.ts';
@@ -106,8 +107,17 @@ function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: numb
 /** Pinon näkyvä korttimäärä pelinaikaisessa pino-näkymässä (päällimmäiset); `all` näyttää kaikki. */
 const PILE_VIEW_LIMIT = 8;
 
-function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all, spread, onPickUp }: { pile: PileView; finnish: boolean; fourColor: boolean; rk?: { anim: RedKingAnim; flip: boolean }; pick?: { playable: Set<string>; selected: number[]; toggle: (i: number) => void }; take?: Set<string>; hidden?: ReadonlySet<string>; all?: boolean; spread?: boolean; onPickUp?: () => void }) {
+function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all, spread, onPickUp, onDeck }: { pile: PileView; finnish: boolean; fourColor: boolean; rk?: { anim: RedKingAnim; flip: boolean }; pick?: { playable: Set<string>; selected: number[]; toggle: (i: number) => void }; take?: Set<string>; hidden?: ReadonlySet<string>; all?: boolean; spread?: boolean; onPickUp?: () => void; onDeck?: () => void }) {
   const { t } = useI18n();
+  // Ottopakka (selkäpuoli ylös): kerrospino ilman korttimäärää. Näkyvät kortit (ramina: valttikortti) piirretään kuten ennen.
+  if (isDeckPile(pile.id) && pile.cards.length === 0) {
+    return (
+      <div className="pile" data-pile={pile.id}>
+        <DeckStack count={pile.count} fourColor={fourColor} onActivate={onDeck} activateLabel={t('deck.try')} />
+        <div className="pile-label">{tMsg(pile.labelMsg, pile.label)}</div>
+      </div>
+    );
+  }
   const shown = all ? pile.cards : pile.cards.slice(-PILE_VIEW_LIMIT);
   // Yli 8 kortin pino tiivistyy samaan leveyteen kuin 8 kortin pino, jotta kaikki kortit mahtuvat.
   const compact = !spread && shown.length > PILE_VIEW_LIMIT;
@@ -135,7 +145,7 @@ function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all, spread, o
           </div>
         )}
       </div>
-      <div className="pile-label">{tMsg(pile.labelMsg, pile.label)} · {pile.count}</div>
+      <div className="pile-label">{tMsg(pile.labelMsg, pile.label)}{isDeckPile(pile.id) ? '' : ` · ${pile.count}`}</div>
     </div>
   );
 }
@@ -317,7 +327,10 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const base = view;
   const spectator = !session || session.spectating || base?.viewer === 'spectator' || (session.mySeat === null && base !== null);
   const mySeat = base && typeof base.viewer === 'number' ? base.viewer : spectator ? null : (session?.mySeat ?? null);
-  const hand: string[] = base && mySeat !== null && table?.status !== 'waiting' ? (base.players[mySeat]?.hand ?? []) : [];
+  const rawHand: string[] = base && mySeat !== null && table?.status !== 'waiting' ? (base.players[mySeat]?.hand ?? []) : [];
+  // Paskahousu: punaiset kakkoset (pienimmät) vasempaan laitaan; legacy-pöydässä (redTwoOrdinary=false) vanha järjestys.
+  const redTwoOrdinary = (base?.game ?? table?.gameType) === 'paskahousu' && table?.variantConfig?.redTwoOrdinary !== false;
+  const hand = sortHandRedTwos(rawHand, redTwoOrdinary);
   const moves: LabeledMove[] = view?.legalMoves ?? [];
   // Uuden pelin odotustilassa (table.rematch, paikkoja vapaana) vanha päättynyt näkymä ei ole enää "päättynyt peli".
   const finished = base?.phase === 'finished' && table?.status !== 'waiting';
@@ -409,7 +422,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const myTablePile = mySeat !== null ? base?.piles.find((p) => p.id === `table-${mySeat}`) : undefined;
   const tableCardsShown = myTablePile ? myTablePile.cards : [];
   const selectedTableCards = selectedTable.flatMap((i) => (i < tableCardsShown.length ? [tableCardsShown[i]] : []));
-  const buttons = canAct ? moveButtons(moves, selectedCards, selectedTableCards) : [];
+  const buttons = canAct ? moveButtons(moves, selectedCards, selectedTableCards).filter((m) => !isFourChoiceMove(m)) : [];
   // Kasino/laistokasino: useat ottokombinaatiot omina nappeinaan pöydän päällä (loput siirrot siirtopalkissa).
   // Hover/fokus käsikortin päällä näyttää sen vaihtoehdot heti ilman valintaklikkausta.
   const isKasino = base?.game === 'kasino' || base?.game === 'laistokasino';
@@ -420,6 +433,8 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const takeHighlight = takeChoices && previewTake && previewTake.length > 0 ? new Set(previewTake) : undefined;
   const ids = uniqueIds(hand);
   const pickUp = canAct ? pickUpMove(moves) : null;
+  const deckTry = canAct ? deckMove(moves) : null;
+  const four = canAct ? fourChoice(moves) : null;
   const toggleOrTry = (i: number): void => {
     // Kielletty punainen kurko: kortin napsautus lähettää tryRedKing-yrityksen (ei erillistä painiketta).
     const tryMove = myTurn ? tryRedKingMove(hand[i], moves) : null;
@@ -507,6 +522,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                         key={p.id}
                         pile={p}
                         onPickUp={myTurn && p.id === 'pile' && pickUp ? () => play(pickUp) : undefined}
+                        onDeck={myTurn && isDeckPile(p.id) && deckTry ? () => play(deckTry) : undefined}
                         finnish={finnish}
                         fourColor={fourColor}
                         rk={rk && ((rk.revealedTeam !== null && p.id === `won${rk.revealedTeam}`) || (rk.revealedTeam === null && p.id === 'trick')) ? { anim: rk, flip: rk.revealedTeam !== null } : undefined}
@@ -542,6 +558,12 @@ export function TableScreen({ tableId }: { tableId: string }) {
                   {canAct && barButtons.map((m, i) => (
                     <button key={i} type="button" className="primary move" onClick={() => play(m)}>{tMsg(m.labelMsg, m.label)}</button>
                   ))}
+                  {four && (
+                    <span className="four-choice" role="group" aria-label={t('four.aria')}>
+                      {four.burn && <button type="button" className="primary move" onClick={() => play(four.burn!)}>{t('four.burn')}</button>}
+                      {four.keep && <button type="button" className="move" onClick={() => play(four.keep!)}>{t('four.keep')}</button>}
+                    </span>
+                  )}
                   {myTurn && buttons.length === 0 && (
                     <span className="muted">{selectedCards.length + selectedTableCards.length > 0 ? t('table.noMoveForSelection') : hasCardMoves(moves) ? t('table.selectCards') : ''}</span>
                   )}
@@ -558,7 +580,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                         fourColor={fourColor}
                         size="hand"
                         selected={selected.includes(i)}
-                        dimmed={isDimmed(c, moves, myTurn)}
+                        dimmed={help.dimOn && isDimmed(c, moves, myTurn)}
                         onClick={() => toggleOrTry(i)}
                         onDoubleClick={() => {
                           // Kasino: tuplaklikkaus lyö kortin pöytään (ottoa ei koskaan pakoteta).

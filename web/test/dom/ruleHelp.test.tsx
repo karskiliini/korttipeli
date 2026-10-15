@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Sääntöapu: laiton yritys -> sääntö-popup (lokalisoitu), kytkin tallentuu, Options-laatikko ja sääntöopas.
 import { describe, expect, it } from 'vitest';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TableScreen } from '../../src/components/TableScreen.tsx';
 import { ServerError } from '../../src/net/connection.ts';
@@ -66,7 +66,7 @@ describe('sääntö-popup', () => {
     expect(popup).toHaveTextContent('pienempää korttia (kuningas) ei saa lyödä');
     expect(handCard('KD').closest('.hand-card')?.className).toContain('rule-try');
     await user.click(within(popup).getByRole('button', { name: 'Sulje' }));
-    expect(screen.queryByTestId('rule-popup')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('rule-popup')).toBeNull());
     setLocale('en', false);
     await user.click(handCard('KD'));
     expect(await screen.findByTestId('rule-popup')).toHaveTextContent('Move not allowed');

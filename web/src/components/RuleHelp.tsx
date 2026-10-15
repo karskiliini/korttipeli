@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { LabeledMove } from '@korttipeli/engine';
 import type { GameInfo, TableSummary } from '@korttipeli/protocol';
 import { useI18n } from '../i18n/react.ts';
-import { attemptMove, RULE_POPUPS_OFF_KEY } from '../game/ruleHints.ts';
+import { attemptMove, DIM_OFF_KEY, RULE_POPUPS_OFF_KEY } from '../game/ruleHints.ts';
 import { useController, useLocalFlag } from '../state/useApp.ts';
 import { OptionsDrawer } from './OptionsDrawer.tsx';
 import type { OptionsDrawerProps } from './OptionsDrawer.tsx';
@@ -35,6 +35,8 @@ export interface RuleHelp {
   /** Viimeisin hylätty kortti ja juokseva numero (animaation uudelleenkäynnistykseen). */
   rejected: { card: string; n: number } | null;
   popupsOn: boolean;
+  /** Pelaamattomien korttien tummennus päällä (Options-kytkin, oletus päällä). */
+  dimOn: boolean;
   optionsButton: ReactNode;
   /** Päivittää kontekstin (kutsutaan <RuleHelpSync>-komponentista joka renderöinnillä). */
   setCtx: (ctx: RuleHelpContext) => void;
@@ -46,6 +48,7 @@ export function useRuleHelp(input: RuleHelpInput): RuleHelp {
   const app = useController();
   const { t } = useI18n();
   const [off, setOff] = useLocalFlag(RULE_POPUPS_OFF_KEY);
+  const [dimOff, setDimOff] = useLocalFlag(DIM_OFF_KEY);
   const [notice, setNotice] = useState<RuleNotice | null>(null);
   const [rejected, setRejected] = useState<{ card: string; n: number } | null>(null);
   const [drawer, setDrawer] = useState(false);
@@ -82,6 +85,8 @@ export function useRuleHelp(input: RuleHelpInput): RuleHelp {
     setFourColor: input.setFourColor,
     rulePopups: !off,
     setRulePopups: (v) => setOff(!v),
+    dimUnplayable: !dimOff,
+    setDimUnplayable: (v) => setDimOff(!v),
     onOpenRules: () => {
       setDrawer(false);
       setGuide(true);
@@ -92,6 +97,7 @@ export function useRuleHelp(input: RuleHelpInput): RuleHelp {
     explain,
     rejected,
     popupsOn: !off,
+    dimOn: !dimOff,
     setCtx: (c) => {
       ctx.current = c;
     },
@@ -100,7 +106,7 @@ export function useRuleHelp(input: RuleHelpInput): RuleHelp {
     ),
     overlays: (c) => (
       <>
-        {notice && !off && <RulePopup notice={notice} onClose={closeNotice} onDisable={disable} />}
+        {notice && !off && <RulePopup key={notice.n} notice={notice} onClose={closeNotice} onDisable={disable} />}
         {drawer && <OptionsDrawer {...drawerProps} />}
         {guide && <RulesGuide gameId={c.gameId} game={c.game} table={c.table} gameName={c.gameName} onClose={() => setGuide(false)} />}
       </>
