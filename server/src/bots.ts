@@ -183,6 +183,8 @@ export function choosePaskahousuMove(allMoves: BaseMove[], pileSize: number, ran
   };
   const only2 = active.length > 0 && active.every((m) => cardsOfMove(m).length > 0 && cardsOfMove(m).every((c) => c[0] === '2'));
   const pickUp = moves.find((m) => m.type === 'pickUp');
+  // Tarkoituksellinen strateginen nosto: katkaisee kakkosketjun livelockin. createBotPicker on jo
+  // palauttanut mahdollisen voittavan lyönnin ennen tätä heuristiikkaa, joten voittoa ei uhrata nostoon.
   if (only2 && pileSize > 0 && pickUp && random() < 0.8) return pickUp;
   if (random() < 0.75) return lowestRankMostCards(pool);
   return pool[Math.floor(random() * pool.length)];
@@ -191,6 +193,41 @@ export function choosePaskahousuMove(allMoves: BaseMove[], pileSize: number, ran
 /** Palauttaa null vain vuoron ulkopuoliselle botille, joka päättää olla epäilemättä. */
 export type BotPicker = (module: GameModule, state: BaseState<any>, seat: number) => BaseMove | null;
 
+/**
+ * Etsii Paskahousun laillisen lyönnin, joka vie pelaajan tällä siirrolla ulos. Valepaskassa
+ * tyhjentävä lyönti jää ensin odottamaan mahdollista epäilyä, jolloin suositaan rehellistä ilmoitusta.
+ */
+function winningPaskahousuMove(module: GameModule, state: BaseState<object>, seat: number, moves: BaseMove[]): BaseMove | null {
+  const paskahousuState = state as BaseState<object> & {
+    hands: string[][];
+    deck: string[];
+    tableUp?: (string | null)[][];
+    hidden?: (string | null)[][];
+  };
+  if (paskahousuState.deck.length > 0) return null;
+  const live = (cards: readonly (string | null)[] | undefined): number => cards?.filter((card) => card !== null).length ?? 0;
+  const cardsLeft = paskahousuState.hands[seat].length + live(paskahousuState.tableUp?.[seat]) + live(paskahousuState.hidden?.[seat]);
+  let pending: BaseMove | null = null;
+  for (const move of moves) {
+    if (move.type !== 'play' && move.type !== 'playTable') continue;
+    const tableCards = (move as BaseMove & { card?: string; tableCards?: string[] }).tableCards;
+    const played = move.cards?.length ?? tableCards?.length ?? ((move as BaseMove & { card?: string }).card ? 1 : 0);
+    if (played !== cardsLeft) continue;
+    const next = module.apply(state, seat, move).state as BaseState<object> & {
+      out?: boolean[];
+      pendingOut?: number | null;
+    };
+    if (next.out?.[seat] || next.result?.winners.includes(seat)) return move;
+    if (next.pendingOut === seat) {
+      const claim = (move as BaseMove & { claim?: string }).claim;
+      const honest = claim === undefined || move.cards?.every((card) => card[0] === claim);
+      if (honest) return move;
+      pending ??= move;
+    }
+  }
+  return pending;
+}
+
 export function createBotPicker(random: () => number = createBotRandom()): BotPicker {
   return (module, state, seat) => {
     const moves: BaseMove[] = module.legalMoves(state, seat).filter((m: BaseMove) => !NEVER_BOT_TYPES.has(m.type));
@@ -198,6 +235,9 @@ export function createBotPicker(random: () => number = createBotRandom()): BotPi
     const active = moves.filter((m) => !PASSIVE_TYPES.has(m.type));
     const pool = active.length > 0 ? active : moves;
     if (module.id === 'paskahousu') {
+      // Voittava lyönti ohittaa kaikki heuristiikat ja satunnaisuuden, myös vapaaehtoisen noston.
+      const winning = winningPaskahousuMove(module, state, seat, moves);
+      if (winning) return winning;
       const pile = (state as unknown as { pile: string[] }).pile;
       const info = valepaskaInfo(state, seat);
       // Valepaska: vuoron ulkopuolella epäily tai ei mitään (null).

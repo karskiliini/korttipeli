@@ -3,5 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "test": "vitest run --root .. engine/test"
+  },
   "exports": { ".": "./src/index.ts", "./testing": "./src/core/testing.ts" }
 }

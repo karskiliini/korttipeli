@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node src/main.ts"
+    "start": "node src/main.ts",
+    "test": "vitest run --root .. server/test"
   },
   "dependencies": {
     "@korttipeli/engine": "*",

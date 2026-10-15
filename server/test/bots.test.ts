@@ -72,6 +72,57 @@ describe('botti: paskahousun livelock-regressio', () => {
   }
 });
 
+describe('botti: paskahousun voittava siirto', () => {
+  const game = GAMES.find((g) => g.id === 'paskahousu')!;
+
+  function stateWithWinningHand(hand: string[], pile: string[]) {
+    const base: any = game.init(defaultConfig(game.configSchema), 3, 1);
+    return {
+      ...base,
+      hands: [hand, ['QH', 'KH'], ['QD', 'KD']],
+      deck: [],
+      pile,
+      removed: [],
+      current: 0,
+      out: [false, false, false],
+      finishOrder: [],
+      starter: null,
+      starterAnnounced: true,
+    };
+  }
+
+  it('lyö viimeisen mustan kakkosen mustan kakkosen päälle jokaisella siemenellä', () => {
+    const state = stateWithWinningHand(['2C'], ['2S']);
+    expect(game.legalMoves(state, 0)).toEqual(expect.arrayContaining([
+      { type: 'play', cards: ['2C'] },
+      { type: 'pickUp' },
+    ]));
+
+    for (let seed = 1; seed <= 100; seed++) {
+      const move = createBotPicker(createBotRandom(seed))(game, state, 0)!;
+      expect(move, `siemen ${seed}`).toEqual({ type: 'play', cards: ['2C'] });
+      expect((game.apply(state, 0, move).state as unknown as { out: boolean[] }).out[0], `siemen ${seed}`).toBe(true);
+    }
+  });
+
+  it('valitsee kaikki loput kortit lyövän siirron satunnaistetuissa tiloissa ja siemenillä', () => {
+    const ranks = ['3', '4', '5', '6', '7', '8', '9'];
+    for (let seed = 1; seed <= 200; seed++) {
+      const scenarioRandom = createBotRandom(seed * 7919);
+      const topIndex = Math.floor(scenarioRandom() * (ranks.length - 1));
+      const winningIndex = topIndex + Math.floor(scenarioRandom() * (ranks.length - topIndex));
+      const count = 1 + Math.floor(scenarioRandom() * 3);
+      const hand = ['H', 'S', 'D'].slice(0, count).map((suit) => `${ranks[winningIndex]}${suit}`);
+      const state = stateWithWinningHand(hand, [`${ranks[topIndex]}C`]);
+
+      const move = createBotPicker(createBotRandom(seed))(game, state, 0)!;
+      expect(move.type, `siemen ${seed}`).toBe('play');
+      expect([...(move.cards ?? [])].sort(), `siemen ${seed}`).toEqual([...hand].sort());
+      expect((game.apply(state, 0, move).state as unknown as { out: boolean[] }).out[0], `siemen ${seed}`).toBe(true);
+    }
+  });
+});
+
 describe('botti: valepaska', () => {
   it('epäilee ja bluffaa pelin aikana ja pelaa loppuun usealla siemenellä ja pelaajamäärällä', () => {
     const game = GAMES.find((g) => g.id === 'paskahousu')!;
