@@ -278,3 +278,69 @@ struct CardFlightPlanTests {
         }
     }
 }
+
+
+@Suite("Paskahousu: pakan ja piilokortin paljastus")
+struct DeckRevealFlightTests {
+    let c = ctx("paskahousu", piles: ["deck", "pile", "hidden-0"])
+
+    @Test func deckRevealFlipsFromDeckAndPlayIsDeduped() {
+        let fs = plan([
+            ev(["type": "reveal", "player": 0, "card": "9H", "fromDeck": true]),
+            ev(["type": "play", "player": 0, "cards": cards("9H")]),
+        ], c)
+        #expect(fs.count == 1)
+        #expect(fs[0].from == .pile("deck") && fs[0].to == .pile("pile"))
+        #expect(fs[0].flip && fs[0].card == Card("9H"))
+    }
+
+    @Test func deckRevealWithBurnKeepsBurn() {
+        let fs = plan([
+            ev(["type": "reveal", "player": 1, "card": "TH", "fromDeck": true]),
+            ev(["type": "play", "player": 1, "cards": cards("TH")]),
+            ev(["type": "burn", "player": 1, "count": 3]),
+        ], c)
+        #expect(fs.count == 4)
+        #expect(fs[0].flip && fs[0].from == .pile("deck"))
+        #expect(fs.dropFirst().allSatisfy { !$0.flip })
+    }
+
+    @Test func deckRevealThenPickUpIncludesRevealedCardFaceUp() {
+        let fs = plan([
+            ev(["type": "reveal", "player": 0, "card": "3C", "fromDeck": true]),
+            ev(["type": "pickUp", "player": 0, "count": 3]),
+        ], c)
+        #expect(fs.count == 4)
+        #expect(fs[0].flip && fs[0].to == .pile("pile"))
+        let pick = Array(fs.dropFirst())
+        #expect(pick.allSatisfy { $0.from == .pile("pile") && $0.to == .seat(0) && !$0.flip })
+        #expect(pick.map(\.card) == [Card("3C"), nil, nil])
+    }
+
+    @Test func hiddenRevealFlipsAndDedupesPlay() {
+        let fs = plan([
+            ev(["type": "reveal", "player": 0, "card": "4D", "hidden": true]),
+            ev(["type": "play", "player": 0, "cards": cards("4D")]),
+        ], c)
+        #expect(fs.count == 1)
+        #expect(fs[0].from == .pile("hidden-0") && fs[0].to == .pile("pile") && fs[0].flip)
+    }
+
+    @Test func playOfOtherPlayerOrCardIsNotDeduped() {
+        let fs = plan([
+            ev(["type": "reveal", "player": 0, "card": "9H", "fromDeck": true]),
+            ev(["type": "play", "player": 1, "cards": cards("9H")]),
+            ev(["type": "play", "player": 0, "cards": cards("5S")]),
+        ], c)
+        #expect(fs.count == 3)
+    }
+
+    @Test func plainPlayIsNotFlipped() {
+        #expect(plan([ev(["type": "play", "player": 0, "cards": cards("9H")])], c).allSatisfy { !$0.flip })
+    }
+
+    @Test func reduceMotionDisablesRevealFlights() {
+        let e = [ev(["type": "reveal", "player": 0, "card": "9H", "fromDeck": true])]
+        #expect(FlightPlanner.flights(for: e, context: c, reduceMotion: true).isEmpty)
+    }
+}
