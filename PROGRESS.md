@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 13:50
+Päivitetty: 2026-10-15 13:55
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -347,8 +347,11 @@ Päivitetty: 2026-10-15 13:50
   verrattu mainiin: 6 jo mainissa (toisin toteutettuna) tai hylättävää demo-/kuvakaappausapuria. Yksi puute otettu talteen ja
   korjattu kunnolla: kasinon/laiston `captureOptions` pudotti täydellä pöydällä (16 korttia) tavallisen summaoton 6+4, koska
   300 vaihtoehdon raja täyttyi pitkillä summilla → ryhmät luetellaan korttimäärän mukaan ja yhdistelmät vasta niiden jälkeen
-  (pahin tapaus ~1 ms). Regressiotesti `laistokasino.test.ts`. Mahdollinen jatko (ei tehty): rematchin `vacated`-paikat ovat vain
-  muistissa, joten palvelimen uudelleenkäynnistys pöydän päätyttyä unohtaa ne. TS 1614 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä.
+  (pahin tapaus ~1 ms). Regressiotesti `laistokasino.test.ts`. TS 1614 ok (+25 pg ohitettu), typecheck ok, lint 0 virhettä.
+- **Rematchin vapautuvat paikat pysyviksi (15.10. klo 13:50, 41c1da6):** kesken pelin lähteneen paikan `vacated`-lippu
+  `seats`-tauluun (sqlite + pg, idempotentti migraatio kuten `bot_avatar`), luetaan restoressa → uudelleenkäynnistyksen jälkeenkin
+  Uusi peli vapauttaa bottikorvikkeen. Testit `rematch.test.ts` (kaatuu ilman korjausta) + Store-sopimustesti. TS 1616 ok
+  (+26 pg ohitettu), Postgres-ajo Dockerissa 293/293 (server, 2 ajoa; ensimmäinen ajo kaatui kerran kontin käynnistyessä), typecheck ok, lint 0 virhettä.
 
 ## Seuraavaksi
 - Katsomatta livenä: macOS-hover (headless-ympäristössä `screencapture` ei toimi), pakan kerrosrajat tarkasti (vain yksikkötestit), ääni.
