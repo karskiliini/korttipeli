@@ -605,6 +605,15 @@ describe('laistokasino: muunnelmien satunnaispelit ja invariantit', () => {
 });
 
 describe('laistokasino: summaotto (regressio 15.10.)', () => {
+  it('pöydän A=1, 2♠=2 ja 10♦=10 maksimaalisessa summaotossa', () => {
+    const ace = setup({}, 2, [['3C'], ['4C']], ['3H', 'AH', '2D']);
+    expect(laistokasino.legalMoves(ace, 0)).toContainEqual(cap('3C', ['AH', '2D', '3H']));
+
+    const specials = setup({}, 2, [['9C', 'TH'], ['4C']], ['2S', '7D', 'TD']);
+    const moves = laistokasino.legalMoves(specials, 0);
+    expect(moves).toContainEqual(cap('9C', ['2S', '7D']));
+    expect(moves).toContainEqual(cap('TH', ['TD']));
+  });
   it('käsi 10 + pöytä 6 ja 4 tarjoaa summaoton 6+4 ja pöytäyksen', () => {
     const s = setup({}, 2, [['TS', '3C'], ['2H']], ['6S', '4H']);
     const moves = laistokasino.legalMoves(s, 0);
