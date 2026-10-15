@@ -256,6 +256,30 @@ final class LiveUITests: XCTestCase {
         XCTFail("ei paria")
     }
 
+    /// Liukuvalinta: etsii vuoron, jossa on kaksi samanarvoista korttia, ja liu'uttaa ensimmäisestä viimeiseen (ei ajettu vielä).
+    func testSwipeSelect() {
+        launch("paskahousu::2")
+        wait(5)
+        let end = Date().addingTimeInterval(240)
+        while Date() < end {
+            guard app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 6) else { continue }
+            wait(1.0)
+            let hand = app.otherElements.matching(NSPredicate(format: "label MATCHES '[a-z]+-[0-9A-Za-z]+'")).allElementsBoundByIndex.filter { $0.frame.minY > app.frame.height * 0.7 && $0.frame.width < 120 }
+            var byRank: [String: [XCUIElement]] = [:]
+            for c in hand { byRank[String(c.label.split(separator: "-").last ?? ""), default: []].append(c) }
+            for (rank, cs) in byRank where cs.count >= 2 && rank != "2" {
+                shot("swipe-before-\(rank)")
+                cs[0].press(forDuration: 0.1, thenDragTo: cs[cs.count - 1])
+                wait(0.8); shot("swipe-after-\(rank)")
+                return
+            }
+            if app.buttons["Nosta pino"].exists { app.buttons["Nosta pino"].tap(); continue }
+            for c in handCards() { c.tap(); wait(0.4); if let b = moveButtons().first { b.tap(); break } else { c.tap() } }
+            wait(1.2)
+        }
+        XCTFail("ei paria")
+    }
+
     /// Options-sivulaatikko ja sääntöopas.
     func testOptions() {
         let lang = ProcessInfo.processInfo.environment["KP_LANG"] ?? "fi"
