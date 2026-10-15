@@ -509,7 +509,7 @@ function bluffChoose(moves: PaskahousuMove[], pick: (n: number) => number): Pask
 
 describe('paskahousu valepaska: piilotieto', () => {
   it('view ei vuoda pinon eikä poistettujen kortteja kenellekään', () => {
-    let s = bs({ pile: ['5D'], hands: [['7H', 'TD', 'KS'], ['8C', 'QD', '3S'], ['4H', '5C', 'JD']] });
+    let s = bs({ pile: ['8D'], hands: [['7H', 'TD', 'KS'], ['8C', 'QD', '3S'], ['4H', '5C', 'JD']] });
     expect(s.removed).toContain('2S');
     s = ok(s, 0, claimMove('K', '7H')).state;
     for (const viewer of [0, 1, 2, 'spectator'] as const) {
@@ -520,7 +520,7 @@ describe('paskahousu valepaska: piilotieto', () => {
       expect(v.piles.find((p) => p.id === 'removed')!.cards).toEqual([]);
       expect(v.claimed).toBe('K');
       expect(v.claimedCount).toBe(1);
-      expect(JSON.stringify(v)).not.toMatch(/7H|5D|2S/);
+      expect(JSON.stringify(v)).not.toMatch(/7H|8D|2S/);
     }
   });
   it('play-tapahtuma ei sisällä kortteja, vain määrän ja ilmoituksen', () => {

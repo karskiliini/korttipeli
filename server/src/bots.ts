@@ -165,7 +165,9 @@ function chooseValepaskaMove(moves: BaseMove[], random: () => number, info: Vale
  * Jaettu testiasiakkaan (server/test/helpers.ts) kanssa.
  */
 export function choosePaskahousuMove(allMoves: BaseMove[], pileSize: number, random: () => number, info: ValepaskaInfo = {}): BaseMove {
-  const moves = allMoves.filter((m) => !NEVER_BOT_TYPES.has(m.type));
+  let moves = allMoves.filter((m) => !NEVER_BOT_TYPES.has(m.type));
+  // tryDeck on aina sallittu (tryDeckAlways), mutta botti kokeilee pakkaa vain jos sillä ei ole lyötävää.
+  if (moves.some((m) => m.type === 'play' || m.type === 'playTable' || m.type === 'playHidden')) moves = moves.filter((m) => m.type !== 'tryDeck');
   if (moves.some((m) => m.type === 'challenge')) {
     // Ei-epäily (null) on mahdollinen vain pelkän epäilyn tilanteessa; tämä jaettu apuri palauttaa silloin epäilyn.
     return chooseValepaskaMove(moves, random, info) ?? moves.find((m) => m.type === 'challenge')!;

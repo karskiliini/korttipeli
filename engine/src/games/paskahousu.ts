@@ -22,7 +22,14 @@
 //   kuvapuoli alas eikä niitä paljasteta). allCards sisältää poistetut (korttien säilyvyys).
 // - Siirrot: play (yksi tai useampi samanarvoinen kortti), tryDeck (pakan päällimmäinen paljastetaan;
 //   käy -> lyödään, muuten kortti ja pino nostetaan käteen) ja pickUp (nosta pino).
-//   tryDeck on sallittu vain, jos kädessä ei ole yhtään sopivaa korttia ja pakkaa on jäljellä.
+//   tryDeck (tryDeckAlways, oletus päällä; käyttäjä 15.10.): sallittu aina kun pakkaa on jäljellä ja pelaaja saa
+//   tavallisesti lyödä (oma vuoro, normaali lyöntitilanne): myös mustan kakkosen jälkeen, tyhjällä pöydällä ja
+//   vaikka kädessä olisi lyötävää. Ei sallittu: kuollut pino (tyhjään pöytään lyöty 10/A, seuraavan on pakko
+//   nostaa), vaihtovaihe, neljä samaa -valinta (fourPending), valepaska (ei tryDeckiä), pakan loputtua. Ruotsalaisen
+//   piilo-/pöytäkorttivaiheessa pakka on jo tyhjä. Käännetty kortti lyödään jos se käy (myös uusi
+//   kuvakorttisääntö; tyhjään pöytään käännetty J/Q/K ei käy kun pakkaa on vielä jäljellä käännön jälkeen),
+//   muuten nostetaan se ja pino (tyhjällä pöydällä vain se kortti). Botit eivät kokeile pakkaa jos niillä on
+//   lyötävää (server/src/bots.ts). Legacy: tryDeckAlways=false = vanha sääntö (vain jos ei lyötävää ja pino ei tyhjä).
 //   pickUp on aina sallittu, kun pinossa on kortteja (myös vapaaehtoisesti).
 // - Käsi täydennetään handSize:en jokaisen pelatun kortin/kaadon jälkeen, kunnes pakka loppuu.
 // - 10 kaataa, kun päällä on 3–9 (hardTwo=false: myös kakkonen, koska se on tällöin pienin kortti,
@@ -53,7 +60,7 @@
 //   pienin kortti (pseudoarvo 0, effRank): käy vain tyhjään pöytään tai toisen punaisen kakkosen päälle
 //   (sen päälle käy mikä tahansa, myös musta kakkonen) eikä esim. K:n päälle. TULKINNAT: punaisia kakkosia
 //   saa lyödä useita multiCardMaxRank-rajan mukaan; 10 kaataa punaisen kakkosen päällä kuten 3–9 (ei hard);
-//   kuvakortin vähimmäispohja (minRankForFaceCards) ei estä kuvakorttia punaisen kakkosen päälle; neljä samaa
+//   (15.10. korjattu: kuvakortin vähimmäispohja estää kuvakortin punaisen kakkosen päälle, ks. minRankForFaceCards); neljä samaa
 //   -kaato käyttää oikeaa arvoa (rankOf). Aloittajasääntö (punainen 2, 3 …) ei muutu. Valepaskassa ilmoitus
 //   on pelkkä arvo ilman maata, joten ilmoitus "2" tarkoittaa aina kovaa kakkosta (punaisen kakkosen saa
 //   ilmoittaa kakkoseksi, kuten mitä tahansa korttia). Ilman hardTwo:ta kaikki kakkoset ovat tavallisia.
@@ -64,8 +71,14 @@
 //   siirtolista tyhjene, sillä tyhjällä pöydällä ei voi nostaa eikä kokeilla pakkaa): jos kädessä ei ole
 //   yhtään muuta lyötävää kuin kuvakortteja, ne saa silti lyödä (varasääntö); muuten ne kielletään.
 //   Legacy: vanhoille tallennetuille peleille false.
-// - minRankForFaceCards: kuvakortin (J/Q/K) saa lyödä vain päälle, jonka arvo on vähintään tämä
-//   (tyhjään pöytään saa aina). 3 = ei rajoitusta.
+// - minRankForFaceCards (oletus 7; käyttäjä 15.10., BUGI + sääntö): kuvakortin (J/Q/K) saa lyödä vain päälle,
+//   jonka arvo on vähintään tämä, eli 7, 8, 9 tai kuvakortti; EI punaisen kakkosen (pienin kortti) eikä 3–6:n
+//   päälle. Tyhjään pöytään sääntö ei koske (noFaceOnEmptyWhileDeck on erillinen). Koskee käsilyöntejä,
+//   pöytäkortteja, pakasta käännettyä korttia, botteja (legalMoves) ja valepaskan ilmoituksia (ilmoitettu arvo,
+//   ilmoitettu "2" = kova kakkonen, jonka päälle vain kakkonen, joten estyy muutenkin; ilmoitus kuvakortista
+//   vain ilmoitetun 7+ päälle). 3 = ei rajoitusta (silloin punainenkaan 2 ei estä). Aiemmin koodi käsitteli
+//   punaisen kakkosen arvona 3, joten pohjalla > 3 se esti jo, mutta oletus 3 ei rajoittanut mitään. Legacy:
+//   vanhoille tallennetuille peleille minRankForFaceCards = 3 (GameModule.legacyConfigDefaults), replay ennallaan.
 // - strictBurners (oletus päällä; käyttäjä 15.10.): ässän saa lyödä VAIN kuvakortin (J/Q/K) päälle (kaataa)
 //   ja 10:n VAIN päälle 2–9 (punainen 2 mukaan lukien, redTwoOrdinary; kaataa). Ässä 3–9:n, 10:n, ässän tai
 //   punaisen kakkosen päälle ja 10 kuvakortin, ässän tai 10:n päälle on laiton (koodit paskahousu.aceOnlyOnFace /
@@ -214,6 +227,7 @@ export interface PaskahousuConfig {
   redTwoOrdinary: boolean;
   noFaceOnEmptyWhileDeck: boolean;
   minRankForFaceCards: number;
+  tryDeckAlways: boolean;
   fourOfKindBurns: boolean;
   fourOfKindChoice: boolean;
   strictBurners: boolean;
@@ -382,9 +396,17 @@ export const configSchema: ConfigSchema = {
       titleEn: 'Minimum base for face cards',
       description: 'Kuvakortin saa lyödä vain vähintään tämänarvoisen kortin päälle (3 = ei rajoitusta).',
       descriptionEn: 'A face card can only be played on a card of at least this rank (3 = no restriction).',
-      default: 3,
+      default: 7,
       minimum: 3,
       maximum: 10,
+    },
+    tryDeckAlways: {
+      type: 'boolean',
+      title: 'Pakasta saa aina kokeilla',
+      titleEn: 'Deck may always be tried',
+      description: 'Aina kun saa lyödä kortin, saa lyödä myös pakasta (jos pakkaa on): myös tyhjällä pöydällä ja vaikka kädessä olisi lyötävää. Ilman tätä pakasta saa kokeilla vain, kun kädessä ei ole lyötävää ja pino ei ole tyhjä.',
+      descriptionEn: 'Whenever you may play a card you may also play from the deck (if any is left): also on an empty table and even when you hold a playable card. Without this the deck may only be tried when you have no playable card and the pile is not empty.',
+      default: true,
     },
     fourOfKindBurns: {
       type: 'boolean',
@@ -521,7 +543,8 @@ function canPlayRank(cfg: PaskahousuConfig, top: number | null, dead: boolean, r
   const v = rank === 1 ? 14 : rank;
   const tv = topR === 1 ? 14 : topR;
   if (v < tv) return false;
-  if (rank >= 11 && rank <= 13 && (topR === 0 ? 3 : tv) < cfg.minRankForFaceCards) return false;
+  // Punainen kakkonen (topR 0) on pienin kortti, joten se estää kuvakortin kun pohja > 3 (3 = ei rajoitusta).
+  if (rank >= 11 && rank <= 13 && cfg.minRankForFaceCards > 3 && tv < cfg.minRankForFaceCards) return false;
   return true;
 }
 
@@ -1027,8 +1050,9 @@ function explainIllegal(s: PaskahousuState, player: PlayerIndex, move: Paskahous
   if (move.type === 'tryDeck') {
     if (bluff) return null;
     if (s.deck.length === 0) return { code: 'paskahousu.tryDeckNoDeck' };
-    if (s.pile.length === 0) return { code: 'paskahousu.tryDeckEmptyPile' };
     if (s.dead) return { code: 'paskahousu.deadPile' };
+    if (s.config.tryDeckAlways) return null;
+    if (s.pile.length === 0) return { code: 'paskahousu.tryDeckEmptyPile' };
     return { code: 'paskahousu.tryDeckHasPlay' };
   }
   return null;
@@ -1065,6 +1089,8 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     kaatoSingle: false,
     twoSingle: false,
     redTwoOrdinary: false,
+    minRankForFaceCards: 3,
+    tryDeckAlways: false,
     noFaceOnEmptyWhileDeck: false,
     strictBurners: false,
     fourOfKindBurns: false,
@@ -1175,10 +1201,10 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
         });
       }
     }
-    if (state.pile.length > 0) {
-      if (moves.length === 0 && state.deck.length > 0 && !state.dead) moves.push({ type: 'tryDeck' });
-      moves.push({ type: 'pickUp' });
+    if (state.deck.length > 0 && !state.dead) {
+      if (state.config.tryDeckAlways || (moves.length === 0 && state.pile.length > 0)) moves.push({ type: 'tryDeck' });
     }
+    if (state.pile.length > 0) moves.push({ type: 'pickUp' });
     return moves;
   },
 
@@ -1245,7 +1271,8 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     } else if (m.type === 'tryDeck') {
       const c = s.deck.pop()!;
       events.push({ type: 'reveal', player, card: c, fromDeck: true });
-      if (canPlayRank(s.config, topRank(s), s.dead, effRank(s.config, c))) {
+      // Tyhjään pöytään käännetty kuvakortti ei käy, jos kuvakorttikielto on voimassa (pakkaa on vielä).
+      if (canPlayRank(s.config, topRank(s), s.dead, effRank(s.config, c)) && !faceBlocked(s, effRank(s.config, c))) {
         resolvePlay(s, player, [c], events);
       } else {
         pickUpPile(s, player, [c], events);
