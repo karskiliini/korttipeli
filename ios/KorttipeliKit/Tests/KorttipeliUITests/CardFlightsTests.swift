@@ -33,9 +33,10 @@ struct CaptureChoiceTests {
         #expect(CaptureChoice.options(for: Card("2H")!, in: moves).isEmpty)
     }
 
-    @Test func chooserOnlyWhenSeveralOptions() {
+    @Test func chooserWhenAnyCaptureOption() {
         #expect(CaptureChoice.isActive(CaptureChoice.options(for: Card("7H")!, in: moves)))
-        #expect(!CaptureChoice.isActive(CaptureChoice.options(for: Card("9H")!, in: moves)))
+        #expect(CaptureChoice.isActive(CaptureChoice.options(for: Card("9H")!, in: moves)))
+        #expect(!CaptureChoice.isActive(CaptureChoice.options(for: Card("2H")!, in: moves)))
         #expect(CaptureChoice.supports(game: "kasino") && CaptureChoice.supports(game: "laistokasino"))
         #expect(!CaptureChoice.supports(game: "paskahousu"))
     }
@@ -64,8 +65,8 @@ struct CaptureChoiceTests {
     @Test func singleCaptureStillAllowsTrail() {
         let card = Card("7H")!
         let one = [capture("7H", ["7S"]), trailMove("7H")]
-        #expect(!CaptureChoice.isActive(CaptureChoice.options(for: card, in: one)))
-        // Siirtopalkissa sekä otto että lyönti pöytään; tuplanapautus lyö pöytään.
+        #expect(CaptureChoice.isActive(CaptureChoice.options(for: card, in: one)))   // yksittäinenkin otto on valintanappi
+        // Otto ei ole pakollinen: tuplanapautus lyö pöytään.
         let shown = MoveSelection.matching(one, selected: [card])
         #expect(shown.count == 2 && shown.contains { $0.move["type"]?.stringValue == "trail" })
         #expect(CaptureChoice.doubleTapMove(for: card, preview: nil, in: one)?.move["type"]?.stringValue == "trail")

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LabeledMove, PileView } from '@korttipeli/engine';
 import type { ChatLine, TableSession } from '../state/reducer.ts';
 import { eventLines } from '../game/eventText.ts';
-import { autoAcceptHint, showAutoAcceptHint, displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, statusLine, timerProgress, timerText } from '../game/layout.ts';
+import { autoAcceptHint, showAutoAcceptHint, displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, spreadScale, statusLine, timerProgress, timerText } from '../game/layout.ts';
 import type { SeatDisplay } from '../game/layout.ts';
 import { toggleHandSelection, hasCardMoves, isDimmed, moveButtons, playableTableCards, quickMove, takeOptions, trailMove, tryRedKingMove, uniqueIds } from '../game/moves.ts';
 import { useFlights } from '../game/useFlights.ts';
@@ -108,15 +108,15 @@ function Seat(props: { seat: SeatDisplay; deadline: string | null; totalMs: numb
 /** Pinon näkyvä korttimäärä pelinaikaisessa pino-näkymässä (päällimmäiset); `all` näyttää kaikki. */
 const PILE_VIEW_LIMIT = 8;
 
-function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all }: { pile: PileView; finnish: boolean; fourColor: boolean; rk?: { anim: RedKingAnim; flip: boolean }; pick?: { playable: Set<string>; selected: number[]; toggle: (i: number) => void }; take?: Set<string>; hidden?: ReadonlySet<string>; all?: boolean }) {
+function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all, spread }: { pile: PileView; finnish: boolean; fourColor: boolean; rk?: { anim: RedKingAnim; flip: boolean }; pick?: { playable: Set<string>; selected: number[]; toggle: (i: number) => void }; take?: Set<string>; hidden?: ReadonlySet<string>; all?: boolean; spread?: boolean }) {
   const { t } = useI18n();
   const shown = all ? pile.cards : pile.cards.slice(-PILE_VIEW_LIMIT);
   // Yli 8 kortin pino tiivistyy samaan leveyteen kuin 8 kortin pino, jotta kaikki kortit mahtuvat.
-  const compact = shown.length > PILE_VIEW_LIMIT;
+  const compact = !spread && shown.length > PILE_VIEW_LIMIT;
   const stepVar = compact ? `calc(var(--pile-step) * ${PILE_VIEW_LIMIT - 1} / ${shown.length - 1})` : undefined;
   return (
     <div className={`pile${rk && !rk.flip ? ' rk-glow' : ''}`} data-pile={pile.id}>
-      <div className={`pile-cards${shown.length === 0 && pile.count === 0 ? ' empty' : ''}`} style={{ ...(stepVar ? { ['--pile-step' as string]: stepVar } : {}), width: `calc(var(--card-pile) + ${Math.max(0, shown.length - 1)} * var(--pile-step))` }}>
+      <div className={`pile-cards${shown.length === 0 && pile.count === 0 ? ' empty' : ''}${spread ? ' spread' : ''}`} style={spread ? { ['--spread-scale' as string]: spreadScale(shown.length) } : { ...(stepVar ? { ['--pile-step' as string]: stepVar } : {}), width: `calc(var(--card-pile) + ${Math.max(0, shown.length - 1)} * var(--pile-step))` }}>
         {shown.length === 0 && pile.count === 0 && <div className="pile-empty" />}
         {shown.length === 0 && pile.count > 0 && <CardView card={null} fourColor={fourColor} size="pile" />}
         {shown.map((c, i) => (
@@ -465,6 +465,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                         pick={myTurn && p.id === myTablePile?.id ? { playable: playableTableCards(moves), selected: selectedTable, toggle: toggleTable } : undefined}
                         take={p.id === 'table' || p.id.startsWith('build-') ? takeHighlight : undefined}
                         hidden={hidden}
+                        spread={isKasino && p.id === 'table'}
                         all={finished || p.id === myTablePile?.id || (isKasino && (p.id === 'table' || p.id.startsWith('build-')))}
                       />
                     ))}

@@ -266,8 +266,9 @@ enum CaptureChoice {
         }
     }
 
-    /// Valintanapit näytetään pöydän päällä vain, kun vaihtoehtoja on useita.
-    static func isActive(_ options: [CaptureOption]) -> Bool { options.count >= 2 }
+    /// Valintanapit näytetään pöydän päällä, kun ottovaihtoehtoja on vähintään yksi (myös yksittäinen summaotto,
+    /// koska ottaminen ei ole pakollista ja pöytäys on aina vaihtoehto).
+    static func isActive(_ options: [CaptureOption]) -> Bool { !options.isEmpty }
 
     /// Siirrot ilman ottosiirtoja (esim. "Lyö pöytään", rakennus) – ne jäävät siirtopalkkiin.
     static func withoutCaptures(_ moves: [LabeledMove]) -> [LabeledMove] {

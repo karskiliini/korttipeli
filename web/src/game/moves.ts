@@ -90,7 +90,7 @@ export function takeOf(move: LabeledMove): string[] {
 }
 
 export interface TakeOptions {
-  /** Ottokombinaatiot (vähintään kaksi), kukin omana valintanaan. */
+  /** Ottokombinaatiot (vähintään yksi), kukin omana valintanaan. */
   captures: LabeledMove[];
   /** Lyönti pöytään, jos laillinen. */
   trail: LabeledMove | null;
@@ -98,11 +98,12 @@ export interface TakeOptions {
 
 /**
  * Kasino/laistokasino: valitulla käsikortilla useita ottokombinaatioita -> ne näytetään pöydän päällä omina
- * valintanappeinaan. Palauttaa null jos kombinaatioita on alle kaksi (silloin tavallinen siirtopainike riittää).
+ * valintanappeinaan. Myös yksittäinen otto (esim. summaotto 6+4=10) tarjotaan valintana pöytäyksen rinnalla, koska
+ * ottaminen ei ole pakollista. Palauttaa null vain jos ottoa ei ole.
  */
 export function takeOptions(buttons: readonly LabeledMove[]): TakeOptions | null {
   const captures = buttons.filter((m) => takeOf(m).length > 0);
-  if (captures.length < 2) return null;
+  if (captures.length < 1) return null;
   const trail = buttons.find((m) => (m.move as { type?: unknown }).type === 'trail') ?? null;
   return { captures, trail };
 }

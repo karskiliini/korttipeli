@@ -28,6 +28,17 @@ export function seatPosition(slot: number, count: number, rx = 43, ry = 41): { l
   return { left: 50 - rx * Math.sin(a), top: 50 + ry * Math.cos(a) };
 }
 
+/**
+ * Kasino/laisto: pöydän irtokorttien koon kerroin. Kortit ovat rivittyvänä ruudukkona (ei päällekkäin), ja
+ * kun kortteja on paljon, ne pienenevät, jotta kaikki mahtuvat näkyviin myös kapealla (390 px) näytöllä.
+ */
+export function spreadScale(count: number): number {
+  if (count <= 8) return 1;
+  if (count <= 12) return 0.82;
+  if (count <= 18) return 0.66;
+  return 0.54;
+}
+
 /** Käsiviuhkan kulmat asteina (symmetrinen). */
 export function fanAngles(count: number, step = 3, maxTotal = 30): number[] {
   if (count <= 0) return [];

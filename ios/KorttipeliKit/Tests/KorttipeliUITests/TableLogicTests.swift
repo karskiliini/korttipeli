@@ -321,6 +321,25 @@ struct MoveSelectionTests {
         #expect(MoveSelection.matching(kasino, selected: [h("TD")]).count == 2)
     }
 
+    @Test func spreadGridNeverOverlapsAndShrinksWithCount() {
+        // 390 pt leveä keskialue, 60 pt kortit: 5 saraketta, 20 korttia -> pienennetty ja rivitetty, ei päällekkäin.
+        let g = TableLayout.spreadGrid(count: 12, cardWidth: 60, available: 340)
+        #expect(g.columns == 5 && g.rows == 3)
+        #expect(TableLayout.spreadGrid(count: 0, cardWidth: 60, available: 340) == (0, 0))
+        #expect(TableLayout.spreadScale(count: 8) == 1)
+        #expect(TableLayout.spreadScale(count: 20) < TableLayout.spreadScale(count: 10))
+        let cw = 60 * TableLayout.spreadScale(count: 20)
+        let g2 = TableLayout.spreadGrid(count: 20, cardWidth: cw, available: 340)
+        #expect(CGFloat(g2.columns) * (cw + 5) - 5 <= 340)
+    }
+
+    @Test func singleSumCaptureIsOfferedAsChoice() {
+        let ten = move("capture", cards: ["TS"], extra: ["take": .array(["4H", "6S"])], label: "Ota 6+4")
+        let opts = CaptureChoice.options(for: h("TS"), in: [ten, move("trail", cards: ["TS"], label: "Pöytään")])
+        #expect(opts.count == 1 && CaptureChoice.isActive(opts))
+        #expect(!CaptureChoice.isActive([]))
+    }
+
     @Test func claimChoicesGroupBluffPlaysByRank() {
         let chars = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "T", "J", "Q", "K"]
         var moves = chars.reversed().map { move("play", cards: ["5H"], extra: ["claim": .string($0)], label: "Lyö ilmoita \($0)") }

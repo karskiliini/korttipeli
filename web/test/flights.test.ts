@@ -140,6 +140,13 @@ describe('takeOptions', () => {
     expect(o?.captures).toHaveLength(2);
     expect(o?.trail).toBe(trail);
     expect(takeOf(cap(['2S', '3D']))).toEqual(['2S', '3D']);
-    expect(takeOptions([cap(['5S']), trail])).toBeNull();
+    expect(takeOptions([trail])).toBeNull();
+  });
+  it('yksittäinen summaotto (6+4=10) tarjotaan valintana pöytäyksen rinnalla', () => {
+    const trail = { move: { type: 'trail', cards: ['TS'] }, label: 'Lyö' };
+    const sum = { move: { type: 'capture', cards: ['TS'], take: ['4H', '6S'] }, label: 'Ota' };
+    const o = takeOptions([sum, trail]);
+    expect(o?.captures).toEqual([sum]);
+    expect(o?.trail).toBe(trail);
   });
 });

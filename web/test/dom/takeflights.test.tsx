@@ -134,16 +134,16 @@ describe('Kasino: ottokombinaatiot pöydän päällä', () => {
     expect(h.requests.some((r) => r.type === 'game.move' && (r.move as { type: string }).type === 'capture')).toBe(false);
   });
 
-  it('vain yksi otto: siirtopalkissa sekä otto että "Lyö pöytään"; tuplaklikkaus lähettää trailin', async () => {
+  it('vain yksi otto: valintanappi pöydän päällä (otto + Lyö pöytään); tuplaklikkaus lähettää trailin', async () => {
     const h = makeHarness();
     await open(h, kasinoView({ legalMoves: [CAP_B, TRAIL, OTHER] }));
     const user = userEvent.setup();
     await user.click(handCard('8H'));
-    expect(document.querySelector('.take-options')).toBeNull();
-    const bar = document.querySelector('.move-bar') as HTMLElement;
-    expect(within(bar).getByRole('button', { name: 'Ota 8♣' })).toBeInTheDocument();
-    expect(within(bar).getByRole('button', { name: 'Lyö pöytään 8♥' })).toBeInTheDocument();
-    await user.click(within(bar).getByRole('button', { name: 'Tyhjennä valinta' }));
+    const group = document.querySelector('.take-options') as HTMLElement;
+    expect(group).not.toBeNull();
+    expect(within(group).getByRole('button', { name: 'Ota ♣8' })).toBeInTheDocument();
+    expect(within(group).getByRole('button', { name: 'Lyö pöytään ♥8' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Tyhjennä valinta' }));
     await user.dblClick(handCard('8H'));
     expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: TRAIL.move, seq: 4 });
     expect(h.requests.some((r) => r.type === 'game.move' && (r.move as { type: string }).type === 'capture')).toBe(false);
@@ -177,12 +177,15 @@ describe('Kasino: ottokombinaatiot pöydän päällä', () => {
     }
   });
 
-  it('yksi ottokombinaatio: tavallinen siirtopainike, ei valintaryhmää', async () => {
+  it('yksi ottokombinaatio (summaotto): tarjotaan valintanappina hoverilla ilman valintaa ja klikkaus ottaa', async () => {
     const h = makeHarness();
     await open(h, kasinoView({ legalMoves: [CAP_B, TRAIL] }));
-    await userEvent.setup().click(handCard('8H'));
-    expect(document.querySelector('.take-options')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Ota 8♣' })).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.hover(handCard('8H'));
+    const group = document.querySelector('.take-options') as HTMLElement;
+    expect(within(group).getByRole('button', { name: 'Ota ♣8' })).toBeInTheDocument();
+    await user.click(within(group).getByRole('button', { name: 'Ota ♣8' }));
+    expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: CAP_B.move, seq: 4 });
   });
 
   it('englanniksi', async () => {

@@ -97,6 +97,10 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
 .pile-cards { position: relative; height: calc(var(--card-pile) * 1.4); }
 .pile-cards.empty { height: calc(var(--card-pile) * 0.3); }
 .pile-cards > span { position: absolute; top: 0; }
+.pile-cards.spread { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 6px; width: auto; max-width: 100%; height: auto; min-height: calc(var(--card-pile) * 1.4 * var(--spread-scale, 1)); }
+.pile-cards.spread > span { position: static; }
+.pile-cards.spread .card-pile { width: calc(var(--card-pile) * var(--spread-scale, 1)); height: calc(var(--card-pile) * 1.4 * var(--spread-scale, 1)); }
+.pile:has(> .pile-cards.spread) { max-width: 100%; }
 .pile-label { font-size: 12px; color: #d5ead9; margin-top: 4px; }
 .status-line { background: #0006; padding: 3px 12px; border-radius: 12px; }
 .waiting .actions { justify-content: center; margin-top: 8px; }

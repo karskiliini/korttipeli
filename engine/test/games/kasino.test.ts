@@ -810,3 +810,12 @@ describe('kasino: kahdeksan korttia syrjään (removeEightCards)', () => {
     runStandardPlayouts(kasino, def({ removeEightCards: true }), [2], 5);
   });
 });
+
+describe('kasino: summaotto (regressio 15.10.)', () => {
+  it('käsi 10 + pöytä 6 ja 4 tarjoaa summaoton 6+4 ja pöytäyksen', () => {
+    const s = setup({}, 2, [['TS', '3C'], ['2H']], ['6S', '4H']);
+    const moves = kasino.legalMoves(s, 0);
+    expect(moves).toContainEqual({ type: 'capture', cards: ['TS'], take: ['4H', '6S'] });
+    expect(moves).toContainEqual({ type: 'trail', cards: ['TS'] });
+  });
+});

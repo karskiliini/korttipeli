@@ -121,6 +121,8 @@ struct PileStackView: View {
     let finnishIndex: Bool
     let namespace: Namespace.ID
     var showsLabel = true
+    /// Kasino/laisto: kortit rivittyvät ruudukkona (ei päällekkäin).
+    var spread = false
     @Environment(\.tablePick) private var tablePick
     @Environment(\.redKingReveal) private var redKingReveal
     @Environment(\.captureHighlight) private var captureHighlight
@@ -175,9 +177,10 @@ struct PileStackView: View {
 
     private func visibleCards(_ cards: [Card]) -> some View {
         let ids = TableLayout.uniqueIDs(cards)
+        if spread { return AnyView(spreadCards(cards, ids: ids)) }
         let step = TableLayout.pileStep(count: cards.count, cardWidth: cardWidth, available: maxWidth)
         let total = cards.isEmpty ? 0 : cardWidth + step * CGFloat(cards.count - 1)
-        return ZStack(alignment: .leading) {
+        return AnyView(ZStack(alignment: .leading) {
             ForEach(Array(zip(ids, cards).enumerated()), id: \.element.0) { i, pair in
                 let pick = (tablePick?.pileID == pile.id && tablePick?.playable.contains(pair.1) == true) ? tablePick : nil
                 let isSel = pick?.selected.contains(i) == true
@@ -195,7 +198,32 @@ struct PileStackView: View {
                     .modifier(TablePickGesture(pick: pick, index: i, card: pair.1))
             }
         }
-        .frame(width: total, height: cards.isEmpty ? 0 : cardWidth * 1.4, alignment: .leading)
+        .frame(width: total, height: cards.isEmpty ? 0 : cardWidth * 1.4, alignment: .leading))
+    }
+
+    /// Kasino/laisto: kaikki pöytäkortit näkyvät erillään rivitettynä ruudukkona.
+    private func spreadCards(_ cards: [Card], ids: [String]) -> some View {
+        let cw = cardWidth * TableLayout.spreadScale(count: cards.count)
+        let gap: CGFloat = 5
+        let grid = TableLayout.spreadGrid(count: cards.count, cardWidth: cw, available: maxWidth, gap: gap)
+        let cols = max(1, grid.columns)
+        return ZStack(alignment: .topLeading) {
+            ForEach(Array(zip(ids, cards).enumerated()), id: \.element.0) { i, pair in
+                let mark = CaptureChoice.affects(pileID: pile.id) ? CaptureChoice.mark(pair.1, preview: captureHighlight?.preview) : nil
+                CardFaceView(card: pair.1, width: cw, finnishIndex: finnishIndex, dimmed: mark == .left)
+                    .overlay {
+                        if mark == .taken {
+                            RoundedRectangle(cornerRadius: cw * 0.1, style: .continuous).strokeBorder(Color.yellow, lineWidth: 3)
+                        }
+                    }
+                    .opacity(hiddenArrivals.isHidden(pair.1, in: pile.id) ? 0 : 1)
+                    .cardMatch(id: pair.0, in: namespace)
+                    .offset(x: CGFloat(i % cols) * (cw + gap), y: (CGFloat(i / cols) * (cw * 1.4 + gap)) + (mark == .taken ? -cw * 0.2 : 0))
+                    .transition(.asymmetric(insertion: .scale(scale: 1.35).combined(with: .opacity), removal: .opacity))
+            }
+        }
+        .frame(width: cards.isEmpty ? 0 : CGFloat(min(cols, cards.count)) * (cw + gap) - gap,
+               height: cards.isEmpty ? 0 : CGFloat(grid.rows) * (cw * 1.4 + gap) - gap, alignment: .topLeading)
     }
 }
 

@@ -58,6 +58,22 @@ enum TableLayout {
         return max(4, min(pref, fit))
     }
 
+    /// Kasino/laisto: pöydän irtokorttien koon kerroin (peilaa webin spreadScale). Kortit eivät mene päällekkäin,
+    /// vaan rivittyvät; kun niitä on paljon, ne pienenevät.
+    static func spreadScale(count: Int) -> CGFloat {
+        if count <= 8 { return 1 }
+        if count <= 12 { return 0.82 }
+        if count <= 18 { return 0.66 }
+        return 0.54
+    }
+
+    /// Rivittyvä korttiruudukko ilman päällekkäisyyttä: sarakemäärä, joka mahtuu annettuun leveyteen.
+    static func spreadGrid(count: Int, cardWidth: CGFloat, available: CGFloat, gap: CGFloat = 5) -> (columns: Int, rows: Int) {
+        guard count > 0 else { return (0, 0) }
+        let cols = max(1, min(count, Int(((available + gap) / (cardWidth + gap)).rounded(.down))))
+        return (cols, (count + cols - 1) / cols)
+    }
+
     /// Keskialue: ylä- ja alapaikan väliin jäävä korkeus; leveys kapenee kun sivupaikkoja on enemmän.
     static func centerSize(table: CGSize, seatBox: CGSize, seatCount: Int) -> CGSize {
         let widthFactor: CGFloat = seatCount >= 7 ? 0.4 : (seatCount >= 5 ? 0.5 : 0.62)

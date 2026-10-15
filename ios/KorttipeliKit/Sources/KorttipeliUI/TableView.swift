@@ -384,7 +384,8 @@ struct TableView: View {
                 FlowLayout(spacing: 12) {
                     ForEach(others) { pile in
                         PileStackView(pile: pile, cardWidth: rows.isEmpty ? regularCW : rowCW, maxWidth: size.width,
-                                      finnishIndex: finnishIndex, namespace: cardNS)
+                                      finnishIndex: finnishIndex, namespace: cardNS,
+                                      spread: (gameType == "kasino" || gameType == "laistokasino") && pile.id == "table")
                     }
                 }
                 if !seatPiles.isEmpty {
