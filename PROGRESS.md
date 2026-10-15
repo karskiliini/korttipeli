@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 23:24
+Päivitetty: 2026-10-15 23:28
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -377,12 +377,19 @@ Päivitetty: 2026-10-15 23:24
   Koko `npm test`: 1536 läpi / 26 ohitettu; 134 palvelintestiä estyi odotetusti sandboxin `listen EPERM 127.0.0.1` -kiellosta.
   Simulaattoriajo ja iOS-targetin build estyivät CoreSimulatorService-/kotihakemiston välimuistirajoituksiin. Koko lintin ainoa virhe
   on tehtävään kuulumattomassa `.remember/tmp/last-ndc.ts`-tiedostossa (lähdekoodissa vain 22 ennestään tunnettua varoitusta).
+- **iOS:n piilokorttilennon varmennusyritys (15.10. klo 23:28):** `testHiddenFlip` yritettiin ajaa normaalina ennen Reduce Motion -ajoa,
+  mutta CoreSimulatorService katkaisee yhteyden tässä workspace-sandboxissa jo `simctl list` -vaiheessa; myös Xcoden käyttäjävälimuistit
+  ovat kirjoitussuojattuja. Toteutuksesta ei löytynyt uutta koodiaukkoa: tuore `swift test --disable-sandbox` ajoi 277 testiä läpi
+  (1 integraatiotesti ohitettu ilman palvelinta), mukaan lukien piilopinosta pinoon kääntyvä yksi lento, tuplalennon esto, noston
+  tapahtumajärjestys ja Reduce Motion. Enginen piilotietotestit 10/10 läpi. Varsinainen kuvasarjatarkistus jää ajettavaksi sandboxin
+  ulkopuolella; koodimuutosta ei tehty.
 
 ## Seuraavaksi
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
   `paskahousu:0000000200000000000000000000000000000000000000000000000000000000` sandboxin ulkopuolella ja tarkista kuvasarjasta,
   että kortti lähtee piilopaikasta, kääntyy pinoon eikä lennä kahdesti. Testireitti, piilokortin painikesuodatin ja
-  demokirjautuminen on korjattu; tässä ajossa CoreSimulatorService ei ollut sandboxin käytettävissä. Webin vastaava tarkistus on valmis
+  demokirjautuminen on korjattu; 15.10. klo 23:28 uusi yritys pysähtyi taas CoreSimulatorServiceen ennen testin käynnistymistä.
+  Puhtaat iOS-testit kattavat tapahtumaketjun ja Reduce Motionin. Webin vastaava tarkistus on valmis
   (3ded3bf, 744fa7d–2588ced).
 - Codexin hiekkalaatikko (workspace-write) estää porttien avauksen, Chromiumin ja git-commitin → livetarkistukset Claude-aliagentille, commitit orkestroija.
 - iOS `testSwipeSelect` ajettu 15.10. klo 18:56 (iPhone 17 Pro): läpi, kaksi 7:ää korostuu liukuman aikana ja lyödään pinoon (/tmp/kps/sw).
