@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 const mobile = /@media \(max-width: 900px\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? '';
 const tabletAndUp = /@media \(min-width: 601px\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? '';
-const desktopMidrange = /@media \(min-width: 901px\) and \(max-width: 1600px\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? '';
 
 describe('mobiilipöytä: oman paikan avatar ei peitä tilariviä (2 ja 4 paikkaa)', () => {
   it('mobiilisääntö löytyy', () => {
@@ -34,24 +33,31 @@ describe('mobiilipöytä: poistopakka ei peitä keskialueen pinoja (2 ja 4 paikk
   });
 });
 
-describe('2 pelaajan pöytä: ylävastustajan käsi ei peitä keskialueen pinoja', () => {
-  it('siirtää yläslotin viuhkan ja merkit yhdessä sivuun tabletilla ja leveämmällä', () => {
-    expect(tabletAndUp).toMatch(/\.felt\[data-seats='2'\] \.seat\[data-slot='1'\] :is\(\.seat-hand, \.seat-infos\) \{[^}]*transform: translateX\(clamp\(-170px, -14vw, -110px\)\)/);
+describe('2 pelaajan pöytä (601 px ylöspäin): pystyvirta, jossa mikään ei peitä mitään', () => {
+  it('huopa on flex-sarake, jossa vastustaja, keskialue ja oma paikka ovat vuossa', () => {
+    expect(tabletAndUp).toMatch(/\.felt\[data-seats='2'\] \{[^}]*display: flex[^}]*flex-direction: column[^}]*justify-content: space-between/);
+    expect(tabletAndUp).toMatch(/\.felt\[data-seats='2'\] \.seat \{[^}]*position: static[^}]*transform: none !important/);
+    expect(tabletAndUp).toMatch(/\.seat\[data-slot='1'\] \{[^}]*order: 1/);
+    expect(tabletAndUp).toMatch(/\.felt-content \{[^}]*order: 2/);
+    expect(tabletAndUp).toMatch(/\.seat\[data-slot='0'\] \{[^}]*order: 3/);
+  });
+
+  it('keskialue ja poistopakka ovat normaalivirrassa, poistopakka omassa sarakkeessaan', () => {
+    expect(tabletAndUp).toMatch(/\.felt-content \{[^}]*display: grid[^}]*grid-template-columns: minmax\(0, 1fr\) auto/);
+    expect(tabletAndUp).toMatch(/\.felt\[data-seats='2'\] \.felt-center \{[^}]*position: static[^}]*inset: auto/);
+    expect(tabletAndUp).toMatch(/\.felt\[data-seats='2'\] \.removed-side \{[^}]*position: static[^}]*transform: none/);
+  });
+
+  it('pelialue vierittyy, ettei huopa leikkaannu', () => {
+    expect(tabletAndUp).toMatch(/\.stage:has\(\.felt\[data-seats='2'\]\) \{[^}]*overflow-y: auto/);
+  });
+
+  it('ei vanhoja absoluuttisia korjaussääntöjä (viuhkan siirto, 901–1600 px:n oikea reuna)', () => {
+    expect(css).not.toContain('translateX(clamp(-170px');
+    expect(css).not.toContain('max-width: 1600px');
   });
 
   it('ei muuta 390 px:n asettelua', () => {
-    expect(css).toMatch(/@media \(min-width: 601px\)/);
-    expect(tabletAndUp).not.toContain("data-slot='0'");
-  });
-});
-
-describe('2 pelaajan pöytä: poistopakka ei peitä keskialueen pinoja työpöytäleveyksillä', () => {
-  it('varaa poistopakalle kortin leveyden ja pinovälin 901–1600 px leveydellä', () => {
-    expect(desktopMidrange).toMatch(/\.felt\[data-seats='2'\] \.felt-center \{[^}]*right: calc\(clamp\(12px, 5%, 64px\) \+ var\(--card-pile\) \+ 22px\)/);
-  });
-
-  it('ei muuta mobiilisääntöä tai vastustajan viuhkan sijoittelua', () => {
-    expect(mobile).not.toContain('1600px');
-    expect(desktopMidrange).not.toContain("data-slot='1'");
+    expect(tabletAndUp).not.toMatch(/@media/);
   });
 });

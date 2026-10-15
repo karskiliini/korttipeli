@@ -141,17 +141,6 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
 .felt[data-seats='2'] .felt-center { inset: 31% 14%; }
 .seat-score, .seat-info { font-size: 12px; background: #0006; border-radius: 8px; padding: 0 6px; }
 
-@media (min-width: 601px) {
-  /* Kahden pelaajan yläpaikalla suuri käsiviuhka osuu muuten keskimmäiseen piilokorttipinoon.
-     Siirrä viuhka ja sen merkit samana pystyrivinä tyhjien pakka-/pinoalueiden yläpuolelle. */
-  .felt[data-seats='2'] .seat[data-slot='1'] :is(.seat-hand, .seat-infos) { transform: translateX(clamp(-170px, -14vw, -110px)); }
-}
-
-@media (min-width: 901px) and (max-width: 1600px) {
-  /* Varaa kahden pelaajan keskialueen oikealta reunalta poistopakan leveys ja pinoväli. */
-  .felt[data-seats='2'] .felt-center { right: calc(clamp(12px, 5%, 64px) + var(--card-pile) + 22px); }
-}
-
 .controls { flex: 0 0 auto; padding-top: 4px; }
 .move-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-height: 40px; justify-content: center; }
 .hand { flex: 0 0 auto; display: flex; justify-content: safe center; padding: 22px 10px 6px; min-height: calc(var(--card-hand) * 1.4 + 28px); overflow-x: auto; max-width: 100%; }
@@ -199,6 +188,23 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
   /* Valinnat omalle (toiselle) riville: pieni fontti, rivittyvät tarvittaessa mutta eivät levennä sivua. */
   .topbar-opts { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: -2px; flex: 1 1 100%; order: 3; font-size: 12px; min-width: 0; }
   .topbar .muted:empty { display: none; }
+}
+@media (min-width: 601px) {
+  /* 2 pelaajan pöytä (601 px ylöspäin): pystyvirta, jossa huopa kasvaa sisällön mukana:
+     vastustajan paikka (avatar, viuhka ja merkit) → keskialue (pinot, poistopakka omassa sarakkeessaan, tilarivi) → oma paikka.
+     Mikään ei ole absoluuttisesti sijoitettu keskialueen korkeuden mukaan, joten rivittyvät pinot eivät voi peittää paikkoja. */
+  .felt[data-seats='2'] { display: flex; flex-direction: column; align-items: center; justify-content: space-between; flex: 0 0 auto; min-height: auto; aspect-ratio: 2.4 / 1; gap: 10px; padding: 0 5% 34px; box-sizing: border-box; }
+  /* Avatar, viuhka ja tiedot kukin omalla rivillään; nimi ja merkit jakavat rivin. */
+  .felt[data-seats='2'] .seat { position: static; width: auto; max-width: 100%; transform: none !important; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 8px; }
+  .felt[data-seats='2'] .seat > :not(.seat-name, .seat-badges) { flex: 0 0 100%; display: flex; justify-content: center; }
+  .felt[data-seats='2'] .seat > .seat-hand { flex: 0 0 auto; margin: 0 auto; display: block; }
+  .felt[data-seats='2'] .seat[data-slot='1'] { order: 1; margin-top: -40px; }
+  .felt[data-seats='2'] .seat[data-slot='0'] { order: 3; }
+  .felt[data-seats='2'] .felt-content { order: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; justify-items: center; width: 90%; margin: auto 0; padding: 14px 0 0; }
+  .felt[data-seats='2'] .felt-center { position: static; inset: auto; max-width: 100%; }
+  .felt[data-seats='2'] .removed-side { position: static; transform: none; margin-left: 20px; }
+  /* Tilan kasvaessa pelialueen oma vieritys, ettei huopa leikkaannu matalalla ikkunalla. */
+  .stage:has(.felt[data-seats='2']) { overflow-y: auto; padding-top: 40px; }
 }
 @media (max-width: 600px) {
   /* Yläpalkki rivittyy: muuten lobbyn .who (nimi, kieli, ilmoitukset, kirjaudu ulos…) levittää sivun leveämmäksi kuin näyttö. */
