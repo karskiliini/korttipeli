@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-15 14:15
+Päivitetty: 2026-10-15 15:20
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -363,6 +363,11 @@ Päivitetty: 2026-10-15 14:15
   saman kortin `play` ei lennä toista kertaa, `pickUp` vie paljastetun kortin kasvot ylöspäin pinon mukana käteen; reduced motion ennallaan.
   Testit: web 406 ok (+5), Swift 195 + 31 + 36 ok (+7), engine paskahousu 284 ok, typecheck ok, lint 0 virhettä, iOS Simulator -build ok.
   Kääntöä ei ole katsottu livenä selaimessa eikä simulaattorissa.
+- **Paljastettu kortti laskeutuu ennen nostoa (15.10. klo 15, 743e93f iOS + 742e7d4 web):** `RevealHold` pitää vanhan pinon
+  näkyvissä kunnes pakasta/piilosta paljastettu kortti on laskeutunut, tauon jälkeen pino lähtee käteen.
+- **iOS: sisäkkäiset lentoankkurit (15.10. klo 15:20, 033d80f):** simulaattorin videolla löytynyt — `anchorPreference` "center"-alueella
+  korvasi sen sisällä olevien pinojen ankkurit, joten pakka-/pinolennot lähtivät varapaikasta → `transformAnchorPreference`
+  + regressiotesti `FlightAnchorTests` (kaatuu ilman korjausta). Swift 200 + 31 + 36 ok.
 
 ## Seuraavaksi
 - Kokeile pakasta -kääntöanimaation livetarkistus (web headless-Chromium + iOS-simulaattori, myös piilokortti ruotsalaisessa).
