@@ -127,7 +127,7 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
 .pile-cards.pickable { cursor: pointer; border-radius: 6px; transition: box-shadow 0.15s; }
 .pile-cards.pickable:hover, .pile-cards.pickable:focus-visible { box-shadow: 0 0 0 3px var(--accent), 0 0 14px 4px #ffd54f; outline: none; }
 /* Kaadon teksti pinon päällä (2 s pidätys). */
-.burn-banner { position: absolute; left: 50%; top: 0; z-index: 8; transform: translate(-50%, -30%); pointer-events: none; font-size: 30px; font-weight: 800; color: #ffd54f; text-shadow: 0 2px 6px #000, 0 0 14px #e8590c; white-space: nowrap; animation: burn-pop 2s ease-out both; }
+.burn-banner { position: absolute; left: 50%; top: 0; z-index: 70; /* lentokerroksen (60) päällä */ transform: translate(-50%, -30%); pointer-events: none; font-size: 30px; font-weight: 800; color: #ffd54f; text-shadow: 0 2px 6px #000, 0 0 14px #e8590c; white-space: nowrap; animation: burn-pop 2s ease-out both; }
 @keyframes burn-pop { 0% { transform: translate(-50%, 10%) scale(0.4); opacity: 0; } 15% { transform: translate(-50%, -30%) scale(1.25); opacity: 1; } 30% { transform: translate(-50%, -30%) scale(1); } 85% { opacity: 1; } 100% { transform: translate(-50%, -60%) scale(1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .burn-banner { animation: none; }

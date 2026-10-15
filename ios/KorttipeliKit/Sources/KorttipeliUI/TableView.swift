@@ -158,6 +158,16 @@ struct TableView: View {
                 landedFlights.insert(HiddenArrivals.landedKey(b, f))
             }
         }
+        .overlayPreferenceValue(FlightAnchorKey.self) { anchors in
+            // "Kaato!" piirretään lentokerroksen päälle, ettei lentävä kortti peitä tekstiä.
+            GeometryReader { geo in
+                if let hold = burnHold {
+                    let r = anchors["center"].map { geo[$0] } ?? CGRect(origin: .zero, size: geo.size)
+                    BurnBanner().id(hold.n).position(x: r.midX, y: r.midY)
+                }
+            }
+            .allowsHitTesting(false)
+        }
         .onChange(of: session.eventCount) { old, new in
             let n = min(max(new - old, 0), session.events.count)
             let fresh = Array(session.events.suffix(n))
@@ -360,9 +370,6 @@ struct TableView: View {
                     .frame(width: center.width, height: center.height)
                     .flightAnchor("center")
                     .position(x: size.width / 2, y: size.height / 2)
-                if let hold = burnHold {
-                    BurnBanner().id(hold.n).position(x: size.width / 2, y: size.height / 2)
-                }
                 if !captureOptions.isEmpty {
                     // Oman paikan yläpuolelle (ei peitä nimeä/avataria eikä "Napauta uudelleen" -vihjettä sen päälle).
                     CaptureChooserView(options: captureOptions, preview: $previewIndex, finnishIndex: finnishIndex,

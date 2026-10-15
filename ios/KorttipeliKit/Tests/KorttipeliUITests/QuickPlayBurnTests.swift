@@ -55,7 +55,8 @@ struct QuickPlayBurnTests {
     @Test func burnFlightsAreDelayed() {
         let ctx = FlightContext(game: "paskahousu", mySeat: 0, numPlayers: 2, pileIDs: ["pile", "removed"])
         let fs = FlightPlanner.flights(for: [.object(["type": "burn", "count": 2])], context: ctx, reduceMotion: false)
-        #expect(!fs.isEmpty && fs.allSatisfy { $0.delay >= BurnLogic.holdTime })
+        #expect(!fs.isEmpty && fs.allSatisfy { $0.delay >= BurnLogic.holdTime && $0.delay >= BurnLogic.flightDelay })
+        #expect(BurnLogic.flightDelay > BurnLogic.holdTime)
     }
 
     @Test func opponentFanWidthGrowsAndCaps() {

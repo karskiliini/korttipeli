@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BURN_HOLD_MS, burnHoldFrom } from '../src/game/burn.ts';
+import { BURN_FLIGHT_DELAY_MS, BURN_HOLD_MS, burnHoldFrom } from '../src/game/burn.ts';
 import { deriveFlights } from '../src/game/flights.ts';
 
 describe('kaadon pidätys', () => {
@@ -21,6 +21,7 @@ describe('kaadon pidätys', () => {
   it('kaadon poistolennot viivästetään pidätyksen verran', () => {
     const d = deriveFlights([{ type: 'burn', player: 1, count: 2 }], { game: 'paskahousu', mySeat: 0, numPlayers: 3, prev: null, pileIds: ['pile', 'removed'] });
     expect(d.flights).toHaveLength(2);
-    expect(d.flights.every((f) => f.defer === BURN_HOLD_MS)).toBe(true);
+    expect(d.flights.every((f) => f.defer === BURN_FLIGHT_DELAY_MS)).toBe(true);
+    expect(BURN_FLIGHT_DELAY_MS).toBeGreaterThan(BURN_HOLD_MS);
   });
 });

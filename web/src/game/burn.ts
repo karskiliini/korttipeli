@@ -5,6 +5,8 @@ import type { GameEvent } from '@korttipeli/engine';
 import { isCard } from './cards.ts';
 
 export const BURN_HOLD_MS = 2000;
+/** Kaatolento (selkäpuolet pinosta poistoon) alkaa vasta pidätyksen jälkeen, ettei selkäpuoli ole kuvapuolisen kaatokortin päällä. */
+export const BURN_FLIGHT_DELAY_MS = BURN_HOLD_MS + 150;
 
 export interface BurnHold {
   /** Järjestysnumero: muuttuu jokaisesta uudesta kaadosta (animaation uudelleenkäynnistys). */
