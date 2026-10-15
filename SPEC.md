@@ -110,7 +110,7 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - Pelaamattomat kortit tummennettuina (yleinen, kaikki pelit ja UI:t, käyttäjä 15.10.): pelaajan omassa kädessä kortit, joita ei sillä hetkellä voi sääntöjen mukaan lyödä, näytetään tummennettuina. Oletuksena päällä, ja pelaaja voi kytkeä sen pois Options-paneelista. Lyötävät kortit näkyvät normaalisti. Tummennus päivittyy aina pöydän tilan ja vuoron mukaan, eikä se paljasta mitään, mitä pelaaja ei saisi tietää (esim. valepaskassa kaikki kortit ovat lyötäviä).
 
-- Ottopakka (yleinen, kaikki pelit ja UI:t, käyttäjä 15.10.): pakka näytetään korttipinona selkäpuoli ylöspäin. Pinon paksuus voi ohentua karkeasti korttien vähetessä, mutta korttimäärää ei näytetä numerona tai muuna tarkkana tietona. Kun pakka loppuu, pino katoaa animoidusti.
+- Ottopakka (yleinen, kaikki pelit ja UI:t, käyttäjä 15.10.): pakka näytetään korttipinona selkäpuoli ylöspäin. Pinon paksuuden pitää näkyä selvästi (kerrostetut kortinreunat), niin että pelaaja voi arvioida silmämääräisesti, onko jäljellä muutama kortti vai enää yksi (esim. paksuus kerroksina 1, 2, 3, 4–5, 6–10, 11+; yksi kortti näkyy selvästi yksittäisenä korttina), mutta korttimäärää ei näytetä numerona tai muuna tarkkana tietona. Kun pakka loppuu, pino katoaa animoidusti.
 
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
