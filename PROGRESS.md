@@ -370,6 +370,9 @@ Päivitetty: 2026-10-15 15:20
   + regressiotesti `FlightAnchorTests` (kaatuu ilman korjausta). Swift 200 + 31 + 36 ok.
 
 ## Seuraavaksi
+- **Työn alla (15.10. klo 16:25, aliagentit):** paskahousu `minRankForFaceCards` = 7 (myös punaisen kakkosen päälle kielletty, KORKEA)
+  + lyönti pakasta aina kun saa lyödä (myös mustan kakkosen jälkeen; ei pakollisessa 10/A-nostossa) — engine; liukuvalinta usean
+  kortin lyöntiin — web ja iOS/macOS erikseen; kääntöanimaation livetarkistus — web ja iOS-simulaattori.
 - Kokeile pakasta -kääntöanimaation livetarkistus (web headless-Chromium + iOS-simulaattori, myös piilokortti ruotsalaisessa).
 - Katsomatta livenä: macOS-hover (headless-ympäristössä `screencapture` ei toimi), pakan kerrosrajat tarkasti (vain yksikkötestit), ääni.
   Web-livetarkistus tehdään headless-Chromiumilla CDP:llä (Playwright-MCP:tä ei sallittu).
