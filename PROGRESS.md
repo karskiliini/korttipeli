@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-16 13:59
+Päivitetty: 2026-10-16 14:04
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -581,6 +581,12 @@ Päivitetty: 2026-10-16 13:59
   **IDLE: ei tehtäviä**. Päätetyt korkean prioriteetin bugit ja käyttäjävaatimukset on toteutettu ja testisuojattu.
   Jäljellä ovat vain sandboxin ulkopuolinen iOS-livetarkistus sekä Avoimet kysymykset -kohdan käyttäjän päätöstä
   odottavat asiat. Sääntöjä tai sovelluskoodia ei muutettu, testejä ei ajettu uudelleen eikä uusia kysymyksiä syntynyt.
+  Commit estyi sandboxissa: `.git/index.lock`-tiedostoa ei saanut luoda (`Operation not permitted`).
+- **IDLE-tarkistus (16.10. klo 14:04):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
+  Seuraavaksi-lista, CODEX_QUEUE, uusimmat toteutuscommitit ja avoimet bugit tarkistettu; **IDLE: ei tehtäviä**.
+  Kaikki päätetyt korkean prioriteetin bugit ja käyttäjävaatimukset on toteutettu ja testisuojattu. Jäljellä ovat vain
+  sandboxin ulkopuolinen iOS-livetarkistus sekä Avoimet kysymykset -kohdan käyttäjän päätöstä odottavat asiat;
+  sääntöjä tai sovelluskoodia ei muutettu, testejä ei ajettu uudelleen eikä uusia avoimia kysymyksiä syntynyt.
   Commit estyi sandboxissa: `.git/index.lock`-tiedostoa ei saanut luoda (`Operation not permitted`).
 
 ## Seuraavaksi
