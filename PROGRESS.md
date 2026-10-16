@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-16 01:31
+Päivitetty: 2026-10-16 03:29
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -393,6 +393,11 @@ Päivitetty: 2026-10-16 01:31
   Tuore ajo: TS 1536 läpi / 26 Postgres-testiä ohitettu; samat 134 palvelinintegraatiotestiä estyivät vain sandboxin
   `listen EPERM 127.0.0.1` -kiellolla. Typecheck läpi. Swift-paketin 277 testiä läpi (oikean palvelimen integraatiotesti ohitettu).
   Projektikoodin lint: 0 virhettä, 22 ennestään tunnettua varoitusta.
+- **IDLE-tarkistus (16.10. klo 03:29):** SPEC §10, kaikki `rules/*.md`, PROGRESSin käyttäjämerkinnät, avoimet bugit ja
+  CODEX_QUEUE tarkistettu; päätettyä toteutustyötä ei ole jäljellä. Tuore varmennus: TS 1536 läpi / 26 Postgres-testiä
+  ohitettu; 134 palvelinintegraatiotestiä estyi ainoastaan sandboxin `listen EPERM 127.0.0.1` -kiellolla. Typecheck läpi,
+  Swift-paketin 277 testiä läpi (oikean palvelimen integraatiotesti ohitettu), projektikoodin lint 0 virhettä / 22 vanhaa
+  varoitusta. Koko repon lintin ainoa virhe on edelleen tehtävään kuulumattomassa `.remember/tmp/last-ndc.ts`-tiedostossa.
 
 ## Seuraavaksi
 - **IDLE: ei tehtäviä.** Kaikki päätetyt toteutustehtävät on tehty. Jäljellä on vain alla oleva sandboxin ulkopuolinen livetarkistus
