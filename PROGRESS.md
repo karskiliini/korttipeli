@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-16 14:21
+Päivitetty: 2026-10-16 14:28
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -619,6 +619,14 @@ Päivitetty: 2026-10-16 14:21
   TypeScript-typecheck ja web-build läpi sekä Swift-paketti 282/282 (2 oikean palvelimen integraatiotestiä
   ohitettu ilman `KORTTIPELI_SERVER`-asetusta). Sääntöjä tai sovelluskoodia ei muutettu eikä uusia avoimia
   kysymyksiä syntynyt. Commit estyi sandboxissa: `.git/index.lock`-tiedostoa ei saanut luoda (`Operation not permitted`).
+- **IDLE-tarkistus (16.10. klo 14:28):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
+  Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, työpuu ja toteutuscommitit tarkistettu; **IDLE: ei tehtäviä**.
+  Kaikki päätetyt korkean prioriteetin bugit ja käyttäjävaatimukset on toteutettu ja testisuojattu. Jäljellä ovat
+  käyttäjän päätöstä odottavat sääntö- ja julkaisukysymykset sekä sandboxin ulkopuolinen iOS-livetarkistus;
+  `xcrun simctl list devices available` pysähtyy edelleen CoreSimulatorService-yhteyden virheeseen. Tuore
+  varmennus: engine/shared/web 1420/1420, TypeScript-typecheck ja web-build läpi sekä Swift-paketti 282/282
+  (2 oikean palvelimen integraatiotestiä ohitettu ilman `KORTTIPELI_SERVER`-asetusta). Sääntöjä tai sovelluskoodia
+  ei muutettu eikä uusia avoimia kysymyksiä syntynyt.
 
 ## Seuraavaksi
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
