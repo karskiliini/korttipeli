@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-16 08:14
+Päivitetty: 2026-10-16 08:45
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -465,6 +465,14 @@ Päivitetty: 2026-10-16 08:14
   Seuraavaksi-lista, CODEX_QUEUE, CODEX_FIX_PROMPT ja avoimet bugit tarkistettu; **IDLE: ei tehtäviä**. Päätetyt
   vaatimukset sekä jonojen kohdat on jo toteutettu ja testisuojattu. Jäljellä ovat vain sandboxin ulkopuolinen iOS-livetarkistus
   ja Avoimet kysymykset -kohdan käyttäjän päätöstä odottavat asiat; sääntöjä ei muutettu. Uusia avoimia kysymyksiä ei syntynyt.
+- **IDLE-tarkistus (16.10. klo 08:45):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
+  Seuraavaksi-lista, CODEX_QUEUE, CODEX_FIX_PROMPT, toteutuscommitit ja avoimet bugit tarkistettu; **IDLE: ei tehtäviä**.
+  Päätetyt korkean prioriteetin bugit ja käyttäjävaatimukset on toteutettu ja testisuojattu. Jäljellä ovat vain
+  sandboxin ulkopuolinen iOS-livetarkistus sekä Avoimet kysymykset -kohdan käyttäjän päätöstä odottavat asiat;
+  sääntöjä ei muutettu. Tuore varmennus: TS 1536 testiä läpi, 26 Postgres-testiä ohitettu ja 134 palvelinintegraatiotestiä
+  estyi vain sandboxin `listen EPERM 127.0.0.1` -kiellolla; Swift 277 testiä läpi (oikean palvelimen integraatiotesti
+  ohitettu), typecheck ja web-build läpi sekä projektikoodin lint 0 virhettä / 22 ennestään tunnettua varoitusta.
+  Uusia avoimia kysymyksiä ei syntynyt.
 
 ## Seuraavaksi
 - **IDLE: ei tehtäviä.** Kaikki päätetyt toteutustehtävät on tehty. Jäljellä on vain alla oleva sandboxin ulkopuolinen livetarkistus
