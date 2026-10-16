@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-16 15:06
+Päivitetty: 2026-10-16 15:08
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -683,6 +683,12 @@ Päivitetty: 2026-10-16 15:06
   iOS-livetarkistus; sääntöjä tai sovelluskoodia ei muutettu, testejä ei ajettu uudelleen eikä uusia avoimia
   kysymyksiä syntynyt.
 - **IDLE-tarkistus (16.10. klo 15:06):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
+  Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, työpuu ja viimeisimmät toteutuscommitit tarkistettu;
+  **IDLE: ei tehtäviä**. Kaikki päätetyt korkean prioriteetin bugit ja käyttäjävaatimukset on toteutettu ja
+  testisuojattu. Jäljellä ovat vain käyttäjän päätöstä odottavat sääntö- ja julkaisukysymykset sekä
+  sandboxin ulkopuolinen iOS-livetarkistus; sääntöjä tai sovelluskoodia ei muutettu, testejä ei ajettu uudelleen
+  eikä uusia avoimia kysymyksiä syntynyt.
+- **IDLE-tarkistus (16.10. klo 15:08):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
   Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, työpuu ja viimeisimmät toteutuscommitit tarkistettu;
   **IDLE: ei tehtäviä**. Kaikki päätetyt korkean prioriteetin bugit ja käyttäjävaatimukset on toteutettu ja
   testisuojattu. Jäljellä ovat vain käyttäjän päätöstä odottavat sääntö- ja julkaisukysymykset sekä
