@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-16 14:15
+Päivitetty: 2026-10-16 14:18
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -603,6 +603,14 @@ Päivitetty: 2026-10-16 14:15
   sääntöjä tai sovelluskoodia ei muutettu eikä uusia kysymyksiä syntynyt. Tuore varmennus: casino/laisto-,
   botti- ja web-regressiot 320/320, TypeScript-typecheck ja web-build läpi sekä Swift-paketti 282/282
   (2 oikean palvelimen testiä ohitettu ilman `KORTTIPELI_SERVER`-asetusta).
+- **IDLE-tarkistus (16.10. klo 14:18):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
+  Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, työpuu ja toteutuscommitit tarkistettu; **IDLE: ei tehtäviä**.
+  Päätetyt korkean prioriteetin bugit ja käyttäjävaatimukset ovat toteutettuja ja testisuojattuja. iOS:n
+  `testHiddenFlip`-livetarkistus ei edelleenkään käynnisty tässä sandboxissa: `xcrun simctl list devices available`
+  katkeaa CoreSimulatorService-yhteyden virheeseen ennen laitelistan lukemista. Tuore varmennus: casino/laisto-,
+  botti- ja web-regressiot 354/354, TypeScript-typecheck ja web-build läpi sekä Swift-paketti 282/282
+  (2 oikean palvelimen integraatiotestiä ohitettu ilman `KORTTIPELI_SERVER`-asetusta). Sääntöjä tai sovelluskoodia
+  ei muutettu eikä uusia avoimia kysymyksiä syntynyt.
 
 ## Seuraavaksi
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
