@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-16 15:14
+Päivitetty: 2026-10-16 15:15
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -706,6 +706,13 @@ Päivitetty: 2026-10-16 15:14
   testisuojattu. `testHiddenFlip`-livetarkistusta yritettiin, mutta `xcrun simctl list devices available` pysähtyi
   CoreSimulatorService-yhteyden katkeamiseen ennen laitelistan lukemista. Jäljellä ovat vain käyttäjän päätöstä
   odottavat sääntö- ja julkaisukysymykset sekä sandboxin ulkopuolinen iOS-livetarkistus; sääntöjä tai
+  sovelluskoodia ei muutettu, testejä ei ajettu uudelleen eikä uusia avoimia kysymyksiä syntynyt.
+- **IDLE-tarkistus (16.10. klo 15:15):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
+  Seuraavaksi-lista, CODEX_QUEUE, CODEX_FIX_PROMPT, avoimet bugit, työpuu ja viimeisimmät toteutuscommitit tarkistettu;
+  **IDLE: ei tehtäviä**. Päätetyt korkean prioriteetin bugit ja käyttäjävaatimukset ovat toteutettuja ja
+  testisuojattuja. iOS:n `testHiddenFlip`-livetarkistus estyy edelleen ennen testin käynnistymistä, koska
+  `xcrun simctl list devices available` ei saa yhteyttä CoreSimulatorServiceen. Jäljellä ovat vain käyttäjän
+  päätöstä odottavat sääntö- ja julkaisukysymykset sekä sandboxin ulkopuolinen iOS-livetarkistus; sääntöjä tai
   sovelluskoodia ei muutettu, testejä ei ajettu uudelleen eikä uusia avoimia kysymyksiä syntynyt.
 
 ## Seuraavaksi
