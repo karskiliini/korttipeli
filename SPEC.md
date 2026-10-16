@@ -132,6 +132,8 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - BUGI (käyttäjä 16.10., KORKEA PRIORITEETTI, casino ja laisto, web ja iOS): pöytä 6, 5, J, 7, 4 ja käsi J. Kun pelaaja valitsee tai hoveroi kortin, mitään ei korosteta, vaikka otto vie kaikki kortit (J, 6+5, 7+4). Korjaa: myös silloin, kun vaihtoehtoja on vain yksi (automaattinen otto), otettavat kortit korostetaan aina ja pöytään jäävät himmennetään. Ottovalikossa näkyy silloinkin yksi vaihtoehto, jossa on ryhmät (esim. "J · 6+5 · 7+4"). Mökki: jos otto tyhjentää pöydän ja tuottaa mökin (ja mökki on voimassa), ottovalikon vaihtoehtoon tulee näkyvä erikoismaininta "Mökki!" (merkki/badge). Oton jälkeen "Mökki!" näytetään myös animaationa pöydällä.
 
+- BUGI (käyttäjä 16.10., KORKEA PRIORITEETTI, casino ja laisto, web ja iOS): (1) Joskus pelaajan tai botin pöytään lyömä kortti ei tule näkyviin pöydälle. Selvitä syy (tilan synkronointi, animaation lopputila, key-/id-törmäys tai renderöintiraja) ja lisää regressiotesti. (2) Kun pöydässä on paljon kortteja, osa piilotetaan, ja se on ehdottomasti kielletty. KAIKKI pöydän kortit näkyvät aina, eivätkä ne mene päällekkäin. Pöydän asettelu skaalautuu: kortit pienenevät ja rivejä lisätään niin, että mikä tahansa korttimäärä (testaa vähintään 20 korttia) mahtuu pöydälle 390 px:n mobiilileveydellä, iPhonella ja työpöydällä. Ei piilotusta, ei '+N'-merkintää, ei vieritystä.
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
