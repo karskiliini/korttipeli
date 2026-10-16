@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-16 13:36
+Päivitetty: 2026-10-16 13:42
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -559,6 +559,15 @@ Päivitetty: 2026-10-16 13:36
   `listen EPERM 127.0.0.1` -kieltoon; koko lintin ainoa virhe on tehtävään kuulumattomassa
   `.remember/tmp/last-ndc.ts`-tiedostossa. Uusia avoimia kysymyksiä ei syntynyt; casinon pakollista ottoa tai
   Paskahousun avointa ässä/10-perussääntöä ei muutettu.
+- **IDLE-tarkistus (16.10. klo 13:42):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
+  Seuraavaksi-lista, CODEX_QUEUE ja avoimet bugit tarkistettu uusimpia toteutuscommitteja vasten; **IDLE: ei tehtäviä**.
+  Kaikki päätetyt korkean prioriteetin bugit ja käyttäjävaatimukset on toteutettu ja testisuojattu. Tuore varmennus:
+  1550 TypeScript/engine/web/palvelimen portitonta testiä läpi, 26 PostgreSQL-testiä ohitettu; 134
+  palvelinintegraatiotestiä estyi vain sandboxin `listen EPERM 127.0.0.1` -kiellolla. Typecheck ja web-build läpi,
+  Swift-paketin 282 testiä läpi (2 oikean palvelimen testiä ohitettu ilman `KORTTIPELI_SERVER`-asetusta), projektikoodin
+  lint 0 virhettä / 22 ennestään tunnettua varoitusta. Jäljellä ovat vain sandboxin ulkopuolinen iOS-livetarkistus sekä
+  Avoimet kysymykset -kohdan käyttäjän päätöstä odottavat asiat; sääntöjä tai sovelluskoodia ei muutettu eikä uusia
+  avoimia kysymyksiä syntynyt.
 
 ## Seuraavaksi
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
