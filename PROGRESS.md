@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-16 07:39
+Päivitetty: 2026-10-16 07:42
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -435,6 +435,13 @@ Päivitetty: 2026-10-16 07:39
   palvelinintegraatiotestiä estyi vain sandboxin `listen EPERM 127.0.0.1` -kiellolla. Typecheck ja web-build läpi,
   Swift-paketin 277 testiä läpi (oikean palvelimen integraatiotesti ohitettu), projektikoodin lint 0 virhettä / 22
   ennestään tunnettua varoitusta. Uusia avoimia kysymyksiä ei syntynyt.
+- **IDLE-tarkistus (16.10. klo 07:42):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
+  Seuraavaksi-lista, CODEX_QUEUE, CODEX_FIX_PROMPT ja avoimet bugit tarkistettu; **IDLE: ei tehtäviä**. Kaikki päätetyt
+  vaatimukset ovat toteutettuja; avoimet sääntökysymykset odottavat käyttäjän päätöstä. Tuore varmennus:
+  TypeScript/web/engine 1536 testiä läpi ja 26 Postgres-testiä ohitettu; 134 palvelinintegraatiotestiä estyi vain
+  sandboxin `listen EPERM 127.0.0.1` -kiellolla. Typecheck ja web-build läpi, Swift-paketin 277 testiä läpi (oikean
+  palvelimen integraatiotesti ohitettu), projektikoodin lint 0 virhettä / 22 ennestään tunnettua varoitusta. Uusia
+  avoimia kysymyksiä ei syntynyt.
 
 ## Seuraavaksi
 - **IDLE: ei tehtäviä.** Kaikki päätetyt toteutustehtävät on tehty. Jäljellä on vain alla oleva sandboxin ulkopuolinen livetarkistus
