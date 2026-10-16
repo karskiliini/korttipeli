@@ -523,8 +523,8 @@ Päivitetty: 2026-10-16 11:21
   koska `KORTTIPELI_SERVER` puuttuu).
 
 ## Seuraavaksi
-- **IDLE: ei tehtäviä.** Kaikki päätetyt toteutustehtävät on tehty. Jäljellä on vain alla oleva sandboxin ulkopuolinen livetarkistus
-  sekä käyttäjän päätöstä odottavat avoimet kysymykset; sääntöjä ei muuteta ennen vastauksia.
+- **TEHTÄVÄ (16.10.):** toteuta vastustajan oton animaatio, ks. alla.
+- Vastustajan oton animaatio (käyttäjä 16.10., KORKEA PRIORITEETTI, casino ja laisto, web ja iOS; yleisperiaate kaikkiin peleihin): kun vastustaja tai botti lyö kortin ja ottaa, otto näytetään selkeänä vaiheittaisena animaationa: (1) lyöty kortti lentää kädestä pöytään ja jää hetkeksi korostettuna näkyviin. (2) Jokainen ottoyhdistelmä (ryhmä) korostuu vuorollaan: ryhmän kortit liukuvat yhteen lyödyn kortin viereen, ja ryhmän summa näkyy lyhyesti (esim. "6+4 = 10"), jolloin näkee, että ryhmä muodostaa saman summan kuin lyöty kortti. (3) Lopuksi lyöty kortti ja kaikki ryhmät lentävät yhdessä vastustajan ottopakkaan. Tahti on selkeä mutta ei hidas: noin 0,4–0,6 s per vaihe ja koko otto enintään noin 2–3 s. Reduce Motion lyhentää animaation. Sama vaiheittainen esitys omille otoille, mutta nopeampana.
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
   `paskahousu:0000000200000000000000000000000000000000000000000000000000000000` sandboxin ulkopuolella ja tarkista kuvasarjasta,
   että kortti lähtee piilopaikasta, kääntyy pinoon eikä lennä kahdesti. Testireitti, piilokortin painikesuodatin ja

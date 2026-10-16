@@ -16,3 +16,6 @@ ios/App/Info.plist
 
 # Claude Code -agenttien worktreet
 .claude/
+*.log
+*.log.gz
+codex-loop.sh.bak-*

@@ -128,6 +128,8 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - Poista valinta -nappi poistetaan (käyttäjä 15.10., yleinen, kaikki pelit ja UI:t): erillistä "Poista valinta" -nappia ei ole. Valinta poistetaan klikkaamalla valittua korttia uudelleen (tai valitsemalla toinen kortti).
 
+- Vastustajan oton animaatio (käyttäjä 16.10., KORKEA PRIORITEETTI, casino ja laisto, web ja iOS; yleisperiaate kaikkiin peleihin): kun vastustaja tai botti lyö kortin ja ottaa, otto näytetään selkeänä vaiheittaisena animaationa: (1) lyöty kortti lentää kädestä pöytään ja jää hetkeksi korostettuna näkyviin. (2) Jokainen ottoyhdistelmä (ryhmä) korostuu vuorollaan: ryhmän kortit liukuvat yhteen lyödyn kortin viereen, ja ryhmän summa näkyy lyhyesti (esim. "6+4 = 10"), jolloin näkee, että ryhmä muodostaa saman summan kuin lyöty kortti. (3) Lopuksi lyöty kortti ja kaikki ryhmät lentävät yhdessä vastustajan ottopakkaan. Tahti on selkeä mutta ei hidas: noin 0,4–0,6 s per vaihe ja koko otto enintään noin 2–3 s. Reduce Motion lyhentää animaation. Sama vaiheittainen esitys omille otoille, mutta nopeampana.
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
