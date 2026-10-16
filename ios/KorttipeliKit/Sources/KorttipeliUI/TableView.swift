@@ -533,6 +533,12 @@ struct TableView: View {
                             .flightAnchor("seat:\(seat.index)")
                             .position(pos)
                             .zIndex(reactions[seat.index] == nil ? 0 : 1)
+                        if let pile = capturedPile(for: seat.index) {
+                            let pileSize = CGSize(width: 44, height: 58)
+                            CapturedPileStack(pile: pile)
+                                .position(TableLayout.capturedPilePosition(seat: pos, seatSize: seatBox, pileSize: pileSize, tableWidth: size.width))
+                                .zIndex(2)
+                        }
                     }
                 }
                 if let r = rejection, let p = r.player, let slot = order.firstIndex(of: p) {
@@ -569,7 +575,10 @@ struct TableView: View {
     private func centerArea(in size: CGSize) -> some View {
         if let base {
             let (rows, regular) = TableLayout.splitPiles(base.piles)
-            let centerPiles = TableLayout.separateRemoved(regular, game: gameType).center
+            let moveCapturedPiles = base.phase != "finished" && (gameType == "kasino" || gameType == "laistokasino")
+            let centerPiles = TableLayout.separateRemoved(regular, game: gameType).center.filter {
+                !moveCapturedPiles || !$0.id.hasPrefix("taken-")
+            }
             let cw = TableLayout.cardWidth(forTable: size)
             let rowCW = rows.isEmpty ? cw : min(cw, size.height / CGFloat(max(rows.count, 1)) / 1.55)
             // Paljon pinoja (ruotsalainen paskahousu: pöytä- ja piilopinot paikoittain): pienemmät kortit.
@@ -604,6 +613,11 @@ struct TableView: View {
                 .font(.callout).foregroundStyle(.white.opacity(0.8))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    private func capturedPile(for seat: Int) -> PileView? {
+        guard base?.phase != "finished", gameType == "kasino" || gameType == "laistokasino" else { return nil }
+        return base?.piles.first { $0.id == "taken-\(seat)" }
     }
 
     // MARK: Siirtopalkki

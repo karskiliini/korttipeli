@@ -28,7 +28,7 @@ export interface ActiveFlight {
   delay: number;
   duration: number;
   /** Kohdekortti piilotetaan pinossa/kädessä kunnes lento laskeutuu (ei tuplakopiota). */
-  hides: boolean;
+  hideAt: string | null;
   /** Alkaa selkäpuoli ylöspäin ja kääntyy lennon aikana. */
   flip?: true;
   linger: number;
@@ -42,8 +42,8 @@ export interface FlightsApi {
   done: (id: number) => void;
   /** Paikka -> korostuksen järjestysnumero (muuttuu aina uudesta korostuksesta). */
   pulses: Record<number, number>;
-  /** Kortit, joiden kohdekopio on piilossa lennon ajan. */
-  hidden: ReadonlySet<string>;
+  /** Kohdeankkuri -> kortit, joiden kohdekopio on piilossa lennon ajan. */
+  hidden: ReadonlyMap<string, ReadonlySet<string>>;
   /** Paskahousun kaato: pino pidetään näkyvissä BURN_HOLD_MS ajan (null = ei kaatoa käynnissä). */
   burn: BurnHold | null;
   /** Paskahousun pakasta/piilosta paljastus, jonka jälkeen nostetaan pino: vanha pino + paljastettu kortti pysyy näkyvissä nostolentoon asti. */
@@ -199,7 +199,13 @@ export function useFlights(args: {
         delay: queueDelay + f.delay + (f.defer ?? 0),
         duration: f.duration ?? FLIGHT_MS,
         linger: f.linger ?? 0,
-        hides: f.card !== null && (f.to.k === 'pile' || (f.to.k === 'seat' && f.to.seat === mySeat)),
+        hideAt: f.card === null
+          ? null
+          : f.to.k === 'pile'
+            ? f.to.id
+            : f.to.k === 'seat' && f.to.seat === mySeat
+              ? 'hand'
+              : null,
         ...(f.flip ? { flip: true as const } : {}),
         ...(f.emphasis ? { emphasis: true as const } : {}),
         ...(f.cue ? { cue: f.cue } : {}),
@@ -241,6 +247,15 @@ export function useFlights(args: {
   }, [pulses]);
 
   const done = useCallback((id: number): void => setFlights((cur) => cur.filter((f) => f.id !== id)), []);
-  const hidden = useMemo(() => new Set(flights.flatMap((f) => (f.hides && f.card ? [f.card] : []))), [flights]);
+  const hidden = useMemo(() => {
+    const byTarget = new Map<string, Set<string>>();
+    for (const flight of flights) {
+      if (!flight.hideAt || !flight.card) continue;
+      const cards = byTarget.get(flight.hideAt) ?? new Set<string>();
+      cards.add(flight.card);
+      byTarget.set(flight.hideAt, cards);
+    }
+    return byTarget;
+  }, [flights]);
   return { flights, done, pulses, hidden, burn, reveal, removedBefore, sweep };
 }

@@ -338,6 +338,28 @@ struct MoveSelectionTests {
         #expect(CGFloat(g2.columns) * (cw + 5) - 5 <= 340)
     }
 
+    @Test func capturedPileSitsBesideSeatAndUsesStableScatterWithoutExactCount() {
+        let tableWidth: CGFloat = 390
+        let seat = CGPoint(x: tableWidth / 2, y: 390)
+        let seatSize = CGSize(width: 92, height: 114)
+        let pile = TableLayout.capturedPilePosition(
+            seat: seat,
+            seatSize: seatSize,
+            pileSize: CGSize(width: 42, height: 58),
+            tableWidth: tableWidth
+        )
+        #expect(abs(pile.x - seat.x) >= seatSize.width / 2)
+        #expect(pile.x >= 21 && pile.x <= tableWidth - 21)
+
+        #expect(CapturedPileLayout.layers(count: 0) == 0)
+        #expect(CapturedPileLayout.layers(count: 9) == 9)
+        #expect(CapturedPileLayout.layers(count: 30) == 12)
+        let a = CapturedPileLayout.scatter(seed: "taken-0", index: 4)
+        let b = CapturedPileLayout.scatter(seed: "taken-0", index: 4)
+        #expect(a == b)
+        #expect(abs(a.x) <= 5 && abs(a.y) <= 5 && abs(a.degrees) <= 8)
+    }
+
     @Test func singleSumCaptureIsOfferedAsChoice() {
         let ten = move("capture", cards: ["TS"], extra: ["take": .array(["4H", "6S"])], label: "Ota 6+4")
         let opts = CaptureChoice.options(for: h("TS"), in: [ten, move("trail", cards: ["TS"], label: "Pöytään")])

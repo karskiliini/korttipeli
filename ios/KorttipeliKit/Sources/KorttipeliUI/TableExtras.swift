@@ -25,6 +25,28 @@ enum DeckStack {
     }
 }
 
+/// Kasinon/laiston kääntöpakka pelaajan paikan vieressä. Tarkkaa korttimäärää ei näytetä.
+struct CapturedPileStack: View {
+    let pile: PileView
+    var width: CGFloat = 30
+
+    var body: some View {
+        let layers = CapturedPileLayout.layers(count: pile.count)
+        ZStack {
+            Color.clear.frame(width: width + 14, height: width * 1.4 + 14)
+            ForEach(0..<layers, id: \.self) { index in
+                let at = CapturedPileLayout.scatter(seed: pile.id, index: index)
+                CardBackView(width: width)
+                    .rotationEffect(.degrees(at.degrees))
+                    .offset(x: at.x, y: at.y)
+            }
+        }
+        .flightAnchor("pile:\(pile.id)")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(EngineText.label(pile)))
+    }
+}
+
 /// Käden järjestys. Paskahousu (redTwoOrdinary päällä): punaiset kakkoset (tavallisia, alle kolmosen) vasemmalle,
 /// mustat kakkoset (kovia) oikealle suurimpien joukkoon ässän jälkeen. Muuten palvelimen järjestys säilyy.
 enum HandOrder {

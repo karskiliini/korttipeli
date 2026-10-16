@@ -200,16 +200,27 @@ describe('Kasino: ottokombinaatiot pöydän päällä', () => {
     expect(handCard('KD')).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('kohdekortti piilotetaan pinossa kunnes lento laskeutuu', async () => {
+  it('vain lennon kohdekortti piilotetaan pinossa kunnes lento laskeutuu', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       const h = makeHarness();
-      await open(h);
+      await open(h, kasinoView({
+        piles: [
+          { id: 'table', label: 'Pöytä', cards: ['3S', '5D', '8C', '9S'], count: 4 },
+          { id: 'build-0', label: 'Rakennus', cards: ['9S'], count: 1 },
+          { id: 'deck', label: 'Pakka', cards: [], count: 30 },
+          { id: 'taken-0', label: 'Kääntöpakka', cards: [], count: 0 },
+          { id: 'taken-1', label: 'Kääntöpakka', cards: [], count: 0 },
+        ],
+      }));
       h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'trail', player: 1, card: '9S' }] } as never);
-      expect(pcard('9S').style.visibility).toBe('hidden');
+      const copies = Array.from(document.querySelectorAll<HTMLElement>('[data-pcard="9S"]'));
+      expect(copies).toHaveLength(2);
+      expect(copies.find((card) => card.closest('[data-pile="table"]'))?.style.visibility).toBe('hidden');
+      expect(copies.find((card) => card.closest('[data-pile="build-0"]'))?.style.visibility).toBe('');
       expect(pcard('8C').style.visibility).toBe('');
       act(() => void vi.advanceTimersByTime(1500));
-      expect(pcard('9S').style.visibility).toBe('');
+      expect(copies.every((card) => card.style.visibility === '')).toBe(true);
     } finally {
       vi.useRealTimers();
     }

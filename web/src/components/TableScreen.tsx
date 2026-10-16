@@ -10,7 +10,7 @@ import { toggleHandSelection, automaticCapture, casinoQuickMove, deckMove, fourC
 import { useFlights } from '../game/useFlights.ts';
 import { FlightLayer } from './FlightLayer.tsx';
 import { TakeOptions } from './TakeOptions.tsx';
-import { BurnBanner, DeckStack, OpponentHand, SweepBanner } from './TableExtras.tsx';
+import { BurnBanner, CapturedPileStack, DeckStack, OpponentHand, SweepBanner, isCapturedPile } from './TableExtras.tsx';
 import { isDeckPile } from '../game/deck.ts';
 import { removedShownCount } from '../game/burn.ts';
 import { playBurnSound } from '../game/sound.ts';
@@ -93,8 +93,8 @@ function ReactionProp({ avatarId, kind }: { avatarId: string | null | undefined;
   return <span className={`react-prop${cr.motion === 'rise' ? ' rise' : ''}`} aria-hidden="true">{content}</span>;
 }
 
-function Seat(props: { seat: SeatDisplay; slot: number; deadline: string | null; totalMs: number; now: number; left: number; top: number; scale: number; fourColor: boolean; reaction?: { kind: ReactionKind; n: number }; rejection?: RedKingAnim; pulse?: number }) {
-  const { seat, slot, deadline, totalMs, now, left, top, scale, fourColor, reaction, rejection, pulse } = props;
+function Seat(props: { seat: SeatDisplay; slot: number; deadline: string | null; totalMs: number; now: number; left: number; top: number; scale: number; fourColor: boolean; captured?: PileView; reaction?: { kind: ReactionKind; n: number }; rejection?: RedKingAnim; pulse?: number }) {
+  const { seat, slot, deadline, totalMs, now, left, top, scale, fourColor, captured, reaction, rejection, pulse } = props;
   const { t } = useI18n();
   const rem = seat.isActive ? remainingMs(deadline, now) : null;
   const progress = rem !== null ? timerProgress(rem, totalMs) : 1;
@@ -133,6 +133,7 @@ function Seat(props: { seat: SeatDisplay; slot: number; deadline: string | null;
           ))}
         </div>
       )}
+      {captured && <CapturedPileStack pile={captured} fourColor={fourColor} side={left > 50 || (left === 50 && slot === 0) ? 'left' : 'right'} />}
     </div>
   );
 }
@@ -635,6 +636,13 @@ export function TableScreen({ tableId }: { tableId: string }) {
         ? { ...rawPile, cards: rawPile.cards.slice(0, removedShownCount(rawPile.count, removedBefore)), count: removedShownCount(rawPile.count, removedBefore) }
         : rawPile;
   const removedPile = base?.game === 'paskahousu' ? base.piles.find((pile) => pile.id === 'removed') : undefined;
+  const capturedBySeat = new Map<number, PileView>();
+  if (isKasino && !finished) {
+    for (const pile of base?.piles ?? []) {
+      const match = /^taken-(\d+)$/.exec(pile.id);
+      if (match) capturedBySeat.set(Number(match[1]), pile);
+    }
+  }
   const burnHistory = finished && base?.game === 'paskahousu' ? burnHistoryOf(session.result?.details) : null;
 
   return (
@@ -669,7 +677,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                     </div>
                   )}
                   <div className="piles">
-                    {base?.piles.filter((rawPile) => !(base.game === 'paskahousu' && rawPile.id === 'removed')).map((rawPile) => {
+                    {base?.piles.filter((rawPile) => !(base.game === 'paskahousu' && rawPile.id === 'removed') && (finished || !isKasino || !isCapturedPile(rawPile.id))).map((rawPile) => {
                       // Kaato: kaatokortit pidetään pinon päällä näkyvissä BURN_HOLD_MS ajan.
                       const p = displayPile(rawPile);
                       return (
@@ -683,7 +691,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                         rk={rk && ((rk.revealedTeam !== null && p.id === `won${rk.revealedTeam}`) || (rk.revealedTeam === null && p.id === 'trick')) ? { anim: rk, flip: rk.revealedTeam !== null } : undefined}
                         pick={myTurn && p.id === myTablePile?.id ? { playable: playableTableCards(moves), selected: selectedTable, toggle: toggleTable } : undefined}
                         take={p.id === 'table' || p.id.startsWith('build-') ? takeHighlight : undefined}
-                        hidden={hidden}
+                        hidden={hidden.get(p.id)}
                         spread={isKasino && p.id === 'table'}
                         all={finished || p.id === myTablePile?.id || (isKasino && (p.id === 'table' || p.id.startsWith('build-')))}
                       />
@@ -710,7 +718,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
             {seats.map((s) => {
               const slot = order.indexOf(s.index);
               const pos = seatPosition(slot < 0 ? 0 : slot, count);
-              return <Seat key={s.index} seat={s} slot={slot} deadline={deadline} totalMs={totalMs} now={now} left={pos.left} top={pos.top} scale={scale} fourColor={fourColor} reaction={reactions[s.index]} rejection={rk?.player === s.index ? rk : undefined} pulse={pulses[s.index]} />;
+              return <Seat key={s.index} seat={s} slot={slot} deadline={deadline} totalMs={totalMs} now={now} left={pos.left} top={pos.top} scale={scale} fourColor={fourColor} captured={capturedBySeat.get(s.index)} reaction={reactions[s.index]} rejection={rk?.player === s.index ? rk : undefined} pulse={pulses[s.index]} />;
             })}
             {takeChoices && <TakeOptions choices={takeChoices} finnish={finnish} fourColor={fourColor} onPreview={setPreviewTake} onPlay={play} onEnter={() => hoverCard !== null && hoverOn(hoverCard)} onLeave={hoverOff} />}
           </div>
@@ -757,7 +765,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                   }}
                 >
                   {hand.map((c, i) => (
-                    <div data-hand-idx={i} key={`${ids[i]}${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? `-rk${rk.n}` : ''}${help.rejected?.card === c ? `-rl${help.rejected.n}` : ''}`} className={`hand-card${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? ' rk-try' : ''}${help.rejected?.card === c ? ' rule-try' : ''}`} style={{ transform: `rotate(${angles[i] ?? 0}deg)`, ...(hidden.has(c) ? { visibility: 'hidden' as const } : {}) }} onMouseEnter={() => hoverOn(i)} onMouseLeave={hoverOff} onFocus={() => hoverOn(i)} onBlur={hoverOff}>
+                    <div data-hand-idx={i} key={`${ids[i]}${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? `-rk${rk.n}` : ''}${help.rejected?.card === c ? `-rl${help.rejected.n}` : ''}`} className={`hand-card${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? ' rk-try' : ''}${help.rejected?.card === c ? ' rule-try' : ''}`} style={{ transform: `rotate(${angles[i] ?? 0}deg)`, ...(hidden.get('hand')?.has(c) ? { visibility: 'hidden' as const } : {}) }} onMouseEnter={() => hoverOn(i)} onMouseLeave={hoverOff} onFocus={() => hoverOn(i)} onBlur={hoverOff}>
                       <CardView
                         card={c}
                         finnish={finnish}

@@ -151,11 +151,27 @@ describe('Kasino: pistekortit ja koko kääntöpakka tuloksessa', () => {
     expect(screen.queryByRole('dialog', { name: 'Jaon yhteenveto' })).toBeNull();
   });
 
-  it('pöydän pino näyttää kaikki yli 8 korttia kasinossa, muut pinot rajataan 8:aan', async () => {
-    const cards = ALL.slice(0, 14);
-    await open({ phase: 'playing', piles: [{ id: 'table', label: 'Pöytä', cards, count: 14 }, { id: 'taken-0', label: 'Otetut', cards, count: 14 }] });
-    expect(document.querySelectorAll('[data-pile="table"] [data-pcard]')).toHaveLength(14);
-    expect(document.querySelectorAll('[data-pile="taken-0"] [data-pcard]')).toHaveLength(8);
+  it('390 px -mobiiliasettelu näyttää kaikki 20 pöytäkorttia ja siirtää kääntöpakat pelaajien viereen', async () => {
+    const cards = ALL.slice(0, 20);
+    await open({ phase: 'playing', piles: [
+      { id: 'table', label: 'Pöytä', cards, count: 20 },
+      { id: 'taken-0', label: 'Kääntöpakka', cards: [], count: 14 },
+      { id: 'taken-1', label: 'Kääntöpakka', cards: [], count: 9 },
+    ] });
+    const tablePile = document.querySelector('[data-pile="table"]') as HTMLElement;
+    expect(tablePile.querySelectorAll('[data-pcard]')).toHaveLength(20);
+    expect(tablePile.querySelector('.pile-cards')).toHaveClass('spread');
+    expect(tablePile.textContent).not.toMatch(/\+\d+/);
+
+    const mine = document.querySelector('[data-seat="0"] [data-pile="taken-0"]') as HTMLElement;
+    const opponent = document.querySelector('[data-seat="1"] [data-pile="taken-1"]') as HTMLElement;
+    expect(mine).not.toBeNull();
+    expect(opponent).not.toBeNull();
+    expect(mine.querySelectorAll('.captured-card')).toHaveLength(12);
+    expect(opponent.querySelectorAll('.captured-card')).toHaveLength(9);
+    expect(mine).not.toHaveTextContent('14');
+    expect(opponent).not.toHaveTextContent('9');
+    expect(document.querySelector('.felt-center [data-pile="taken-0"]')).toBeNull();
   });
 
   it('pelin päätyttyä myös pinot näytetään kokonaan', async () => {

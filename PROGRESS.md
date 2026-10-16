@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-16 13:23
+Päivitetty: 2026-10-16 13:36
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -546,10 +546,21 @@ Päivitetty: 2026-10-16 13:23
   kysymyksiä ei syntynyt; casinon pakollista ottoa tai Paskahousun avointa ässä/10-perussääntöä ei muutettu.
   Commit estyi sandboxissa: `.git/index.lock`-tiedostoa ei saanut luoda (`Operation not permitted`); muutokset ovat
   valmiina ja testattuina työpuussa orkestroijan commitoitavaksi.
+- **Kasino/laisto: kaikki pöytäkortit näkyviin + kääntöpakat paikkojen viereen (16.10. klo 13:36, Codex):** engine- ja
+  palvelinpolku tarkistettiin; näkymä sisältää koko `table`-pinon, joten korjaus tehtiin asiakkaisiin. Webin
+  animaatiopiilotus on nyt kohdepakkakohtainen korttikoodikohtaisen globaalin piilotuksen sijaan: pöytään lentävä kortti
+  ei voi enää peittää saman koodin korttia toisesta pinosta. Kasinon/laiston pöytäpino näyttää aina kaikki kortit
+  rivittyvänä ja skaalautuvana ilman `+N`-merkintää tai vieritystä; regressiot kattavat 20 korttia ja kahden pelaajan
+  390 px:n sekä leveän normaalivirran. Web ja iOS siirtävät pelin aikana `taken-*`-kääntöpakat keskeltä oikean paikan
+  viereen, näyttävät enintään 12 deterministisesti hajautettua selkäkorttikerrosta (±8° / muutama px) ilman tarkkaa
+  lukua ja säilyttävät tyhjän lentoankkurin ensimmäiselle otolle. Lopputuloksessa koko paljastettu pakka jää ennalleen.
+  Testit: engine/shared/web 1420/1420, kohdetestit 55/55, Swift-paketti 282/282; TypeScript-typecheck, web-build ja
+  muutettujen tiedostojen lint läpi. Koko `npm test` pysähtyy odotetusti palvelinintegraatioiden sandboxin
+  `listen EPERM 127.0.0.1` -kieltoon; koko lintin ainoa virhe on tehtävään kuulumattomassa
+  `.remember/tmp/last-ndc.ts`-tiedostossa. Uusia avoimia kysymyksiä ei syntynyt; casinon pakollista ottoa tai
+  Paskahousun avointa ässä/10-perussääntöä ei muutettu.
 
 ## Seuraavaksi
-- UI (käyttäjä 16.10., casino ja laisto, web ja iOS): jokaisen pelaajan kääntöpakka eli ottopakka on pelaajan oman paikan vieressä, siis omani oman käteni vieressä ja vastustajan hänen istuimensa vieressä. Se on hieman hajanainen kasa nurinpäin olevia kortteja eikä siisti, kiinteä pakka: jokaisella kortilla on pieni satunnainen kierto (noin ±8°) ja siirtymä (muutama px), ja nämä pysyvät samoina kortin id:n tai siemenen mukaan. Kasa kasvaa korttien lisääntyessä, eikä korttimäärää näytetä.
-- BUGI (käyttäjä 16.10., KORKEA PRIORITEETTI, casino ja laisto, web ja iOS): (1) Joskus pelaajan tai botin pöytään lyömä kortti ei tule näkyviin pöydälle. Selvitä syy (tilan synkronointi, animaation lopputila, key-/id-törmäys tai renderöintiraja) ja lisää regressiotesti. (2) Kun pöydässä on paljon kortteja, osa piilotetaan, ja se on ehdottomasti kielletty. KAIKKI pöydän kortit näkyvät aina, eivätkä ne mene päällekkäin. Pöydän asettelu skaalautuu: kortit pienenevät ja rivejä lisätään niin, että mikä tahansa korttimäärä (testaa vähintään 20 korttia) mahtuu pöydälle 390 px:n mobiilileveydellä, iPhonella ja työpöydällä. Ei piilotusta, ei '+N'-merkintää, ei vieritystä.
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
   `paskahousu:0000000200000000000000000000000000000000000000000000000000000000` sandboxin ulkopuolella ja tarkista kuvasarjasta,
   että kortti lähtee piilopaikasta, kääntyy pinoon eikä lennä kahdesti. Testireitti, piilokortin painikesuodatin ja

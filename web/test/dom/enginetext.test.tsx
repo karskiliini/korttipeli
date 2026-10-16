@@ -68,7 +68,8 @@ describe('moottorin tekstit englanniksi', () => {
     await openEngineTable('kasino', 2, 'en');
     expect(screen.getByText(/^Table · \d+$/)).toBeInTheDocument();
     expect(screen.getByText(/^Deck$/)).toBeInTheDocument(); // ottopakalla ei korttimäärää
-    expect(screen.getByText(/^Won pile \(seat 1\) · 0$/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Won pile (seat 1)')).toBeInTheDocument();
+    expect(screen.queryByText(/^Won pile \(seat 1\) · \d+$/)).toBeNull();
     expect(screen.getByText('Deal 1, seat 1 to play. Score: 0 – 0 (target 16)')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Casino · table 3' })).toBeInTheDocument();
     expect(screen.getAllByText('Sweeps: 0')).toHaveLength(2);
@@ -83,7 +84,10 @@ describe('moottorin tekstit englanniksi', () => {
   it('suomeksi teksti on täsmälleen moottorin oma', async () => {
     const { view } = await openEngineTable('kasino', 2, 'fi');
     expect(screen.getByText(view.status!)).toBeInTheDocument();
-    for (const p of view.piles) expect(screen.getAllByText(p.id === 'deck' ? p.label : `${p.label} · ${p.count}`).length).toBeGreaterThan(0);
+    for (const p of view.piles) {
+      if (p.id.startsWith('taken-')) expect(screen.getByLabelText(p.label)).toBeInTheDocument();
+      else expect(screen.getAllByText(p.id === 'deck' ? p.label : `${p.label} · ${p.count}`).length).toBeGreaterThan(0);
+    }
   });
 
   it('sääntöeditori ja luontidialogi englanniksi', async () => {

@@ -74,6 +74,17 @@ enum TableLayout {
         return (cols, (count + cols - 1) / cols)
     }
 
+    /// Kääntöpakka pelaajan paikan viereen, huovan sisäpuolelle. Sivupaikoilla pino tulee keskustan puolelle.
+    static func capturedPilePosition(seat: CGPoint, seatSize: CGSize, pileSize: CGSize, tableWidth: CGFloat) -> CGPoint {
+        let centre = tableWidth / 2
+        let direction: CGFloat
+        if seat.x < centre - 1 { direction = 1 }
+        else if seat.x > centre + 1 { direction = -1 }
+        else { direction = seat.y > seatSize.height ? -1 : 1 }
+        let raw = seat.x + direction * (seatSize.width / 2 + pileSize.width / 2 + 4)
+        return CGPoint(x: min(tableWidth - pileSize.width / 2, max(pileSize.width / 2, raw)), y: seat.y)
+    }
+
     /// Keskialue: ylä- ja alapaikan väliin jäävä korkeus; leveys kapenee kun sivupaikkoja on enemmän.
     static func centerSize(table: CGSize, seatBox: CGSize, seatCount: Int) -> CGSize {
         let widthFactor: CGFloat = seatCount >= 7 ? 0.4 : (seatCount >= 5 ? 0.5 : 0.62)
@@ -135,6 +146,29 @@ enum TableLayout {
             seen[c] = n + 1
             return "\(c.code)#\(n)"
         }
+    }
+}
+
+struct CapturedPileScatter: Equatable, Sendable {
+    var x: CGFloat
+    var y: CGFloat
+    var degrees: Double
+}
+
+enum CapturedPileLayout {
+    static func layers(count: Int) -> Int { min(12, max(0, count)) }
+
+    /// Vakaa FNV-1a-hajautus: sama pino ja kerros saavat aina saman pienen siirtymän ja kierron.
+    static func scatter(seed: String, index: Int) -> CapturedPileScatter {
+        var hash: UInt32 = 2_166_136_261
+        for byte in "\(seed):\(index)".utf8 {
+            hash ^= UInt32(byte)
+            hash = hash &* 16_777_619
+        }
+        func unit(_ shift: UInt32, _ max: Int) -> Int {
+            Int((hash >> shift) % UInt32(max * 2 + 1)) - max
+        }
+        return CapturedPileScatter(x: CGFloat(unit(0, 5)), y: CGFloat(unit(8, 5)), degrees: Double(unit(16, 8)))
     }
 }
 

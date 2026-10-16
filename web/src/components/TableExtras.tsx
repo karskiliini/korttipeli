@@ -2,11 +2,55 @@
 
 import { useEffect, useState } from 'react';
 import type { KeyboardEvent } from 'react';
+import type { PileView } from '@korttipeli/engine';
 import { deckLayers } from '../game/deck.ts';
 import { opponentFan } from '../game/layout.ts';
 import { useSoundEnabled } from '../game/sound.ts';
+import { tMsg } from '../i18n/index.ts';
 import { useI18n } from '../i18n/react.ts';
 import { CardView } from './CardView.tsx';
+
+/** Kasinon/laiston pelaajakohtainen kääntöpakka. */
+export function isCapturedPile(id: string): boolean {
+  return /^taken-\d+$/.test(id);
+}
+
+/** Pino tihenee 12 selkäkorttiin: määrän voi arvioida, mutta sitä ei näytetä tarkkana numerona. */
+export function capturedLayers(count: number): number {
+  return Math.min(12, Math.max(0, count));
+}
+
+function scatter(seed: string, index: number): { x: number; y: number; degrees: number } {
+  let h = 2166136261;
+  for (const c of `${seed}:${index}`) {
+    h ^= c.charCodeAt(0);
+    h = Math.imul(h, 16777619);
+  }
+  const unit = (shift: number, max: number): number => ((h >>> shift) % (max * 2 + 1)) - max;
+  return { x: unit(0, 5), y: unit(8, 5), degrees: unit(16, 8) };
+}
+
+/**
+ * Pelaajan vieressä oleva hieman hajanainen kääntöpakka. Myös tyhjä pino säilyttää lentoankkurin,
+ * jotta ensimmäinen otto lentää oikean pelaajan luo.
+ */
+export function CapturedPileStack({ pile, fourColor, side }: { pile: PileView; fourColor: boolean; side: 'left' | 'right' }) {
+  const layers = capturedLayers(pile.count);
+  return (
+    <div className={`captured-pile ${side}`} data-pile={pile.id} aria-label={tMsg(pile.labelMsg, pile.label)}>
+      <div className="pile-cards captured-cards" data-layers={layers}>
+        {Array.from({ length: layers }, (_, i) => {
+          const at = scatter(pile.id, i);
+          return (
+            <span key={i} className="captured-card" style={{ left: `calc(50% - var(--card-mini) / 2 + ${at.x}px)`, top: `${at.y}px`, transform: `rotate(${at.degrees}deg)` }}>
+              <CardView card={null} fourColor={fourColor} size="mini" />
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 /** Vastustajan kortit viuhkana selkäpuoli ylöspäin; leveys kertoo korttimäärän. Muutokset animoituvat (CSS-siirtymä). */
 export function OpponentHand({ count, fourColor, title }: { count: number; fourColor: boolean; title: string }) {
