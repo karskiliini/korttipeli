@@ -8,4 +8,5 @@ echo "EXIT $? $(date)" >> codex-loop.log
 git add -A && git commit -qm "Codex: $(date +%d.%m.\ %H:%M) ajon muutokset" >> codex-loop.log 2>&1 || true
 launchctl kickstart -k gui/$(id -u)/fi.korttipeli.demo-server
 # taukoa ajojen välillä; jos IDLE, pidempi tauko
-if awk '/^## Seuraavaksi/{f=1;next} /^## /{f=0} f' PROGRESS.md | grep -q "IDLE: ei tehtäviä"; then sleep 1800; else sleep 60; fi
+# IDLE-merkintä kirjoitetaan ## Tehty -osioon (ei Seuraavaksi); katso Tehtyn loppu
+if awk '/^## Tehty/{f=1;next} /^## /{f=0} f' PROGRESS.md | tail -40 | grep -q "IDLE: ei tehtäviä"; then sleep 1800; else sleep 60; fi
