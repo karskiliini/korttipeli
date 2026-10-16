@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-16 20:12
+Päivitetty: 2026-10-16 20:47
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -775,6 +775,13 @@ Päivitetty: 2026-10-16 20:12
   Tuore varmennus: engine/shared/web 1420/1420, Swift-paketti 282/282 (2 oikean palvelimen testiä ohitettu ilman
   `KORTTIPELI_SERVER`-asetusta), TypeScript-typecheck ja web-build läpi. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
+- **IDLE-tarkistus (16.10. klo 20:47):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
+  Seuraavaksi-lista, CODEX_QUEUE, CODEX_FIX_PROMPT, avoimet bugit, puhdas työpuu ja viimeisimmät toteutuscommitit
+  tarkistettu; **IDLE: ei tehtäviä**. Kaikki päätetyt korkean prioriteetin bugit ja käyttäjävaatimukset ovat
+  toteutettuja ja testisuojattuja. Jäljellä ovat vain käyttäjän päätöstä odottavat Paskahousun ässä/10-perussääntö
+  ja Casinon pakollinen otto, julkaisuun tarvittavat ulkoiset päätökset sekä sandboxin ulkopuolinen iOS:n
+  `testHiddenFlip`-livetarkistus. Sääntöjä tai sovelluskoodia ei muutettu, testejä ei ajettu uudelleen eikä uusia
+  avoimia kysymyksiä syntynyt.
 
 ## Seuraavaksi
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
