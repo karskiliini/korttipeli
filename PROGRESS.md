@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-17 01:25
+Päivitetty: 2026-10-17 01:57
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -834,6 +834,14 @@ Päivitetty: 2026-10-17 01:25
   pakollinen otto, julkaisuun tarvittavat ulkoiset päätökset sekä sandboxin ulkopuolinen iOS:n `testHiddenFlip`-
   livetarkistus. Sääntöjä tai sovelluskoodia ei muutettu, testejä ei ajettu uudelleen eikä uusia avoimia
   kysymyksiä syntynyt.
+- **IDLE-tarkistus (17.10. klo 01:57):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
+  Seuraavaksi-lista, CODEX_QUEUE, CODEX_FIX_PROMPT, avoimet bugit, puhdas työpuu ja viimeisimmät toteutuscommitit
+  tarkistettu; **IDLE: ei tehtäviä**. Kaikki päätetyt korkean prioriteetin bugit ja käyttäjävaatimukset ovat
+  toteutettuja ja testisuojattuja. Jäljellä ovat vain käyttäjän päätöstä odottavat Paskahousun ässä/10-perussääntö
+  ja Casinon pakollinen otto, julkaisuun tarvittavat ulkoiset päätökset sekä sandboxin ulkopuolinen iOS:n
+  `testHiddenFlip`-livetarkistus. Uusi yritys pysähtyi ennen testin käynnistymistä CoreSimulatorService-yhteyden
+  katkeamiseen. Sääntöjä tai sovelluskoodia ei muutettu, testejä ei ajettu uudelleen eikä uusia avoimia kysymyksiä
+  syntynyt.
 
 ## Seuraavaksi
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
