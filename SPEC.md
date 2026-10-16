@@ -136,6 +136,8 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - BUGI (käyttäjä 16.10., KORKEA PRIORITEETTI, casino ja laisto, web ja iOS): kun vastustaja ottaa pöydästä, oton animaatio lennättää kortit KÄYTTÄJÄN omaan ottopakkaan, vaikka niiden pitää mennä OTTAJAN ottopakkaan. Animaation kohde valitaan ottajan pelaaja-id:n tai istuimen mukaan, ei katsojan mukaan. Lisää testi: vastustajan oton animaation kohde on vastustajan ottopakan sijainti, ja käyttäjän pakka ei kasva. Korjaa samalla vastustajan oton vaiheittaisen animaation tehtävä.
 
+- UI (käyttäjä 16.10., casino ja laisto, web ja iOS): jokaisen pelaajan kääntöpakka eli ottopakka on pelaajan oman paikan vieressä, siis omani oman käteni vieressä ja vastustajan hänen istuimensa vieressä. Se on hieman hajanainen kasa nurinpäin olevia kortteja eikä siisti, kiinteä pakka: jokaisella kortilla on pieni satunnainen kierto (noin ±8°) ja siirtymä (muutama px), ja nämä pysyvät samoina kortin id:n tai siemenen mukaan. Kasa kasvaa korttien lisääntyessä, eikä korttimäärää näytetä.
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
