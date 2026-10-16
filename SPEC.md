@@ -134,6 +134,8 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - BUGI (käyttäjä 16.10., KORKEA PRIORITEETTI, casino ja laisto, web ja iOS): (1) Joskus pelaajan tai botin pöytään lyömä kortti ei tule näkyviin pöydälle. Selvitä syy (tilan synkronointi, animaation lopputila, key-/id-törmäys tai renderöintiraja) ja lisää regressiotesti. (2) Kun pöydässä on paljon kortteja, osa piilotetaan, ja se on ehdottomasti kielletty. KAIKKI pöydän kortit näkyvät aina, eivätkä ne mene päällekkäin. Pöydän asettelu skaalautuu: kortit pienenevät ja rivejä lisätään niin, että mikä tahansa korttimäärä (testaa vähintään 20 korttia) mahtuu pöydälle 390 px:n mobiilileveydellä, iPhonella ja työpöydällä. Ei piilotusta, ei '+N'-merkintää, ei vieritystä.
 
+- BUGI (käyttäjä 16.10., KORKEA PRIORITEETTI, casino ja laisto, web ja iOS): kun vastustaja ottaa pöydästä, oton animaatio lennättää kortit KÄYTTÄJÄN omaan ottopakkaan, vaikka niiden pitää mennä OTTAJAN ottopakkaan. Animaation kohde valitaan ottajan pelaaja-id:n tai istuimen mukaan, ei katsojan mukaan. Lisää testi: vastustajan oton animaation kohde on vastustajan ottopakan sijainti, ja käyttäjän pakka ei kasva. Korjaa samalla vastustajan oton vaiheittaisen animaation tehtävä.
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
