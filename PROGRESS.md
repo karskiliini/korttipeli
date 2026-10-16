@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-16 06:35
+Päivitetty: 2026-10-16 06:58
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -409,7 +409,7 @@ Päivitetty: 2026-10-16 06:35
   26 Postgres-testiä ohitettu; 134 palvelinintegraatiotestiä estyi vain sandboxin `listen EPERM 127.0.0.1` -kiellolla.
   Typecheck ja web-build läpi, Swift-paketin 277 testiä läpi (oikean palvelimen integraatiotesti ohitettu), projektikoodin
   lint 0 virhettä / 22 ennestään tunnettua varoitusta. Uusia avoimia kysymyksiä ei syntynyt.
-- **IDLE-tarkistus (16.10. klo 06:35):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
+- **IDLE-tarkistus (16.10. klo 06:58):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
   Seuraavaksi-lista, CODEX_QUEUE ja avoimet bugit tarkistettu; **IDLE: ei tehtäviä**. Kaikki päätetyt vaatimukset ja jonon
   kohdat 1–7 on toteutettu; iOS:n `testHiddenFlip`-kuvasarjatarkistus vaatii edelleen sandboxin ulkopuolisen CoreSimulatorin.
   Tuore varmennus: TS 1536 läpi / 26 Postgres-testiä ohitettu; 134 palvelinintegraatiotestiä estyi vain sandboxin
