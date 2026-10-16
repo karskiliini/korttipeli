@@ -138,6 +138,8 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 
 - UI (käyttäjä 16.10., casino ja laisto, web ja iOS): jokaisen pelaajan kääntöpakka eli ottopakka on pelaajan oman paikan vieressä, siis omani oman käteni vieressä ja vastustajan hänen istuimensa vieressä. Se on hieman hajanainen kasa nurinpäin olevia kortteja eikä siisti, kiinteä pakka: jokaisella kortilla on pieni satunnainen kierto (noin ±8°) ja siirtymä (muutama px), ja nämä pysyvät samoina kortin id:n tai siemenen mukaan. Kasa kasvaa korttien lisääntyessä, eikä korttimäärää näytetä.
 
+- YLEISSÄÄNTÖ (käyttäjä 16.10., KORKEA PRIORITEETTI, kaikki pelit): botit ja ihmispelaajat noudattavat täsmälleen samoja sääntöjä, ja kaikki siirrot kulkevat saman rajapinnan läpi. Botti valitsee siirtonsa enginen tuottamasta laillisten siirtojen listasta (legalMoves tai vastaava), ja se lähettää siirron samaa reittiä kuin ihmisen siirto: palvelimen move-käsittely ja enginen validointi. Boteille ei saa olla omaa sääntölogiikkaa tai ohituspolkua, eikä botti saa tehdä tilamuutoksia suoraan. Arkkitehtuurin valvontaan tarvitaan testi: kaikissa peleissä botin jokainen siirto validoidaan enginen apply/validate-funktiolla, ja laiton botin siirto hylätään samalla tavalla kuin ihmisen.
+
 ## 8. Verkkotunnus (tarkistettu 13.10.2026 Traficomin RDAP:lla, rdap.fi)
 - korttipelit.fi – VARATTU (rek. 2011, voimassa 23.7.2027 asti)
 - korttipeli.fi – VARATTU (rek. 2025, voimassa 8.9.2027 asti)
