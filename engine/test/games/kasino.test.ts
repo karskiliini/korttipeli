@@ -4,6 +4,7 @@ import {
   handValue,
   tableValue,
   captureOptions,
+  captureGroups,
   scoreRound,
   mokkiAfterSweep,
   dealNewDeal,
@@ -112,6 +113,12 @@ describe('kasino: ottaminen', () => {
     expect(r.state.table).toEqual(['5D', 'KD']);
     expect([...r.state.captured[0]].sort()).toEqual(['7C', '7H']);
   });
+  it('vastustajan otto kasvattaa vain ottajan kääntöpakkaa', () => {
+    const s = setup({}, 2, [['3C'], ['7C']], ['7H'], { current: 1, deck: ['2C'] });
+    const r = kasino.apply(s, 1, cap('7C', ['7H']));
+    expect(r.state.captured[0]).toEqual([]);
+    expect([...r.state.captured[1]].sort()).toEqual(['7C', '7H']);
+  });
   it('ottaa summan: 4+3 = 7', () => {
     const s = setup({}, 2, [['7C'], ['3C']], ['4H', '3D', 'KD']);
     expect(kasino.legalMoves(s, 0)).toContainEqual(cap('7C', ['3D', '4H']));
@@ -120,7 +127,13 @@ describe('kasino: ottaminen', () => {
     const s = setup({}, 2, [['7C'], ['3C']], ['4H', '3D', '7D', 'KD']);
     const take = ['3D', '4H', '7D'];
     expect(kasino.legalMoves(s, 0)).toContainEqual(cap('7C', take));
-    expect(kasino.apply(s, 0, cap('7C', take)).state.table).toEqual(['KD']);
+    const result = kasino.apply(s, 0, cap('7C', take));
+    expect(result.state.table).toEqual(['KD']);
+    expect(result.events[0]).toMatchObject({
+      type: 'capture',
+      captureValue: 7,
+      captureGroups: [['3D', '4H'], ['7D']],
+    });
   });
   it('ottaminen ei ole pakollista, mutta valittu otto on maksimaalinen', () => {
     const s = setup({}, 2, [['7C'], ['3C']], ['4H', '3D', '7D', 'KD']);
@@ -469,6 +482,11 @@ describe('kasino: captureOptions (yhteiskäyttö)', () => {
     expect(o.length).toBeGreaterThan(0);
     expect(new Set(o.map((x) => x.join())).size).toBe(o.length);
     expect(o.every((take) => !o.some((other) => take.length < other.length && take.every((c) => other.includes(c))))).toBe(true);
+  });
+  it('captureGroups käyttää pöytäarvoja A=1, pata-2=2 ja ruutu-10=10', () => {
+    const cfg = { faceCardsNumeric: false };
+    expect(captureGroups(['AH', '2S', '3D'], '6C', cfg)).toEqual([['AH', '2S', '3D']]);
+    expect(captureGroups(['TD'], 'TH', cfg)).toEqual([['TD']]);
   });
 });
 

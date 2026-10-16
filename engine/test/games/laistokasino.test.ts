@@ -223,7 +223,13 @@ describe('laistokasino: ottopakon rajat', () => {
     expect(moves).toContainEqual(cap('7C', ['3D', '4H', '7H']));
     expect(moves).not.toContainEqual(cap('7C', ['7H']));
     expect(moves).not.toContainEqual(cap('7C', ['3D', '4H']));
-    expect(laistokasino.apply(s, 0, cap('7C', ['3D', '4H', '7H'])).state.table).toEqual([]);
+    const result = laistokasino.apply(s, 0, cap('7C', ['3D', '4H', '7H']));
+    expect(result.state.table).toEqual([]);
+    expect(result.events[0]).toMatchObject({
+      type: 'capture',
+      captureValue: 7,
+      captureGroups: [['3D', '4H'], ['7H']],
+    });
   });
   it('maksimiotto koskee pelattua korttia, ei käden muiden korttien vaihtoehtoja', () => {
     const s = setup({}, 2, [['7C', '4D'], ['3C']], ['7H', '3D', '4H'], { deck: ['2C'] });
@@ -248,11 +254,22 @@ describe('laistokasino: kasinosta periytyvät ottosäännöt', () => {
     const r = laistokasino.apply(s, 0, cap('7C', ['3D', '4H', '7D']));
     expect(r.state.table).toEqual(['KD']);
   });
-  it('kuvakortti otetaan vain samalla kuvalla, ei summana (oletus)', () => {
+  it('kuvakortti ottaa saman kuvan ja numeeriset summat', () => {
     const s = setup({}, 2, [['QC'], ['3C']], ['JH', 'AD', 'QH'], { deck: ['2C'] });
     const moves = laistokasino.legalMoves(s, 0);
-    expect(moves).toContainEqual(cap('QC', ['QH']));
-    expect(moves.some((m) => m.type === 'capture' && m.take!.includes('JH') && m.take!.includes('AD'))).toBe(false);
+    expect(moves).toContainEqual(cap('QC', ['AD', 'JH', 'QH']));
+    expect(moves).not.toContainEqual(trail('QC'));
+  });
+  it('K ottaa Q+A=13 eikä K:ta saa pöydätä (käyttäjän regressio 16.10.)', () => {
+    const s = setup({}, 2, [['KD'], ['3C']], ['QH', 'AD', '9C', 'TD', 'AC'], { deck: ['2C'] });
+    const moves = laistokasino.legalMoves(s, 0);
+    const capture = moves.find((m) => m.type === 'capture');
+    expect(capture).toMatchObject({ type: 'capture', cards: ['KD'] });
+    expect(capture?.take).toHaveLength(2);
+    expect(capture?.take).toContain('QH');
+    expect(capture?.take?.some((card) => card === 'AD' || card === 'AC')).toBe(true);
+    expect(moves).not.toContainEqual(trail('KD'));
+    expect(() => laistokasino.apply(s, 0, trail('KD'))).toThrow(IllegalMoveError);
   });
   it('käsiässä (14) ottaa summan 14', () => {
     const s = setup({}, 2, [['AH'], ['3C']], ['5H', '9D'], { deck: ['2C'] });

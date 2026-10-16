@@ -31,6 +31,17 @@ export interface Flight {
   defer?: number;
   /** Alkaa selkäpuoli ylöspäin ja kääntyy kuvapuoli ylöspäin lennon aikana (pakasta/piilokortista paljastus). */
   flip?: true;
+  /** Tämän yksittäisen lennon kesto; puuttuva käyttää yleistä korttilennon kestoa. */
+  duration?: number;
+  /** Kortti jää kohteeseen näkyviin ennen kuin tämä välivaiheen kopio poistuu. */
+  linger?: number;
+  /** Pieni siirtymä ankkurista ottoryhmien asettelua varten. */
+  fromOffset?: { x: number; y: number };
+  toOffset?: { x: number; y: number };
+  /** Korostettu capture-välivaihe ja siinä näytettävä summalappu. */
+  emphasis?: true;
+  cue?: string;
+  capturePhase?: 'played' | 'group' | 'collect';
 }
 
 export interface FlightCtx {
@@ -92,7 +103,7 @@ class Builder {
   endEvent(from: number): void {
     const added = this.flights.slice(from);
     if (added.length === 0) return;
-    this.cursor = Math.max(...added.map((f) => f.delay + (f.defer ?? 0) + CARD_FLIGHT_MS)) + EVENT_SETTLE_MS;
+    this.cursor = Math.max(...added.map((f) => f.delay + (f.defer ?? 0) + (f.duration ?? CARD_FLIGHT_MS) + (f.linger ?? 0))) + EVENT_SETTLE_MS;
   }
   /** Paskahousun paljastettu kortti (reveal) ja sen pelaaja: seuraava play/pickUp ei lennä sitä uudestaan. */
   revealed: { card: string; player: number } | null = null;
@@ -104,6 +115,9 @@ class Builder {
     if (flip) f.flip = true;
     this.flights.push(f);
     if (to.k === 'seat' && to.seat !== this.ctx.mySeat) this.intoSeat[to.seat] = (this.intoSeat[to.seat] ?? 0) + 1;
+  }
+  addAt(card: string, from: Anchor, to: Anchor, at: number, extra: Omit<Flight, 'card' | 'from' | 'to' | 'delay'>): void {
+    this.flights.push({ card, from, to, delay: this.eventStart + at, ...extra });
   }
   get count(): number {
     return this.flights.length;
@@ -131,16 +145,86 @@ function takenAnchor(b: Builder, player: number): Anchor {
   return seatAt(player);
 }
 
+function tableCardValue(card: string): number {
+  const rank = card[0];
+  if (rank === 'A') return 1;
+  if (rank === 'T') return 10;
+  if (rank === 'J') return 11;
+  if (rank === 'Q') return 12;
+  if (rank === 'K') return 13;
+  return Number(rank);
+}
+
+function handCardValue(card: string): number {
+  if (card === '2S') return 15;
+  if (card === 'TD') return 16;
+  return card[0] === 'A' ? 14 : tableCardValue(card);
+}
+
+function eventCaptureGroups(ev: GameEvent, take: string[]): string[][] {
+  if (!Array.isArray(ev.captureGroups)) return take.length > 0 ? [take] : [];
+  const groups = ev.captureGroups
+    .filter(Array.isArray)
+    .map((g) => g.filter(isCardStr));
+  return groups.length > 0 ? groups : take.length > 0 ? [take] : [];
+}
+
+function captureEvent(ev: GameEvent, b: Builder, player: number, card: string, take: string[]): void {
+  const groups = eventCaptureGroups(ev, take);
+  const value = int(ev.captureValue) ?? handCardValue(card);
+  const opponent = player !== b.ctx.mySeat;
+  const phase = opponent
+    ? Math.min(480, Math.max(360, Math.floor(2680 / Math.max(3, groups.length + 2))))
+    : 300;
+  const pause = opponent ? 100 : 50;
+  const collectAt = phase * (groups.length + 1) + pause;
+  const to = takenAnchor(b, player);
+  const playedOffset = { x: 0, y: -34 };
+  b.addAt(card, b.src(player, card), { k: 'center' }, 0, {
+    duration: phase,
+    linger: collectAt - phase,
+    toOffset: playedOffset,
+    emphasis: true,
+    capturePhase: 'played',
+  });
+
+  const staged: Array<{ card: string; offset: { x: number; y: number } }> = [{ card, offset: playedOffset }];
+  groups.forEach((group, groupIndex) => {
+    const at = phase * (groupIndex + 1);
+    group.forEach((groupCard, cardIndex) => {
+      const offset = {
+        x: (cardIndex - (group.length - 1) / 2) * 30,
+        y: 18 + groupIndex * 31,
+      };
+      staged.push({ card: groupCard, offset });
+      b.addAt(groupCard, b.at(groupCard, 'table'), { k: 'center' }, at, {
+        duration: phase,
+        linger: collectAt - at - phase,
+        toOffset: offset,
+        emphasis: true,
+        capturePhase: 'group',
+        ...(cardIndex === 0 ? { cue: `${group.map(tableCardValue).join('+')} = ${value}` } : {}),
+      });
+    });
+  });
+  staged.forEach(({ card: stagedCard, offset }) => {
+    b.addAt(stagedCard, { k: 'center' }, to, collectAt, {
+      duration: phase,
+      fromOffset: offset,
+      capturePhase: 'collect',
+    });
+  });
+}
+
 function kasinoEvent(ev: GameEvent, b: Builder): void {
   const p = int(ev.player);
   const cards = cardList(ev);
   const take = Array.isArray(ev.take) ? ev.take.filter(isCardStr) : [];
   switch (ev.type) {
     case 'capture': {
-      if (p === undefined) return;
-      const to = takenAnchor(b, p);
-      for (const c of cards) b.add(c, b.src(p, c), to);
-      for (const t of take) b.add(t, b.at(t, 'table'), to);
+      const card = cards[0];
+      if (p === undefined || card === undefined) return;
+      captureEvent(ev, b, p, card, take);
       return;
     }
     case 'trail':

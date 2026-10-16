@@ -107,12 +107,27 @@ struct CaptureChoiceTests {
 struct CardFlightPlanTests {
     let kasino = ctx("kasino", piles: ["table", "deck", "taken-0", "taken-1", "build-1"])
 
-    @Test func kasinoCaptureFliesHandAndTableCardsToTakenPile() {
-        let f = plan([ev(["type": "capture", "player": 1, "card": "7H", "take": cards("3C", "4D")])], kasino)
-        #expect(f.count == 3)
-        #expect(f[0].from == .seat(1) && f[0].to == .pile("taken-1") && f[0].card == Card("7H"))
-        #expect(f[1].from == .pile("table") && f[1].to == .pile("taken-1") && f[1].card == Card("3C"))
-        #expect(f[2].delay > f[1].delay)
+    @Test func kasinoCaptureShowsPlayedCardGroupsAndCollection() {
+        let groups: JSONValue = .array([cards("4S", "5D"), cards("9D")])
+        let f = plan([ev([
+            "type": "capture", "player": 1, "card": "9H", "take": cards("4S", "5D", "9D"),
+            "captureGroups": groups, "captureValue": 9,
+        ])], kasino)
+        #expect(f.map(\.capturePhase) == [.played, .group, .group, .group, .collect, .collect, .collect, .collect])
+        #expect(f[0].from == .seat(1) && f[0].to == .center && f[0].card == Card("9H"))
+        #expect(f[1].from == .pile("table") && f[1].to == .center && f[1].card == Card("4S"))
+        #expect(f[1].cue == "4+5 = 9" && f[3].cue == "9 = 9")
+        #expect(f.suffix(4).allSatisfy { $0.to == .pile("taken-1") })
+        #expect(Set(f.filter { $0.capturePhase == .collect }.map(\.delay)).count == 1)
+        #expect(f.map { $0.delay + $0.duration + $0.linger }.max()! <= 3.0)
+    }
+
+    @Test func ownCaptureIsFasterAndLegacyEventUsesOneGroup() {
+        let own = plan([ev(["type": "capture", "player": 0, "card": "5H", "take": cards("2S", "3D")])], kasino)
+        let opponent = plan([ev(["type": "capture", "player": 1, "card": "5H", "take": cards("5S"), "captureGroups": .array([cards("5S")]), "captureValue": 5])], kasino)
+        #expect(own.first?.duration ?? 99 < opponent.first?.duration ?? 0)
+        #expect(own.filter { $0.capturePhase == .group }.map(\.card) == [Card("2S"), Card("3D")])
+        #expect(own.first { $0.capturePhase == .group }?.cue == "2+3 = 5")
     }
 
     @Test func kasinoTrailBuildDrawDealSweep() {
@@ -132,8 +147,8 @@ struct CardFlightPlanTests {
 
     @Test func partnershipUsesTeamTakenPile() {
         let c = ctx("laistokasino", n: 4, piles: ["table", "deck", "taken-0", "taken-1"])
-        let f = plan([ev(["type": "capture", "player": 3, "card": "7H", "take": cards("7S")])], c)
-        #expect(f.first?.to == .pile("taken-1"))
+        let f = plan([ev(["type": "capture", "player": 3, "card": "7H", "take": cards("7S"), "captureGroups": .array([cards("7S")]), "captureValue": 7])], c)
+        #expect(f.last?.to == .pile("taken-1"))
     }
 
     @Test func paskahousuEvents() {
@@ -276,11 +291,12 @@ struct CardFlightPlanTests {
         #expect(r.target("pile:table")?.width == 200)
     }
 
-    @Test func reduceMotionDisablesFlights() {
+    @Test func reduceMotionKeepsShortCaptureButDisablesOtherFlights() {
         let e = [ev(["type": "capture", "player": 1, "card": "7H", "take": cards("3C")])]
-        #expect(FlightPlanner.flights(for: e, context: kasino, reduceMotion: true).isEmpty)
-        #expect(FlightPlanner.batch(id: 1, events: e, context: kasino, reduceMotion: true) == nil)
-        #expect(!FlightPlanner.flights(for: e, context: kasino, reduceMotion: false).isEmpty)
+        let reduced = FlightPlanner.flights(for: e, context: kasino, reduceMotion: true)
+        #expect(!reduced.isEmpty && reduced.allSatisfy { $0.duration <= 0.12 })
+        #expect(FlightPlanner.batch(id: 1, events: e, context: kasino, reduceMotion: true) != nil)
+        #expect(FlightPlanner.flights(for: [ev(["type": "trail", "player": 1, "card": "7H"])], context: kasino, reduceMotion: true).isEmpty)
     }
 
     @Test func staticEventsHaveNoFlights() {

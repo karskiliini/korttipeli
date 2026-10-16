@@ -12,20 +12,37 @@ const view = (players: number[], piles: BaseView['piles'] = []): BaseView =>
 
 describe('deriveFlights: kasino', () => {
   const piles = ['table', 'deck', 'taken-0', 'taken-1', 'taken-2'];
-  it('otto: käsikortti ja pöytäkortit lentävät ottopakkaan', () => {
-    const d = derive('kasino', [{ type: 'capture', player: 1, card: '5H', take: ['2S', '3D'] }], { pileIds: piles });
-    expect(d.flights.map((f) => f.card)).toEqual(['5H', '2S', '3D']);
-    expect(d.flights.every((f) => f.to.k === 'pile' && f.to.id === 'taken-1')).toBe(true);
+  it('otto etenee pelatusta kortista ottoryhmiin ja lopuksi ottopakkaan', () => {
+    const d = derive('kasino', [{
+      type: 'capture', player: 1, card: '9H', take: ['4S', '5D', '9D'],
+      captureGroups: [['4S', '5D'], ['9D']], captureValue: 9,
+    }], { pileIds: piles });
+    expect(d.flights.map((f) => f.capturePhase)).toEqual([
+      'played', 'group', 'group', 'group', 'collect', 'collect', 'collect', 'collect',
+    ]);
+    expect(d.flights[0].to).toEqual({ k: 'center' });
     expect(d.flights[0].from).toEqual({ k: 'seat', seat: 1 });
-    expect(d.flights[1].from).toMatchObject({ k: 'card', card: '2S', fallback: { k: 'pile', id: 'table' } });
+    expect(d.flights[1].from).toMatchObject({ k: 'card', card: '4S', fallback: { k: 'pile', id: 'table' } });
+    expect(d.flights[1].cue).toBe('4+5 = 9');
+    expect(d.flights[3].cue).toBe('9 = 9');
+    expect(d.flights.slice(-4).every((f) => f.to.k === 'pile' && f.to.id === 'taken-1')).toBe(true);
+    expect(new Set(d.flights.filter((f) => f.capturePhase === 'collect').map((f) => f.delay)).size).toBe(1);
+    expect(Math.max(...d.flights.map((f) => f.delay + (f.duration ?? CARD_FLIGHT_MS) + (f.linger ?? 0)))).toBeLessThanOrEqual(3000);
   });
   it('oma otto: käsikortti lähtee kortin omasta paikasta', () => {
-    const d = derive('kasino', [{ type: 'capture', player: 0, card: '5H', take: ['5S'] }], { pileIds: piles });
+    const d = derive('kasino', [{ type: 'capture', player: 0, card: '5H', take: ['5S'], captureGroups: [['5S']], captureValue: 5 }], { pileIds: piles });
     expect(d.flights[0].from).toMatchObject({ k: 'card', card: '5H' });
+    const opponent = derive('kasino', [{ type: 'capture', player: 1, card: '5H', take: ['5S'], captureGroups: [['5S']], captureValue: 5 }], { pileIds: piles });
+    expect(d.flights[0].duration).toBeLessThan(opponent.flights[0].duration!);
   });
   it('pariotto: kääntöpakka on yksikön pino', () => {
-    const d = derive('kasino', [{ type: 'capture', player: 2, card: '5H', take: ['5S'] }], { pileIds: ['table', 'taken-0', 'taken-1'] });
-    expect(d.flights[0].to).toEqual({ k: 'pile', id: 'taken-0' });
+    const d = derive('kasino', [{ type: 'capture', player: 2, card: '5H', take: ['5S'], captureGroups: [['5S']], captureValue: 5 }], { pileIds: ['table', 'taken-0', 'taken-1'] });
+    expect(d.flights.at(-1)?.to).toEqual({ k: 'pile', id: 'taken-0' });
+  });
+  it('vanha capture-tapahtuma ilman ryhmämetadataa käyttää yhtä turvallista ryhmää', () => {
+    const d = derive('kasino', [{ type: 'capture', player: 1, card: '5H', take: ['2S', '3D'] }], { pileIds: piles });
+    expect(d.flights.filter((f) => f.capturePhase === 'group').map((f) => f.card)).toEqual(['2S', '3D']);
+    expect(d.flights.find((f) => f.capturePhase === 'group')?.cue).toBe('2+3 = 5');
   });
   it('lyönti pöytään', () => {
     const d = derive('laistokasino', [{ type: 'trail', player: 2, card: '9C' }]);

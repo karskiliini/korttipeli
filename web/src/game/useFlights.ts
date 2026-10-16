@@ -30,6 +30,10 @@ export interface ActiveFlight {
   hides: boolean;
   /** Alkaa selkäpuoli ylöspäin ja kääntyy lennon aikana. */
   flip?: true;
+  linger: number;
+  emphasis?: true;
+  cue?: string;
+  capturePhase?: 'played' | 'group' | 'collect';
 }
 
 export interface FlightsApi {
@@ -158,16 +162,44 @@ export function useFlights(args: {
         revealTimer.current = setTimeout(() => setReveal((cur) => (cur && cur.n === hold.n ? null : cur)), hold.releaseMs);
       }
     }
-    if (prefersReducedMotion()) return;
+    const reducedMotion = prefersReducedMotion();
+    if (reducedMotion) {
+      list = list
+        .filter((f) => f.capturePhase !== undefined)
+        .map((f) => ({
+          ...f,
+          delay: Math.round(f.delay * 0.22),
+          duration: Math.min(120, Math.round((f.duration ?? FLIGHT_MS) * 0.3)),
+          linger: Math.round((f.linger ?? 0) * 0.22),
+        }));
+      pulseSeats = [];
+    }
     const active: ActiveFlight[] = [];
     for (const f of list) {
-      const from = lookup(f.from, mySeat, before, live);
-      const to = lookup(f.to, mySeat, live, before);
+      const fromBase = lookup(f.from, mySeat, before, live);
+      const toBase = lookup(f.to, mySeat, live, before);
+      const shifted = (r: NonNullable<typeof fromBase>, o?: { x: number; y: number }): typeof r =>
+        o ? { ...r, cx: r.cx + o.x, cy: r.cy + o.y } : r;
+      const from = fromBase ? shifted(fromBase, f.fromOffset) : null;
+      const to = toBase ? shifted(toBase, f.toOffset) : null;
       if (!from || !to) continue;
-      active.push({ id: ++counter.current, card: f.card, from, to, delay: queueDelay + f.delay + (f.defer ?? 0), duration: FLIGHT_MS, hides: f.card !== null && (f.to.k === 'pile' || (f.to.k === 'seat' && f.to.seat === mySeat)), ...(f.flip ? { flip: true as const } : {}) });
+      active.push({
+        id: ++counter.current,
+        card: f.card,
+        from,
+        to,
+        delay: queueDelay + f.delay + (f.defer ?? 0),
+        duration: f.duration ?? FLIGHT_MS,
+        linger: f.linger ?? 0,
+        hides: f.card !== null && (f.to.k === 'pile' || (f.to.k === 'seat' && f.to.seat === mySeat)),
+        ...(f.flip ? { flip: true as const } : {}),
+        ...(f.emphasis ? { emphasis: true as const } : {}),
+        ...(f.cue ? { cue: f.cue } : {}),
+        ...(f.capturePhase ? { capturePhase: f.capturePhase } : {}),
+      });
     }
     if (active.length > 0) {
-      queueUntil.current = now + Math.max(...active.map((f) => f.delay + f.duration)) + 80;
+      queueUntil.current = now + Math.max(...active.map((f) => f.delay + f.duration + f.linger)) + 80;
       setFlights((cur) => [...cur, ...active].slice(-MAX_ACTIVE));
     }
     if (pulseSeats.length > 0) {

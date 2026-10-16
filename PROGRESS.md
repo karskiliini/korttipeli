@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-16 11:21
+Päivitetty: 2026-10-16 11:42
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -521,16 +521,22 @@ Päivitetty: 2026-10-16 11:21
   sovelluskoodia ei muutettu eikä uusia avoimia kysymyksiä syntynyt. Tuore varmennus: engine/shared/web 1408 testiä
   läpi, TypeScript-typecheck läpi ja Swift-paketin 277 testiä läpi (oikean palvelimen integraatiotestit ohitettiin,
   koska `KORTTIPELI_SERVER` puuttuu).
+- **Kasino/laisto: vaiheittainen otto + laiston Q+A-regressio (16.10. klo 11:42, Codex):** engine liittää
+  capture-tapahtumaan deterministiset ottoryhmät ja käsikortin arvon. Web ja iOS näyttävät pelatun kortin,
+  ryhmät summineen sekä lopuksi kaikkien korttien yhtäaikaisen lennon ottajan omaan kääntöpakkaan; oma otto on
+  nopeampi, vastustajan otto enintään 3 s ja Reduce Motion käyttää lyhyttä esitystä. Vanhoilla tapahtumilla on
+  yhden ryhmän fallback. Vastustajan kohde määräytyy ottajan paikasta/parista, eikä käyttäjän kääntöpakka kasva.
+  Laistossa kuvakortit ovat nyt summaotoissa numeerisia: K ottaa Q+A=13, pöytäys estyy ja botti tekee pakollisen
+  oton. Botin jokainen valinta tarkistetaan `legalMoves`-listaa vasten kaikissa peleissä; uusi palvelintesti osoittaa,
+  että laiton botti- ja ihmissiirto kulkevat saman `GameSession.commit` → engine `apply` -validoinnin kautta ja
+  hylätään samalla `illegal_move`-virheellä. Varmennus: kohdetestit 264 + palvelin/engine 217 läpi,
+  engine/shared/web 1406 läpi yhdellä työntekijällä, typecheck, muutettujen tiedostojen lint ja web-build läpi,
+  Swift-paketti 278 läpi (2 oikean palvelimen testiä ohitettu ilman `KORTTIPELI_SERVER`). Uusia avoimia kysymyksiä ei syntynyt.
 
 ## Seuraavaksi
-- YLEISSÄÄNTÖ (käyttäjä 16.10., KORKEA PRIORITEETTI, kaikki pelit): botit ja ihmispelaajat noudattavat täsmälleen samoja sääntöjä, ja kaikki siirrot kulkevat saman rajapinnan läpi. Botti valitsee siirtonsa enginen tuottamasta laillisten siirtojen listasta (legalMoves tai vastaava), ja se lähettää siirron samaa reittiä kuin ihmisen siirto: palvelimen move-käsittely ja enginen validointi. Boteille ei saa olla omaa sääntölogiikkaa tai ohituspolkua, eikä botti saa tehdä tilamuutoksia suoraan. Arkkitehtuurin valvontaan tarvitaan testi: kaikissa peleissä botin jokainen siirto validoidaan enginen apply/validate-funktiolla, ja laiton botin siirto hylätään samalla tavalla kuin ihmisen.
-- BUGI (käyttäjä 16.10., KORKEA PRIORITEETTI, laisto, botti/palvelin): pöydässä oli Q♥, A♦, 9♣, 10♦, A♣ ja K♦ (pakka vieressä). Botti löi K:n pöytään, vaikka sen olisi pitänyt ottaa Q + A = 13 (pöydän ässä on 1). Laistossa otto on pakollinen, ja se koskee myös botteja ja palvelimen validointia. Tarkista, että botti käyttää samaa engine-validointia kuin ihminen, ettei palvelin hyväksy laistossa lyöntiä pöytään silloin kun otto on mahdollinen, ja että K:n arvo kädessä on 13. Lisää regressiotesti juuri tälle tilanteelle. Kuvakaappauksessa näkyi myös virheitä: kääntöpakkojen alla on korttimäärät ('Kääntöpakka (paikka 1) · 16') ja vastustajan kohdalla luku '1', vaikka sääntö on, ettei määriä näytetä. Ne pitää poistaa, ja kääntöpakka siirretään pelaajan viereen hajanaiseksi kasaksi (ks. yllä).
 - UI (käyttäjä 16.10., casino ja laisto, web ja iOS): jokaisen pelaajan kääntöpakka eli ottopakka on pelaajan oman paikan vieressä, siis omani oman käteni vieressä ja vastustajan hänen istuimensa vieressä. Se on hieman hajanainen kasa nurinpäin olevia kortteja eikä siisti, kiinteä pakka: jokaisella kortilla on pieni satunnainen kierto (noin ±8°) ja siirtymä (muutama px), ja nämä pysyvät samoina kortin id:n tai siemenen mukaan. Kasa kasvaa korttien lisääntyessä, eikä korttimäärää näytetä.
-- BUGI (käyttäjä 16.10., KORKEA PRIORITEETTI, casino ja laisto, web ja iOS): kun vastustaja ottaa pöydästä, oton animaatio lennättää kortit KÄYTTÄJÄN omaan ottopakkaan, vaikka niiden pitää mennä OTTAJAN ottopakkaan. Animaation kohde valitaan ottajan pelaaja-id:n tai istuimen mukaan, ei katsojan mukaan. Lisää testi: vastustajan oton animaation kohde on vastustajan ottopakan sijainti, ja käyttäjän pakka ei kasva. Korjaa samalla vastustajan oton vaiheittaisen animaation tehtävä.
 - BUGI (käyttäjä 16.10., KORKEA PRIORITEETTI, casino ja laisto, web ja iOS): (1) Joskus pelaajan tai botin pöytään lyömä kortti ei tule näkyviin pöydälle. Selvitä syy (tilan synkronointi, animaation lopputila, key-/id-törmäys tai renderöintiraja) ja lisää regressiotesti. (2) Kun pöydässä on paljon kortteja, osa piilotetaan, ja se on ehdottomasti kielletty. KAIKKI pöydän kortit näkyvät aina, eivätkä ne mene päällekkäin. Pöydän asettelu skaalautuu: kortit pienenevät ja rivejä lisätään niin, että mikä tahansa korttimäärä (testaa vähintään 20 korttia) mahtuu pöydälle 390 px:n mobiilileveydellä, iPhonella ja työpöydällä. Ei piilotusta, ei '+N'-merkintää, ei vieritystä.
 - BUGI (käyttäjä 16.10., KORKEA PRIORITEETTI, casino ja laisto, web ja iOS): pöytä 6, 5, J, 7, 4 ja käsi J. Kun pelaaja valitsee tai hoveroi kortin, mitään ei korosteta, vaikka otto vie kaikki kortit (J, 6+5, 7+4). Korjaa: myös silloin, kun vaihtoehtoja on vain yksi (automaattinen otto), otettavat kortit korostetaan aina ja pöytään jäävät himmennetään. Ottovalikossa näkyy silloinkin yksi vaihtoehto, jossa on ryhmät (esim. "J · 6+5 · 7+4"). Mökki: jos otto tyhjentää pöydän ja tuottaa mökin (ja mökki on voimassa), ottovalikon vaihtoehtoon tulee näkyvä erikoismaininta "Mökki!" (merkki/badge). Oton jälkeen "Mökki!" näytetään myös animaationa pöydällä.
-- **TEHTÄVÄ (16.10.):** toteuta vastustajan oton animaatio, ks. alla.
-- Vastustajan oton animaatio (käyttäjä 16.10., KORKEA PRIORITEETTI, casino ja laisto, web ja iOS; yleisperiaate kaikkiin peleihin): kun vastustaja tai botti lyö kortin ja ottaa, otto näytetään selkeänä vaiheittaisena animaationa: (1) lyöty kortti lentää kädestä pöytään ja jää hetkeksi korostettuna näkyviin. (2) Jokainen ottoyhdistelmä (ryhmä) korostuu vuorollaan: ryhmän kortit liukuvat yhteen lyödyn kortin viereen, ja ryhmän summa näkyy lyhyesti (esim. "6+4 = 10"), jolloin näkee, että ryhmä muodostaa saman summan kuin lyöty kortti. (3) Lopuksi lyöty kortti ja kaikki ryhmät lentävät yhdessä vastustajan ottopakkaan. Tahti on selkeä mutta ei hidas: noin 0,4–0,6 s per vaihe ja koko otto enintään noin 2–3 s. Reduce Motion lyhentää animaation. Sama vaiheittainen esitys omille otoille, mutta nopeampana.
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
   `paskahousu:0000000200000000000000000000000000000000000000000000000000000000` sandboxin ulkopuolella ja tarkista kuvasarjasta,
   että kortti lähtee piilopaikasta, kääntyy pinoon eikä lennä kahdesti. Testireitti, piilokortin painikesuodatin ja

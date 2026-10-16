@@ -214,12 +214,19 @@ describe('Kasino: ottokombinaatiot pöydän päällä', () => {
 describe('Lentävät kortit', () => {
   const flights = () => [...document.querySelectorAll('[data-testid="flight"]')] as HTMLElement[];
 
-  it('botin otto-tapahtuma luo lennot: käsikortti ja pöytäkortit ottopakkaan', async () => {
+  it('botin otto näyttää pelatun kortin, summan ja lopullisen keräyksen', async () => {
     const h = makeHarness();
     await open(h, kasinoView({ activePlayers: [1], legalMoves: [] }));
     expect(flights()).toHaveLength(0); // historiaa ei toisteta
-    h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'capture', player: 1, card: '9D', take: ['9S'] }] } as never);
-    expect(flights().map((f) => f.dataset.card)).toEqual(['9D', '9S']);
+    h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{
+      type: 'capture', player: 1, card: '9D', take: ['4S', '5D', '9S'],
+      captureGroups: [['4S', '5D'], ['9S']], captureValue: 9,
+    }] } as never);
+    expect(flights().map((f) => f.dataset.phase)).toEqual([
+      'played', 'group', 'group', 'group', 'collect', 'collect', 'collect', 'collect',
+    ]);
+    expect(screen.getByText('4+5 = 9')).toBeInTheDocument();
+    expect(screen.getByText('9 = 9')).toBeInTheDocument();
   });
 
   it('lennot poistuvat ajastettuna eivätkä estä syötettä', async () => {
@@ -231,7 +238,7 @@ describe('Lentävät kortit', () => {
       expect(flights()).toHaveLength(1);
       expect(flights()[0].closest('.flight-layer')).toHaveAttribute('aria-hidden', 'true');
       expect(css).toMatch(/\.flight-layer \{[^}]*pointer-events: none/);
-      expect(css).toMatch(/prefers-reduced-motion: reduce\) \{[^@]*\.flight-layer[^{]*\{ display: none/);
+      expect(css).not.toMatch(/prefers-reduced-motion: reduce\) \{[^@]*\.flight-layer[^{]*\{ display: none/);
       act(() => void vi.advanceTimersByTime(1500));
       expect(flights()).toHaveLength(0);
     } finally {
@@ -253,12 +260,13 @@ describe('Lentävät kortit', () => {
     expect(document.querySelector('[data-seat="1"] [data-testid="seat-pulse"]')).not.toBeNull();
   });
 
-  it('prefers-reduced-motion: ei lentoja eikä korostuksia', async () => {
+  it('prefers-reduced-motion: otto näytetään lyhyenä, muu korostus jätetään pois', async () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
     const h = makeHarness();
     await open(h);
-    h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'capture', player: 1, card: '9D', take: ['9S'] }, { type: 'mokki', player: 1, mokit: [0, 1] }] } as never);
-    expect(flights()).toHaveLength(0);
+    h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'capture', player: 1, card: '9D', take: ['9S'], captureGroups: [['9S']], captureValue: 9 }, { type: 'mokki', player: 1, mokit: [0, 1] }] } as never);
+    expect(flights().length).toBeGreaterThan(0);
+    expect(flights().every((f) => Number(f.dataset.duration) <= 140)).toBe(true);
     expect(document.querySelector('[data-testid="seat-pulse"]')).toBeNull();
   });
 

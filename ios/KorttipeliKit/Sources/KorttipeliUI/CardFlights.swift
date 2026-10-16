@@ -11,6 +11,14 @@ enum FlightEndpoint: Hashable, Sendable {
     case center
 }
 
+enum CaptureFlightPhase: Hashable, Sendable { case played, group, collect }
+
+struct FlightOffset: Hashable, Sendable {
+    var x: Double
+    var y: Double
+    static let zero = FlightOffset(x: 0, y: 0)
+}
+
 /// Yksi lentävä kortti. `card == nil` => selkäpuoli ylöspäin (piilotieto ei vuoda).
 struct CardFlight: Hashable, Sendable, Identifiable {
     var id: Int
@@ -21,6 +29,14 @@ struct CardFlight: Hashable, Sendable, Identifiable {
     var delay: Double
     /// Lähtee selkäpuoli ylöspäin ja kääntyy kasvot ylöspäin kesken lennon (pakan/piilokortin paljastus).
     var flip: Bool = false
+    /// Tämän lennon kesto ja mahdollinen välivaiheen pito sekunteina.
+    var duration: Double = 0.5
+    var linger: Double = 0
+    var fromOffset: FlightOffset = .zero
+    var toOffset: FlightOffset = .zero
+    var emphasis = false
+    var cue: String?
+    var capturePhase: CaptureFlightPhase?
 }
 
 /// Yhdestä tapahtumaerästä johdettu lentoerä (näytetään kerralla).
@@ -28,7 +44,7 @@ struct FlightBatch: Identifiable, Equatable, Sendable {
     var id: Int
     var flights: [CardFlight]
     /// Erän koko kesto (viimeisen lennon loppuun).
-    var duration: Double { (flights.map(\.delay).max() ?? 0) + FlightPlanner.flightTime + 0.15 }
+    var duration: Double { (flights.map { $0.delay + $0.duration + $0.linger }.max() ?? 0) + 0.15 }
 }
 
 struct FlightContext: Sendable {
@@ -48,6 +64,7 @@ enum FlightPlanner {
     static let cardGap = 0.07
     /// Yhden tapahtuman korkeintaan näin monta korttia lentää (nosto 20 korttia ei tuki kerrosta).
     static let maxCardsPerEvent = 6
+    static let maxCardsPerCapture = 32
     /// Paljastuksen (pakka/piilokortti) lennon laskeuduttua kortti jää näkyviin pinon päälle näin kauan, ennen kuin seuraava
     /// tapahtuma (pinon nosto) alkaa.
     static let revealPause = 0.25
@@ -77,7 +94,7 @@ enum FlightPlanner {
 
     /// Kaikki erän tapahtumat peräkkäisinä lentoina. Reduce Motion: ei liikettä (tyhjä lista).
     static func flights(for events: [JSONValue], context: FlightContext, reduceMotion: Bool) -> [CardFlight] {
-        guard !reduceMotion, events.count <= maxEvents * 2 else { return [] }
+        guard events.count <= maxEvents * 2 else { return [] }
         let evs = dedupe(events.suffix(maxEvents))
         var out: [CardFlight] = []
         var t = 0.0
@@ -87,13 +104,16 @@ enum FlightPlanner {
         var revealEnd = 0.0
         for e in evs {
             let type = e["type"]?.stringValue
+            if reduceMotion, type != "capture" { continue }
             let revealedNow = revealed
             revealed = nil
             if type == "reveal", let p = e["player"]?.intValue, e["fromDeck"]?.boolValue == true || e["hidden"]?.boolValue == true,
                let c = e["card"]?.stringValue.flatMap(Card.init) {
                 revealed = (p, c)
             }
-            var fs = flights(for: e, context: context)
+            var fs = type == "capture"
+                ? captureFlights(for: e, context: context, reduceMotion: reduceMotion)
+                : flights(for: e, context: context)
             if let r = revealedNow, e["player"]?.intValue == r.player {
                 if type == "play", e["cards"]?.arrayValue?.compactMap({ $0.stringValue.flatMap(Card.init) }) == [r.card] {
                     // Paljastuksen lento kattoi jo kortin matkan pinoon: ei toista lentoa pelaajan kädestä.
@@ -109,12 +129,14 @@ enum FlightPlanner {
             guard !fs.isEmpty else { continue }
             if revealed != nil { revealEnd = t + flightTime + revealPause }
             var eventEnd = t
-            for (i, f) in fs.prefix(maxCardsPerEvent).enumerated() {
+            let limit = type == "capture" ? maxCardsPerCapture : maxCardsPerEvent
+            for (i, f) in fs.prefix(limit).enumerated() {
                 var g = f
                 g.id = out.count
-                g.delay = t + Double(i) * cardGap + (e["type"]?.stringValue == "burn" ? BurnLogic.flightDelay : 0)
+                let relative = type == "capture" ? f.delay : Double(i) * cardGap
+                g.delay = t + relative + (type == "burn" ? BurnLogic.flightDelay : 0)
                 out.append(g)
-                eventEnd = max(eventEnd, g.delay + flightTime)
+                eventEnd = max(eventEnd, g.delay + g.duration + g.linger)
             }
             t = eventEnd + eventGap
         }
@@ -181,12 +203,7 @@ enum FlightPlanner {
         case "tryDeck":
             return []
         case "capture":
-            guard let p else { return [] }
-            let dest = takenPile(seat: p, context: c)
-            let table = firstExisting(["table"], in: c) ?? .center
-            var out = f(.seat(p), dest, cards(["card", "cards"]))
-            out += f(table, dest, cardList(e["take"]))
-            return out
+            return captureFlights(for: e, context: c, reduceMotion: false)
         case "build":
             guard let p else { return [] }
             let dest = firstExisting(["build-\(p)", "table"], in: c) ?? .center
@@ -264,6 +281,75 @@ enum FlightPlanner {
     }
 
     // MARK: Apurit
+
+    private static func captureFlights(for e: JSONValue, context c: FlightContext, reduceMotion: Bool) -> [CardFlight] {
+        guard let player = e["player"]?.intValue,
+              let card = e["card"]?.stringValue.flatMap(Card.init) ?? e["cards"]?.arrayValue?.first?.stringValue.flatMap(Card.init)
+        else { return [] }
+        let take = cardList(e["take"]).compactMap { $0 }
+        let decodedGroups = (e["captureGroups"]?.arrayValue ?? []).compactMap { value -> [Card]? in
+            let group = cardList(value).compactMap { $0 }
+            return group.isEmpty ? nil : group
+        }
+        let groups = decodedGroups.isEmpty ? (take.isEmpty ? [] : [take]) : decodedGroups
+        let value = e["captureValue"]?.intValue ?? handValue(card)
+        let opponent = player != c.mySeat
+        let phase: Double
+        let pause: Double
+        if reduceMotion {
+            phase = 0.12
+            pause = 0.03
+        } else if opponent {
+            phase = min(0.48, max(0.36, 2.68 / Double(max(3, groups.count + 2))))
+            pause = 0.10
+        } else {
+            phase = 0.30
+            pause = 0.05
+        }
+        let collectAt = phase * Double(groups.count + 1) + pause
+        let destination = takenPile(seat: player, context: c)
+        let table = firstExisting(["table"], in: c) ?? .center
+        let playedOffset = FlightOffset(x: 0, y: -34)
+        var out = [CardFlight(
+            id: 0, from: .seat(player), to: .center, card: card, delay: 0,
+            duration: phase, linger: collectAt - phase, toOffset: playedOffset,
+            emphasis: true, capturePhase: .played
+        )]
+        var staged: [(Card, FlightOffset)] = [(card, playedOffset)]
+        for (groupIndex, group) in groups.enumerated() {
+            let at = phase * Double(groupIndex + 1)
+            for (cardIndex, groupCard) in group.enumerated() {
+                let offset = FlightOffset(
+                    x: (Double(cardIndex) - Double(group.count - 1) / 2) * 30,
+                    y: 18 + Double(groupIndex) * 31
+                )
+                staged.append((groupCard, offset))
+                out.append(CardFlight(
+                    id: 0, from: table, to: .center, card: groupCard, delay: at,
+                    duration: phase, linger: collectAt - at - phase, toOffset: offset,
+                    emphasis: true,
+                    cue: cardIndex == 0 ? "\(group.map(tableValue).map(String.init).joined(separator: "+")) = \(value)" : nil,
+                    capturePhase: .group
+                ))
+            }
+        }
+        for item in staged {
+            out.append(CardFlight(
+                id: 0, from: .center, to: destination, card: item.0,
+                delay: collectAt, duration: phase,
+                fromOffset: item.1, capturePhase: .collect
+            ))
+        }
+        return out
+    }
+
+    private static func tableValue(_ card: Card) -> Int { card.rank }
+
+    private static func handValue(_ card: Card) -> Int {
+        if card.code == "2S" { return 15 }
+        if card.code == "TD" { return 16 }
+        return card.rank == 1 ? 14 : card.rank
+    }
 
     /// Kääntyvä lento (vain jos kortin identiteetti tunnetaan).
     private static func flipped(_ f: CardFlight) -> CardFlight {

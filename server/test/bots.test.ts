@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { defaultConfig, GAMES, newSeedForTest } from './botsupport.ts';
 import { createBotPicker, createBotRandom, lieProbability } from '../src/bots.ts';
+import { GameSession } from '../src/session.ts';
+import { silentLogger } from '../src/errors.ts';
+import type { GameRow, Store } from '../src/store.ts';
 
 describe('botti', () => {
   for (const game of GAMES) {
@@ -11,12 +14,76 @@ describe('botti', () => {
       let moves = 0;
       while (state.phase === 'playing' && moves < 20000) {
         const seat = game.activePlayers(state)[0];
-        state = game.apply(state, seat, pick(game, state, seat)!).state;
+        const move = pick(game, state, seat)!;
+        expect(game.legalMoves(state, seat)).toContainEqual(move);
+        state = game.apply(state, seat, move).state;
         moves++;
       }
       expect(state.phase).toBe('finished');
     });
   }
+});
+
+describe('botti: laistokasinon pakollinen Q+A-otto K:lla', () => {
+  it('valitsee kaikilla siemenillä enginen laillisen oton eikä laitonta pöytäystä', () => {
+    const game = GAMES.find((g) => g.id === 'laistokasino')!;
+    const base: any = game.init(defaultConfig(game.configSchema), 2, 1);
+    const state = {
+      ...base,
+      hands: [['KD'], ['3C']],
+      table: ['QH', 'AD', '9C', 'TD', 'AC'],
+      deck: ['2C'],
+      current: 0,
+    };
+
+    for (let seed = 1; seed <= 50; seed++) {
+      const move = createBotPicker(createBotRandom(seed))(game, state, 0)!;
+      expect(game.legalMoves(state, 0)).toContainEqual(move);
+      expect(move.type).toBe('capture');
+      expect(move.cards).toEqual(['KD']);
+      const take = (move as typeof move & { take?: string[] }).take;
+      expect(take).toHaveLength(2);
+      expect(take).toContain('QH');
+      expect(take?.some((card) => card === 'AD' || card === 'AC')).toBe(true);
+      expect(() => game.apply(state, 0, move)).not.toThrow();
+    }
+
+    expect(() => game.apply(state, 0, { type: 'trail', cards: ['KD'] })).toThrow();
+  });
+});
+
+describe('botti: sama palvelin- ja engine-validointi kuin ihmisellä', () => {
+  it('hylkää saman laittoman siirron illegal_move-virheenä kummaltakin', async () => {
+    const module = GAMES.find((g) => g.id === 'laistokasino')!;
+    const state = module.init(defaultConfig(module.configSchema), 2, 1);
+    const illegal = { type: 'trail', cards: ['XX'] };
+    const game: GameRow = {
+      id: 'bot-validation', tableId: 'table', seed: '1', engineVersion: '1',
+      startedAt: new Date(0).toISOString(), endedAt: null, result: null,
+    };
+    const session = () => new GameSession({
+      store: {} as Store,
+      module,
+      config: state.config,
+      game,
+      state,
+      seq: 0,
+      hooks: { send() {}, onTurnChanged() {}, currentDeadline: () => null, onOver() {} },
+      pickBot: () => illegal,
+      now: () => 0,
+      logger: silentLogger,
+    });
+
+    const bot = session();
+    await expect(bot.botMove(state.current)).rejects.toMatchObject({ code: 'illegal_move' });
+    expect(bot.seq).toBe(0);
+    expect(bot.state).toBe(state);
+
+    const human = session();
+    await expect(human.applyMove(state.current, illegal, 0)).rejects.toMatchObject({ code: 'illegal_move' });
+    expect(human.seq).toBe(0);
+    expect(human.state).toBe(state);
+  });
 });
 
 describe('botti: ristikontran kielletty punainen kurko', () => {

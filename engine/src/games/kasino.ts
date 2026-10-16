@@ -310,6 +310,58 @@ export function captureOptions(
 }
 
 /**
+ * Jakaa yhden laillisen oton näyttöä varten erillisiin ottoryhmiin. Siirron identiteetti pysyy
+ * litteänä `take`-joukkona; tämä deterministinen ositus on vain julkisen capture-tapahtuman metadataa.
+ */
+export function captureGroups(
+  take: readonly Card[],
+  handCard: Card,
+  config: Pick<CaptureOptionsConfig, 'faceCardsNumeric'>,
+): Card[][] {
+  const target = handValue(handCard);
+  const remaining = sortCards([...take]);
+
+  const solve = (cards: Card[]): Card[][] | null => {
+    if (cards.length === 0) return [];
+    const first = cards[0];
+    const firstValue = tableValue(first);
+    if (!config.faceCardsNumeric && isFace(first)) {
+      if (firstValue !== target) return null;
+      const rest = solve(cards.slice(1));
+      return rest ? [[first], ...rest] : null;
+    }
+
+    let answer: Card[][] | null = null;
+    const chosen = [0];
+    const visit = (at: number, sum: number): void => {
+      if (answer) return;
+      if (sum === target) {
+        const picked = new Set(chosen);
+        const restCards = cards.filter((_, i) => !picked.has(i));
+        const rest = solve(restCards);
+        if (rest) answer = [chosen.map((i) => cards[i]), ...rest];
+        return;
+      }
+      if (sum > target) return;
+      for (let i = at; i < cards.length && !answer; i++) {
+        if (!config.faceCardsNumeric && isFace(cards[i])) continue;
+        const next = sum + tableValue(cards[i]);
+        if (next > target) continue;
+        chosen.push(i);
+        visit(i + 1, next);
+        chosen.pop();
+      }
+    };
+    visit(1, firstValue);
+    return answer;
+  };
+
+  // Laillisen capture-siirron pitää aina olla ositettavissa. Fallback säilyttää tapahtuman
+  // renderöitävänä myös mahdollisen vanhan/virheellisen replay-datan kanssa.
+  return solve(remaining) ?? (remaining.length > 0 ? [remaining] : []);
+}
+
+/**
  * Pelaajan (parikasinossa parin) kääntöpakka: otetut kortit ovat kuvapuoli alaspäin, eikä niitä saa
  * katsoa pelin aikana. Korttien identiteetit paljastetaan vasta kun peli on päättynyt; pakan koko näkyy.
  */
@@ -1055,7 +1107,15 @@ function apply(state: KasinoState, player: PlayerIndex, move: KasinoMove): Apply
     s.table = removeCards(s.table, take.filter((x) => !takenBuilds.some((b) => b.cards.includes(x))));
     s.captured[unit].push(card, ...take);
     s.lastCapturer = player;
-    events.push({ type: 'capture', player, card, take: [...take], ...(takenBuilds.length > 0 ? { builds: takenBuilds.length } : {}) });
+    events.push({
+      type: 'capture',
+      player,
+      card,
+      take: [...take],
+      captureGroups: captureGroups(take, card, cfg),
+      captureValue: handValue(card),
+      ...(takenBuilds.length > 0 ? { builds: takenBuilds.length } : {}),
+    });
     if (s.table.length === 0 && s.builds.length === 0) {
       const lastDeal = s.deck.length === 0;
       const blocked =

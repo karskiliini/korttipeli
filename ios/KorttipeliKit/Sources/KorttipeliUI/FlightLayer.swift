@@ -71,7 +71,12 @@ struct FlightOverlay: View {
                 ForEach(batches) { batch in
                     ForEach(batch.flights) { flight in
                         if let a = point(flight.from, source: true), let b = point(flight.to, source: false) {
-                            FlyingCardView(flight: flight, from: a, to: b, finnishIndex: finnishIndex) { onLand(batch.id, flight.id) }
+                            FlyingCardView(
+                                flight: flight,
+                                from: shifted(a, flight.fromOffset),
+                                to: shifted(b, flight.toOffset),
+                                finnishIndex: finnishIndex
+                            ) { onLand(batch.id, flight.id) }
                         }
                     }
                 }
@@ -87,6 +92,10 @@ struct FlightOverlay: View {
             if let r = source ? rects.source(k) : rects.target(k) { return CGPoint(x: r.midX, y: r.midY) }
         }
         return nil
+    }
+
+    private func shifted(_ point: CGPoint, _ offset: FlightOffset) -> CGPoint {
+        CGPoint(x: point.x + offset.x, y: point.y + offset.y)
     }
 }
 
@@ -106,24 +115,39 @@ struct FlyingCardView: View {
 
     var body: some View {
         Group {
-            if let card = flight.card {
-                if flight.flip {
-                    // Käännös: alussa selkäpuoli, puolivälistä kasvot (kasvopuoli peilattu takaisin 180 asteen kierron jäljiltä).
-                    ZStack {
-                        CardBackView(width: width).opacity(flipAngle < 90 ? 1 : 0)
-                        CardFaceView(card: card, width: width, finnishIndex: finnishIndex)
-                            .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
-                            .opacity(flipAngle < 90 ? 0 : 1)
+            ZStack(alignment: .top) {
+                Group {
+                    if let card = flight.card {
+                        if flight.flip {
+                            // Käännös: alussa selkäpuoli, puolivälistä kasvot (kasvopuoli peilattu takaisin 180 asteen kierron jäljiltä).
+                            ZStack {
+                                CardBackView(width: width).opacity(flipAngle < 90 ? 1 : 0)
+                                CardFaceView(card: card, width: width, finnishIndex: finnishIndex)
+                                    .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
+                                    .opacity(flipAngle < 90 ? 0 : 1)
+                            }
+                            .rotation3DEffect(.degrees(flipAngle), axis: (x: 0, y: 1, z: 0))
+                        } else {
+                            CardFaceView(card: card, width: width, finnishIndex: finnishIndex)
+                        }
+                    } else {
+                        CardBackView(width: width)
                     }
-                    .rotation3DEffect(.degrees(flipAngle), axis: (x: 0, y: 1, z: 0))
-                } else {
-                    CardFaceView(card: card, width: width, finnishIndex: finnishIndex)
                 }
-            } else {
-                CardBackView(width: width)
+                .shadow(color: flight.emphasis ? .yellow.opacity(0.9) : .clear, radius: 7)
+                if let cue = flight.cue {
+                    Text(cue)
+                        .font(.caption.bold())
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 7).padding(.vertical, 3)
+                        .background(.black.opacity(0.88), in: Capsule())
+                        .overlay(Capsule().stroke(.yellow, lineWidth: 1))
+                        .offset(y: width * 1.42 + 4)
+                        .opacity(phase == 1 || phase == 2 ? 1 : 0)
+                }
             }
         }
-        .scaleEffect(phase == 2 ? 0.8 : 1.1)
+        .scaleEffect(phase == 2 ? (flight.emphasis ? 1.0 : 0.8) : 1.1)
         .position(phase >= 2 ? to : (frozenFrom ?? from))
         .opacity(phase == 1 || phase == 2 ? 1 : 0)
         .allowsHitTesting(false)
@@ -134,11 +158,11 @@ struct FlyingCardView: View {
             frozenFrom = from
             phase = 1
             try? await Task.sleep(for: .milliseconds(30))
-            withAnimation(.easeInOut(duration: FlightPlanner.flightTime)) {
+            withAnimation(.easeInOut(duration: flight.duration)) {
                 phase = 2
                 if flight.flip { flipAngle = 180 }
             }
-            try? await Task.sleep(for: .seconds(FlightPlanner.flightTime))
+            try? await Task.sleep(for: .seconds(flight.duration + flight.linger))
             phase = 3
             onLand()
         }

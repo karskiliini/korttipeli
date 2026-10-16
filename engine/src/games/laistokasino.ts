@@ -44,9 +44,9 @@
 //   joten "osu tasan tai putoa" -logiikka kääntyisi merkityksettömäksi ja loseAtScore määrittelee jo
 //   häviön; buildingCasino -- rakennukset kytkeytyisivät ottopakkoon (omistajan pakko, rakennuksen
 //   kaappaus) ja pisteytykseen (3/1 p) ristiriitaisesti, ja rakentaminen on pisteiden hamuamista.
-//   Myöskään targetScore, stopImmediately, refillImmediately, splitTies, lastCaptureScores ja
-//   faceCardsNumeric eivät sovi: ne korvataan laistokasinon omilla säännöillä tai muuttaisivat
-//   ottopakkoa/tasasääntöjä.
+//   Myöskään targetScore, stopImmediately, refillImmediately, splitTies ja lastCaptureScores eivät
+//   sovi: ne korvataan laistokasinon omilla säännöillä tai muuttaisivat ottopakkoa/tasasääntöjä.
+// - Kuvakortit ovat summaotoissa numeerisia (J=11, Q=12, K=13), joten esimerkiksi K ottaa Q+A:n.
 // - Jos kierroksella ei otettu kertaakaan, pöydän kortit jäävät "dead"-pinoon eivätkä anna pisteitä.
 // - Rajoitus perittynä kasinosta: otto-optioissa huomioidaan pöydän 30 ensimmäistä korttia. Jos pöydällä
 //   on enemmän, ottopakko ei näe yli 30. kortin ottoja.
@@ -77,10 +77,12 @@ import type {
 import type { CasinoResultDetails, DealSummary, MokkiMode } from './kasino.ts';
 import {
   buildDealSummary,
+  captureGroups,
   captureOptions,
   dealNewDeal,
   explainCasinoMove,
   HAND_SIZE,
+  handValue,
   mokkiAfterSweep,
   numUnits,
   removedPileView,
@@ -144,7 +146,7 @@ export interface LaistokasinoView extends BaseView {
 
 // ---------- Vakiot ja apufunktiot ----------
 
-const CAPTURE_OPTS = { faceCardsNumeric: false } as const;
+const CAPTURE_OPTS = { faceCardsNumeric: true } as const;
 const REMOVED_PER_ROUND = 8;
 
 function seats(n: number): number[] {
@@ -484,7 +486,14 @@ function apply(
     const unit = unitOf(s.config, player);
     s.captured[unit].push(card, ...take);
     s.lastCapturer = player;
-    events.push({ type: 'capture', player, card, take: [...take] });
+    events.push({
+      type: 'capture',
+      player,
+      card,
+      take: [...take],
+      captureGroups: captureGroups(take, card, CAPTURE_OPTS),
+      captureValue: handValue(card),
+    });
     if (s.table.length === 0) {
       const before = s.mokit;
       const cfg = s.config;

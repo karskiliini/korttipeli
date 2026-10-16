@@ -9,6 +9,7 @@ function Flying({ f, finnish, fourColor, onDone }: { f: ActiveFlight; finnish: b
   const ref = useRef<HTMLDivElement>(null);
   const flipRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef(onDone);
+  const cueRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     doneRef.current = onDone;
   });
@@ -27,7 +28,7 @@ function Flying({ f, finnish, fourColor, onDone }: { f: ActiveFlight; finnish: b
         ],
         { duration: f.duration, delay: f.delay, easing: 'cubic-bezier(0.25, 0.8, 0.3, 1)', fill: 'both' },
       );
-      anim.onfinish = finish;
+      if (f.linger === 0) anim.onfinish = finish;
       // Käännös: selkäpuoli -> kuvapuoli lennon alkupuoliskolla.
       const flipEl = flipRef.current;
       if (f.flip && flipEl && typeof flipEl.animate === 'function') {
@@ -36,8 +37,14 @@ function Flying({ f, finnish, fourColor, onDone }: { f: ActiveFlight; finnish: b
           { duration: f.duration, delay: f.delay, easing: 'ease-in-out', fill: 'both' },
         );
       }
+      if (f.cue && cueRef.current && typeof cueRef.current.animate === 'function') {
+        cueRef.current.animate(
+          [{ opacity: 0 }, { opacity: 0, offset: 0.62 }, { opacity: 1 }],
+          { duration: f.duration, delay: f.delay, easing: 'ease-out', fill: 'both' },
+        );
+      }
     }
-    const timer = setTimeout(finish, f.delay + f.duration + 120);
+    const timer = setTimeout(finish, f.delay + f.duration + f.linger + 120);
     return () => {
       clearTimeout(timer);
       anim?.cancel();
@@ -46,7 +53,7 @@ function Flying({ f, finnish, fourColor, onDone }: { f: ActiveFlight; finnish: b
   }, [f]);
   if (f.flip) {
     return (
-      <div ref={ref} className="flying-card flip" data-testid="flight" data-card={f.card ?? 'back'} style={{ width: W, height: H, transform: `translate(${f.from.cx - W / 2}px, ${f.from.cy - H / 2}px)` }}>
+      <div ref={ref} className={`flying-card flip${f.emphasis ? ' capture-emphasis' : ''}`} data-testid="flight" data-card={f.card ?? 'back'} data-phase={f.capturePhase} data-duration={f.duration} style={{ width: W, height: H, transform: `translate(${f.from.cx - W / 2}px, ${f.from.cy - H / 2}px)` }}>
         <div ref={flipRef} className="flip-inner" style={{ transform: 'rotateY(180deg)' }}>
           <div className="flip-face flip-front"><CardImage card={f.card} finnish={finnish} fourColor={fourColor} /></div>
           <div className="flip-face flip-back"><CardImage card={null} finnish={finnish} fourColor={fourColor} /></div>
@@ -55,8 +62,9 @@ function Flying({ f, finnish, fourColor, onDone }: { f: ActiveFlight; finnish: b
     );
   }
   return (
-    <div ref={ref} className="flying-card" data-testid="flight" data-card={f.card ?? 'back'} style={{ width: W, height: H, transform: `translate(${f.from.cx - W / 2}px, ${f.from.cy - H / 2}px)` }}>
+    <div ref={ref} className={`flying-card${f.emphasis ? ' capture-emphasis' : ''}`} data-testid="flight" data-card={f.card ?? 'back'} data-phase={f.capturePhase} data-duration={f.duration} style={{ width: W, height: H, transform: `translate(${f.from.cx - W / 2}px, ${f.from.cy - H / 2}px)` }}>
       <CardImage card={f.card} finnish={finnish} fourColor={fourColor} />
+      {f.cue && <span ref={cueRef} className="capture-sum">{f.cue}</span>}
     </div>
   );
 }
