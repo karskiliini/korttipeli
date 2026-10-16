@@ -399,6 +399,17 @@ enum FlightPlanner {
 struct CaptureOption: Equatable {
     var move: LabeledMove
     var take: [Card]
+    var groups: [[Card]]
+    var mokki: Bool
+
+    func groupLabel(finnish: Bool) -> String {
+        var ordered = groups.map { $0.sorted { $0.rank > $1.rank } }
+        ordered.sort {
+            if $0.count != $1.count { return $0.count < $1.count }
+            return ($0.map(\.rank).max() ?? 0) < ($1.map(\.rank).max() ?? 0)
+        }
+        return ordered.map { $0.map { CardIndex.rankText($0, finnish: finnish) }.joined(separator: "+") }.joined(separator: " · ")
+    }
 }
 
 enum CaptureChoice {
@@ -409,14 +420,18 @@ enum CaptureChoice {
         moves.compactMap { m in
             guard m.move["type"]?.stringValue == "capture", MoveSelection.sameCards(MoveSelection.cards(of: m), [card]) else { return nil }
             let take = (m.move["take"]?.arrayValue ?? []).compactMap { $0.stringValue.flatMap(Card.init) }
-            return CaptureOption(move: m, take: take)
+            let groups = (m.details?["captureGroups"]?.arrayValue ?? []).compactMap { raw -> [Card]? in
+                let cards = (raw.arrayValue ?? []).compactMap { $0.stringValue.flatMap(Card.init) }
+                return cards.isEmpty ? nil : cards
+            }
+            return CaptureOption(move: m, take: take, groups: groups.isEmpty ? [take] : groups,
+                                 mokki: m.details?["mokki"]?.boolValue == true)
         }
     }
 
-    /// Valitsin tarvitaan usealle ottovaihtoehdolle tai casinon otto/pöytäys-valinnalle.
-    /// Laiston ainoa pakollinen otto tehdään suoraan ilman turhaa valintanappia.
+    /// Jokainen otto näytetään: myös laiston ainoa pakollinen otto tarvitsee esikatselun.
     static func isActive(_ options: [CaptureOption], hasTrail: Bool) -> Bool {
-        options.count > 1 || (!options.isEmpty && hasTrail)
+        !options.isEmpty
     }
 
     /// Siirrot ilman ottosiirtoja (esim. "Lyö pöytään", rakennus) – ne jäävät siirtopalkkiin.
@@ -429,7 +444,7 @@ enum CaptureChoice {
         moves.first { $0.move["type"]?.stringValue == "trail" && MoveSelection.sameCards(MoveSelection.cards(of: $0), [card]) }
     }
 
-    /// Laiston ainoa pakollinen otto, jota varten ei tarvita valitsinta.
+    /// Laiston ainoa pakollinen otto pikatoimintoa (esim. tuplanapautusta) varten.
     static func automaticMove(for card: Card, in moves: [LabeledMove]) -> LabeledMove? {
         guard trailMove(for: card, in: moves) == nil else { return nil }
         let options = options(for: card, in: moves)

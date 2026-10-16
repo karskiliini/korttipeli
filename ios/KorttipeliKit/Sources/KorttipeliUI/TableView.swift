@@ -74,6 +74,10 @@ struct TableView: View {
     @State private var burnHold: BurnHold?
     @State private var burnCounter = 0
     @State private var burnTask: Task<Void, Never>?
+    /// Kasino/laisto: pöydän tyhjennyksen näkyvä Mökki!-maininta.
+    @State private var sweepToken: Int?
+    @State private var sweepCounter = 0
+    @State private var sweepTask: Task<Void, Never>?
     /// Poistoon vielä saapumattomat kaatokortit (poistopakan näytetty määrä = nykyinen - tämä).
     @State private var removedBefore: Int?
     @State private var removedHeldCount = 0
@@ -131,6 +135,9 @@ struct TableView: View {
         let o = captureOptions
         return previewIndex.flatMap { $0 < o.count ? o[$0] : nil }
     }
+    private var highlightOption: CaptureOption? {
+        previewOption ?? (captureOptions.count == 1 ? captureOptions[0] : nil)
+    }
     private var automaticCapture: LabeledMove? {
         guard myTurn, CaptureChoice.supports(game: gameType), selectedCards.count == 1, let card = selectedCards.first else { return nil }
         return CaptureChoice.automaticMove(for: card, in: moves)
@@ -186,6 +193,10 @@ struct TableView: View {
                     let r = anchors["center"].map { geo[$0] } ?? CGRect(origin: .zero, size: geo.size)
                     BurnBanner().id(hold.n).position(x: r.midX, y: r.midY)
                 }
+                if let token = sweepToken {
+                    let r = anchors["center"].map { geo[$0] } ?? CGRect(origin: .zero, size: geo.size)
+                    SweepBanner().id(token).position(x: r.midX, y: r.midY)
+                }
             }
             .allowsHitTesting(false)
         }
@@ -197,6 +208,10 @@ struct TableView: View {
             let pileBefore = knownPile
             let burnDelay = startFlights(fresh, pileBefore: pileBefore)
             startBurnHold(fresh, delay: burnDelay)
+            if SweepLogic.hasSweep(fresh) {
+                let sweepDelay = max(0, flightQueueEnd.timeIntervalSinceNow - FlightPlanner.eventGap)
+                showSweep(delay: sweepDelay)
+            }
             if CaptureChoice.supports(game: gameType) {
                 let r = DealSummaryLogic.apply(events: fresh, to: dealHistory, showing: showDealSummary, mySeat: mySeat)
                 dealHistory = r.history
@@ -241,7 +256,22 @@ struct TableView: View {
         // Kortin liike hoidetaan lentokerroksella (FlightOverlay), ei matchedGeometryEffectillä (ei kaksoisanimaatiota).
         .environment(\.cardMatchEnabled, false)
         .environment(\.hiddenArrivals, HiddenArrivals.make(batches: flightBatches, landed: landedFlights, mySeat: mySeat))
-        .environment(\.captureHighlight, previewOption.map { CaptureHighlight(preview: $0) })
+        .environment(\.captureHighlight, highlightOption.map { CaptureHighlight(preview: $0) })
+    }
+
+    private func showSweep(delay: Double) {
+        sweepCounter += 1
+        let token = sweepCounter
+        sweepTask?.cancel()
+        sweepToken = nil
+        sweepTask = Task {
+            if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
+            guard !Task.isCancelled else { return }
+            sweepToken = token
+            try? await Task.sleep(for: .seconds(1.6))
+            guard !Task.isCancelled, sweepToken == token else { return }
+            sweepToken = nil
+        }
     }
 
     /// Pinon nosto napauttamalla pinoa, kun nosto on laillinen siirto (oma vuoro).

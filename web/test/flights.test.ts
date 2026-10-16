@@ -222,9 +222,9 @@ describe('takeOptions', () => {
     expect(o?.captures).toEqual([sum]);
     expect(o?.trail).toBe(trail);
   });
-  it('laiston ainoa pakollinen otto ei näytä turhaa valintanappia', () => {
+  it('laiston ainoa pakollinen otto näytetään valintanappina', () => {
     const forced = cap(['4H', '6S']);
-    expect(takeOptions([forced])).toBeNull();
+    expect(takeOptions([forced])?.captures).toEqual([forced]);
     expect(automaticCapture([forced])).toBe(forced);
   });
 });

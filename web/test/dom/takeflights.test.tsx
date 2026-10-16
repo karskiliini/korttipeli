@@ -134,15 +134,41 @@ describe('Kasino: ottokombinaatiot pöydän päällä', () => {
     expect(h.requests.some((r) => r.type === 'game.move' && (r.move as { type: string }).type === 'capture')).toBe(false);
   });
 
-  it('laiston ainoa pakollinen otto tehdään tuplaklikkauksella ilman valintanappia', async () => {
+  it('laiston ainoa pakollinen otto näkyy valintanappina ja tehdään myös tuplaklikkauksella', async () => {
     const h = makeHarness();
     await open(h, kasinoView({ game: 'laistokasino', legalMoves: [CAP_B, OTHER] }));
     const user = userEvent.setup();
     await user.click(handCard('8H'));
-    expect(document.querySelector('.take-options')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Ota ♣8' })).toBeInTheDocument();
     expect(document.querySelector('.move-bar')?.querySelectorAll('button.move')).toHaveLength(0);
     await user.dblClick(handCard('8H'));
     expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: CAP_B.move, seq: 4 });
+  });
+
+  it('ainoa maksimiotto näyttää ryhmät ja Mökki!-merkin sekä korostaa kortit heti', async () => {
+    const capture = {
+      move: { type: 'capture', cards: ['JH'], take: ['6H', '5D', 'JS', '7C', '4D'] },
+      label: 'Ota',
+      details: { captureGroups: [['JS'], ['6H', '5D'], ['7C', '4D']], captureValue: 11, mokki: true },
+    } as never;
+    const h = makeHarness();
+    await open(h, kasinoView({
+      game: 'laistokasino',
+      players: [{ handCount: 1, hand: ['JH'] }, { handCount: 4 }],
+      piles: [
+        { id: 'table', label: 'Pöytä', cards: ['6H', '5D', 'JS', '7C', '4D'], count: 5 },
+        { id: 'deck', label: 'Pakka', cards: [], count: 20 },
+        { id: 'taken-0', label: 'Kääntöpakka', cards: [], count: 0 },
+        { id: 'taken-1', label: 'Kääntöpakka', cards: [], count: 0 },
+      ],
+      legalMoves: [capture, OTHER],
+    }));
+    await userEvent.setup().hover(handCard('JH'));
+    const option = screen.getByText('J · 6+5 · 7+4').closest('button');
+    expect(option).not.toBeNull();
+    expect(option).toHaveTextContent('Mökki!');
+    expect(option).toBeInTheDocument();
+    for (const card of ['6H', '5D', 'JS', '7C', '4D']) expect(pcard(card)).toHaveClass('take-hi');
   });
 
   it('vain yksi otto: valintanappi pöydän päällä (otto + Lyö pöytään); tuplaklikkaus lähettää trailin', async () => {
@@ -258,6 +284,7 @@ describe('Lentävät kortit', () => {
     await open(h);
     h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'mokki', player: 1, mokit: [0, 1] }] } as never);
     expect(document.querySelector('[data-seat="1"] [data-testid="seat-pulse"]')).not.toBeNull();
+    expect(screen.getByText('Mökki!')).toBeInTheDocument();
   });
 
   it('prefers-reduced-motion: otto näytetään lyhyenä, muu korostus jätetään pois', async () => {
@@ -268,6 +295,22 @@ describe('Lentävät kortit', () => {
     expect(flights().length).toBeGreaterThan(0);
     expect(flights().every((f) => Number(f.dataset.duration) <= 140)).toBe(true);
     expect(document.querySelector('[data-testid="seat-pulse"]')).toBeNull();
+  });
+
+  it('Mökki!-animaatio alkaa vasta oton keräyslennon jälkeen', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const h = makeHarness();
+      await open(h);
+      h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{
+        type: 'capture', player: 1, card: '9D', take: ['9S'], captureGroups: [['9S']], captureValue: 9,
+      }, { type: 'mokki', player: 1, mokit: [0, 1] }] } as never);
+      expect(screen.queryByText('Mökki!')).toBeNull();
+      act(() => void vi.advanceTimersByTime(1550));
+      expect(screen.getByText('Mökki!')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   describe('neljä samaa -napit odottavat lentoa', () => {

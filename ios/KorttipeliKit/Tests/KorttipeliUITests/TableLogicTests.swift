@@ -342,7 +342,7 @@ struct MoveSelectionTests {
         let ten = move("capture", cards: ["TS"], extra: ["take": .array(["4H", "6S"])], label: "Ota 6+4")
         let opts = CaptureChoice.options(for: h("TS"), in: [ten, move("trail", cards: ["TS"], label: "Pöytään")])
         #expect(opts.count == 1 && CaptureChoice.isActive(opts, hasTrail: true))
-        #expect(!CaptureChoice.isActive(opts, hasTrail: false))
+        #expect(CaptureChoice.isActive(opts, hasTrail: false))
         #expect(!CaptureChoice.isActive([], hasTrail: false))
     }
 

@@ -8993,6 +8993,16 @@
         }
       }
     },
+    "Mökki!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sweep!"
+          }
+        }
+      }
+    },
     "Äänet": {
       "localizations": {
         "en": {

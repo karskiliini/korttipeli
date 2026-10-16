@@ -155,6 +155,7 @@ export const fi = {
   'take.aria': 'Ottovaihtoehdot',
   'take.option': 'Ota {cards}',
   'take.trail': 'Lyö pöytään {card}',
+  'take.mokki': 'Mökki!',
   'table.waitingOther': 'Odotetaan toista pelaajaa…',
   'burnHistory.open': 'Tarkastele poistopakkaa',
   'burnHistory.title': 'Poistopakka',

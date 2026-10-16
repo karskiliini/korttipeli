@@ -33,6 +33,12 @@ export function BurnBanner({ n }: { n: number }) {
   );
 }
 
+/** Kasinon/laiston pöydän tyhjennyksen näkyvä erikoismaininta. */
+export function SweepBanner({ n }: { n: number }) {
+  const { t } = useI18n();
+  return <div className="sweep-banner" key={n} role="status">{t('take.mokki')}</div>;
+}
+
 export function SoundToggle() {
   const { t } = useI18n();
   const [on, setOn] = useSoundEnabled();

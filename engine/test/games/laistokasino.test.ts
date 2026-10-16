@@ -6,6 +6,7 @@ import { runStandardPlayouts } from '../../src/core/testing.ts';
 import { IllegalMoveError, ConfigError } from '../../src/core/types.ts';
 import type { Card } from '../../src/core/cards.ts';
 import { standardDeck } from '../../src/core/cards.ts';
+import { clientView } from '../../src/core/moves.ts';
 
 const def = (over: Partial<LaistokasinoConfig> = {}): LaistokasinoConfig =>
   resolveConfig<LaistokasinoConfig>(laistokasino.configSchema, over);
@@ -98,6 +99,24 @@ describe('laistokasino: konfiguraatio', () => {
   it('presetit ovat kelvollisia', () => {
     expect(laistokasino.presets.length).toBeGreaterThanOrEqual(1);
     for (const p of laistokasino.presets) resolveConfig(laistokasino.configSchema, p.config);
+  });
+});
+
+describe('laistokasino: ottovalinnan esitys', () => {
+  it('asiakasnäkymä kertoo pakollisen maksimioton ryhmät ja mökin', () => {
+    const s = setup({}, 2, [['JC'], ['3C']], ['6H', '5D', 'JS', '7C', '4D'], { deck: ['2C'] });
+    const move = clientView(laistokasino, s, 0).legalMoves.find((m) => m.move.type === 'capture');
+    expect((move as unknown as { details?: unknown })?.details).toEqual({
+      captureGroups: [['4D', '7C'], ['5D', '6H'], ['JS']],
+      captureValue: 11,
+      mokki: true,
+    });
+  });
+
+  it('asiakasnäkymä ei lupaa mökkiä, kun mökit on poistettu käytöstä', () => {
+    const s = setup({ mokkiMode: 'none' }, 2, [['JC'], ['3C']], ['6H', '5D', 'JS'], { deck: ['2C'] });
+    const move = clientView(laistokasino, s, 0).legalMoves.find((m) => m.move.type === 'capture');
+    expect(move?.details?.mokki).toBe(false);
   });
 });
 

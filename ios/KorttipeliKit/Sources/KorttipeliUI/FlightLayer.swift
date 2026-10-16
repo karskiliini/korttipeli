@@ -256,11 +256,14 @@ struct CaptureChooserView: View {
     private func button(_ i: Int, _ opt: CaptureOption) -> some View {
         let on = preview == i
         let names = opt.take.map { EventLoc.current.cardName($0) }.joined(separator: ", ")
-        return HStack(spacing: -7) {
-            ForEach(Array(opt.take.prefix(5).enumerated()), id: \.offset) { _, c in
-                CardFaceView(card: c, width: 20, finnishIndex: finnishIndex)
+        return HStack(spacing: 5) {
+            Text(opt.groupLabel(finnish: finnishIndex)).font(.caption.bold()).foregroundStyle(.white).lineLimit(1)
+            if opt.mokki {
+                Text("Mökki!", bundle: .module)
+                    .font(.caption2.bold()).foregroundStyle(Color(hex: 0x2B2100))
+                    .padding(.horizontal, 5).padding(.vertical, 2)
+                    .background(Color(hex: 0xFFD54F), in: Capsule())
             }
-            if opt.take.count > 5 { Text("+\(opt.take.count - 5)").font(.caption2.bold()).foregroundStyle(.white).padding(.leading, 10) }
         }
         .padding(.horizontal, 7).padding(.vertical, 4)
         .background(on ? Color(hex: 0x1B6B3A) : Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -276,7 +279,7 @@ struct CaptureChooserView: View {
         }
         .onLongPressGesture(minimumDuration: 0.3) { preview = i }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "Ota \(names)", bundle: .module))
+        .accessibilityLabel(String(localized: "Ota \(names)", bundle: .module) + (opt.mokki ? " · " + String(localized: "Mökki!", bundle: .module) : ""))
         .accessibilityIdentifier("capture-option-\(i)")
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { confirm(opt) }

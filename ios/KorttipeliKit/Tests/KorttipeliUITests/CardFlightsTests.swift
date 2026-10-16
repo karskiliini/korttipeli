@@ -33,10 +33,32 @@ struct CaptureChoiceTests {
         #expect(CaptureChoice.options(for: Card("2H")!, in: moves).isEmpty)
     }
 
+    @Test func optionReadsGroupsAndMokkiBadgeFromEngineDetails() {
+        let detailed = LabeledMove(
+            move: ev(["type": "capture", "cards": cards("JH"), "take": cards("6H", "5D", "JS", "7C", "4D")]),
+            label: "Ota",
+            details: [
+                "captureGroups": .array([cards("JS"), cards("6H", "5D"), cards("7C", "4D")]),
+                "captureValue": 11,
+                "mokki": true,
+            ]
+        )
+        let option = CaptureChoice.options(for: Card("JH")!, in: [detailed])[0]
+        #expect(option.mokki)
+        #expect(option.groups == [[Card("JS")!], [Card("6H")!, Card("5D")!], [Card("7C")!, Card("4D")!]])
+        #expect(option.groupLabel(finnish: false) == "J · 6+5 · 7+4")
+        #expect(option.groupLabel(finnish: true) == "11 · 6+5 · 7+4")
+    }
+
+    @Test func mokkiEventStartsTableBanner() {
+        #expect(SweepLogic.hasSweep([ev(["type": "capture"]), ev(["type": "mokki", "player": 0])]))
+        #expect(!SweepLogic.hasSweep([ev(["type": "capture"])]))
+    }
+
     @Test func chooserWhenAnyCaptureOption() {
         #expect(CaptureChoice.isActive(CaptureChoice.options(for: Card("7H")!, in: moves), hasTrail: true))
         #expect(CaptureChoice.isActive(CaptureChoice.options(for: Card("9H")!, in: moves), hasTrail: true))
-        #expect(!CaptureChoice.isActive(CaptureChoice.options(for: Card("9H")!, in: moves), hasTrail: false))
+        #expect(CaptureChoice.isActive(CaptureChoice.options(for: Card("9H")!, in: moves), hasTrail: false))
         #expect(!CaptureChoice.isActive(CaptureChoice.options(for: Card("2H")!, in: moves), hasTrail: false))
         #expect(CaptureChoice.supports(game: "kasino") && CaptureChoice.supports(game: "laistokasino"))
         #expect(!CaptureChoice.supports(game: "paskahousu"))

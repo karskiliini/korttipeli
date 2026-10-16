@@ -18,6 +18,7 @@ import { prefersReducedMotion } from './redking.ts';
 export const FLIGHT_MS = CARD_FLIGHT_MS;
 const MAX_ACTIVE = 80;
 const PULSE_MS = 900;
+const SWEEP_MS = 1600;
 
 export interface ActiveFlight {
   id: number;
@@ -49,6 +50,8 @@ export interface FlightsApi {
   reveal: RevealHold | null;
   /** Poistopakan kaatoa edeltävä korttimäärä, kunnes kaatokortit ovat laskeutuneet poistoon (null = ei kaatoa kesken). */
   removedBefore: number | null;
+  /** Kasino/laisto: näkyvä Mökki!-animaation tunniste. */
+  sweep: number | null;
 }
 
 export function useFlights(args: {
@@ -72,6 +75,8 @@ export function useFlights(args: {
   const [reveal, setReveal] = useState<RevealHold | null>(null);
   const revealTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [removedBefore, setRemovedBefore] = useState<number | null>(null);
+  const [sweep, setSweep] = useState<number | null>(null);
+  const sweepTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const removedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const removedHeld = useRef(0);
   const timers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
@@ -83,6 +88,7 @@ export function useFlights(args: {
       clearTimeout(burnTimer.current);
       clearTimeout(revealTimer.current);
       clearTimeout(removedTimer.current);
+      clearTimeout(sweepTimer.current);
     };
   }, []);
 
@@ -95,6 +101,7 @@ export function useFlights(args: {
     let list: Flight[] = [];
     let pulseSeats: number[] = [];
     let fresh: GameEvent[] = [];
+    let hasSweep = false;
     let opening = false;
     if (events) {
       if (lastEvent.current === undefined) {
@@ -113,6 +120,7 @@ export function useFlights(args: {
       list = d.flights;
       pulseSeats = d.pulses;
       for (const [s, n] of Object.entries(d.intoSeat)) credit.current[Number(s)] = (credit.current[Number(s)] ?? 0) + n;
+      hasSweep = fresh.some((event) => event.type === 'mokki');
     }
     if (viewChanged) {
       if (seenView.current !== null) list = [...list, ...handGrowthFlights(prior, view, mySeat, credit.current)];
@@ -202,6 +210,21 @@ export function useFlights(args: {
       queueUntil.current = now + Math.max(...active.map((f) => f.delay + f.duration + f.linger)) + 80;
       setFlights((cur) => [...cur, ...active].slice(-MAX_ACTIVE));
     }
+    if (hasSweep) {
+      const token = ++counter.current;
+      const captureEnds = active
+        .filter((flight) => flight.capturePhase !== undefined)
+        .map((flight) => flight.delay + flight.duration + flight.linger);
+      const startDelay = captureEnds.length > 0 ? Math.max(...captureEnds) : 0;
+      clearTimeout(sweepTimer.current);
+      setSweep(null);
+      const show = (): void => {
+        setSweep(token);
+        sweepTimer.current = setTimeout(() => setSweep((current) => current === token ? null : current), SWEEP_MS);
+      };
+      if (startDelay > 0) sweepTimer.current = setTimeout(show, startDelay);
+      else show();
+    }
     if (pulseSeats.length > 0) {
       setPulses((cur) => {
         const next = { ...cur };
@@ -219,5 +242,5 @@ export function useFlights(args: {
 
   const done = useCallback((id: number): void => setFlights((cur) => cur.filter((f) => f.id !== id)), []);
   const hidden = useMemo(() => new Set(flights.flatMap((f) => (f.hides && f.card ? [f.card] : []))), [flights]);
-  return { flights, done, pulses, hidden, burn, reveal, removedBefore };
+  return { flights, done, pulses, hidden, burn, reveal, removedBefore, sweep };
 }

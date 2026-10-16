@@ -573,6 +573,21 @@ function moveMsg(move: LaistokasinoMove): Msg {
     : msg('eng.casino.move.capture', { moveCard: move.cards[0], takeCards: (move.take ?? []).join(',') });
 }
 
+function moveDetails(state: LaistokasinoState, player: PlayerIndex, move: LaistokasinoMove): Record<string, unknown> | undefined {
+  if (move.type !== 'capture') return undefined;
+  const take = move.take ?? [];
+  const unit = unitOf(state.config, player);
+  const blocked = state.deck.length === 0 && !state.config.mokkiInLastDeal;
+  const after = take.length === state.table.length
+    ? mokkiAfterSweep(state.mokit, unit, { mode: state.config.mokkiMode, blocked })
+    : state.mokit;
+  return {
+    captureGroups: captureGroups(take, move.cards[0], CAPTURE_OPTS),
+    captureValue: handValue(move.cards[0]),
+    mokki: after[unit] > state.mokit[unit],
+  };
+}
+
 export const laistokasino: GameModule<LaistokasinoConfig, LaistokasinoState, LaistokasinoMove, LaistokasinoView> = {
   id: 'laistokasino',
   name: 'Laistokasino',
@@ -603,4 +618,5 @@ export const laistokasino: GameModule<LaistokasinoConfig, LaistokasinoState, Lai
   ],
   moveLabel: (move) => renderMsg(moveMsg(move)),
   moveMsg,
+  moveDetails,
 };

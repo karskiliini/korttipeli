@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-16 11:42
+Päivitetty: 2026-10-16 13:23
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -532,11 +532,24 @@ Päivitetty: 2026-10-16 11:42
   hylätään samalla `illegal_move`-virheellä. Varmennus: kohdetestit 264 + palvelin/engine 217 läpi,
   engine/shared/web 1406 läpi yhdellä työntekijällä, typecheck, muutettujen tiedostojen lint ja web-build läpi,
   Swift-paketti 278 läpi (2 oikean palvelimen testiä ohitettu ilman `KORTTIPELI_SERVER`). Uusia avoimia kysymyksiä ei syntynyt.
+- **Kasino/laisto: ainoan oton korostus, ryhmät ja Mökki (16.10. klo 13:23, Codex):** engine antaa jokaiselle
+  lailliselle ottosiirrolle julkisen esitysmetadatan (`captureGroups`, `captureValue`, `mokki`) muuttamatta asiakkaan
+  lähettämää siirtoa. Web ja iOS näyttävät myös laiston ainoan pakollisen oton valintana, korostavat kaikki
+  otettavat kortit heti ja esittävät ryhmät muodossa `J · 6+5 · 7+4`. Voimassa oleva pöydän tyhjennys saa
+  valintaan `Mökki!`-merkin ja oton keräyslennon jälkeisen pöytäanimaation; vanhan palvelimen siirroille on
+  yhden ryhmän fallback. Regressiot kattavat moottorimetadatan, pakollisen yhden oton, ryhmätekstin, välittömän
+  korostuksen, Mökki-merkin/animaation ajoituksen ja Swift-protokollan. Varmennus: kohdetestit 246 läpi,
+  TypeScript-typecheck, web-build ja muutettujen TS-tiedostojen lint läpi (4 ennestään tunnettua varoitusta),
+  Swift-paketti 281 läpi (oikean palvelimen integraatiotesti ohitettu ilman `KORTTIPELI_SERVER`). Koko `npm test`:
+  1546 läpi / 26 ohitettu; 134 palvelinintegraatiotestiä estyi sandboxin `listen EPERM 127.0.0.1` -kiellosta.
+  Koko lintin ainoa virhe on tehtävään kuulumattomassa `.remember/tmp/last-ndc.ts`-tiedostossa. Uusia avoimia
+  kysymyksiä ei syntynyt; casinon pakollista ottoa tai Paskahousun avointa ässä/10-perussääntöä ei muutettu.
+  Commit estyi sandboxissa: `.git/index.lock`-tiedostoa ei saanut luoda (`Operation not permitted`); muutokset ovat
+  valmiina ja testattuina työpuussa orkestroijan commitoitavaksi.
 
 ## Seuraavaksi
 - UI (käyttäjä 16.10., casino ja laisto, web ja iOS): jokaisen pelaajan kääntöpakka eli ottopakka on pelaajan oman paikan vieressä, siis omani oman käteni vieressä ja vastustajan hänen istuimensa vieressä. Se on hieman hajanainen kasa nurinpäin olevia kortteja eikä siisti, kiinteä pakka: jokaisella kortilla on pieni satunnainen kierto (noin ±8°) ja siirtymä (muutama px), ja nämä pysyvät samoina kortin id:n tai siemenen mukaan. Kasa kasvaa korttien lisääntyessä, eikä korttimäärää näytetä.
 - BUGI (käyttäjä 16.10., KORKEA PRIORITEETTI, casino ja laisto, web ja iOS): (1) Joskus pelaajan tai botin pöytään lyömä kortti ei tule näkyviin pöydälle. Selvitä syy (tilan synkronointi, animaation lopputila, key-/id-törmäys tai renderöintiraja) ja lisää regressiotesti. (2) Kun pöydässä on paljon kortteja, osa piilotetaan, ja se on ehdottomasti kielletty. KAIKKI pöydän kortit näkyvät aina, eivätkä ne mene päällekkäin. Pöydän asettelu skaalautuu: kortit pienenevät ja rivejä lisätään niin, että mikä tahansa korttimäärä (testaa vähintään 20 korttia) mahtuu pöydälle 390 px:n mobiilileveydellä, iPhonella ja työpöydällä. Ei piilotusta, ei '+N'-merkintää, ei vieritystä.
-- BUGI (käyttäjä 16.10., KORKEA PRIORITEETTI, casino ja laisto, web ja iOS): pöytä 6, 5, J, 7, 4 ja käsi J. Kun pelaaja valitsee tai hoveroi kortin, mitään ei korosteta, vaikka otto vie kaikki kortit (J, 6+5, 7+4). Korjaa: myös silloin, kun vaihtoehtoja on vain yksi (automaattinen otto), otettavat kortit korostetaan aina ja pöytään jäävät himmennetään. Ottovalikossa näkyy silloinkin yksi vaihtoehto, jossa on ryhmät (esim. "J · 6+5 · 7+4"). Mökki: jos otto tyhjentää pöydän ja tuottaa mökin (ja mökki on voimassa), ottovalikon vaihtoehtoon tulee näkyvä erikoismaininta "Mökki!" (merkki/badge). Oton jälkeen "Mökki!" näytetään myös animaationa pöydällä.
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
   `paskahousu:0000000200000000000000000000000000000000000000000000000000000000` sandboxin ulkopuolella ja tarkista kuvasarjasta,
   että kortti lähtee piilopaikasta, kääntyy pinoon eikä lennä kahdesti. Testireitti, piilokortin painikesuodatin ja

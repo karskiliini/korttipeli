@@ -15,6 +15,7 @@ import { runStandardPlayouts } from '../../src/core/testing.ts';
 import { IllegalMoveError, ConfigError } from '../../src/core/types.ts';
 import { seedRng } from '../../src/core/rng.ts';
 import { cardName as cardNameOf } from '../../src/core/cards.ts';
+import { clientView } from '../../src/core/moves.ts';
 
 const def = (over: Partial<KasinoConfig> = {}): KasinoConfig =>
   resolveConfig<KasinoConfig>(kasino.configSchema, over);
@@ -106,6 +107,22 @@ describe('kasino: jako', () => {
 });
 
 describe('kasino: ottaminen', () => {
+  it('asiakasnäkymä kertoo ainoan maksimioton ryhmät ja mökin', () => {
+    const s = setup({}, 2, [['JC'], ['3C']], ['6H', '5D', 'JS', '7C', '4D'], { deck: ['2C'] });
+    const move = clientView(kasino, s, 0).legalMoves.find((m) => m.move.type === 'capture');
+    expect((move as unknown as { details?: unknown })?.details).toEqual({
+      captureGroups: [['4D', '7C'], ['5D', '6H'], ['JS']],
+      captureValue: 11,
+      mokki: true,
+    });
+  });
+
+  it('asiakasnäkymä ei lupaa mökkiä, kun mökit on poistettu käytöstä', () => {
+    const s = setup({ mokkiMode: 'none' }, 2, [['JC'], ['3C']], ['6H', '5D', 'JS'], { deck: ['2C'] });
+    const move = clientView(kasino, s, 0).legalMoves.find((m) => m.move.type === 'capture');
+    expect(move?.details?.mokki).toBe(false);
+  });
+
   it('käsikortti ottaa samanarvoisen pöytäkortin', () => {
     const s = setup({}, 2, [['7C', '9C'], ['3C']], ['7H', '5D', 'KD']);
     expect(kasino.legalMoves(s, 0)).toContainEqual(cap('7C', ['7H']));

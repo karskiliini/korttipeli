@@ -131,9 +131,11 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
 .pile-cards.pickable:hover, .pile-cards.pickable:focus-visible { box-shadow: 0 0 0 3px var(--accent), 0 0 14px 4px #ffd54f; outline: none; }
 /* Kaadon teksti pinon päällä (2 s pidätys). */
 .burn-banner { position: absolute; left: 50%; top: 0; z-index: 70; /* lentokerroksen (60) päällä */ transform: translate(-50%, -30%); pointer-events: none; font-size: 30px; font-weight: 800; color: #ffd54f; text-shadow: 0 2px 6px #000, 0 0 14px #e8590c; white-space: nowrap; animation: burn-pop 2s ease-out both; }
+.sweep-banner { position: absolute; left: 50%; top: 42%; z-index: 70; transform: translate(-50%, -50%); pointer-events: none; font-size: 32px; font-weight: 900; color: #ffd54f; text-shadow: 0 2px 7px #000, 0 0 16px #ffe36b; white-space: nowrap; animation: burn-pop 1.6s ease-out both; }
 @keyframes burn-pop { 0% { transform: translate(-50%, 10%) scale(0.4); opacity: 0; } 15% { transform: translate(-50%, -30%) scale(1.25); opacity: 1; } 30% { transform: translate(-50%, -30%) scale(1); } 85% { opacity: 1; } 100% { transform: translate(-50%, -60%) scale(1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .burn-banner { animation: none; }
+  .sweep-banner { animation: none; }
 }
 .seat-infos { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; }
 /* 2–3 pelaajan pöydässä ylä-/alapaikalla on tilaa leveämmälle: tiedot rivittyvät kahdelle riville pystypinon sijaan. */
@@ -328,6 +330,8 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
 /* ---- Kasino: ottokombinaatiot pöydän päällä (components/TakeOptions.tsx) ---- */
 .take-options { position: absolute; left: 50%; bottom: 17%; transform: translateX(-50%); z-index: 12; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 86%; padding: 6px 8px; background: #000a; border-radius: 12px; }
 .take-option { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; min-height: 36px; }
+.take-label { font-weight: 700; white-space: nowrap; }
+.take-mokki { margin-left: 4px; padding: 2px 5px; border-radius: 8px; background: #f5c542; color: #2b2100; font-weight: 800; }
 .take-option:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
 .take-label { font-size: 13px; margin-right: 2px; }
 .take-mini { display: inline-block; width: 26px; height: 36px; }

@@ -4,6 +4,14 @@ import Testing
 
 @Suite("Protokollan dekoodaus (oikean palvelimen JSON)")
 struct ProtocolDecodeTests {
+    @Test func labeledMovePreservesPresentationDetails() throws {
+        let json = #"{"move":{"type":"capture","cards":["JH"],"take":["JS"]},"label":"Ota","details":{"captureGroups":[["JS"]],"captureValue":11,"mokki":true}}"#
+        let move = try JSONDecoder().decode(LabeledMove.self, from: Data(json.utf8))
+        let encoded = String(decoding: try JSONEncoder().encode(move), as: UTF8.self)
+        #expect(encoded.contains("captureGroups"))
+        #expect(encoded.contains("\"mokki\":true"))
+    }
+
     @Test func moderationTypesCodeAsServerContract() throws {
         let enc = JSONEncoder(); enc.outputFormatting = [.sortedKeys]
         let r = ReportRequest(reportedUserId: "u2", tableId: "t1", text: "x", reason: .harassment)

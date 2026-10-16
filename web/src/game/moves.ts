@@ -94,6 +94,24 @@ export function takeOf(move: LabeledMove): string[] {
   return m.take.filter((x): x is string => typeof x === 'string');
 }
 
+/** Enginen julkinen esitysmetadata: maksimioton erilliset summaryhmät. Vanha palvelin -> yksi ryhmä. */
+export function captureGroupsOf(move: LabeledMove): string[][] {
+  const raw = move.details?.captureGroups;
+  if (!Array.isArray(raw)) {
+    const take = takeOf(move);
+    return take.length > 0 ? [take] : [];
+  }
+  const groups = raw
+    .filter(Array.isArray)
+    .map((group) => group.filter((card): card is string => typeof card === 'string'))
+    .filter((group) => group.length > 0);
+  return groups.length > 0 ? groups : [takeOf(move)].filter((group) => group.length > 0);
+}
+
+export function captureMakesMokki(move: LabeledMove): boolean {
+  return move.details?.mokki === true;
+}
+
 export interface TakeOptions {
   /** Ottokombinaatiot (vähintään yksi), kukin omana valintanaan. */
   captures: LabeledMove[];
@@ -103,18 +121,17 @@ export interface TakeOptions {
 
 /**
  * Kasino/laistokasino: valitulla käsikortilla useita ottokombinaatioita -> ne näytetään pöydän päällä omina
- * valintanappeinaan. Myös yksittäinen otto (esim. summaotto 6+4=10) tarjotaan valintana pöytäyksen rinnalla, koska
- * ottaminen ei ole pakollista. Palauttaa null vain jos ottoa ei ole.
+ * valintanappeinaan. Myös yksittäinen otto näytetään aina: casinossa pöytäyksen rinnalla ja laistossa
+ * pakollisen oton selkeänä esikatseluna. Palauttaa null vain jos ottoa ei ole.
  */
 export function takeOptions(buttons: readonly LabeledMove[]): TakeOptions | null {
   const captures = buttons.filter((m) => takeOf(m).length > 0);
   if (captures.length < 1) return null;
   const trail = buttons.find((m) => (m.move as { type?: unknown }).type === 'trail') ?? null;
-  if (captures.length === 1 && trail === null) return null;
   return { captures, trail };
 }
 
-/** Laiston ainoa pakollinen otto: suoritetaan pikatoiminnolla eikä näytetä valintanappina. */
+/** Laiston ainoa pakollinen otto: pikatoiminnon (esim. tuplaklikkauksen) kohde. */
 export function automaticCapture(buttons: readonly LabeledMove[]): LabeledMove | null {
   const captures = buttons.filter((m) => takeOf(m).length > 0);
   const hasTrail = buttons.some((m) => (m.move as { type?: unknown }).type === 'trail');

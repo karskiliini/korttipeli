@@ -1260,6 +1260,25 @@ function moveMsg(move: KasinoMove): Msg {
   return msg('eng.casino.move.capture', { moveCard: move.cards[0], takeCards: (move.take ?? []).join(',') });
 }
 
+function moveDetails(state: KasinoState, player: PlayerIndex, move: KasinoMove): Record<string, unknown> | undefined {
+  if (move.type !== 'capture') return undefined;
+  const take = move.take ?? [];
+  const unit = unitOf(state.config, player);
+  const clearsTable = take.length === state.table.length + (state.builds ?? []).flatMap((b) => b.cards).length;
+  const lastDeal = state.deck.length === 0;
+  const blocked =
+    (lastDeal && !state.config.mokkiInLastDeal) ||
+    (state.config.noMokkiAfter10 && state.scoresAtDealStart[unit] >= 10);
+  const after = clearsTable
+    ? mokkiAfterSweep(state.mokit, unit, { mode: state.config.mokkiMode, blocked })
+    : state.mokit;
+  return {
+    captureGroups: captureGroups(take, move.cards[0], state.config),
+    captureValue: handValue(move.cards[0]),
+    mokki: after[unit] > state.mokit[unit],
+  };
+}
+
 export const kasino: GameModule<KasinoConfig, KasinoState, KasinoMove, KasinoView> = {
   id: 'kasino',
   name: 'Kasino',
@@ -1287,4 +1306,5 @@ export const kasino: GameModule<KasinoConfig, KasinoState, KasinoMove, KasinoVie
   ],
   moveLabel: (move) => renderMsg(moveMsg(move)),
   moveMsg,
+  moveDetails,
 };

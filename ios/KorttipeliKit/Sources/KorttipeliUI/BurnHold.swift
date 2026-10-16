@@ -79,6 +79,32 @@ struct BurnBanner: View {
     }
 }
 
+/// Kasinon/laiston pöydän tyhjennyksen näkyvä erikoismaininta.
+struct SweepBanner: View {
+    @Environment(\.kpReduceMotion) private var reduceMotion
+    @State private var shown = false
+
+    var body: some View {
+        Text("Mökki!", bundle: .module)
+            .font(.system(size: 32, weight: .heavy, design: .rounded))
+            .foregroundStyle(Color(hex: 0xFFD54F))
+            .padding(.horizontal, 16).padding(.vertical, 5)
+            .background(Color.black.opacity(0.68), in: Capsule())
+            .shadow(color: .yellow.opacity(0.8), radius: 9)
+            .scaleEffect(shown || reduceMotion ? 1 : 0.35)
+            .opacity(shown || reduceMotion ? 1 : 0)
+            .onAppear { withAnimation(.spring(duration: 0.35, bounce: 0.45)) { shown = true } }
+            .allowsHitTesting(false)
+            .accessibilityAddTraits(.isStaticText)
+    }
+}
+
+enum SweepLogic {
+    static func hasSweep(_ events: [JSONValue]) -> Bool {
+        events.contains { $0["type"]?.stringValue == "mokki" }
+    }
+}
+
 /// Kaadon ääni: lyhyt synteettinen "whoosh" + laskeva sävel (ei ulkoisia tiedostoja). Asetus tallentuu AppStorageen.
 @MainActor
 enum BurnSound {

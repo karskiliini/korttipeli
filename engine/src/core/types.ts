@@ -231,6 +231,8 @@ export interface GameModule<
   moveLabel(move: M): string;
   /** Sama rakenteisena viestinä (asiakas kääntää); moveLabel = renderMsg(moveMsg(move)). */
   moveMsg?(move: M): Msg;
+  /** Julkinen, vain esitykseen tarkoitettu siirtometadata; ei ole osa asiakkaan lähettämää siirtoa. */
+  moveDetails?(state: S, player: PlayerIndex, move: M): Record<string, unknown> | undefined;
 }
 
 export class IllegalMoveError extends Error {

@@ -59,6 +59,8 @@ export interface LabeledMove<M extends BaseMove = BaseMove> {
   label: string;
   /** label rakenteisena viestinä (asiakas kääntää; label säilyy suomenkielisenä). */
   labelMsg?: Msg;
+  /** Valinnainen, julkinen esitysmetadata asiakkaalle; ei kuulu validoitavaan siirtoon. */
+  details?: Record<string, unknown>;
 }
 
 export type ClientView<V extends BaseView = BaseView, M extends BaseMove = BaseMove> = V & {
@@ -78,11 +80,15 @@ export function clientView<C extends object, S extends BaseState<C>, M extends B
       : [];
   return {
     ...module.view(state, viewer),
-    legalMoves: moves.map((move) => ({
-      move,
-      label: module.moveLabel(move),
-      ...(module.moveMsg ? { labelMsg: module.moveMsg(move) } : {}),
-    })),
+    legalMoves: moves.map((move) => {
+      const details = module.moveDetails?.(state, viewer as PlayerIndex, move);
+      return {
+        move,
+        label: module.moveLabel(move),
+        ...(module.moveMsg ? { labelMsg: module.moveMsg(move) } : {}),
+        ...(details ? { details } : {}),
+      };
+    }),
   };
 }
 

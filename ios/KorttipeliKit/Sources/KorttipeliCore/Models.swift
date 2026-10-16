@@ -447,14 +447,19 @@ public struct LabeledMove: Codable, Hashable, Sendable {
     public var label: String
     /// Painikkeen teksti rakenteisena viestinä (asiakas kääntää; nil = vanha palvelin).
     public var labelMsg: Msg?
-    public init(move: JSONValue, label: String, labelMsg: Msg? = nil) { self.move = move; self.label = label; self.labelMsg = labelMsg }
+    /// Julkinen, vain esitykseen tarkoitettu metadata; ei lähetetä osana `move`-objektia.
+    public var details: [String: JSONValue]?
+    public init(move: JSONValue, label: String, labelMsg: Msg? = nil, details: [String: JSONValue]? = nil) {
+        self.move = move; self.label = label; self.labelMsg = labelMsg; self.details = details
+    }
 
-    enum CodingKeys: String, CodingKey { case move, label, labelMsg }
+    enum CodingKeys: String, CodingKey { case move, label, labelMsg, details }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         move = try c.decode(JSONValue.self, forKey: .move)
         label = try c.decodeIfPresent(String.self, forKey: .label) ?? ""
         labelMsg = try? c.decodeIfPresent(Msg.self, forKey: .labelMsg)
+        details = try? c.decodeIfPresent([String: JSONValue].self, forKey: .details)
     }
 }
 

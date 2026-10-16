@@ -156,6 +156,7 @@ export const en: Record<FiKey, string> = {
   'take.aria': 'Capture options',
   'take.option': 'Take {cards}',
   'take.trail': 'Trail {card}',
+  'take.mokki': 'Sweep!',
   'table.waitingOther': 'Waiting for the other player…',
   'burnHistory.open': 'Inspect discard pile',
   'burnHistory.title': 'Discard pile',

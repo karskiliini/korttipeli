@@ -10,7 +10,7 @@ import { toggleHandSelection, automaticCapture, casinoQuickMove, deckMove, fourC
 import { useFlights } from '../game/useFlights.ts';
 import { FlightLayer } from './FlightLayer.tsx';
 import { TakeOptions } from './TakeOptions.tsx';
-import { BurnBanner, DeckStack, OpponentHand } from './TableExtras.tsx';
+import { BurnBanner, DeckStack, OpponentHand, SweepBanner } from './TableExtras.tsx';
 import { isDeckPile } from '../game/deck.ts';
 import { removedShownCount } from '../game/burn.ts';
 import { playBurnSound } from '../game/sound.ts';
@@ -477,7 +477,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
     return () => clearTimeout(id);
   }, [reactions]);
 
-  const { flights, done: flightDone, pulses, hidden, burn, reveal, removedBefore } = useFlights({ root: rootRef, game: base?.game ?? table?.gameType ?? '', events, view: base, mySeat });
+  const { flights, done: flightDone, pulses, hidden, burn, reveal, removedBefore, sweep } = useFlights({ root: rootRef, game: base?.game ?? table?.gameType ?? '', events, view: base, mySeat });
 
   useEffect(() => {
     if (!finished || resultReady || flights.length > 0 || burn !== null || reveal !== null) return;
@@ -574,7 +574,9 @@ export function TableScreen({ tableId }: { tableId: string }) {
         ? buttons.filter((m) => m !== directCapture)
         : buttons
     : buttons;
-  const takeHighlight = takeChoices && previewTake && previewTake.length > 0 ? new Set(previewTake) : undefined;
+  const defaultTake = takeChoices?.captures.length === 1 ? takeChoices.captures[0] : undefined;
+  const highlightedTake = previewTake ?? (defaultTake ? ((defaultTake.move as { take?: string[] }).take ?? null) : null);
+  const takeHighlight = highlightedTake && highlightedTake.length > 0 ? new Set(highlightedTake) : undefined;
   const ids = uniqueIds(hand);
   const pickUp = canAct ? pickUpMove(moves) : null;
   const deckTry = canAct ? deckMove(moves) : null;
@@ -688,6 +690,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                       );
                     })}
                     {burn && <BurnBanner n={burn.n} />}
+                    {sweep !== null && <SweepBanner n={sweep} />}
                   </div>
                   {base && (base.status || base.statusMsg) && <div className="status-line">{statusLine(base, mySeat, (i) => playerName(seats, i))}</div>}
                   {!spectator && showAutoAcceptHint(moves) && <div className="status-line muted" data-testid="auto-accept-hint">{autoAcceptHint()}</div>}
