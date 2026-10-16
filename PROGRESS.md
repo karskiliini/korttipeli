@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-16 21:49
+Päivitetty: 2026-10-16 23:15
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -790,6 +790,13 @@ Päivitetty: 2026-10-16 21:49
   `testHiddenFlip`-livetarkistus. Sääntöjä tai sovelluskoodia ei muutettu, testejä ei ajettu uudelleen eikä uusia
   avoimia kysymyksiä syntynyt.
 - **IDLE-tarkistus (16.10. klo 21:49):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
+  Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, puhdas työpuu ja viimeisimmät toteutuscommitit tarkistettu;
+  **IDLE: ei tehtäviä**. Kaikki päätetyt korkean prioriteetin bugit ja käyttäjävaatimukset ovat toteutettuja ja
+  testisuojattuja. Jäljellä ovat vain käyttäjän päätöstä odottavat Paskahousun ässä/10-perussääntö ja Casinon
+  pakollinen otto, julkaisuun tarvittavat ulkoiset päätökset sekä sandboxin ulkopuolinen iOS:n `testHiddenFlip`-
+  livetarkistus. Sääntöjä tai sovelluskoodia ei muutettu, testejä ei ajettu uudelleen eikä uusia avoimia
+  kysymyksiä syntynyt.
+- **IDLE-tarkistus (16.10. klo 23:15):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
   Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, puhdas työpuu ja viimeisimmät toteutuscommitit tarkistettu;
   **IDLE: ei tehtäviä**. Kaikki päätetyt korkean prioriteetin bugit ja käyttäjävaatimukset ovat toteutettuja ja
   testisuojattuja. Jäljellä ovat vain käyttäjän päätöstä odottavat Paskahousun ässä/10-perussääntö ja Casinon
