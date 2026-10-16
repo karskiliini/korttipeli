@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-16 13:55
+Päivitetty: 2026-10-16 13:59
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -576,6 +576,12 @@ Päivitetty: 2026-10-16 13:55
   Tuore varmennus: TS/engine/web/palvelimen portittomat testit 1550 läpi, 26 PostgreSQL-testiä ohitettu ja 134
   palvelinintegraatiotestiä estyi vain sandboxin `listen EPERM 127.0.0.1` -kiellolla; Swift-paketti 282 testiä läpi
   (2 oikean palvelimen testiä ohitettu), typecheck ja web-build läpi sekä projektikoodin lint 0 virhettä / 22 varoitusta.
+- **IDLE-tarkistus (16.10. klo 13:59):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
+  Seuraavaksi-lista, CODEX_QUEUE, CODEX_FIX_PROMPT, uusimmat toteutuscommitit ja avoimet bugit tarkistettu;
+  **IDLE: ei tehtäviä**. Päätetyt korkean prioriteetin bugit ja käyttäjävaatimukset on toteutettu ja testisuojattu.
+  Jäljellä ovat vain sandboxin ulkopuolinen iOS-livetarkistus sekä Avoimet kysymykset -kohdan käyttäjän päätöstä
+  odottavat asiat. Sääntöjä tai sovelluskoodia ei muutettu, testejä ei ajettu uudelleen eikä uusia kysymyksiä syntynyt.
+  Commit estyi sandboxissa: `.git/index.lock`-tiedostoa ei saanut luoda (`Operation not permitted`).
 
 ## Seuraavaksi
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
