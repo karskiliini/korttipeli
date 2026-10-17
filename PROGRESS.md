@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-17 06:47
+Päivitetty: 2026-10-17 07:17
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -913,6 +913,15 @@ Päivitetty: 2026-10-17 06:47
   `listen EPERM 127.0.0.1` -kiellolla; lintin ainoa virhe on ennestään tunnetussa tehtävään kuulumattomassa
   `.remember/tmp/last-ndc.ts`-tiedostossa (projektikoodissa 22 ennestään tunnettua varoitusta). Jäljellä ovat vain
   käyttäjän päätöstä odottavat sääntö- ja julkaisukysymykset sekä sandboxin ulkopuolinen livetarkistus; sääntöjä
+  tai sovelluskoodia ei muutettu eikä uusia avoimia kysymyksiä syntynyt.
+- **IDLE-tarkistus (17.10. klo 07:17):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
+  Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, puhdas työpuu ja viimeisimmät toteutuscommitit tarkistettu;
+  **IDLE: ei tehtäviä**. Päätetyt korkean prioriteetin bugit ja käyttäjävaatimukset ovat toteutettuja ja
+  testisuojattuja. Jäljellä ovat vain käyttäjän päätöstä odottavat Paskahousun ässä/10-perussääntö ja Casinon
+  pakollinen otto, julkaisuun tarvittavat ulkoiset päätökset sekä sandboxin ulkopuolinen iOS:n `testHiddenFlip`-
+  livetarkistus. Tuore varmennus: engine/shared/web + portittomat bottitestit 1445/1445, TypeScript-typecheck läpi
+  ja Swift-paketti 282/282 (2 oikean palvelimen testiä ohitettu ilman `KORTTIPELI_SERVER`-asetusta). Palvelimen
+  13 `allgames`-integraatiotestiä eivät voi avata porttia tässä sandboxissa (`listen EPERM 127.0.0.1`). Sääntöjä
   tai sovelluskoodia ei muutettu eikä uusia avoimia kysymyksiä syntynyt.
 
 ## Seuraavaksi
