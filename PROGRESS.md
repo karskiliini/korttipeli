@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-17 09:25
+Päivitetty: 2026-10-17 10:00
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -955,6 +955,14 @@ Päivitetty: 2026-10-17 09:25
   `simctl`-yritys pysähtyi CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai
   sovelluskoodia ei muutettu eikä uusia avoimia kysymyksiä syntynyt. Commit estyi sandboxissa: `.git/index.lock`-
   tiedostoa ei saanut luoda (`Operation not permitted`).
+- **IDLE-tarkistus (17.10. klo 10:00):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
+  Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, viimeisimmät commitit ja puhdas työpuu tarkistettu;
+  **IDLE: ei tehtäviä**. Päätetyt korkean prioriteetin bugit ja käyttäjävaatimukset ovat toteutettuja ja
+  testisuojattuja. Tuore varmennus: TypeScript-typecheck läpi; koko Vitest-ajossa 1550 testiä läpi ja 26 ohitettiin,
+  134 palvelinintegraatiotestiä estyi yksinomaan sandboxin `listen EPERM 127.0.0.1` -kiellon vuoksi; Swift-paketin
+  282 testiä läpi ja 2 oikean palvelimen testiä ohitettiin ilman `KORTTIPELI_SERVER`-asetusta. Jäljellä ovat vain
+  Avoimet kysymykset -kohdan käyttäjän päätökset, julkaisuun tarvittavat ulkoiset valinnat sekä sandboxin ulkopuolinen
+  iOS:n `testHiddenFlip`-kuvasarjatarkistus. Sääntöjä tai sovelluskoodia ei muutettu eikä uusia avoimia kysymyksiä syntynyt.
 
 ## Seuraavaksi
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
