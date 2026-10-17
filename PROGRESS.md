@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-17 18:24
+Päivitetty: 2026-10-17 18:57
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -1052,6 +1052,17 @@ Päivitetty: 2026-10-17 18:24
   `xcrun simctl list devices available` katkeaa CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista.
   Jäljellä ovat vain Avoimet kysymykset -kohdan käyttäjän päätökset, julkaisuun tarvittavat ulkoiset valinnat ja
   sandboxin ulkopuolinen livetarkistus. Sääntöjä tai sovelluskoodia ei muutettu, testejä ei ajettu uudelleen eikä uusia
+  avoimia kysymyksiä syntynyt.
+- **IDLE-tarkistus (17.10. klo 18:57):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
+  Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, puhdas työpuu ja viimeisimmät toteutuscommitit tarkistettu;
+  **IDLE: ei tehtäviä**. Kaikki päätetyt korkean prioriteetin bugit ja käyttäjävaatimukset ovat toteutettuja ja
+  testisuojattuja. Tuore varmennus: koko `npm test` ajoi 1550 testiä läpi ja ohitti 26 PostgreSQL-testiä; 134
+  porttia avaavaa palvelinintegraatiotestiä estyi yksinomaan sandboxin `listen EPERM 127.0.0.1` -kiellolla.
+  TypeScript-typecheck ja web-build läpi; projektikoodin lint läpi (0 virhettä, 22 ennestään tunnettua varoitusta),
+  mutta koko repositorion lintissä on ennestään tunnettu projektin ulkopuolinen `.remember/tmp/last-ndc.ts`-virhe.
+  Swift-paketin 282 testiä läpi; 2 oikean palvelimen testiä ohitettiin ilman `KORTTIPELI_SERVER`-asetusta.
+  Jäljellä ovat vain Avoimet kysymykset -kohdan käyttäjän päätökset, julkaisuun tarvittavat ulkoiset valinnat ja
+  sandboxin ulkopuolinen iOS:n `testHiddenFlip`-livetarkistus. Sääntöjä tai sovelluskoodia ei muutettu eikä uusia
   avoimia kysymyksiä syntynyt.
 
 ## Seuraavaksi
