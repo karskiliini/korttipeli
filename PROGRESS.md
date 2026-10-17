@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-17 08:55
+Päivitetty: 2026-10-17 09:25
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -945,6 +945,16 @@ Päivitetty: 2026-10-17 08:55
   `testHiddenFlip`-livetarkistus pysähtyy tässä sandboxissa yhä CoreSimulatorService-yhteysvirheeseen ennen testin
   käynnistymistä. Seuraavaksi ovat vain sandboxin ulkopuolinen livetarkistus sekä Avoimet kysymykset -kohdan
   käyttäjän päätökset; sääntöjä tai sovelluskoodia ei muutettu eikä uusia avoimia kysymyksiä syntynyt.
+- **IDLE-tarkistus (17.10. klo 09:25):** SPEC §10, kaikki `rules/*.md`, PROGRESSin uusimmat käyttäjämerkinnät,
+  Seuraavaksi-lista, CODEX_QUEUE, CODEX_FIX_PROMPT, avoimet bugit, toteutusvastineet ja puhdas työpuu tarkistettu;
+  **IDLE: ei tehtäviä**. Kaikki päätetyt korkean prioriteetin bugit ja käyttäjävaatimukset ovat toteutettuja ja
+  testisuojattuja. Tuore varmennus: 523 kohdennettua engine/server/web-testiä läpi, TypeScript-typecheck läpi ja
+  Swift-paketin 282 testiä läpi (2 oikean palvelimen testiä ohitettu ilman `KORTTIPELI_SERVER`-asetusta; ennestään
+  tunnetut Swift-varoitukset säilyvät). Jäljellä ovat vain Avoimet kysymykset -kohdan käyttäjän päätökset, julkaisuun
+  tarvittavat ulkoiset valinnat sekä sandboxin ulkopuolinen iOS:n `testHiddenFlip`-kuvasarjatarkistus; tuore
+  `simctl`-yritys pysähtyi CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai
+  sovelluskoodia ei muutettu eikä uusia avoimia kysymyksiä syntynyt. Commit estyi sandboxissa: `.git/index.lock`-
+  tiedostoa ei saanut luoda (`Operation not permitted`).
 
 ## Seuraavaksi
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
