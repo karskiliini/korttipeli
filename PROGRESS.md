@@ -1,8 +1,19 @@
 # PROGRESS
 
-Päivitetty: 2026-10-18 22:36
+Päivitetty: 2026-10-18 23:09
 
 ## Tehty
+- **IDLE-tarkistus (18.10. klo 23:09):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
+  PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, CODEX_FIX_PROMPT, avoimet bugit,
+  viimeisimmät commitit ja puhdas työpuu tarkistettu; **IDLE: ei tehtäviä**. Kaikki päätetyt korkean
+  prioriteetin bugit ja käyttäjävaatimukset ovat toteutettuja ja testisuojattuja. Tuore varmennus: 395
+  kohdennettua engine-, 25 palvelimen botti- ja 96 web-regressiotestiä sekä TypeScript-typecheck läpi;
+  Swift-paketin 282 testiä läpi (2 oikean palvelimen integraatiotestiä ohitettiin ilman
+  `KORTTIPELI_SERVER`-asetusta). iOS:n `testHiddenFlip`-livetarkistus ei käynnisty tässä sandboxissa:
+  `xcrun simctl list devices available` katkeaa edelleen CoreSimulatorService-yhteysvirheeseen ennen
+  laitelistan lukemista. Jäljellä ovat vain Avoimet kysymykset -kohdan käyttäjän päätökset, julkaisuun
+  tarvittavat ulkoiset valinnat sekä sandboxin ulkopuolinen kuvasarjatarkistus. Sääntöjä tai sovelluskoodia
+  ei muutettu eikä uusia avoimia kysymyksiä syntynyt.
 - **IDLE-tarkistus (18.10. klo 22:36):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
   PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, CODEX_FIX_PROMPT, avoimet bugit,
   viimeisimmät commitit ja puhdas työpuu tarkistettu; **IDLE: ei tehtäviä**. Kaikki päätetyt korkean
