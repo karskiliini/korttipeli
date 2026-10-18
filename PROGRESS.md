@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-18 08:17
+Päivitetty: 2026-10-18 08:49
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -1138,6 +1138,14 @@ Päivitetty: 2026-10-18 08:17
   läpi ja ohitti 26 PostgreSQL-testiä; 134 palvelinintegraatiotestiä estyi sandboxin `listen EPERM` -kiellolla.
   Rinnakkaisajon 9 aikakatkaisua ajettiin erikseen yhdellä työntekijällä, ja kaikki menivät läpi. Koko repositorion
   lintissä säilyy ennestään tunnettu projektin ulkopuolinen `.remember/tmp/last-ndc.ts`-virhe.
+- **IDLE-tarkistus (18.10. klo 08:49):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
+  PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, puhdas työpuu ja
+  viimeisimmät toteutuscommitit tarkistettu; **IDLE: ei tehtäviä**. Kaikki päätetyt korkean prioriteetin bugit
+  ja käyttäjävaatimukset ovat toteutettuja ja testisuojattuja. Jäljellä ovat vain Avoimet kysymykset -kohdan
+  käyttäjän päätökset, julkaisuun tarvittavat ulkoiset valinnat sekä sandboxin ulkopuolinen iOS:n
+  `testHiddenFlip`-kuvasarjatarkistus. Tuore yritys pysähtyi ennen testin käynnistymistä: `xcrun simctl list
+  devices available` menetti CoreSimulatorService-yhteyden ennen laitelistan lukemista. Sääntöjä tai
+  sovelluskoodia ei muutettu, uusia testejä ei tarvittu eikä uusia avoimia kysymyksiä syntynyt.
 
 ## Seuraavaksi
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
