@@ -1,8 +1,18 @@
 # PROGRESS
 
-Päivitetty: 2026-10-19 00:16
+Päivitetty: 2026-10-19 00:49
 
 ## Tehty
+- **IDLE-tarkistus (19.10. klo 00:49):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
+  PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, viimeisimmät
+  commitit ja puhdas työpuu tarkistettu; **IDLE: ei tehtäviä**. Kaikki päätetyt korkean prioriteetin bugit
+  ja käyttäjävaatimukset ovat toteutettuja ja testisuojattuja. Tuore varmennus: 1550 engine-, palvelin-
+  ja web-testiä sekä TypeScript-typecheck läpi; 26 Postgres-testiä ohitettiin ja 134 porttia avaavaa
+  palvelintestiä estyi yksinomaan sandboxin `listen EPERM 127.0.0.1` -kiellolla. Swift-paketin 282 testiä
+  läpi (2 oikean palvelimen integraatiotestiä ohitettiin ilman `KORTTIPELI_SERVER`-asetusta). Jäljellä ovat
+  vain Avoimet kysymykset -kohdan käyttäjän päätökset, julkaisuun tarvittavat ulkoiset valinnat sekä
+  sandboxin ulkopuolinen iOS:n `testHiddenFlip`-kuvasarjatarkistus. Sääntöjä tai sovelluskoodia ei muutettu
+  eikä uusia avoimia kysymyksiä syntynyt.
 - **IDLE-tarkistus (19.10. klo 00:16):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
   PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, CODEX_FIX_PROMPT, avoimet bugit,
   viimeisimmät commitit ja puhdas työpuu tarkistettu; **IDLE: ei tehtäviä**. Kaikki päätetyt korkean
