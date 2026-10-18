@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-18 12:46
+Päivitetty: 2026-10-18 13:18
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -1196,6 +1196,14 @@ Päivitetty: 2026-10-18 12:46
   livetarkistus ei käynnisty tässä sandboxissa: `xcrun simctl list devices available` päättyy ennen laitelistan
   lukemista CoreSimulatorService-yhteyden katkeamiseen ja simulaattorin lokihakemiston kirjoituskieltoon.
   Sääntöjä tai sovelluskoodia ei muutettu eikä uusia avoimia kysymyksiä syntynyt.
+- **IDLE-tarkistus (18.10. klo 13:18):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
+  PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, CODEX_FIX_PROMPT, avoimet bugit,
+  puhdas työpuu ja viimeisimmät toteutuscommitit tarkistettu; **IDLE: ei tehtäviä**. Kaikki päätetyt korkean
+  prioriteetin bugit ja käyttäjävaatimukset ovat toteutettuja ja testisuojattuja. Tuore varmennus: Paskahousun
+  engine- ja piilotietotestit 290/290, TypeScript-typecheck ja Swift-paketin 282/282 testiä läpi; 2 oikean
+  palvelimen Swift-integraatiotestiä ohitettiin ilman `KORTTIPELI_SERVER`-asetusta. iOS:n `testHiddenFlip`-
+  livetarkistus ei käynnisty tässä sandboxissa: CoreSimulatorService-yhteys katkeaa edelleen ennen laitelistan
+  lukemista. Sääntöjä tai sovelluskoodia ei muutettu eikä uusia avoimia kysymyksiä syntynyt.
 
 ## Seuraavaksi
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
