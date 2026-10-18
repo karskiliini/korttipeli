@@ -1,8 +1,15 @@
 # PROGRESS
 
-Päivitetty: 2026-10-18 13:51
+Päivitetty: 2026-10-18 14:21
 
 ## Tehty
+- **IDLE-tarkistus (18.10. klo 14:21):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
+  PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, viimeisimmät commitit
+  ja puhdas työpuu tarkistettu; **IDLE: ei tehtäviä**. Kaikki päätetyt korkean prioriteetin bugit ja
+  käyttäjävaatimukset ovat toteutettuja ja testisuojattuja. Jäljellä ovat vain Avoimet kysymykset -kohdan
+  käyttäjän päätökset, julkaisuun tarvittavat ulkoiset valinnat sekä sandboxin ulkopuolinen iOS:n
+  `testHiddenFlip`-kuvasarjatarkistus. Sääntöjä tai sovelluskoodia ei muutettu, uusia testejä ei tarvittu eikä
+  uusia avoimia kysymyksiä syntynyt.
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
   TypeScript strict + vitest, CI (`.github/workflows/ci.yml`: typecheck + testit). TS ajetaan Nodella
   suoraan (type stripping), ei käännösvaihetta.
