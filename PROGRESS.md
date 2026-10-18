@@ -1,8 +1,16 @@
 # PROGRESS
 
-Päivitetty: 2026-10-18 20:01
+Päivitetty: 2026-10-18 20:34
 
 ## Tehty
+- **IDLE-tarkistus (18.10. klo 20:34):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
+  PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, puhdas työpuu ja
+  viimeisimmät toteutuscommitit tarkistettu; **IDLE: ei tehtäviä**. Kaikki päätetyt korkean prioriteetin bugit
+  ja käyttäjävaatimukset ovat toteutettuja ja testisuojattuja. Jäljellä ovat vain Avoimet kysymykset -kohdan
+  käyttäjän päätökset, julkaisuun tarvittavat ulkoiset valinnat sekä sandboxin ulkopuolinen iOS:n
+  `testHiddenFlip`-kuvasarjatarkistus. Tuore yritys pysähtyi ennen testin käynnistymistä: `xcrun simctl list
+  devices available` menetti CoreSimulatorService-yhteyden ennen laitelistan lukemista. Sääntöjä tai
+  sovelluskoodia ei muutettu, uusia testejä ei tarvittu eikä uusia avoimia kysymyksiä syntynyt.
 - **IDLE-tarkistus (18.10. klo 20:01):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
   PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, CODEX_FIX_PROMPT, avoimet bugit,
   viimeisimmät commitit ja puhdas työpuu tarkistettu; **IDLE: ei tehtäviä**. Kaikki päätetyt korkean
@@ -1291,7 +1299,6 @@ Päivitetty: 2026-10-18 20:01
   livetarkistus ei käynnisty tässä sandboxissa: `xcrun simctl list devices available` katkeaa edelleen
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
-
 ## Seuraavaksi
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
   `paskahousu:0000000200000000000000000000000000000000000000000000000000000000` sandboxin ulkopuolella ja tarkista kuvasarjasta,
