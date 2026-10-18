@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-18 00:16
+Päivitetty: 2026-10-18 08:17
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -1126,6 +1126,18 @@ Päivitetty: 2026-10-18 00:16
   kysymyksiä syntynyt. Tuore varmennus: 566 kohdennettua engine/server/web-regressiotestiä, TypeScript-typecheck,
   web-build ja Swift-paketin 282 testiä läpi; 2 oikean palvelimen Swift-integraatiotestiä ohitettiin ilman
   `KORTTIPELI_SERVER`-asetusta.
+- **IDLE-tarkistus (18.10. klo 08:17):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
+  PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, CODEX_FIX_PROMPT, avoimet bugit,
+  puhdas työpuu ja viimeisimmät toteutuscommitit tarkistettu; **IDLE: ei tehtäviä**. Kaikki päätetyt korkean
+  prioriteetin bugit ja käyttäjävaatimukset ovat toteutettuja ja testisuojattuja. Jäljellä ovat vain Avoimet
+  kysymykset -kohdan käyttäjän päätökset, julkaisuun tarvittavat ulkoiset valinnat ja sandboxin ulkopuolinen
+  iOS:n `testHiddenFlip`-kuvasarjatarkistus. Sääntöjä tai sovelluskoodia ei muutettu eikä uusia avoimia
+  kysymyksiä syntynyt. Tuore varmennus: 28 kohdennettua engine/server/web-regressiotestiä ja Swift-paketin
+  282 testiä läpi (2 oikean palvelimen integraatiotestiä ohitettiin); TypeScript-typecheck, web-build ja
+  projektikoodin lint läpi (0 virhettä, 22 ennestään tunnettua varoitusta). Täysi `npm test` sai 1541 testiä
+  läpi ja ohitti 26 PostgreSQL-testiä; 134 palvelinintegraatiotestiä estyi sandboxin `listen EPERM` -kiellolla.
+  Rinnakkaisajon 9 aikakatkaisua ajettiin erikseen yhdellä työntekijällä, ja kaikki menivät läpi. Koko repositorion
+  lintissä säilyy ennestään tunnettu projektin ulkopuolinen `.remember/tmp/last-ndc.ts`-virhe.
 
 ## Seuraavaksi
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
