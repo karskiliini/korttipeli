@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-18 08:49
+Päivitetty: 2026-10-18 09:18
 
 ## Tehty
 - **0.1 Monorepo:** npm workspaces (`engine/`, `shared/protocol/`, `server/`; `ios/` ja `web/` varattu),
@@ -1146,6 +1146,13 @@ Päivitetty: 2026-10-18 08:49
   `testHiddenFlip`-kuvasarjatarkistus. Tuore yritys pysähtyi ennen testin käynnistymistä: `xcrun simctl list
   devices available` menetti CoreSimulatorService-yhteyden ennen laitelistan lukemista. Sääntöjä tai
   sovelluskoodia ei muutettu, uusia testejä ei tarvittu eikä uusia avoimia kysymyksiä syntynyt.
+- **IDLE-tarkistus (18.10. klo 09:18):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
+  PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, CODEX_FIX_PROMPT, avoimet bugit,
+  puhdas työpuu ja viimeisimmät toteutuscommitit tarkistettu; **IDLE: ei tehtäviä**. Päätetyt korkean
+  prioriteetin bugit ja käyttäjävaatimukset ovat toteutettuja ja testisuojattuja. Jäljellä ovat vain Avoimet
+  kysymykset -kohdan käyttäjän päätökset, julkaisuun tarvittavat ulkoiset valinnat sekä sandboxin ulkopuolinen
+  iOS:n `testHiddenFlip`-kuvasarjatarkistus. Sääntöjä tai sovelluskoodia ei muutettu, testejä ei ajettu
+  uudelleen eikä uusia avoimia kysymyksiä syntynyt.
 
 ## Seuraavaksi
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
