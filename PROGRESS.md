@@ -1,8 +1,20 @@
 # PROGRESS
 
-Päivitetty: 2026-10-19 07:38
+Päivitetty: 2026-10-19 08:11
 
 ## Tehty
+- **IDLE-tarkistus (19.10. klo 08:11):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
+  PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, toteutusvastineet,
+  viimeisimmät commitit ja puhdas työpuu tarkistettu; **IDLE: ei tehtäviä**. CODEX_QUEUE:n kohdat 1–7 ja
+  kaikki päätetyt korkean prioriteetin bugit ovat toteutettuja ja testisuojattuja. Tuore varmennus: 1550
+  engine-, palvelin- ja web-testiä läpi, 26 Postgres-testiä ohitettu; 134 porttia avaavaa palvelintestiä
+  estyi yksinomaan sandboxin `listen EPERM 127.0.0.1` -kiellolla. TypeScript-typecheck ja web-tuotantokäännös
+  läpi. Swift-paketin 282 testiä läpi (2 oikean palvelimen integraatiotestiä ohitettiin ilman
+  `KORTTIPELI_SERVER`-asetusta). iOS:n `testHiddenFlip`-livetarkistus ei käynnisty tässä sandboxissa:
+  `xcrun simctl list devices available` katkeaa edelleen CoreSimulatorService-yhteysvirheeseen ennen
+  laitelistan lukemista. Jäljellä ovat vain Avoimet kysymykset -kohdan käyttäjän päätökset, julkaisuun
+  tarvittavat ulkoiset valinnat sekä sandboxin ulkopuolinen kuvasarjatarkistus. Sääntöjä tai sovelluskoodia
+  ei muutettu, uusia testejä ei tarvittu eikä uusia avoimia kysymyksiä syntynyt.
 - **IDLE-tarkistus (19.10. klo 07:38):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
   PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, toteutusvastineet,
   viimeisimmät commitit ja puhdas työpuu tarkistettu; **IDLE: ei tehtäviä**. CODEX_QUEUE:n kohdat 1–7 ja
