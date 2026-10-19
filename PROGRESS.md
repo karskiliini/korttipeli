@@ -1,8 +1,21 @@
 # PROGRESS
 
-Päivitetty: 2026-10-19 10:19
+Päivitetty: 2026-10-19 10:54
 
 ## Tehty
+- **IDLE-tarkistus (19.10. klo 10:54):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
+  PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, CODEX_FIX_PROMPT, avoimet bugit,
+  toteutusvastineet, viimeisimmät commitit ja puhdas työpuu tarkistettu; **IDLE: ei tehtäviä**. Edellisen
+  tarkistuksen jälkeen sovelluskoodi ei ole muuttunut, ja CODEX_QUEUE:n kohdat 1–7 sekä päätetyt korkean
+  prioriteetin bugit ovat toteutettuja ja testisuojattuja. Tuore varmennus: koko `npm test` ajoi 1550 testiä
+  läpi ja ohitti 26 PostgreSQL-testiä; 134 porttia avaavaa palvelintestiä estyi yksinomaan sandboxin
+  `listen EPERM 127.0.0.1` -kiellolla. Rajatummassa engine/shared/server/web-ajossa 1519 testiä meni läpi,
+  26 PostgreSQL-testiä ohitettiin ja vain kaksi mukaan osunutta HTTP-webpush-testiä estyi samalla porttikiellolla.
+  TypeScript-typecheck, web-tuotantokäännös ja projektikoodin lint läpi (0 virhettä, 22 ennestään tunnettua
+  `any`-varoitusta). Swift-paketin 282 testiä läpi; 2 oikean palvelimen integraatiotestiä ohitettiin ilman
+  `KORTTIPELI_SERVER`-asetusta. Jäljellä ovat vain Avoimet kysymykset -kohdan käyttäjän päätökset, julkaisuun
+  tarvittavat ulkoiset valinnat sekä sandboxin ulkopuolinen iOS:n `testHiddenFlip`-kuvasarjatarkistus. Casinon
+  pakollista ottoa tai Paskahousun avointa ässä/10-perussääntöä ei muutettu, eikä uusia avoimia kysymyksiä syntynyt.
 - **IDLE-tarkistus (19.10. klo 10:19):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
   PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, toteutusvastineet,
   viimeisimmät commitit ja puhdas työpuu tarkistettu; **IDLE: ei tehtäviä**. Edellisen, klo 09:48 tehdyn
