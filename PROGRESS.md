@@ -1,8 +1,20 @@
 # PROGRESS
 
-Päivitetty: 2026-10-20 14:15
+Päivitetty: 2026-10-20 14:45
 
 ## Tehty
+- **IDLE-tarkistus (20.10. klo 14:45):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
+  PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, toteutusvastineet,
+  viimeisimmät commitit ja puhdas työpuu tarkistettu; **IDLE: ei tehtäviä**. Edellisen tarkistuksen jälkeen
+  sovelluskoodi ei ole muuttunut; viimeinen engineä, palvelinta, jaettua protokollaa, webiä tai iOS:ää muuttanut
+  commit on edelleen `b1481c2` (16.10.). CODEX_QUEUE:n kohdat 1–7 ja päätetyt korkean prioriteetin bugit ovat
+  toteutettuja ja testisuojattuja. Jäljellä ovat vain Avoimet kysymykset -kohdan käyttäjän päätökset,
+  julkaisuun tarvittavat ulkoiset valinnat sekä sandboxin ulkopuolinen iOS:n `testHiddenFlip`-kuvasarjatarkistus.
+  Tuore varmennus: TypeScript-typecheck ja Swift-paketin 282/282 testiä läpi; 2 oikean palvelimen Swift-testiä
+  ohitettiin ilman `KORTTIPELI_SERVER`-asetusta. TypeScriptin täysi ajo sai 1550 testiä läpi ja ohitti 26
+  PostgreSQL-testiä; 134 porttia avaavaa palvelinintegraatiotestiä estyi yksinomaan sandboxin `listen EPERM
+  127.0.0.1` -kiellolla. Casinon pakollista ottoa tai Paskahousun avointa ässä/10-perussääntöä ei muutettu,
+  eikä uusia avoimia kysymyksiä syntynyt.
 - **IDLE-tarkistus (20.10. klo 14:15):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
   PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, toteutusvastineet,
   viimeisimmät commitit ja puhdas työpuu tarkistettu; **IDLE: ei tehtäviä**. Edellisen tarkistuksen jälkeen
