@@ -1,8 +1,17 @@
 # PROGRESS
 
-Päivitetty: 2026-10-20 15:51
+Päivitetty: 2026-10-20 16:23
 
 ## Tehty
+- **IDLE-tarkistus (20.10. klo 16:23):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
+  PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, toteutusvastineet,
+  viimeisimmät commitit ja puhdas työpuu tarkistettu; **IDLE: ei tehtäviä**. Edellisen tarkistuksen jälkeen
+  sovelluskoodi tai vaatimukset eivät ole muuttuneet; viimeinen engineä, palvelinta, jaettua protokollaa, webiä
+  tai iOS:ää muuttanut commit on edelleen `b1481c2` (16.10.). CODEX_QUEUE:n kohdat 1–7 ja päätetyt korkean
+  prioriteetin bugit ovat toteutettuja ja testisuojattuja. Jäljellä ovat vain Avoimet kysymykset -kohdan
+  käyttäjän päätökset, julkaisuun tarvittavat ulkoiset valinnat sekä sandboxin ulkopuolinen iOS:n
+  `testHiddenFlip`-kuvasarjatarkistus. Casinon pakollista ottoa tai Paskahousun avointa ässä/10-perussääntöä
+  ei muutettu. Sovelluskoodia ei muutettu, joten testejä ei ajettu uudelleen; uusia avoimia kysymyksiä ei syntynyt.
 - **IDLE-tarkistus (20.10. klo 15:51):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
   PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, toteutusvastineet,
   viimeisimmät commitit ja puhdas työpuu tarkistettu; **IDLE: ei tehtäviä**. Edellisen tarkistuksen jälkeen
