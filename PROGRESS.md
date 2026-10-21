@@ -1987,12 +1987,20 @@ Päivitetty: 2026-10-21 17:16
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- IDLE: ei tehtäviä (21.10. klo 18:30). Kaikki jäljellä olevat kohdat odottavat käyttäjän päätöstä (Avoimet kysymykset, Vaatii käyttäjän).
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
   `paskahousu:0000000200000000000000000000000000000000000000000000000000000000` sandboxin ulkopuolella ja tarkista kuvasarjasta,
   että kortti lähtee piilopaikasta, kääntyy pinoon eikä lennä kahdesti. Testireitti, piilokortin painikesuodatin ja
   demokirjautuminen on korjattu; 15.10. klo 23:28 uusi yritys pysähtyi taas CoreSimulatorServiceen ennen testin käynnistymistä.
   Puhtaat iOS-testit kattavat tapahtumaketjun ja Reduce Motionin. Webin vastaava tarkistus on valmis
   (3ded3bf, 744fa7d–2588ced).
+  **21.10. klo 17:30–18:30 (Claude, sonnet-aliagentti):** simulaattori toimii nyt (iPhone 17 Pro, iOS 26.5). Ajo:
+  palvelin `KP_DEV_SEEDS=<siemen> PORT=18477 node src/main.ts`, testi `TEST_RUNNER_KP_LIVE=1 TEST_RUNNER_KP_SERVER=ws://localhost:18477
+  TEST_RUNNER_KP_SHOTS=… xcodebuild test … -only-testing:KorttipeliUITests/LiveUITests/testHiddenFlip` (KP_*-muuttujat
+  `TEST_RUNNER_`-etuliitteellä, Reduce Motion `TEST_RUNNER_KP_REDUCE_MOTION=1`). Kolme ajoa (enintään 55 min): testi pelaa oikein, mutta
+  botti voittaa ennen kuin pelaaja pääsee piilokortteihin (botin satunnaisuus, kiinteä siemen ei riitä), ja yksi peli kestää 13–15 min.
+  Kuvasarjaa ei syntynyt. Koodia ei muutettu. Livetarkistus vaatii kiinteän DEV-lopputilanteen (kädet ja avoimet pöytäkortit
+  jo pelattu) tai botin, joka ei voita ennen piilokortteja. Tätä ei ole päätetty, ks. Avoimet kysymykset.
 - Codexin hiekkalaatikko (workspace-write) estää porttien avauksen, Chromiumin ja git-commitin → livetarkistukset Claude-aliagentille, commitit orkestroija.
 - iOS `testSwipeSelect` ajettu 15.10. klo 18:56 (iPhone 17 Pro): läpi, kaksi 7:ää korostuu liukuman aikana ja lyödään pinoon (/tmp/kps/sw).
 - **Paskahousu: kuvakortit vasta 7:n päälle + lyönti pakasta aina (15.10. klo 16:40, ed823b6):** `minRankForFaceCards` oletus 7
@@ -2038,6 +2046,8 @@ Päivitetty: 2026-10-21 17:16
 - Kasino: rakennuskasino toteutettu mutta piilotettu (`hidden`), koska säännöt ovat muistinvaraisia.
 
 ## Avoimet kysymykset
+- iOS `testHiddenFlip` -livetarkistus: tehdäänkö palvelimelle DEV-tila, joka aloittaa paskahousun piilokorttivaiheesta? Ilman sitä
+  livetarkistus ei onnistu (21.10.). Web on tarkistettu, ja iOS-yksikkötestit kattavat tapahtumaketjun.
 - Paskahousu: strictBurners poistettu (15.10.), käytös ennallaan — jääkö "ässä vain kuvien päälle / 10 kaataa 2–9" perussäännöksi ilman asetusta?
 - Kasino: pakollinen otto — varmistettava käyttäjältä.
 - Tietosuojaselosteen paikkamerkit (jätetään auki julkaisuun asti, päätös 18.10): rekisterinpitäjä, tukisähköposti, URL, hosting/tietokannan sijainti (EU-siirrot), ikäraja.
