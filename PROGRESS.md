@@ -1,8 +1,21 @@
 # PROGRESS
 
-Päivitetty: 2026-10-21 08:57
+Päivitetty: 2026-10-21 09:30
 
 ## Tehty
+- **IDLE-tarkistus (21.10. klo 09:30):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
+  PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, toteutusvastineet,
+  viimeisimmät commitit ja puhdas työpuu tarkistettu; **IDLE: ei tehtäviä**. Edellisen tarkistuksen jälkeen
+  sovelluskoodi tai vaatimukset eivät ole muuttuneet; viimeinen engineä, palvelinta, jaettua protokollaa, webiä
+  tai iOS:ää muuttanut commit on edelleen `b1481c2` (16.10.). CODEX_QUEUE:n kohdat 1–7 ja päätetyt korkean
+  prioriteetin bugit ovat toteutettuja ja testisuojattuja. Tuore varmennus: 1452 engine-, shared-, web- ja
+  portitonta palvelintestiä läpi sekä TypeScript-typecheck läpi; mukaan valitut 11 porttia avaavaa
+  palvelintestiä estyivät yksinomaan sandboxin `listen EPERM 127.0.0.1` -kiellolla. Swift-paketin 282 testiä
+  läpi ja 2 oikean palvelimen integraatiotestiä ohitettiin ilman `KORTTIPELI_SERVER`-asetusta. iOS:n
+  `testHiddenFlip`-livetarkistus ei käynnistynyt: CoreSimulatorService-yhteys katkesi ennen laitelistan lukemista
+  ja sandbox esti simulaattorilokin kirjoittamisen. Jäljellä ovat vain Avoimet kysymykset -kohdan käyttäjän
+  päätökset, julkaisuun tarvittavat ulkoiset valinnat sekä sandboxin ulkopuolinen kuvasarjatarkistus. Casinon
+  pakollista ottoa tai Paskahousun avointa ässä/10-perussääntöä ei muutettu, eikä uusia avoimia kysymyksiä syntynyt.
 - **IDLE-tarkistus (21.10. klo 08:57):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
   PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit, toteutusvastineet,
   viimeisimmät commitit ja puhdas työpuu tarkistettu; **IDLE: ei tehtäviä**. Edellisen tarkistuksen jälkeen
