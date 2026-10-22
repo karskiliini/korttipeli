@@ -1995,6 +1995,9 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- **UUSI SÄÄNTÖ (käyttäjä 22.10. klo 14:22): Risti-seiskan ässän arvo.** Pöytäasetus A=1 (oletus) / A=14 / valitaan pelin
+  aikana (ensimmäinen 2:n tai K:n pelaaja valitsee, koskee kaikkia maita, näkyy kaikille). Sulkeutuminen valinnan mukaan.
+  Moottori (valinta osana siirtoa, sama boteille), pöytäasetus, sääntöopas, UI-valinta, testit. Ks. rules/risti-seiska.md "Ässän arvo".
 - **UUSI SÄÄNTÖ (käyttäjä 22.10. klo 14:21): Risti-seiskan viitosen ehto.** Maan 5 laillinen vasta kun saman maan 6 ja 8 on
   pelattu; sen jälkeen molemmat suunnat vapaat. Moottorin validointi (sama boteille), sääntöopas, testit.
   Ks. rules/risti-seiska.md "Viitosen ehto".

@@ -44,3 +44,13 @@
 - Maan **5** saa lyödä vasta, kun saman maan **6 ja 8** on molemmat pelattu. Sen jälkeen molemmat suunnat ovat vapaat:
   alapäätä (5, 4, ... A) ja yläpäätä (9, ... K) voi jatkaa toisistaan riippumatta.
 - Ennen ehdon täyttymistä 5 ei ole laillinen siirto (moottori hylkää sen ja käyttöliittymä ei korosta sitä pelattavaksi).
+
+## Ässän arvo (pöytäasetus, käyttäjä 22.10. klo 14:22, tarkentaa edellisiä ässäkohtia)
+- Pöytäasetus "Ässän arvo": **A = 1** (OLETUS, käyttäjä 22.10. 14:18 "A on 1 tässä pelissä"), **A = 14** tai
+  **valitaan pelin aikana**.
+- A = 1: ässä on alapään viimeinen (… 2, A); A sulkee A–6, K sulkee 8–K.
+- A = 14: ässä on yläpään viimeinen (… K, A); A sulkee 8–A, ja 2 sulkee alapään 2–6.
+- Valitaan pelin aikana: ensimmäinen pelaaja, joka pelaa minkä tahansa maan **2:n tai K:n**, valitsee samalla siirrolla,
+  onko ässä 1 vai 14. Valinta koskee kaikkia maita loppupelin ajan ja näytetään kaikille pelaajille selvästi (ilmoitus
+  + pysyvä merkintä pöydällä). Ennen valintaa ässää ei voi pelata. Botit tekevät valinnan saman rajapinnan kautta.
+- Sarjan sulkeutumis- ja viitosen ehto -säännöt toimivat valitun ässän arvon mukaan.
