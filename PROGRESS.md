@@ -2013,6 +2013,13 @@ Päivitetty: 2026-10-22 12:50
   - **Laajennus (käyttäjä 15:59): kortit katoilevat muutenkin merkillisesti pöydässä.** Tee yleinen tarkistus: yksikään pöydällä, pinossa tai kädessä näkyvä kortti ei saa kadota tai välähtää tilapäivityksen, animaation alun tai lopun, uudelleenrenderöinnin tai React-avaimen vaihtumisen takia. Kortin näkyvyys vaihtuu vain, kun peli niin vaatii (kaato, nosto, kääntö). Lisää e2e- tai kuvasarjatesti, joka havaitsee välähdykset (esim. kortin elementti puuttuu framesta, jossa sen pitäisi näkyä).
   - **Laajennus (käyttäjä 15:59): välillä kortteja katoaa myös omasta kädestä eri peleissä.** Selvitä, katoaako kortti vain näkymästä (renderöinti, viuhkan asettelu, raahaus, lajittelu, nostoanimaation välitila) vai myös tilasta (palvelimen state ja asiakkaan state eri mieltä). Vertaa kättä palvelimen tilaan jokaisen siirron jälkeen DEV-tarkistuksella ja lokita poikkeamat. Korjaa juurisyy ja lisää regressiotesti.
 
+- **22.10. klo 21:45: kuvasarjat.** Web (`filmstrip.mjs`, automaattiset väittämät: ei kahta lentoa eri siirroista, ei
+  välähdyksiä, ei DEV-varoituksia): kaikki 11 kaatoskenaariota 1280/390 px + 2 bottia 1280/390 px (40 s) **OK**
+  (/tmp/kpweb-2120, /tmp/kpweb-2135); kaatosarja tarkistettu myös silmämääräisesti (burn10). iOS-simulaattori
+  (/tmp/kpios-2120): burn10 silmämääräisesti OK (lento → Kaato!-banneri → kokoaminen → liuku pois). **Ajurivika:**
+  monikorttiskenaarioissa (four-multi, four-all, out-four) UITest napautti "Nosta pino" lyönnin sijaan (Lyö-nappia ei
+  löytynyt) → kaato jäi todentamatta. Sonnet korjaa ajurin (ei koskaan fallbackia "Nosta pino"), ajaa nämä 3 + iOS 2 bottia
+  uudelleen. 21c66d8: `KP_PLAY_RANK=button:<otsikko>`.
 - **22.10. klo 21:20: web- ja iOS-haarat mergetty (253dfe9).** Web a42743 (aloitusjaon nippu, piilotukset composeFramen
   kautta, DEV-tarkistukset orpopiilotus/puuttuva kohde/rajat, filmstrip.mjs, lennon clamp, Valepaskan kaatonippu) ja iOS ad8e4f
   (dev.checkResult, kympin pulssi, neljän liu'utus, pinon paikka + kaatobanneri, UITests KP_PLAY_RANK). Mainissa: typecheck ok,
