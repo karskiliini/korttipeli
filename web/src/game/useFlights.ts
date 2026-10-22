@@ -8,6 +8,7 @@ import { lookup, measurePileCards, snapshotRects } from './flightDom.ts';
 import { devCheck, outOfViewport, reportDev } from './devCheck.ts';
 import type { Rect, RectMap } from './flightDom.ts';
 import { pickUpHoldFrom } from './burn.ts';
+import { DISCARD_ANCHOR } from './tableLayout.ts';
 import type { BurnPileCard, BurnPlan } from './burnSequence.ts';
 import { CARD_FLIGHT_MS, handGrowthFlights, initialDealFlights } from './flights.ts';
 import type { Anchor, Flight } from './flights.ts';
@@ -281,7 +282,7 @@ export function useFlights(args: {
         const m = root2 ? snapshotRects(root2) : new Map<string, Rect>();
         const pileRect = m.get('pile:pile') ?? null;
         const cards = stackCardsFor(root2 ? measurePileCards(root2, 'pile') : [], plan.pile, pileRect);
-        setBurn((cur) => (cur && cur.n === n ? { ...cur, phase: 'gather', stack: { cards, center: pileRect, target: m.get('offTable') ?? null } } : cur));
+        setBurn((cur) => (cur && cur.n === n ? { ...cur, phase: 'gather', stack: { cards, center: pileRect, target: m.get(DISCARD_ANCHOR) ?? null } } : cur));
       });
       at(plan.endAt, () => setBurn((cur) => (cur && cur.n === n ? null : cur)));
     }

@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { ANIM } from '@korttipeli/protocol';
 import type { BurnState } from '../game/useFlights.ts';
 import { DEFAULT_CARD_W } from '../game/flightDom.ts';
+import { slideVector } from '../game/tableLayout.ts';
 import { CardImage } from './CardView.tsx';
 import '../burn.css';
 
@@ -46,8 +47,8 @@ export function BurnStack({ burn, finnish, fourColor }: { burn: BurnState; finni
         anims.push(fl.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(180deg)' }], { duration: flip, delay: gather, easing: 'ease-in-out', fill: 'both' }));
       }
     });
-    const dx = !reduced && target ? target.cx - center.cx : 0;
-    const dy = !reduced && target ? target.cy - center.cy : 0;
+    // Suunta lasketaan aina pinon keskipisteestä kaatopakan ankkuriin (tableLayout.ts); Reduce Motion: häivytys paikallaan.
+    const { dx, dy } = reduced ? { dx: 0, dy: 0 } : slideVector(center, target);
     anims.push(stackEl.animate(
       [
         { transform: 'translate(0px, 0px)', opacity: 1, offset: 0 },
