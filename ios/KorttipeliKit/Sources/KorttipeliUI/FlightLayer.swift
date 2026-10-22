@@ -73,6 +73,8 @@ struct FlightOverlay: View {
     let anchors: [String: Anchor<CGRect>]
     let mySeat: Int?
     var finnishIndex = false
+    /// Heitetyn kortin loppukiertymä (asteina) pinossa: lento päättyy samaan asentoon kuin kortti pinossa.
+    var landingDegrees: (_ card: Card, _ pileID: String) -> Double = { _, _ in 0 }
     var onLand: (_ batch: Int, _ flight: Int) -> Void = { _, _ in }
     @State private var rects = FlightRects()
 
@@ -88,7 +90,8 @@ struct FlightOverlay: View {
                                 flight: flight,
                                 from: shifted(a, flight.fromOffset),
                                 to: shifted(b, flight.toOffset),
-                                finnishIndex: finnishIndex
+                                finnishIndex: finnishIndex,
+                                endRotation: endRotation(flight.to)
                             ) { onLand(batch.id, flight.id) }
                         }
                     }
@@ -114,6 +117,11 @@ struct FlightOverlay: View {
         return nil
     }
 
+    private func endRotation(_ e: FlightEndpoint) -> Double {
+        if case .card(let card, let fallback) = e, let id = fallback.pileID { return landingDegrees(card, id) }
+        return 0
+    }
+
     private func rect(_ k: String, source: Bool) -> CGRect? { source ? rects.source(k) : rects.target(k) }
 
     private func shifted(_ point: CGPoint, _ offset: FlightOffset) -> CGPoint {
@@ -126,6 +134,8 @@ struct FlyingCardView: View {
     let from: CGPoint
     let to: CGPoint
     var finnishIndex = false
+    /// Kiertymä asteina lennon lopussa (heitetty kortti).
+    var endRotation: Double = 0
     var onLand: () -> Void = {}
     /// 0 = odottaa, 1 = lähdössä (näkyy lähteellä), 2 = perillä, 3 = valmis.
     @State private var phase = 0
@@ -179,6 +189,7 @@ struct FlyingCardView: View {
             }
         }
         .scaleEffect(phase == 2 ? (flight.endScale ?? (flight.emphasis ? 1.0 : 0.8)) : flight.startScale)
+        .rotationEffect(.degrees(phase == 2 ? endRotation : 0))
         .position(phase >= 2 ? to : (frozenFrom ?? from))
         .opacity(phase == 1 || phase == 2 ? 1 : 0)
         .allowsHitTesting(false)

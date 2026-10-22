@@ -128,6 +128,7 @@ struct PileStackView: View {
     @Environment(\.redKingReveal) private var redKingReveal
     @Environment(\.captureHighlight) private var captureHighlight
     @Environment(\.hiddenArrivals) private var hiddenArrivals
+    @Environment(\.throwContext) private var throwContext
     @Environment(\.pileTaps) private var pileTaps
     @Environment(\.kpReduceMotion) private var reduceMotion
     @State private var hovering = false
@@ -222,12 +223,17 @@ struct PileStackView: View {
                 let pick = (tablePick?.pileID == pile.id && tablePick?.playable.contains(pair.1) == true) ? tablePick : nil
                 let isSel = pick?.selected.contains(i) == true
                 let mark = CaptureChoice.affects(pileID: pile.id) ? CaptureChoice.mark(pair.1, preview: captureHighlight?.preview) : nil
+                // Heitetty kortti: deterministinen kiertymä ja siirtymä (lyöjän suuntaan); ankkuri on ennen siirtymää,
+                // joten lennon loppupiste osuu kortin lopulliseen paikkaan.
+                let pose = throwContext?.pose(pileID: pile.id, card: pair.1, index: i, cardWidth: cardWidth)
                 CardFaceView(card: pair.1, width: cardWidth, finnishIndex: finnishIndex, dimmed: mark == .left)
                     .overlay {
                         if mark == .taken {
                             RoundedRectangle(cornerRadius: cardWidth * 0.1, style: .continuous).strokeBorder(Color.yellow, lineWidth: 3)
                         }
                     }
+                    .rotationEffect(.degrees(pose?.degrees ?? 0))
+                    .offset(x: CGFloat(pose?.dx ?? 0), y: CGFloat(pose?.dy ?? 0))
                     .flightAnchor("card:\(pair.1.code)")
                     .opacity(hiddenArrivals.isHidden(pair.1, in: pile.id) ? 0 : 1)
                     .cardMatch(id: pair.0, in: namespace)

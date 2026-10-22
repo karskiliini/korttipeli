@@ -8436,6 +8436,23 @@
         }
       }
     },
+    "srv.table.badPileInspect": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Virheellinen pileInspect-asetus"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid pileInspect setting"
+          }
+        }
+      }
+    },
     "srv.table.tooManyOwn": {
       "extractionState": "manual",
       "localizations": {

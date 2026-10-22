@@ -122,7 +122,7 @@ enum FlightPlanner {
     static let collectTime = 0.45
     /// Jaon korttiporrastus ja yläraja kierroksille.
     static let dealGap = 0.05
-    static let maxDealRounds = 13
+    static let maxDealRounds = 30
     /// Jaon yhteenveto avautuu animaatioiden jälkeen näin viiveellä.
     static let dealSummaryDelay = 1.5
 
@@ -132,6 +132,19 @@ enum FlightPlanner {
         "pickUp", "burn", "reveal", "swap", "exchange", "takeTrump", "trickWon", "trick", "give", "giveCard", "take", "takeCard",
         "reshuffle", "lappuPenalty", "playFromDeck", "tryDeck", "seven",
     ]
+
+    /// Reduce Motion: lennot jätetään pois, mutta lyöty kortti näytetään hetken suurena ja tikin pysähdys säilyy
+    /// (liike korvataan lähes hetkellisellä siirrolla; viiveet ja pitoajat säilyvät).
+    static let reducedMotionTypes: Set<String> = ["play", "seven", "trail", "trickWon", "trick"]
+    static let reducedFlightTime = 0.02
+
+    static func reduced(_ f: CardFlight) -> CardFlight {
+        var g = f
+        g.duration = reducedFlightTime
+        g.flip = false
+        g.flipToBack = false
+        return g
+    }
 
     /// Tapahtumatyypit, joilla ei ole korttiliikettä (ilmoitukset, pisteet, vuorot) tai jotka animoidaan muualla
     /// (`deal`/`hand`: jako johdetaan käden koon kasvusta, `handGrowth`).
@@ -177,7 +190,7 @@ enum FlightPlanner {
         var revealEnd = 0.0
         for e in evs {
             let type = e["type"]?.stringValue
-            if reduceMotion, type != "capture" { continue }
+            if reduceMotion, type != "capture", !reducedMotionTypes.contains(type ?? "") { continue }
             let revealedNow = revealed
             revealed = nil
             if type == "reveal", let p = e["player"]?.intValue, e["fromDeck"]?.boolValue == true || e["hidden"]?.boolValue == true,
@@ -191,6 +204,7 @@ enum FlightPlanner {
             var fs = type == "capture"
                 ? captureFlights(for: e, context: ctx, reduceMotion: reduceMotion)
                 : flights(for: e, context: ctx, extra: extra, cap: capped ? maxCardsPerEvent : Int.max)
+            if reduceMotion, type != "capture" { fs = fs.map(reduced) }
             if let r = revealedNow, e["player"]?.intValue == r.player {
                 if type == "play", e["cards"]?.arrayValue?.compactMap({ $0.stringValue.flatMap(Card.init) }) == [r.card] {
                     // Paljastuksen lento kattoi jo kortin matkan pinoon: ei toista lentoa pelaajan kädestä.
@@ -248,7 +262,7 @@ enum FlightPlanner {
         }
         for pile in view.piles where pile.id == "table" || pile.id.hasPrefix("hidden-") || pile.id.hasPrefix("table-") {
             let visible = pile.visibleCards
-            for k in 0..<min(max(pile.count, visible.count), 8) {
+            for k in 0..<min(max(pile.count, visible.count), 30) {
                 flights.append(CardFlight(id: flights.count, from: deck, to: .pile(pile.id), card: k < visible.count ? visible[k] : nil, delay: t))
                 t += dealGap
             }
@@ -350,6 +364,12 @@ enum FlightPlanner {
                 return zip(cs, dests).map { card, dest in flipped(CardFlight(id: 0, from: deck, to: dest, card: card, delay: 0)) }
             }
             let sources = cs.map { handSource($0, player: p, context: c) }
+            // Oma lyönti: vain yksi kortti, suoraan käsistä pöytään. Suurennettu kopio lyöjän paikalla vain muiden lyönneissä.
+            if p == c.mySeat {
+                return zip(zip(sources, cs), dests).map { pair, dest in
+                    CardFlight(id: 0, from: pair.0, to: dest, card: pair.1, delay: 0)
+                }
+            }
             return showcase(player: p, sources: sources, cards: cs, dests: dests)
         case "tryDeck":
             return []

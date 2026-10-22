@@ -330,6 +330,24 @@ final class LiveUITests: XCTestCase {
         XCTFail("ei nostoa")
     }
 
+    /// Videokuvaukseen (`xcrun simctl io booted recordVideo`): käynnistää demon ja pelaa omat vuorot ilman kuvakaappauksia,
+    /// jotta jako, lyönnit ja tikkipinot tallentuvat videolle. KP_DEMO, KP_TOUR_SECONDS (oletus 60).
+    func testWatchVideo() {
+        launch(ProcessInfo.processInfo.environment["KP_DEMO"] ?? "ristikontra")
+        let end = Date().addingTimeInterval(Double(ProcessInfo.processInfo.environment["KP_TOUR_SECONDS"] ?? "") ?? 60)
+        while Date() < end {
+            if app.staticTexts["Sinun vuorosi"].exists {
+                if let b = moveButtons().first, handCards().isEmpty { b.tap(); wait(0.5); continue }
+                for c in handCards() {
+                    c.tap(); wait(0.2)
+                    if let b = moveButtons().first { b.tap(); break }
+                    c.tap()
+                }
+            }
+            wait(0.5)
+        }
+    }
+
     func testAnimTour() {
         launch(ProcessInfo.processInfo.environment["KP_DEMO"] ?? "paskahousu:ruotsalainen:2")
         wait(4); shot("anim-000")

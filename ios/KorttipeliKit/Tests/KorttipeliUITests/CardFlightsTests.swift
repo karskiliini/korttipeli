@@ -326,7 +326,10 @@ struct CardFlightPlanTests {
         let reduced = FlightPlanner.flights(for: e, context: kasino, reduceMotion: true)
         #expect(!reduced.isEmpty && reduced.allSatisfy { $0.duration <= 0.12 })
         #expect(FlightPlanner.batch(id: 1, events: e, context: kasino, reduceMotion: true) != nil)
-        #expect(FlightPlanner.flights(for: [ev(["type": "trail", "player": 1, "card": "7H"])], context: kasino, reduceMotion: true).isEmpty)
+        // Lyöty kortti näytetään silti hetken suurena (ei lentoa, pitoaika säilyy).
+        let trail = FlightPlanner.flights(for: [ev(["type": "trail", "player": 1, "card": "7H"])], context: kasino, reduceMotion: true)
+        #expect(!trail.isEmpty && trail.allSatisfy { $0.duration <= 0.05 })
+        #expect(trail.contains { $0.endScale == FlightPlanner.showcaseScale })
     }
 
     @Test func staticEventsHaveNoFlights() {
@@ -805,8 +808,11 @@ struct AnimationAuditFlightTests {
         #expect(m.before(eventCount: 0)["trick"] == [Card("AS")!])
     }
 
-    @Test func reduceMotionHasNoTrickFlightsAndNoHold() {
+    @Test func reduceMotionKeepsTrickPauseButNoFlightMotion() {
+        // Käyttäjän vastaus 22.10.: lennot pois, pysähdys säilyy (kortit siirtyvät lähes hetkessä tauon jälkeen, ei kääntöä).
         let events = [ev(["type": "trickWon", "player": 1, "team": 1, "cards": cards("2S", "3S")])]
-        #expect(FlightPlanner.batch(id: 1, events: events, context: ristikontra, reduceMotion: true) == nil)
+        let batch = FlightPlanner.batch(id: 1, events: events, context: ristikontra, reduceMotion: true)
+        #expect(batch != nil)
+        #expect(batch!.flights.allSatisfy { $0.delay >= FlightPlanner.trickPause && $0.duration <= 0.05 && !$0.flipToBack })
     }
 }
