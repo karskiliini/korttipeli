@@ -2044,7 +2044,7 @@ Päivitetty: 2026-10-22 12:50
 - **UUSI TEHTÄVÄ (käyttäjä 22.10. klo 14:12): Risti-seiskan pöytäasettelu.** TARKENNUS 14:23: ei sarakkeita, vaan seiskan yläpuolella yksi pino (8–K) ja alapuolella yksi pino (A–6), joista näkyy vain viimeisin lyöty kortti. Seiskat vaakarivissä, saman maan 8+ seiskan
   yläpuolelle ja 6- alapuolelle (sarake per maa). Web + iOS, kortin lento menee oikeaan kohtaan saraketta, kaikki kortit
   näkyvissä 390 px:llä, testi + kuvasarja. Ks. rules/risti-seiska.md "Pöydän asettelu".
-- **22.10. klo 14:55 tila:**
+- **22.10. klo 15:00 tila:**
   VALMIS palvelin/protokolla `pileInspect` + rules-oletukset (176d7d3; server+shared 287 ok).
   VALMIS engine: Ristikontran täydennys heti oman lyönnin jälkeen (79e5fef; play → draw/drawCount → … → trickWon).
   VALMIS iOS (d6cfb20): jakoportti, pienet kiinteät tikkipinot + F23, heitetyt kortit, F22, Reduce Motion, täydennysanimaatio;
@@ -2059,7 +2059,9 @@ Päivitetty: 2026-10-22 12:50
   sitten Casinon tuplanapautus (Swift-portti) + mökkimerkki, Paskahousun nosto kaadon jälkeen, pakan napautus, Säännöt-nappi.
   KÄYNNISSÄ (sonnet) web: viuhka, Risti-seiskan asettelu/järjestys/veto/uudet säännöt, Paskahousun nosto kaadon jälkeen,
   pakan klikkaus; sitten Casinon tuplaklikkaus + mökkimerkki, Säännöt-nappi.
-  KÄYNNISSÄ (sonnet) server: pakkonosto automaattisesti 1,5 s (ajastin + laskurikenttä). JONOSSA: pakkonoston laskuri web+iOS.
+  VALMIS server (ef48fde, 509c7fa): pakkosiirto (Paskahousu `pickUp`, Seiskanvaihto `draw`) automaattisesti 1,5 s +
+  animaatioarvio; `TurnInfo.autoMoveAt` vain pakkosiirron tekijälle (ei vastustajille: paljastaisi käden). Pakkonoston laskuri
+  web+iOS on agenttien jonossa viimeisenä. Avoin: animaatioarvio on palvelimen karkea arvio (ei asiakkaan kuittausta).
 - **UUSI BUGI (käyttäjä 22.10. klo 14:09): oma lyönti näkyy kahdesti.** TARKENNUS 14:10: sama bugi näkyy KAIKKIEN pelaajien lyönneissä; lyöty kortti pöydällä vain kerran, muiden korostus vain hetken lyöjän paikalla. Kun pelaaja lyö itse, hän näkee lyötävän kortin ja KORVATTU 14:10: ei erillistä kopiota lainkaan; muun pelaajan kortti lähtee hänen paikaltaan, kääntyy näkyviin ja kasvaa isoksi, pysähtyy hetkeksi, jatkaa pakkaan ja pienenee normaalikokoon (yksi ja sama kortti).
   sen alla isomman version samasta kortista. Oikein: omassa lyönnissä vain yksi kortti. Suurennettu kopio lyöjän paikan
   päällä vain muiden pelaajien lyönneissä. Korjaa kaikissa peleissä web + iOS, testi. Ks. SPEC.md §10 (tarkennus 14:09).
