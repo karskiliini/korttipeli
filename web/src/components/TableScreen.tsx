@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { LabeledMove, PileView } from '@korttipeli/engine';
+import { shownOf } from '../state/reducer.ts';
 import type { ChatLine, TableSession } from '../state/reducer.ts';
 import { eventLines } from '../game/eventText.ts';
 import { autoAcceptHint, showAutoAcceptHint, capturedSide, displayOrder, trickPileSeat, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, spreadScale, statusLine, timerProgress, timerText } from '../game/layout.ts';
@@ -24,7 +25,8 @@ import { isInspectablePile, pileInspectEnabled } from '../game/pileFan.ts';
 import { TakeOptions } from './TakeOptions.tsx';
 import { AutoMoveBar, BurnBanner, CapturedPileStack, DeckStack, OpponentHand, SweepBanner, isCapturedPile } from './TableExtras.tsx';
 import { isDeckPile } from '../game/deck.ts';
-import { removedShownCount } from '../game/burn.ts';
+import { useDevCheck, useStepPlayer } from '../game/useStepPlayer.ts';
+import { BurnStack } from './BurnStack.tsx';
 import { playBurnSound } from '../game/sound.ts';
 import { parseRedKingRejected, prefersReducedMotion, useRedKingAnim } from '../game/redking.ts';
 import type { RedKingAnim } from '../game/redking.ts';
@@ -153,7 +155,7 @@ function Seat(props: { seat: SeatDisplay; slot: number; deadline: string | null;
 /** Pinon näkyvä korttimäärä pelinaikaisessa pino-näkymässä (päällimmäiset); `all` näyttää kaikki. */
 const PILE_VIEW_LIMIT = 8;
 
-function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all, spread, hideCount, throws, onPickUp, onDeck, deckLabel, inspect, autoMove }: { pile: PileView; finnish: boolean; fourColor: boolean; rk?: { anim: RedKingAnim; flip: boolean }; pick?: { playable: Set<string>; selected: number[]; toggle: (i: number) => void }; take?: Set<string>; hidden?: ReadonlySet<string>; all?: boolean; spread?: boolean; hideCount?: boolean; throws?: (shown: readonly string[], first: number) => PlacedThrow[]; onPickUp?: () => void; onDeck?: () => void; deckLabel?: string; inspect?: boolean; autoMove?: { ms: number; n: number } }) {
+function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, burnMark, all, spread, hideCount, throws, onPickUp, onDeck, deckLabel, inspect, autoMove }: { pile: PileView; finnish: boolean; fourColor: boolean; rk?: { anim: RedKingAnim; flip: boolean }; pick?: { playable: Set<string>; selected: number[]; toggle: (i: number) => void }; take?: Set<string>; /** Piilotettavat kortit uid:llä (saapuva lentokopio on päällä). */ hidden?: ReadonlySet<string>; /** Kaadon korostus (B): korostettavat uid:t, muut himmenevät. */ burnMark?: ReadonlySet<string>; all?: boolean; spread?: boolean; hideCount?: boolean; throws?: (shown: readonly string[], first: number) => PlacedThrow[]; onPickUp?: () => void; onDeck?: () => void; deckLabel?: string; inspect?: boolean; autoMove?: { ms: number; n: number } }) {
   const { t } = useI18n();
   const cardsRef = useRef<HTMLDivElement>(null);
   const { handlers: fanHandlers, fan } = usePileFan({ enabled: !!inspect, cards: pile.cards, target: cardsRef, render: (c) => <CardView card={c} finnish={finnish} fourColor={fourColor} size="pile" /> });
@@ -173,6 +175,9 @@ function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all, spread, h
   // Yli 8 kortin pino tiivistyy samaan leveyteen kuin 8 kortin pino, jotta kaikki kortit mahtuvat.
   const compact = !spread && !thrown && shown.length > PILE_VIEW_LIMIT;
   const placed = throws && thrown ? throws(shown, pile.cards.length - shown.length) : null;
+  // Kortin avain ja piilotus ovat uid (`koodi#n`, n = esiintymä pinossa): kortti säilyy samana DOM-solmuna, kun pino kasvaa (3.4).
+  const uids = uniqueIds(pile.cards);
+  const firstIdx = pile.cards.length - shown.length;
   const stepVar = compact ? `calc(var(--pile-step) * ${PILE_VIEW_LIMIT - 1} / ${shown.length - 1})` : undefined;
   return (
     <div className={`pile${rk && !rk.flip ? ' rk-glow' : ''}`} data-pile={pile.id}>
@@ -185,7 +190,7 @@ function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all, spread, h
         {shown.length === 0 && pile.count === 0 && <div className="pile-empty" />}
         {shown.length === 0 && pile.count > 0 && <CardView card={null} fourColor={fourColor} size="pile" />}
         {shown.map((c, i) => (
-          <span key={`${c}#${placed ? pile.cards.length - shown.length + i : i}`} data-pcard={c} className={take ? (take.has(c) ? 'take-hi' : 'take-dim') : undefined} {...(placed?.[i] ? { 'data-rot': placed[i].rot.toFixed(2) } : {})} style={{ left: placed ? 'calc(50% - var(--card-pile) / 2)' : `calc(${i} * var(--pile-step))`, ...(placed ? { top: `calc(var(--card-pile) * ${(THROW_AREA_EXTRA_H / 2).toFixed(3)})` } : {}), ...(placed?.[i] ? { transform: `translate(calc(var(--card-pile) * ${placed[i].dx.toFixed(3)}), calc(var(--card-pile) * ${placed[i].dy.toFixed(3)})) rotate(${placed[i].rot.toFixed(2)}deg)` } : {}), ...(hidden?.has(c) ? { visibility: 'hidden' as const } : {}) }}>
+          <span key={uids[firstIdx + i]} data-pcard={c} data-uid={uids[firstIdx + i]} className={[take ? (take.has(c) ? 'take-hi' : 'take-dim') : '', burnMark ? (burnMark.has(uids[firstIdx + i]) ? 'burn-hi' : 'burn-dim') : ''].filter(Boolean).join(' ') || undefined} {...(placed?.[i] ? { 'data-rot': placed[i].rot.toFixed(2) } : {})} style={{ left: placed ? 'calc(50% - var(--card-pile) / 2)' : `calc(${i} * var(--pile-step))`, ...(placed ? { top: `calc(var(--card-pile) * ${(THROW_AREA_EXTRA_H / 2).toFixed(3)})` } : {}), ...(placed?.[i] ? { transform: `translate(calc(var(--card-pile) * ${placed[i].dx.toFixed(3)}), calc(var(--card-pile) * ${placed[i].dy.toFixed(3)})) rotate(${placed[i].rot.toFixed(2)}deg)` } : {}), ...(hidden?.has(uids[firstIdx + i]) ? { visibility: 'hidden' as const } : {}) }}>
             {pick && pick.playable.has(c) ? (
               <CardView card={c} finnish={finnish} fourColor={fourColor} size="pile" selected={pick.selected.includes(i)} onClick={() => pick.toggle(i)} />
             ) : (
@@ -370,7 +375,12 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const app = useController();
   const { t, locale } = useI18n();
   const state = useAppState();
-  const session = state.sessions[tableId];
+  const live = state.sessions[tableId];
+  // Pöytä renderöidään jonon näyttämästä vaiheesta, ei uusimmasta palvelintilasta (animaatiojono.md 3.1).
+  /* eslint-disable react-hooks/exhaustive-deps -- shown riippuu vain jonosta ja uusimmasta tilasta, ei esim. chatista */
+  const shown = useMemo(() => (live ? shownOf(live) : null), [live?.queue, live?.events, live?.view, live?.turn, live?.seq]);
+  /* eslint-enable react-hooks/exhaustive-deps */
+  const session = live && shown ? { ...live, view: shown.view, turn: shown.turn, events: shown.events, seq: shown.seq, result: shown.idle ? live.result : null } : live;
   const [finnish, setFinnish] = useLocalFlag(FINNISH_INDEX_KEY);
   const [fourColor, setFourColor] = useLocalFlag(FOUR_COLOR_KEY);
   const [selected, setSelected] = useState<number[]>([]);
@@ -453,7 +463,8 @@ export function TableScreen({ tableId }: { tableId: string }) {
   // activeSeats = kaikki siirtokelpoiset (valepaskassa myös epäilijät); turnSeats = vuoropaikat (korostus, vuoroaika).
   const activeSeats = session && session.turn.activeSeats.length > 0 ? session.turn.activeSeats : (base?.activePlayers ?? []);
   const turnSeats = session?.turn.turnSeats ?? activeSeats;
-  const canAct = !spectator && !finished && mySeat !== null && activeSeats.includes(mySeat);
+  // Syötteen portti (3.5): vain kun jono on levossa ja näytetty tila on uusin.
+  const canAct = !spectator && !finished && mySeat !== null && activeSeats.includes(mySeat) && (shown?.idle ?? true);
   const myTurn = canAct && turnSeats.includes(mySeat);
   const waiting = table?.status === 'waiting' || !base;
 
@@ -512,10 +523,24 @@ export function TableScreen({ tableId }: { tableId: string }) {
     return () => clearTimeout(id);
   }, [reactions]);
 
-  const { flights, done: flightDone, pulses, hidden, pending, burn, burnPile, reveal, removedBefore, sweep, settleIn } = useFlights({ root: rootRef, game: base?.game ?? table?.gameType ?? '', events, view: base, mySeat, seq: session?.seq });
+  const { flights, done: flightDone, land: flightLand, pulses, hidden, hiddenUid, pending, burn, reveal, sweep, settleIn, busy } = useFlights({ root: rootRef, game: base?.game ?? table?.gameType ?? '', events, view: base, mySeat, seq: session?.seq, epoch: live?.queue.epoch ?? 0, catchUp: live?.queue.catchUp ?? false, quiet: !live?.queue.current });
+  const burnHi = useMemo(() => new Set(burn?.plan.highlight ?? []), [burn?.plan]);
+  useStepPlayer({ app, tableId, queue: live?.queue, busy });
+  useDevCheck({ app, tableId, root: rootRef, view: base, mySeat, seq: shown?.seq ?? 0, idle: (shown?.idle ?? false) && table?.status !== 'waiting' && !spectator, busy });
 
+  const epochSeen = useRef(live?.queue.epoch ?? 0);
+  const epochNow = live?.queue.epoch ?? 0;
+  const quietNow = !live?.queue.current;
   useEffect(() => {
     if (!events) return;
+    if (epochSeen.current !== epochNow) {
+      // Pikakelaus: ohitetut tapahtumat eivät laukaise reaktioita.
+      epochSeen.current = epochNow;
+      if (quietNow) {
+        lastEvent.current = events[events.length - 1] ?? null;
+        return;
+      }
+    }
     if (lastEvent.current === undefined) {
       lastEvent.current = events[events.length - 1] ?? null; // pöydän avautuessa ei toisteta historiaa
       return;
@@ -557,10 +582,10 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const seats = pending.size === 0 ? seatsRaw : seatsRaw.map((x) => (pending.has(`seat:${x.index}`) ? { ...x, handCount: shownCount(x.handCount, pending, `seat:${x.index}`) } : x));
 
   useEffect(() => {
-    if (!finished || resultReady || flights.length > 0 || burn !== null || burnPile !== null || reveal !== null) return;
+    if (!finished || resultReady || busy || !(shown?.idle ?? true)) return;
     const id = setTimeout(() => setResultReady(true), 3000);
     return () => clearTimeout(id);
-  }, [finished, resultReady, flights.length, burn, burnPile, reveal]);
+  }, [finished, resultReady, busy, shown?.idle]);
 
   useEffect(() => {
     if (latestDealNo === null || readyDeal === latestDealNo || flights.length > 0 || sweep !== null) return;
@@ -569,7 +594,8 @@ export function TableScreen({ tableId }: { tableId: string }) {
     return () => clearTimeout(id);
   }, [latestDealNo, readyDeal, flights.length, sweep]);
 
-  const burnN = burn?.n;
+  // "Kaato!" ja ääni alkavat kaatosarjan vaiheessa B (lyöty kortti on jo laskeutunut).
+  const burnN = burn && burn.phase !== 'play' ? burn.n : undefined;
   useEffect(() => {
     if (burnN !== undefined) playBurnSound();
   }, [burnN]);
@@ -668,7 +694,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const deckTry = canAct ? deckMove(moves) : null;
   const autoShow = canAct && !finished && !!session.turn.autoMoveAt;
   // Neljä samaa -napit vasta kun lyöntilento on perillä (Reduce Motion: ei lentoja -> heti).
-  const four = canAct && flights.length === 0 ? fourChoice(moves) : null;
+  const four = canAct && !busy ? fourChoice(moves) : null;
   const toggleOrTry = (i: number): void => {
     if (swipeClickBlock.current || dragClickBlock.current) return;
     // Kielletty punainen kurko: kortin napsautus lähettää tryRedKing-yrityksen (ei erillistä painiketta).
@@ -716,18 +742,17 @@ export function TableScreen({ tableId }: { tableId: string }) {
 
   const throwSeats = playersOfCards(events);
   const inspectOn = pileInspectEnabled(table, state.games.find((g) => g.id === (base?.game ?? table?.gameType)), base?.game ?? table?.gameType ?? '');
-  // Kaadettava / nostettava pino pysyy sellaisenaan näkyvissä (lyöty kortti mukana) kunnes kaato tai nosto alkaa.
-  const heldBurn = burn ?? burnPile;
-  const displayPile = (rawPile: PileView): PileView => heldBurn && rawPile.id === 'pile'
-    ? { ...rawPile, cards: heldBurn.cards, count: heldBurn.count }
-    : reveal && rawPile.id === 'pile'
-      ? { ...rawPile, cards: reveal.cards, count: reveal.count ?? reveal.cards.length }
-      : rawPile.id === 'removed' && removedBefore !== null
-        ? { ...rawPile, cards: rawPile.cards.slice(0, removedShownCount(rawPile.count, removedBefore)), count: removedShownCount(rawPile.count, removedBefore) }
-        : pending.has(rawPile.id)
-          // Kohdepino kasvaa vasta, kun kortit ovat laskeutuneet.
-          ? { ...rawPile, count: shownCount(rawPile.count, pending, rawPile.id) }
-          : rawPile;
+  // Kaatosarjassa pino näkyy sellaisenaan (lyöty kortti mukana) kokoamisen alkuun asti ja on sen jälkeen tyhjä (nippu on lentokerroksessa).
+  const displayPile = (rawPile: PileView): PileView => {
+    if (burn && rawPile.id === 'pile') {
+      if (burn.phase === 'gather') return { ...rawPile, cards: [], count: 0 };
+      const known = burn.pile.every((c) => c.card !== null);
+      return { ...rawPile, cards: known ? burn.pile.map((c) => c.card as string) : [], count: burn.pile.length };
+    }
+    if (reveal && rawPile.id === 'pile') return { ...rawPile, cards: reveal.cards, count: reveal.count ?? reveal.cards.length };
+    // Kohdepino kasvaa vasta, kun kortit ovat laskeutuneet.
+    return pending.has(rawPile.id) ? { ...rawPile, count: shownCount(rawPile.count, pending, rawPile.id) } : rawPile;
+  };
   const capturedBySeat = new Map<number, PileView>();
   // Otto-/tikkipino on sen pelaajan luona, joka otti yksikölle ensimmäisen oton/tikin (pysyy jaon ajan); ennen sitä oletuspaikalla.
   for (const pile of base?.piles ?? []) {
@@ -798,7 +823,8 @@ export function TableScreen({ tableId }: { tableId: string }) {
                         rk={rk && ((rk.revealedTeam !== null && p.id === `won${rk.revealedTeam}`) || (rk.revealedTeam === null && p.id === 'trick')) ? { anim: rk, flip: rk.revealedTeam !== null } : undefined}
                         pick={myTurn && p.id === myTablePile?.id ? { playable: playableTableCards(moves), selected: selectedTable, toggle: toggleTable } : undefined}
                         take={p.id === 'table' || p.id.startsWith('build-') ? takeHighlight : undefined}
-                        hidden={hidden.get(p.id)}
+                        hidden={hiddenUid.get(p.id)}
+                        burnMark={burn && burn.phase === 'show' && p.id === 'pile' ? burnHi : undefined}
                         throws={base && isThrowPile(base.game, p.id) ? (shown, first) => pileThrows(shown, first, (c) => throwSeats.get(c) ?? null, (seat) => seatDirection(seat, count, mySeat)) : undefined}
                         inspect={inspectOn && isInspectablePile(base?.game ?? '', p.id, p.cards.length)}
                         spread={isKasino && p.id === 'table'}
@@ -809,7 +835,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                       return pileEl;
                     })}
                     {burnHistoryButton}
-                    {burn && <BurnBanner n={burn.n} />}
+                    {burn && burn.phase === 'show' && <BurnBanner n={burn.n} />}
                     {sweep !== null && <SweepBanner n={sweep} />}
                   </div>
                   {base && (base.status || base.statusMsg) && <div className="status-line">{statusLine(base, mySeat, (i) => playerName(seats, i))}</div>}
@@ -876,7 +902,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                   }}
                 >
                   {hand.map((c, i) => (
-                    <div data-hand-idx={i} key={`${ids[i]}${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? `-rk${rk.n}` : ''}${help.rejected?.card === c ? `-rl${help.rejected.n}` : ''}`} data-suit={suitOf(c)} data-card-id={ids[i]} className={`hand-card${suitDrag.suit === suitOf(c) ? ' dragging' : ''}${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? ' rk-try' : ''}${help.rejected?.card === c ? ' rule-try' : ''}`} style={{ transform: sevens ? `translateX(var(--drag-x, 0px)) rotate(${angles[i] ?? 0}deg)` : `rotate(${angles[i] ?? 0}deg)`, ...(hidden.get('hand')?.has(c) ? { visibility: 'hidden' as const } : {}) }} onMouseEnter={() => hoverOn(i)} onMouseLeave={hoverOff} onFocus={() => hoverOn(i)} onBlur={hoverOff}>
+                    <div data-hand-idx={i} key={`${ids[i]}${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? `-rk${rk.n}` : ''}${help.rejected?.card === c ? `-rl${help.rejected.n}` : ''}`} data-suit={suitOf(c)} data-card-id={ids[i]} className={`hand-card${suitDrag.suit === suitOf(c) ? ' dragging' : ''}${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? ' rk-try' : ''}${help.rejected?.card === c ? ' rule-try' : ''}`} style={{ transform: sevens ? `translateX(var(--drag-x, 0px)) rotate(${angles[i] ?? 0}deg)` : `rotate(${angles[i] ?? 0}deg)`, ...(hiddenUid.get('hand')?.has(ids[i]) ? { visibility: 'hidden' as const } : {}) }} onMouseEnter={() => hoverOn(i)} onMouseLeave={hoverOff} onFocus={() => hoverOn(i)} onBlur={hoverOff}>
                       <CardView
                         card={c}
                         finnish={finnish}
@@ -906,7 +932,8 @@ export function TableScreen({ tableId }: { tableId: string }) {
       </div>
       <RuleHelpSync help={help} ctx={helpCtx} />
       {help.overlays(helpCtx)}
-      <FlightLayer flights={flights} done={flightDone} finnish={finnish} fourColor={fourColor} />
+      <FlightLayer flights={flights} done={flightDone} land={flightLand} finnish={finnish} fourColor={fourColor} />
+      {burn && <BurnStack burn={burn} finnish={finnish} fourColor={fourColor} />}
       {showDealPanel && dealSummary && (
         <DealPanel summary={dealSummary} lowerIsBetter={base?.game === 'laistokasino'} name={nameOf} onClose={() => setDismissedDeal(dealSummary.dealNo)} finnish={finnish} fourColor={fourColor} />
       )}

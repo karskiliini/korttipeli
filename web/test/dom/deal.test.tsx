@@ -68,6 +68,8 @@ describe('jakoanimaatio: kortti ilmestyy käteen vasta kun sen lento saapuu (SPE
     expect(series.at(-1)).toBe(6);
     expect(oppCount(1)).toBe(6);
     expect(oppCount(2)).toBe(6);
+    // Lentokopio poistuu kahden kuvan päästä luovutuksesta (saumaton vaihto kohdekorttiin).
+    await act(async () => { await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))); });
     expect(document.querySelectorAll('[data-testid="flight"]')).toHaveLength(0);
   });
 

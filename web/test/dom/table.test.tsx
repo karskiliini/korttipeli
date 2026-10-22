@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TableScreen } from '../../src/components/TableScreen.tsx';
 import { eventLine } from '../../src/game/eventText.ts';
@@ -271,7 +271,9 @@ describe('TableScreen', () => {
     expect(seat().querySelectorAll('.seat-avatar')).toHaveLength(1);
     for (let n = 1; n <= 4; n++) {
       act(() => h.push({ type: 'game.event', tableId: 't1', seq: 4 + n, events: [{ type: n % 2 ? 'pickUp' : 'out', player: 1 }] }));
-      expect(seat().querySelector('.react-prop')).not.toBeNull();
+      act(() => h.push({ type: 'game.view', tableId: 't1', seq: 4 + n, view: h.app.getState().sessions.t1.view!, turn: { activeSeats: [0], deadline: null } }));
+      // Jono: seuraava vaihe alkaa vasta kun edellinen on valmis (reaktio syttyy vaiheen alussa).
+      await waitFor(() => expect(seat().querySelector('.react-prop')).not.toBeNull(), { timeout: 2000 });
       expect(seat().querySelectorAll('.seat-avatar')).toHaveLength(1);
       expect(seat().querySelectorAll('.react-prop')).toHaveLength(1);
     }
@@ -297,6 +299,7 @@ describe('TableScreen', () => {
     const h = makeHarness();
     await open(h, { mySeat: 0 });
     act(() => h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'pickUp', player: 0 }] }));
+    act(() => h.push({ type: 'game.view', tableId: 't1', seq: 5, view: h.app.getState().sessions.t1.view!, turn: { activeSeats: [0], deadline: null } }));
     const me = document.querySelector('.seat.me[data-seat="0"]') as HTMLElement;
     expect(me.querySelectorAll('.seat-react .react-prop')).toHaveLength(1);
   });
@@ -350,19 +353,21 @@ describe('Paskahousu: piilotettu poistopakka', () => {
     }
   });
 
-  it('kaato-tapahtuma lennättää kortit pinosta poistoon selkäpuoli ylöspäin (2 s pidätyksen jälkeen)', async () => {
+  it('kaato-tapahtuma (valepaskan hyväksyntä): ei poistolentoja eikä poistopinoa; kaatosarja kokoaa ja liu\'uttaa pinon', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const h = makeHarness();
       await open(h, { mySeat: 0, v: pileView(0) });
       h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'burn', player: 1, count: 2 }] } as never);
-      const fl = [...document.querySelectorAll('[data-testid="flight"]')] as HTMLElement[];
-      expect(fl.map((f) => f.dataset.card)).toEqual(['back', 'back']);
+      h.push({ type: 'game.view', tableId: 't1', seq: 5, view: pileView(2), turn: { activeSeats: [0], deadline: null } } as never);
+      expect(document.querySelectorAll('[data-testid="flight"]')).toHaveLength(0);
       expect(screen.getByText('Kaato!')).toBeInTheDocument();
-      act(() => void vi.advanceTimersByTime(1999));
-      expect(screen.getByText('Kaato!')).toBeInTheDocument();
-      act(() => void vi.advanceTimersByTime(2));
+      expect(document.querySelector('[data-pile="removed"]')).toBeNull();
+      act(() => void vi.advanceTimersByTime(901));
       expect(screen.queryByText('Kaato!')).toBeNull();
+      expect(screen.getByTestId('burn-stack')).toBeInTheDocument();
+      act(() => void vi.advanceTimersByTime(1100));
+      expect(screen.queryByTestId('burn-stack')).toBeNull();
     } finally {
       vi.useRealTimers();
     }

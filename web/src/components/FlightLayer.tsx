@@ -4,20 +4,33 @@ import { flightSize } from '../game/flightDom.ts';
 import { CardImage } from './CardView.tsx';
 
 
-function Flying({ f, finnish, fourColor, onDone }: { f: ActiveFlight; finnish: boolean; fourColor: boolean; onDone: (id: number) => void }) {
+function Flying({ f, finnish, fourColor, onDone, onLand }: { f: ActiveFlight; finnish: boolean; fourColor: boolean; onDone: (id: number) => void; onLand: (id: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const flipRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef(onDone);
+  const landRef = useRef(onLand);
   const cueRef = useRef<HTMLSpanElement>(null);
   const size = flightSize(f.from, f.to, f.cardRef);
   const W = size.w;
   const H = size.h;
   useEffect(() => {
     doneRef.current = onDone;
+    landRef.current = onLand;
   });
   useEffect(() => {
     const el = ref.current;
-    const finish = (): void => doneRef.current(f.id);
+    // Saumaton luovutus (animaatiojono.md 3.4): lennon loppuessa kohde tulee näkyviin (`land`) ja kopio pysyy päällä kahden
+    // kuvan ajan, minkä jälkeen se poistetaan. Kohde ja kopio ovat samassa paikassa/koossa, joten aukkoa tai välähdystä ei synny.
+    let finished = false;
+    const finish = (): void => {
+      if (finished) return;
+      finished = true;
+      landRef.current(f.id);
+      if (f.hideAt && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(() => doneRef.current(f.id)));
+      else doneRef.current(f.id);
+    };
+    // Kohde jää paikalleen (kortti kädessä/pinossa): kopio pysyy täysin näkyvänä loppuun asti; muuten se häipyy perillä.
+    const endOpacity = f.hideAt ? 1 : 0;
     const at = (r: { cx: number; cy: number; rot?: number }, s: number): string => `translate(${r.cx - W / 2}px, ${r.cy - H / 2}px) scale(${s})${r.rot ? ` rotate(${r.rot}deg)` : ''}`;
     const s0 = f.fromScale ?? size.fromScale;
     const s1 = f.toScale ?? size.toScale;
@@ -41,11 +54,11 @@ function Flying({ f, finnish, fourColor, onDone }: { f: ActiveFlight; finnish: b
         frames.push({ transform: v, opacity: 1, offset: Math.min(tIn, 0.9) }, { transform: v, opacity: 1, offset: Math.min(tHold, 0.95) });
       }
       if (f.via && !f.still) {
-        frames.push({ transform: at(f.to, s1), opacity: 1, offset: 0.97 }, { transform: at(f.to, s1), opacity: f.linger > 0 ? 1 : 0, offset: 1 });
+        frames.push({ transform: at(f.to, s1), opacity: 1, offset: 0.97 }, { transform: at(f.to, s1), opacity: f.linger > 0 ? 1 : endOpacity, offset: 1 });
       } else if (!f.via) {
         frames.push({ transform: at(f.to, s1), opacity: 1, offset: arrive * 0.9 });
         if (f.linger > 0) frames.push({ transform: at(f.to, s1), opacity: 1, offset: 1 });
-        else frames.push({ transform: at(f.to, s1), opacity: 0, offset: 1 });
+        else frames.push({ transform: at(f.to, s1), opacity: endOpacity, offset: 1 });
       }
       anim = el.animate(frames, { duration: total, delay: f.delay, easing: 'cubic-bezier(0.25, 0.8, 0.3, 1)', fill: 'both' });
       anim.onfinish = finish;
@@ -79,7 +92,7 @@ function Flying({ f, finnish, fourColor, onDone }: { f: ActiveFlight; finnish: b
   const style = { width: W, height: H, transform: `translate(${f.from.cx - W / 2}px, ${f.from.cy - H / 2}px) scale(${f.fromScale ?? size.fromScale})${f.from.rot ? ` rotate(${f.from.rot}deg)` : ''}`, ...(f.latent ? { opacity: 0 } : {}) };
   if (f.flip || f.flipToBack) {
     return (
-      <div ref={ref} className={cls} data-testid="flight" data-card={f.card ?? 'back'} data-phase={f.capturePhase} data-duration={f.duration} data-flip={f.flipToBack ? 'back' : 'front'} style={style}>
+      <div ref={ref} className={cls} data-testid="flight" data-step={f.step} data-delay={f.delay} data-card={f.card ?? 'back'} data-phase={f.capturePhase} data-duration={f.duration} data-flip={f.flipToBack ? 'back' : 'front'} style={style}>
         <div ref={flipRef} className="flip-inner" style={{ transform: f.flipToBack ? 'rotateY(0deg)' : 'rotateY(180deg)' }}>
           <div className="flip-face flip-front"><CardImage card={f.card} finnish={finnish} fourColor={fourColor} /></div>
           <div className="flip-face flip-back"><CardImage card={null} finnish={finnish} fourColor={fourColor} /></div>
@@ -88,7 +101,7 @@ function Flying({ f, finnish, fourColor, onDone }: { f: ActiveFlight; finnish: b
     );
   }
   return (
-    <div ref={ref} className={cls} data-testid="flight" data-card={f.card ?? 'back'} data-phase={f.capturePhase} data-duration={f.duration} style={style}>
+    <div ref={ref} className={cls} data-testid="flight" data-step={f.step} data-delay={f.delay} data-card={f.card ?? 'back'} data-phase={f.capturePhase} data-duration={f.duration} style={style}>
       <CardImage card={f.card} finnish={finnish} fourColor={fourColor} />
       {f.cue && <span ref={cueRef} className="capture-sum">{f.cue}</span>}
     </div>
@@ -96,12 +109,12 @@ function Flying({ f, finnish, fourColor, onDone }: { f: ActiveFlight; finnish: b
 }
 
 /** Kiinteä, klikkaukset läpäisevä kerros, jossa pelitapahtumien kortit lentävät lähteestä kohteeseen. */
-export function FlightLayer({ flights, done, finnish, fourColor }: { flights: ActiveFlight[]; done: (id: number) => void; finnish: boolean; fourColor: boolean }) {
+export function FlightLayer({ flights, done, land, finnish, fourColor }: { flights: ActiveFlight[]; done: (id: number) => void; land: (id: number) => void; finnish: boolean; fourColor: boolean }) {
   if (flights.length === 0) return null;
   return (
     <div className="flight-layer" aria-hidden="true">
       {flights.map((f) => (
-        <Flying key={f.id} f={f} finnish={finnish} fourColor={fourColor} onDone={done} />
+        <Flying key={f.id} f={f} finnish={finnish} fourColor={fourColor} onDone={done} onLand={land} />
       ))}
     </div>
   );

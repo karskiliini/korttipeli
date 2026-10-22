@@ -8,7 +8,7 @@ import { GameConnection, ServerError, UnauthorizedError, wsUrl } from '../net/co
 import type { CloseReason, ConnectionOptions, ConnectionState } from '../net/connection.ts';
 import { blockUser, deleteAccount, exchangeLogin, fetchBlocks, fetchWsTicket, guestLogin, reportUser, unblockUser } from '../net/rest.ts';
 import type { PushOutcome } from '../net/push.ts';
-import { closeTable, initialState, openTable, reduceConnection, reduceServerMessage, setBlocked } from './reducer.ts';
+import { closeTable, fastForwardTable, finishStep, initialState, openTable, reduceConnection, reduceServerMessage, setBlocked } from './reducer.ts';
 import type { AppState } from './reducer.ts';
 
 export interface StorageLike {
@@ -62,6 +62,8 @@ export interface CreateTableOptions {
   fillWithBots: boolean;
   /** Lyöntipakan tutkiminen viuhkana (pöytäasetus, SPEC §10); puuttuessa pelin oletus. */
   pileInspect?: boolean;
+  /** VAIN KEHITYS: palvelimen KP_DEV_SCENARIOS=1 -tilan skenaario (`?devScenario=`). */
+  devScenario?: string;
 }
 
 export class AppController {
@@ -390,6 +392,25 @@ export class AppController {
   async sendChat(tableId: string, text: string): Promise<void> {
     const trimmed = text.trim();
     if (trimmed) await this.run({ type: 'chat.send', tableId, text: trimmed }, t('err.chatFailed'));
+  }
+
+  /** Animaatiojono: käynnissä oleva vaihe on valmis (useStepPlayer). */
+  finishStep(tableId: string, seq: number, epoch: number): void {
+    this.update((s) => finishStep(s, tableId, seq, epoch));
+  }
+
+  /** Animaatiojono: pikakelaus uusimpaan tilaan (taustalta paluu, 3.7). */
+  fastForward(tableId: string): void {
+    this.update((s) => fastForwardTable(s, tableId));
+  }
+
+  /** VAIN KEHITYS (animaatiojono.md 3.11): lähettää näytetyn käden palvelimen vertailtavaksi. Hiljainen, jos ei yhteyttä. */
+  devCheck(tableId: string, seq: number, hand: string[]): void {
+    try {
+      this.conn?.send({ type: 'dev.check', tableId, seq, hand });
+    } catch {
+      /* ei yhteyttä */
+    }
   }
 
   /** Lähettää siirron pöydän viimeisimmällä seq:llä. */

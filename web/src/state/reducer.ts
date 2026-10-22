@@ -5,6 +5,8 @@ import type { ClientView, GameEvent, GameResult } from '@korttipeli/engine';
 import type { GameInfo, ServerMessage, SpectatorInfo, TableSummary, TurnInfo, UserSummary } from '@korttipeli/protocol';
 import type { ConnectionState } from '../net/connection.ts';
 import { noticeText } from '../game/eventText.ts';
+import { emptyQueue, fastForward, finish, onEvent, onView, shownEventCount } from '../game/stepQueue.ts';
+import type { QueueState, Step } from '../game/stepQueue.ts';
 import { t, tMsg } from '../i18n/index.ts';
 
 export interface ChatLine {
@@ -28,6 +30,11 @@ export interface TableSession {
   autoMove?: { ms: number; n: number } | null;
   result: GameResult | null;
   events: GameEvent[];
+  /**
+   * Animaatiojono (docs/animaatiojono.md 3): palvelimen siirrot vaiheina. `view`/`seq`/`turn`/`events` ovat uusin tila
+   * (siirron lähetykseen); pöytä renderöidään jonon näyttämästä vaiheesta (`shownOf`).
+   */
+  queue: QueueState;
   chat: ChatLine[];
   /** Siirron lähetysvirhe tms. näytettäväksi pöytänäkymässä. */
   message: string | null;
@@ -86,9 +93,44 @@ export function newSession(tableId: string): TableSession {
     turn: { activeSeats: [], deadline: null },
     result: null,
     events: [],
+    queue: emptyQueue(),
     chat: [],
     message: null,
   };
+}
+
+/** Pöydän näytettävä tila: jonon käynnissä oleva vaihe, muuten viimeksi valmistunut (levossa uusin). */
+export interface Shown {
+  step: Step | null;
+  view: ClientView | null;
+  turn: TurnInfo;
+  events: GameEvent[];
+  seq: number;
+  /** Jono on levossa ja näytetty tila on uusin (siirrot sallittu, 3.5). */
+  idle: boolean;
+}
+
+export function shownOf(s: TableSession): Shown {
+  const q = s.queue;
+  const step = q.current ?? q.displayed;
+  if (!step) return { step: null, view: s.view, turn: s.turn, events: s.events, seq: s.seq, idle: true };
+  const n = shownEventCount(q.eventTotal, s.events.length, step.eventEnd);
+  const idle = q.current === null && q.inbox.length === 0 && step.seq === (q.latest?.seq ?? step.seq);
+  return { step, view: step.view, turn: step.turn, events: n === s.events.length ? s.events : s.events.slice(0, n), seq: step.seq, idle };
+}
+
+/** Käynnissä oleva vaihe on valmis (ajaja kutsuu). `seq`/`epoch` suojaavat vanhentuneelta kutsulta. */
+export function finishStep(state: AppState, tableId: string, seq: number, epoch: number): AppState {
+  const s = state.sessions[tableId];
+  if (!s || s.queue.current?.seq !== seq || s.queue.epoch !== epoch) return state;
+  return withSession(state, tableId, (x) => ({ ...x, queue: finish(x.queue) }));
+}
+
+/** Pikakelaus (3.7): jono tyhjennetään ja näytetään uusin. */
+export function fastForwardTable(state: AppState, tableId: string): AppState {
+  const s = state.sessions[tableId];
+  if (!s || (s.queue.current === null && s.queue.inbox.length === 0)) return state;
+  return withSession(state, tableId, (x) => ({ ...x, queue: fastForward(x.queue) }));
 }
 
 function withSession(state: AppState, id: string, patch: (s: TableSession) => TableSession): AppState {
@@ -135,13 +177,14 @@ export function reduceServerMessage(state: AppState, msg: ServerMessage): AppSta
           turn: msg.turn,
           autoMove: ((ms) => (ms === null ? null : { ms, n: (s.autoMove?.n ?? 0) + 1 }))(autoMoveTotalMs(msg.turn.autoMoveAt, Date.now())),
           events: restarted ? [] : s.events,
+          queue: onView(s.queue, { seq: msg.seq, view: msg.view, turn: msg.turn }),
           result: msg.view.phase === 'finished' && msg.view.result ? msg.view.result : restarted ? null : s.result,
           message: null,
         };
       });
     case 'game.event': {
       if (!state.sessions[msg.tableId]) return state;
-      return withSession(state, msg.tableId, (s) => ({ ...s, events: [...s.events, ...msg.events].slice(-MAX_EVENTS) }));
+      return withSession(state, msg.tableId, (s) => ({ ...s, events: [...s.events, ...msg.events].slice(-MAX_EVENTS), queue: onEvent(s.queue, msg.seq, msg.events) }));
     }
     case 'game.over':
       return withSession(state, msg.tableId, (s) => ({ ...s, result: msg.result }));

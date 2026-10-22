@@ -43,6 +43,8 @@ export interface HarnessOptions {
 
 export interface Harness {
   app: AppController;
+  /** Ohittaa animaatiojonon (pikakelaus uusimpaan tilaan): testit, jotka eivät tutki animaatioita, näkevät uusimman tilan heti. */
+  skipAnimations(tableId?: string): void;
   /** game.move / table.* -pyynnöt, joita asiakas lähetti mockatulle yhteydelle. */
   requests: ClientMessage[];
   push(msg: ServerMessage): void;
@@ -85,6 +87,7 @@ export function makeHarness(opts: HarnessOptions = {}): Harness {
     app,
     requests,
     push,
+    skipAnimations: (tableId = 't1') => act(() => app.fastForward(tableId)),
     async signIn(name = 'Minä', avatarId = 'curie') {
       await act(async () => {
         await app.signInAsGuest(name, avatarId);

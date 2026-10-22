@@ -63,9 +63,11 @@ async function openTable(h: Harness): Promise<void> {
   const v = view({ legalMoves: MOVES, status: 'Paikan 1 vuoro: play a card' });
   h.push({ type: 'game.view', tableId: 't1', seq: 4, view: v, turn: { activeSeats: [0], deadline: null } });
   h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'draw', player: 1, count: 1 }, { type: 'draw', player: 0, count: 3 }, { type: 'burn' }] });
+  h.push({ type: 'game.view', tableId: 't1', seq: 5, view: v, turn: { activeSeats: [0], deadline: null } });
   h.push({ type: 'chat.message', tableId: 't1', from: ann, text: 'hello', at: '2026-01-01T00:00:00Z' });
   act(() => h.app.openTable('t1'));
   h.renderWith(<TableScreen tableId="t1" />);
+  h.skipAnimations(); // tapahtumaloki ja tila uusimpaan (animaatiot eivät kuulu tähän testiin)
 }
 
 describe('käyttöliittymä englanniksi', () => {
