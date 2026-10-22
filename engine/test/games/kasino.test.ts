@@ -114,6 +114,7 @@ describe('kasino: ottaminen', () => {
       captureGroups: [['4D', '7C'], ['5D', '6H'], ['JS']],
       captureValue: 11,
       mokki: true,
+      mokkiCancelled: [],
     });
   });
 
@@ -213,8 +214,8 @@ describe('kasino: ottaminen', () => {
 });
 
 describe('kasino: kuvakortit', () => {
-  it('oletus: kuva otetaan vain samalla kuvalla, ei summana', () => {
-    const s = setup({}, 2, [['QC', 'KC'], ['3C']], ['JH', 'AD', 'QH']);
+  it('faceCardsNumeric=false: kuva otetaan vain samalla kuvalla, ei summana', () => {
+    const s = setup({ faceCardsNumeric: false }, 2, [['QC', 'KC'], ['3C']], ['JH', 'AD', 'QH']);
     const m = kasino.legalMoves(s, 0);
     expect(m).toContainEqual(cap('QC', ['QH']));
     expect(m.some((x) => x.type === 'capture' && x.take!.includes('JH') && x.take!.includes('AD'))).toBe(false);
@@ -242,16 +243,16 @@ describe('kasino: mökki', () => {
   });
   it('kun kaikilla muilla on mökki, heiltä lähtee yksi', () => {
     const o = { mode: 'normal', blocked: false } as const;
-    expect(mokkiAfterSweep([0, 1, 1], 0, o)).toEqual([1, 0, 0]);
+    expect(mokkiAfterSweep([0, 1, 1], 0, o)).toEqual([0, 0, 0]);
     expect(mokkiAfterSweep([0, 1, 0], 0, o)).toEqual([1, 1, 0]);
-    expect(mokkiAfterSweep([0, 2, 1], 0, o)).toEqual([1, 1, 0]);
+    expect(mokkiAfterSweep([0, 2, 1], 0, o)).toEqual([0, 1, 0]);
   });
   it('kumoutuminen toimii pelissä (3 pelaajaa)', () => {
     const s = setup({}, 3, [['7C', '9C'], ['3C', '4C'], ['5C', '6C']], ['7H'], {
       mokit: [0, 1, 2],
       deck: [...DECK8, '9D', '9H', '9S', 'AC'],
     });
-    expect(kasino.apply(s, 0, cap('7C', ['7H'])).state.mokit).toEqual([1, 0, 1]);
+    expect(kasino.apply(s, 0, cap('7C', ['7H'])).state.mokit).toEqual([0, 0, 1]);
   });
   it('mokkiMode none: ei mökkejä', () => {
     const s = setup({ mokkiMode: 'none' }, 2, [['7C', '9C'], ['3C', '4C']], ['7H'], { deck: ['2C'] });
@@ -455,7 +456,7 @@ describe('kasino: pareittain', () => {
     expect(r.state.result?.scores).toEqual([a, b, a, b]);
   });
   it('mökki kumoutuu vastustajaparilta', () => {
-    expect(mokkiAfterSweep([0, 1], 0, { mode: 'normal', blocked: false })).toEqual([1, 0]);
+    expect(mokkiAfterSweep([0, 1], 0, { mode: 'normal', blocked: false })).toEqual([0, 0]);
   });
 });
 

@@ -110,6 +110,7 @@ describe('laistokasino: ottovalinnan esitys', () => {
       captureGroups: [['4D', '7C'], ['5D', '6H'], ['JS']],
       captureValue: 11,
       mokki: true,
+      mokkiCancelled: [],
     });
   });
 
@@ -304,7 +305,7 @@ describe('laistokasino: kasinosta periytyvät ottosäännöt', () => {
   });
   it('mökki kumoutuu, kun kaikilla muilla on mökki', () => {
     const s = setup({}, 2, [['7C', '9C'], ['3C', '4C']], ['7H'], { deck: ['2C'], mokit: [0, 1] });
-    expect(laistokasino.apply(s, 0, cap('7C', ['7H'])).state.mokit).toEqual([1, 0]);
+    expect(laistokasino.apply(s, 0, cap('7C', ['7H'])).state.mokit).toEqual([0, 0]);
   });
 });
 
@@ -515,7 +516,7 @@ describe('laistokasino: pareittain', () => {
   });
   it('mökki kumoutuu, kun vastustajaparilla on mökki', () => {
     const s = four({}, [['3C'], ['4C'], ['7C', '9C'], ['5C']], ['7H'], { deck: ['2C'], current: 2, mokit: [0, 1] });
-    expect(laistokasino.apply(s, 2, cap('7C', ['7H'])).state.mokit).toEqual([1, 0]);
+    expect(laistokasino.apply(s, 2, cap('7C', ['7H'])).state.mokit).toEqual([0, 0]);
   });
   it('mokkiMode onlyOne toimii pareittain', () => {
     const base = [['3C'], ['4C'], ['7C', '9C'], ['5C']];
@@ -662,7 +663,7 @@ describe('laistokasino: summaotto (regressio 15.10.)', () => {
     expect(moves).toContainEqual({ type: 'capture', cards: ['TS'], take: ['4H', '6S'] });
     expect(moves).not.toContainEqual({ type: 'trail', cards: ['TS'] });
   });
-  it('usean samanarvoisen kortin vaihtoehdoista näytetään vain eri padat ottavat', () => {
+  it('usean samanarvoisen kortin vaihtoehdoista näytetään vain eri padat tai arvot ottavat', () => {
     const table = ['AC', 'AD', 'AH', 'AS', '2C', '2D', '2H', '3C', '3D', '3H', '3S', '4C', '4D', '4H', '4S', '6S'];
     const s = setup({}, 2, [['TH', '9C'], ['8C']], table);
     const opts = laistokasino
@@ -670,7 +671,13 @@ describe('laistokasino: summaotto (regressio 15.10.)', () => {
       .filter((m) => m.type === 'capture' && m.cards[0] === 'TH')
       .map((m) => m.take);
     expect(opts.some((take) => take?.includes('4S') && take.includes('6S'))).toBe(true);
-    const spadeKeys = opts.map((take) => take?.filter((c) => c.endsWith('S')).sort().join(','));
-    expect(new Set(spadeKeys).size).toBe(spadeKeys.length);
+    // Vaihtokelpoiset (samat padat + samat arvot muissa) kootaan yhdeksi; eri arvojoukot ovat eri otto (22.10.).
+    const keys = opts.map(
+      (take) =>
+        take?.filter((c) => c.endsWith('S')).sort().join(',') +
+        '|' +
+        take?.filter((c) => !c.endsWith('S')).map((c) => c[0]).sort().join(''),
+    );
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });

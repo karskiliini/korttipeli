@@ -84,6 +84,7 @@ import {
   HAND_SIZE,
   handValue,
   mokkiAfterSweep,
+  mokkiChange,
   numUnits,
   removedPileView,
   scoreRound,
@@ -499,7 +500,7 @@ function apply(
       const cfg = s.config;
       const blocked = s.deck.length === 0 && !cfg.mokkiInLastDeal;
       s.mokit = mokkiAfterSweep(before, unit, { mode: cfg.mokkiMode, blocked });
-      if (s.mokit.some((v, i) => v !== before[i])) events.push({ type: 'mokki', player, mokit: [...s.mokit] });
+      if (s.mokit.some((v, i) => v !== before[i])) events.push({ type: 'mokki', player, mokit: [...s.mokit], ...mokkiChange(before, s.mokit, unit) });
     }
   }
   if (s.hands.every((h) => h.length === 0)) {
@@ -585,6 +586,7 @@ function moveDetails(state: LaistokasinoState, player: PlayerIndex, move: Laisto
     captureGroups: captureGroups(take, move.cards[0], CAPTURE_OPTS),
     captureValue: handValue(move.cards[0]),
     mokki: after[unit] > state.mokit[unit],
+    mokkiCancelled: mokkiChange(state.mokit, after, unit).cancelled,
   };
 }
 

@@ -21,8 +21,8 @@
 // - Arvot: kädessä A=14, pata-2=15, ruutu-10=16, muut numerokortit omalla arvollaan, J/Q/K 11/12/13.
 //   Pöydässä A=1, pata-2=2, ruutu-10=10. Ottoryhmän (yksi tai useampi pöytäkortti) summan pitää
 //   olla täsmälleen pelatun käsikortin arvo. Käsiässä (14) ottaa siis pöydästä esim. 5+9.
-// - faceCardsNumeric=false (oletus): pöydän kuvakortit (11–13) eivät kuulu summiin, ne otetaan vain
-//   yksittäin samanarvoisella kuvalla. true: kuvat toimivat summissa arvoillaan 11–13 (J+A = Q).
+// - faceCardsNumeric=true (oletus, käyttäjä 22.10.): kuvat toimivat summissa arvoillaan 11–13 (J+A = Q, K+A = 14).
+//   false: pöydän kuvakortit eivät kuulu summiin, ne otetaan vain yksittäin samanarvoisella kuvalla.
 // - Siirto "capture": cards=[käsikortti], take=otettavien pöytäkorttien joukko (sortCards-järjestys).
 //   Siirron identiteetti on otettujen korttien joukko, ei ryhmittely. Sallittuja ovat kaikki joukot,
 //   jotka voi osittaa erillisiin ryhmiin joiden summa = käsikortin arvo (osittaiset otot sallittu,
@@ -303,7 +303,12 @@ export function captureOptions(
   });
   const bySpades = new Map<string, Card[]>();
   for (const take of out) {
-    const key = canonicalJson(take.filter((c) => suitOf(c) === 'S'));
+    // Vaihtokelpoisia ovat vain otot, joilla on samat padat, sama ruutu-10 -tilanne ja sama arvojen joukko.
+    const key = canonicalJson([
+      take.filter((c) => suitOf(c) === 'S'),
+      take.includes('TD'),
+      take.filter((c) => suitOf(c) !== 'S').map(rankOf).sort((a, b) => a - b),
+    ]);
     if (!bySpades.has(key)) bySpades.set(key, take);
   }
   return [...bySpades.values()];
@@ -387,19 +392,35 @@ export interface MokkiOptions {
 }
 
 /**
- * Palauttaa uuden mökkitaulukon, kun yksikkö `unit` tyhjensi pöydän. Jos kaikilla muilla yksiköillä
- * on mökki, jokaiselta heistä poistuu yksi.
+ * Palauttaa uuden mökkitaulukon, kun yksikkö `unit` tyhjensi pöydän (käyttäjä 22.10.): jos kaikilla muilla yksiköillä
+ * on mökki, jokaiselta heistä purkautuu yksi, eikä tekijä saa uutta mökkiä. Muuten tekijä saa +1.
  */
 export function mokkiAfterSweep(mokit: readonly number[], unit: number, opts: MokkiOptions): number[] {
   const m = [...mokit];
   if (opts.mode === 'none' || opts.blocked) return m;
   if (opts.mode === 'onlyOne' && m[unit] >= 1) return m;
-  m[unit] += 1;
   const others = m.map((_, i) => i).filter((i) => i !== unit);
   if (others.length > 0 && others.every((i) => m[i] > 0)) {
     for (const i of others) m[i] -= 1;
+    return m;
   }
+  m[unit] += 1;
   return m;
+}
+
+/**
+ * Mökki-tapahtuman kentät: `made` = tekijä sai uuden mökin (merkkikortti ylösalaisin ottopakkaan), `cancelled` =
+ * yksiköt, joiden yksi mökki purkautui (merkkikortti takaisin nurin). Molemmat johdetaan ennen/jälkeen-taulukoista.
+ */
+export function mokkiChange(
+  before: readonly number[],
+  after: readonly number[],
+  unit: number,
+): { made: boolean; cancelled: number[] } {
+  return {
+    made: after[unit] > before[unit],
+    cancelled: after.map((v, i) => (i !== unit && v < before[i] ? i : -1)).filter((i) => i >= 0),
+  };
 }
 
 export interface RoundScoreInput {
@@ -671,7 +692,7 @@ const configSchema: ConfigSchema = {
       titleEn: 'Face cards as sums',
       description: 'Pöydän kuvakortit (J=11, Q=12, K=13) voi ottaa myös summana.',
       descriptionEn: 'Face cards on the table (J=11, Q=12, K=13) can also be captured as sums.',
-      default: false,
+      default: true,
     },
     refillImmediately: {
       type: 'boolean',
@@ -1123,7 +1144,7 @@ function apply(state: KasinoState, player: PlayerIndex, move: KasinoMove): Apply
       const before = s.mokit;
       s.mokit = mokkiAfterSweep(s.mokit, unit, { mode: cfg.mokkiMode, blocked });
       if (s.mokit[unit] > before[unit] || s.mokit.some((v, i) => v !== before[i])) {
-        events.push({ type: 'mokki', player, mokit: [...s.mokit] });
+        events.push({ type: 'mokki', player, mokit: [...s.mokit], ...mokkiChange(before, s.mokit, unit) });
       }
     }
     if (cfg.stopImmediately) {
@@ -1276,6 +1297,7 @@ function moveDetails(state: KasinoState, player: PlayerIndex, move: KasinoMove):
     captureGroups: captureGroups(take, move.cards[0], state.config),
     captureValue: handValue(move.cards[0]),
     mokki: after[unit] > state.mokit[unit],
+    mokkiCancelled: mokkiChange(state.mokit, after, unit).cancelled,
   };
 }
 

@@ -1,0 +1,1297 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "k-points",
+      "game": "kasino",
+      "why": "Casino 1: pata-2 antaa pisteen -> otto pata-2:lla",
+      "config": {
+        "mokkiMode": "normal",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "2S",
+        "2H",
+        "2C",
+        "5D",
+        "9D"
+      ],
+      "hand": [
+        "9H",
+        "KC",
+        "QC",
+        "JC"
+      ],
+      "card": "9H",
+      "moves": [
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "2H",
+            "2C",
+            "5D",
+            "9D"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "2S",
+            "2H",
+            "5D",
+            "9D"
+          ]
+        }
+      ],
+      "expected": 1
+    },
+    {
+      "id": "l-points",
+      "game": "laistokasino",
+      "why": "Laisto 1: vähiten pisteitä -> otto ilman pata-2:ta",
+      "config": {
+        "mokkiMode": "normal",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "2S",
+        "2H",
+        "2C",
+        "5D",
+        "9D"
+      ],
+      "hand": [
+        "9H",
+        "KC",
+        "QC",
+        "JC"
+      ],
+      "card": "9H",
+      "moves": [
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "2H",
+            "2C",
+            "5D",
+            "9D"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "2S",
+            "2H",
+            "5D",
+            "9D"
+          ]
+        }
+      ],
+      "expected": 0
+    },
+    {
+      "id": "k-spades",
+      "game": "kasino",
+      "why": "Casino 2: pisteet 0, eniten patoja (tasapelin ratkaisee ensimmäinen kanoninen)",
+      "config": {
+        "mokkiMode": "normal",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "4S",
+        "4H",
+        "4C",
+        "KD"
+      ],
+      "hand": [
+        "8H",
+        "KC",
+        "QC",
+        "JC"
+      ],
+      "card": "8H",
+      "moves": [
+        {
+          "type": "capture",
+          "cards": [
+            "8H"
+          ],
+          "take": [
+            "4H",
+            "4C"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "8H"
+          ],
+          "take": [
+            "4S",
+            "4C"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "8H"
+          ],
+          "take": [
+            "4S",
+            "4H"
+          ]
+        }
+      ],
+      "expected": 1
+    },
+    {
+      "id": "l-spades",
+      "game": "laistokasino",
+      "why": "Laisto 2: vähiten patoja",
+      "config": {
+        "mokkiMode": "normal",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "4S",
+        "4H",
+        "4C",
+        "KD"
+      ],
+      "hand": [
+        "8H",
+        "KC",
+        "QC",
+        "JC"
+      ],
+      "card": "8H",
+      "moves": [
+        {
+          "type": "capture",
+          "cards": [
+            "8H"
+          ],
+          "take": [
+            "4H",
+            "4C"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "8H"
+          ],
+          "take": [
+            "4S",
+            "4C"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "8H"
+          ],
+          "take": [
+            "4S",
+            "4H"
+          ]
+        }
+      ],
+      "expected": 0
+    },
+    {
+      "id": "k-chance",
+      "game": "kasino",
+      "why": "Casino 3: ei jätä mökkimahdollisuutta (4D,5D; kaikki 9:t omassa kädessä)",
+      "config": {
+        "mokkiMode": "normal",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "4H",
+        "5C",
+        "4D",
+        "5D"
+      ],
+      "hand": [
+        "9H",
+        "9C",
+        "9D",
+        "9S"
+      ],
+      "card": "9H",
+      "moves": [
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "4H",
+            "5C"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "4H",
+            "4D"
+          ]
+        }
+      ],
+      "expected": 0
+    },
+    {
+      "id": "l-chance",
+      "game": "laistokasino",
+      "why": "Laisto 3: jättää mökkimahdollisuuden (5C,5D tyhjenee viitosella)",
+      "config": {
+        "mokkiMode": "normal",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "4H",
+        "5C",
+        "4D",
+        "5D"
+      ],
+      "hand": [
+        "9H",
+        "9C",
+        "9D",
+        "9S"
+      ],
+      "card": "9H",
+      "moves": [
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "4H",
+            "5C"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "4H",
+            "4D"
+          ]
+        }
+      ],
+      "expected": 1
+    },
+    {
+      "id": "k-chance-none",
+      "game": "kasino",
+      "why": "mokkiMode none: ei mahdollisuutta, ratkaisee tasapeli (kanoninen: 4D,4H < 4H,5C)",
+      "config": {
+        "mokkiMode": "none",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "4H",
+        "5C",
+        "4D",
+        "5D"
+      ],
+      "hand": [
+        "9H",
+        "9C",
+        "9D",
+        "9S"
+      ],
+      "card": "9H",
+      "moves": [
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "4H",
+            "5C"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "4H",
+            "4D"
+          ]
+        }
+      ],
+      "expected": 1
+    },
+    {
+      "id": "l-chance-none",
+      "game": "laistokasino",
+      "why": "mokkiMode none: sama tasapeli myös Laistossa",
+      "config": {
+        "mokkiMode": "none",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "4H",
+        "5C",
+        "4D",
+        "5D"
+      ],
+      "hand": [
+        "9H",
+        "9C",
+        "9D",
+        "9S"
+      ],
+      "card": "9H",
+      "moves": [
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "4H",
+            "5C"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "4H",
+            "4D"
+          ]
+        }
+      ],
+      "expected": 1
+    },
+    {
+      "id": "k-chance-onlyone",
+      "game": "kasino",
+      "why": "onlyOne: seuraavalla on jo mökki -> ei mahdollisuutta, tasapeli",
+      "config": {
+        "mokkiMode": "onlyOne",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        1
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "4H",
+        "5C",
+        "4D",
+        "5D"
+      ],
+      "hand": [
+        "9H",
+        "9C",
+        "9D",
+        "9S"
+      ],
+      "card": "9H",
+      "moves": [
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "4H",
+            "5C"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "4H",
+            "4D"
+          ]
+        }
+      ],
+      "expected": 1
+    },
+    {
+      "id": "l-chance-lastdeal",
+      "game": "laistokasino",
+      "why": "Viimeinen jako ilman mokkiInLastDeal: ei mahdollisuutta, tasapeli",
+      "config": {
+        "mokkiMode": "normal",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 0,
+      "table": [
+        "4H",
+        "5C",
+        "4D",
+        "5D"
+      ],
+      "hand": [
+        "9H",
+        "9C",
+        "9D",
+        "9S"
+      ],
+      "card": "9H",
+      "moves": [
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "4H",
+            "5C"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "4H",
+            "4D"
+          ]
+        }
+      ],
+      "expected": 1
+    },
+    {
+      "id": "k-cards",
+      "game": "kasino",
+      "why": "Casino 4: pisteet, padat ja mahdollisuus samat -> eniten kortteja",
+      "config": {
+        "mokkiMode": "normal",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "AC",
+        "5C",
+        "2D",
+        "4D",
+        "3H"
+      ],
+      "hand": [
+        "6H",
+        "KC",
+        "QC",
+        "JC"
+      ],
+      "card": "6H",
+      "moves": [
+        {
+          "type": "capture",
+          "cards": [
+            "6H"
+          ],
+          "take": [
+            "AC",
+            "5C",
+            "2D",
+            "4D"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "6H"
+          ],
+          "take": [
+            "AC",
+            "2D",
+            "3H"
+          ]
+        }
+      ],
+      "expected": 0
+    },
+    {
+      "id": "l-cards",
+      "game": "laistokasino",
+      "why": "Laisto 4: vähiten kortteja",
+      "config": {
+        "mokkiMode": "normal",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "AC",
+        "5C",
+        "2D",
+        "4D",
+        "3H"
+      ],
+      "hand": [
+        "6H",
+        "KC",
+        "QC",
+        "JC"
+      ],
+      "card": "6H",
+      "moves": [
+        {
+          "type": "capture",
+          "cards": [
+            "6H"
+          ],
+          "take": [
+            "AC",
+            "5C",
+            "2D",
+            "4D"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "6H"
+          ],
+          "take": [
+            "AC",
+            "2D",
+            "3H"
+          ]
+        }
+      ],
+      "expected": 1
+    },
+    {
+      "id": "k-tie",
+      "game": "kasino",
+      "why": "Täystasapeli: kanoninen pienin otto riippumatta järjestyksestä",
+      "config": {
+        "mokkiMode": "normal",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "4H",
+        "4C",
+        "4D",
+        "KD"
+      ],
+      "hand": [
+        "8H",
+        "KC",
+        "QC",
+        "JC"
+      ],
+      "card": "8H",
+      "moves": [
+        {
+          "type": "capture",
+          "cards": [
+            "8H"
+          ],
+          "take": [
+            "4H",
+            "4D"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "8H"
+          ],
+          "take": [
+            "4H",
+            "4C"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "8H"
+          ],
+          "take": [
+            "4C",
+            "4D"
+          ]
+        }
+      ],
+      "expected": 2
+    },
+    {
+      "id": "l-tie-reversed",
+      "game": "laistokasino",
+      "why": "Täystasapeli, siirrot käänteisessä järjestyksessä: sama otto",
+      "config": {
+        "mokkiMode": "normal",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "4H",
+        "4C",
+        "4D",
+        "KD"
+      ],
+      "hand": [
+        "8H",
+        "KC",
+        "QC",
+        "JC"
+      ],
+      "card": "8H",
+      "moves": [
+        {
+          "type": "capture",
+          "cards": [
+            "8H"
+          ],
+          "take": [
+            "4C",
+            "4D"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "8H"
+          ],
+          "take": [
+            "4H",
+            "4C"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "8H"
+          ],
+          "take": [
+            "4H",
+            "4D"
+          ]
+        }
+      ],
+      "expected": 0
+    },
+    {
+      "id": "k-sweep-point",
+      "game": "kasino",
+      "why": "Mökki on piste: pöydän tyhjentävä otto voittaa muuten samanarvoisen oton",
+      "config": {
+        "mokkiMode": "normal",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "3H",
+        "4H",
+        "7C"
+      ],
+      "hand": [
+        "7H",
+        "KC",
+        "QC",
+        "JC"
+      ],
+      "card": "7H",
+      "moves": [
+        {
+          "type": "capture",
+          "cards": [
+            "7H"
+          ],
+          "take": [
+            "7C"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "7H"
+          ],
+          "take": [
+            "3H",
+            "4H",
+            "7C"
+          ]
+        }
+      ],
+      "expected": 1
+    },
+    {
+      "id": "l-sweep-point",
+      "game": "laistokasino",
+      "why": "Laisto: mökki on haitta -> vähiten pisteitä, ei tyhjennystä",
+      "config": {
+        "mokkiMode": "normal",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "3H",
+        "4H",
+        "7C"
+      ],
+      "hand": [
+        "7H",
+        "KC",
+        "QC",
+        "JC"
+      ],
+      "card": "7H",
+      "moves": [
+        {
+          "type": "capture",
+          "cards": [
+            "7H"
+          ],
+          "take": [
+            "7C"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "7H"
+          ],
+          "take": [
+            "3H",
+            "4H",
+            "7C"
+          ]
+        }
+      ],
+      "expected": 0
+    },
+    {
+      "id": "k-no-capture",
+      "game": "kasino",
+      "why": "Ei ottoa -> pöytään laitto",
+      "config": {
+        "mokkiMode": "normal",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "KD"
+      ],
+      "hand": [
+        "3H"
+      ],
+      "card": "3H",
+      "moves": [
+        {
+          "type": "trail",
+          "cards": [
+            "3H"
+          ]
+        },
+        {
+          "type": "trail",
+          "cards": [
+            "9C"
+          ]
+        }
+      ],
+      "expected": 0
+    },
+    {
+      "id": "l-no-moves",
+      "game": "laistokasino",
+      "why": "Kortilla ei laillisia siirtoja -> null",
+      "config": {
+        "mokkiMode": "normal",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "KD"
+      ],
+      "hand": [
+        "3H"
+      ],
+      "card": "3H",
+      "moves": [
+        {
+          "type": "trail",
+          "cards": [
+            "9C"
+          ]
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "k-prefers-capture",
+      "game": "kasino",
+      "why": "Otto voittaa pöytään laiton (rakennuskasinon trail ei häiritse)",
+      "config": {
+        "mokkiMode": "normal",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "3H",
+        "4H"
+      ],
+      "hand": [
+        "7H"
+      ],
+      "card": "7H",
+      "moves": [
+        {
+          "type": "trail",
+          "cards": [
+            "7H"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "7H"
+          ],
+          "take": [
+            "3H",
+            "4H"
+          ]
+        }
+      ],
+      "expected": 1
+    },
+    {
+      "id": "k-engine-rule-example",
+      "game": "kasino",
+      "why": "Moottorin legalMoves (sääntöesimerkki 2,2,2,5,9): pata-2 mukaan",
+      "config": {
+        "mokkiMode": "normal",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "2H",
+        "2C",
+        "2S",
+        "5D",
+        "9D"
+      ],
+      "hand": [
+        "9H",
+        "KC",
+        "QC",
+        "JC"
+      ],
+      "card": "9H",
+      "moves": [
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "2C",
+            "2H",
+            "5D",
+            "9D"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "2C",
+            "2S",
+            "5D",
+            "9D"
+          ]
+        },
+        {
+          "type": "trail",
+          "cards": [
+            "9H"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "JC"
+          ],
+          "take": [
+            "2C",
+            "2H",
+            "2S",
+            "5D"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "JC"
+          ],
+          "take": [
+            "2C",
+            "9D"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "JC"
+          ],
+          "take": [
+            "2S",
+            "9D"
+          ]
+        },
+        {
+          "type": "trail",
+          "cards": [
+            "JC"
+          ]
+        },
+        {
+          "type": "trail",
+          "cards": [
+            "QC"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "KC"
+          ],
+          "take": [
+            "2C",
+            "2H",
+            "9D"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "KC"
+          ],
+          "take": [
+            "2C",
+            "2S",
+            "9D"
+          ]
+        },
+        {
+          "type": "trail",
+          "cards": [
+            "KC"
+          ]
+        }
+      ],
+      "expected": 1
+    },
+    {
+      "id": "l-engine-rule-example",
+      "game": "laistokasino",
+      "why": "Moottorin legalMoves: ilman pata-2:ta",
+      "config": {
+        "mokkiMode": "normal",
+        "mokkiInLastDeal": false,
+        "faceCardsNumeric": false
+      },
+      "mokit": [
+        0,
+        0
+      ],
+      "unit": 0,
+      "nextUnit": 1,
+      "deckCount": 20,
+      "table": [
+        "2H",
+        "2C",
+        "2S",
+        "5D",
+        "9D"
+      ],
+      "hand": [
+        "9H",
+        "KC",
+        "QC",
+        "JC"
+      ],
+      "card": "9H",
+      "moves": [
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "2C",
+            "2H",
+            "5D",
+            "9D"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "9H"
+          ],
+          "take": [
+            "2C",
+            "2S",
+            "5D",
+            "9D"
+          ]
+        },
+        {
+          "type": "trail",
+          "cards": [
+            "9H"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "JC"
+          ],
+          "take": [
+            "2C",
+            "2H",
+            "2S",
+            "5D"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "JC"
+          ],
+          "take": [
+            "2C",
+            "9D"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "JC"
+          ],
+          "take": [
+            "2S",
+            "9D"
+          ]
+        },
+        {
+          "type": "trail",
+          "cards": [
+            "JC"
+          ]
+        },
+        {
+          "type": "trail",
+          "cards": [
+            "QC"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "KC"
+          ],
+          "take": [
+            "2C",
+            "2H",
+            "9D"
+          ]
+        },
+        {
+          "type": "capture",
+          "cards": [
+            "KC"
+          ],
+          "take": [
+            "2C",
+            "2S",
+            "9D"
+          ]
+        },
+        {
+          "type": "trail",
+          "cards": [
+            "KC"
+          ]
+        }
+      ],
+      "expected": 0
+    }
+  ]
+}
