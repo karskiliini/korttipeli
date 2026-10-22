@@ -60,6 +60,8 @@ export interface CreateTableOptions {
   visibility: Visibility;
   turnTimeoutSec: number;
   fillWithBots: boolean;
+  /** Lyöntipakan tutkiminen viuhkana (pöytäasetus, SPEC §10); puuttuessa pelin oletus. */
+  pileInspect?: boolean;
 }
 
 export class AppController {

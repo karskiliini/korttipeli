@@ -100,9 +100,13 @@ public struct CreateTableRequest: Hashable, Sendable {
     public var spectatorDelayMoves: Int?
     /// VAIN KEHITYS: palvelimen `KP_DEV_SCENARIOS=1` -tilan skenaario (esim. "paskahousu-hidden"); nil = tavallinen peli.
     public var devScenario: String?
+    /// Lyöntipakan tutkiminen viuhkana; nil = pelin oletus (palvelin päättää).
+    public var pileInspect: Bool?
 
     public init(gameType: String, variantConfig: VariantConfig, seats: Int, visibility: TableVisibility = .public,
-                turnTimeoutSec: Int = 0, fillWithBots: Bool = false, spectatorDelayMoves: Int? = nil, devScenario: String? = nil) {
+                turnTimeoutSec: Int = 0, fillWithBots: Bool = false, spectatorDelayMoves: Int? = nil, devScenario: String? = nil,
+                pileInspect: Bool? = nil) {
+        self.pileInspect = pileInspect
         self.gameType = gameType; self.variantConfig = variantConfig; self.seats = seats
         self.visibility = visibility; self.turnTimeoutSec = turnTimeoutSec; self.fillWithBots = fillWithBots
         self.spectatorDelayMoves = spectatorDelayMoves
@@ -130,7 +134,8 @@ extension ClientMessage: Codable {
                 turnTimeoutSec: try c.decode(Int.self, forKey: DynKey("turnTimeoutSec")),
                 fillWithBots: (try? c.decodeIfPresent(Bool.self, forKey: DynKey("fillWithBots"))) ?? false,
                 spectatorDelayMoves: oi("spectatorDelayMoves"),
-                devScenario: os("devScenario")))
+                devScenario: os("devScenario"),
+                pileInspect: try? c.decodeIfPresent(Bool.self, forKey: DynKey("pileInspect"))))
         case "table.join": self = .tableJoin(reqId: r, tableId: try s("tableId"), seat: oi("seat"))
         case "table.leave": self = .tableLeave(reqId: r, tableId: try s("tableId"))
         case "table.spectate": self = .tableSpectate(reqId: r, tableId: try s("tableId"))
@@ -169,6 +174,7 @@ extension ClientMessage: Codable {
             if q.fillWithBots { try c.encode(true, forKey: DynKey("fillWithBots")) }
             try c.encodeIfPresent(q.spectatorDelayMoves, forKey: DynKey("spectatorDelayMoves"))
             try c.encodeIfPresent(q.devScenario, forKey: DynKey("devScenario"))
+            try c.encodeIfPresent(q.pileInspect, forKey: DynKey("pileInspect"))
         case .tableJoin(_, let t, let seat), .tableAddBot(_, let t, let seat):
             try c.encode(t, forKey: DynKey("tableId"))
             try c.encodeIfPresent(seat, forKey: DynKey("seat"))

@@ -101,7 +101,7 @@ struct SweepBanner: View {
 
 enum SweepLogic {
     static func hasSweep(_ events: [JSONValue]) -> Bool {
-        events.contains { $0["type"]?.stringValue == "mokki" }
+        MokkiMarks.hasMade(events)
     }
 }
 

@@ -46,7 +46,7 @@ struct EngineTextTests {
         #expect(fi(m("eng.paskahousu.move.playClaim", ["playCards": "3C", "claimRank": "T"])) == "Lyö risti-3 kuvapuoli alas, ilmoita 10")
         #expect(en(m("eng.paskahousu.move.playClaim", ["playCards": "3C,4C", "claimRank": "K"])) == "Play 3 of clubs, 4 of clubs face down, claim king")
         #expect(fi(m("eng.marjapussi.move.declare", ["declareSuit": "H"])) == "Ilmoita avioliitto: hertta")
-        #expect(fi(m("eng.ristiseiska.status.turn.ace", ["seat": 2, "aceKey": "eng.ristiseiska.ace.low"])) == "Vuorossa paikka 2. Ässä: alimmaisena")
+        #expect(fi(m("eng.ristiseiska.status.turn.ace", ["seat": 2, "aceKey": "eng.ristiseiska.ace.low"])) == "Vuorossa paikka 2. Ässä: A = 1")
         #expect(fi(m("eng.paskahousu.move.playTableMany", ["tableCards": "7H,,X"])) == "Lyö pöytäkortit hertta-7, , X")
         // Seats: "1,3" -> "paikka 1, paikka 3"
         #expect(fi(m("eng.seiskanvaihto.result.stalled", ["winnerSeats": "1,3", "fewest": 2])) == "Peli pysähtyi: paikka 1, paikka 3 voitti vähiten kortteja (2)")
@@ -153,7 +153,7 @@ struct EngineTextTests {
             ("eng.ramina.result.winPot", ["seat": 3, "score": 100, "pot": 8], "Liisa sai 100 pistettä ja voitti pelin (potti 8)", "Liisa reached 100 points and won the game (pot 8)"),
             ("eng.ristiseiska.result.win", ["seat": 4], "Botti 1 pääsi korteistaan eroon ensimmäisenä", "Botti 1 got rid of their cards first"),
             ("eng.ristiseiska.result.winScored.ace", ["seat": 2, "totals": "1, 2", "aceKey": "eng.ristiseiska.ace.low"],
-             "Pekka pääsi korteistaan eroon ensimmäisenä. Pisteet: 1, 2. Ässä: alimmaisena", "Pekka got rid of their cards first. Scores: 1, 2. Ace: low"),
+             "Pekka pääsi korteistaan eroon ensimmäisenä. Pisteet: 1, 2. Ässä: A = 1", "Pekka got rid of their cards first. Scores: 1, 2. Ace: A = 1"),
             ("eng.seiskanvaihto.result.win", ["seat": 2], "Pekka voitti", "Pekka won"),
             ("eng.seiskanvaihto.result.stalled", ["winnerSeats": "2", "fewest": 3], "Peli pysähtyi: vähiten kortteja (3) oli pelaajalla Pekka", "The game stalled: Pekka had the fewest cards (3)"),
             ("eng.seiskanvaihto.result.stalled", ["winnerSeats": "1,3", "fewest": 3], "Peli pysähtyi: vähiten kortteja (3) oli pelaajalla Minä, Liisa", "The game stalled: Minä, Liisa had the fewest cards (3)"),

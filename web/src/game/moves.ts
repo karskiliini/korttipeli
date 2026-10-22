@@ -193,9 +193,16 @@ export function pickUpMove(moves: readonly LabeledMove[]): LabeledMove | null {
   return moves.find((m) => (m.move as { type?: unknown }).type === 'pickUp') ?? null;
 }
 
-/** Pakkaan liittyvä siirto (paskahousun tryDeck, ristikontran playFromDeck): täsmälleen yksi laillinen -> klikattava pakka. */
+/**
+ * Pakkaan liittyvä siirto (paskahousun tryDeck, ristikontran playFromDeck, nostopelien `draw`): täsmälleen yksi laillinen ->
+ * klikattava pakka (SPEC 22.10.: nosto klikkaamalla pakkaa).
+ */
 export function deckMove(moves: readonly LabeledMove[]): LabeledMove | null {
-  const m = moves.filter((x) => /deck/i.test(String((x.move as { type?: unknown }).type ?? '')) && cardsOf(x).length === 0);
+  const isDeck = (x: LabeledMove): boolean => {
+    const type = String((x.move as { type?: unknown }).type ?? '');
+    return (/deck/i.test(type) || type === 'draw') && cardsOf(x).length === 0;
+  };
+  const m = moves.filter(isDeck);
   return m.length === 1 ? m[0] : null;
 }
 

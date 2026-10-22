@@ -10,17 +10,6 @@
   "msg": {
    "key": "eng.casino.move.capture",
    "params": {
-    "moveCard": "2D",
-    "takeCards": "AC,AD,2C"
-   }
-  },
-  "fi": "ruutu-2 ottaa: risti-ässä, ruutu-ässä, risti-2",
-  "en": "2 of diamonds takes: ace of clubs, ace of diamonds, 2 of clubs"
- },
- {
-  "msg": {
-   "key": "eng.casino.move.capture",
-   "params": {
     "moveCard": "4D",
     "takeCards": "4C"
    }
@@ -32,12 +21,23 @@
   "msg": {
    "key": "eng.casino.move.capture",
    "params": {
-    "moveCard": "9H",
-    "takeCards": "AC,8H"
+    "moveCard": "AD",
+    "takeCards": "AC,2C,JD"
    }
   },
-  "fi": "hertta-9 ottaa: risti-ässä, hertta-8",
-  "en": "9 of hearts takes: ace of clubs, 8 of hearts"
+  "fi": "ruutu-ässä ottaa: risti-ässä, risti-2, ruutu-jätkä",
+  "en": "ace of diamonds takes: ace of clubs, 2 of clubs, jack of diamonds"
+ },
+ {
+  "msg": {
+   "key": "eng.casino.move.capture",
+   "params": {
+    "moveCard": "AS",
+    "takeCards": "6H,8H"
+   }
+  },
+  "fi": "pata-ässä ottaa: hertta-6, hertta-8",
+  "en": "ace of spades takes: 6 of hearts, 8 of hearts"
  },
  {
   "msg": {
@@ -224,8 +224,8 @@
   "msg": {
    "key": "eng.guide.ristiseiska"
   },
-  "fi": "Tavoite: päästä ensimmäisenä korteista eroon.\nKaikki kortit jaetaan. Ristiseiskan haltija aloittaa, ja ensimmäinen kortti on ristiseiska.\nSeiska avaa maansa rivin; riviä jatketaan alas (6, 5 … 2) ja ylös (8, 9 … K). Muut seiskat voi pelata milloin vain.\nJos voit pelata, sinun on pelattava. Jos et voi, toimit asetuksen mukaan (ohitus, pantti, kortin otto tai antaminen).\nÄssän paikka (alin, ylin tai ensimmäisen päättäjän valinta) sekä kutosen ja kasin järjestys määräytyvät asetuksista.",
-  "en": "Goal: be the first to get rid of all your cards.\nAll cards are dealt. The holder of the seven of clubs starts, and the first card is the seven of clubs.\nA seven opens the row of its suit; rows continue downwards (6, 5 … 2) and upwards (8, 9 … K). Other sevens can be played at any time.\nIf you can play, you must. If you cannot, you act per the settings (pass, pledge, take or be given a card).\nThe ace position (low, high or chosen by the first to decide) and the six-before-eight rule come from the settings."
+  "fi": "Tavoite: päästä ensimmäisenä korteista eroon.\nKaikki kortit jaetaan. Ristiseiskan haltija aloittaa, ja ensimmäinen kortti on ristiseiska.\nSeiska avaa maansa: sen alapuolelle pelataan 6, 5 … 2 ja yläpuolelle 8, 9 … K. Muut seiskat voi pelata milloin vain.\nSeiskan jälkeen ensin saman maan kutonen, sitten kasi; viitonen käy vasta, kun saman maan kutonen ja kasi on pelattu.\nÄssän arvo on asetuksen mukaan 1 (oletus), 14 tai ensimmäisen 2:n/kuninkaan pelaajan valinta. A = 1: ässä päättää alapään, ja kun se on lyöty, A–6 käännetään nurin; kuningas päättää yläpään ja 8–K käännetään nurin. A = 14: ässä päättää yläpään (8–A nurin) ja kakkonen alapään (2–6 nurin).\nJos voit pelata, sinun on pelattava. Jos et voi: antopelissä (oletus) edellinen pelaaja valitsee ja antaa sinulle kortin, ottopelissä otat edellisen kädestä summittaisen kortin (muita vaihtoehtoja: ohitus, pantti).",
+  "en": "Goal: be the first to get rid of all your cards.\nAll cards are dealt. The holder of the seven of clubs starts, and the first card is the seven of clubs.\nA seven opens its suit: 6, 5 … 2 go below it and 8, 9 … K above it. Other sevens can be played at any time.\nAfter a seven, the six of the same suit goes first, then the eight; the five can be played only once both the six and the eight of that suit are down.\nThe ace is 1 (default), 14, or chosen by the first player to play a 2 or a king, per the settings. A = 1: the ace ends the low side and once it is played A-6 are turned face down; the king ends the high side and 8-K are turned face down. A = 14: the ace ends the high side (8-A face down) and the two ends the low side (2-6 face down).\nIf you can play, you must. If you cannot: in the give game (default) the previous player chooses and gives you a card, in the take game you take a random card from the previous player's hand (other options: pass, pledge)."
  },
  {
   "msg": {
@@ -239,44 +239,44 @@
    "key": "eng.kasino.result.winSeat",
    "params": {
     "seats": "1",
-    "points": 25
+    "points": 16
    }
   },
-  "fi": "Paikka 1 voitti 25 pisteellä",
-  "en": "Seat 1 won with 25 points"
- },
- {
-  "msg": {
-   "key": "eng.kasino.result.winSeat",
-   "params": {
-    "seats": "1",
-    "points": 26
-   }
-  },
-  "fi": "Paikka 1 voitti 26 pisteellä",
-  "en": "Seat 1 won with 26 points"
+  "fi": "Paikka 1 voitti 16 pisteellä",
+  "en": "Seat 1 won with 16 points"
  },
  {
   "msg": {
    "key": "eng.kasino.result.winSeat",
    "params": {
     "seats": "2",
-    "points": 25
+    "points": 16
    }
   },
-  "fi": "Paikka 2 voitti 25 pisteellä",
-  "en": "Seat 2 won with 25 points"
+  "fi": "Paikka 2 voitti 16 pisteellä",
+  "en": "Seat 2 won with 16 points"
  },
  {
   "msg": {
    "key": "eng.kasino.result.winSeat",
    "params": {
-    "seats": "4",
-    "points": 26
+    "seats": "2",
+    "points": 18
    }
   },
-  "fi": "Paikka 4 voitti 26 pisteellä",
-  "en": "Seat 4 won with 26 points"
+  "fi": "Paikka 2 voitti 18 pisteellä",
+  "en": "Seat 2 won with 18 points"
+ },
+ {
+  "msg": {
+   "key": "eng.kasino.result.winSeat",
+   "params": {
+    "seats": "2",
+    "points": 20
+   }
+  },
+  "fi": "Paikka 2 voitti 20 pisteellä",
+  "en": "Seat 2 won with 20 points"
  },
  {
   "msg": {
@@ -310,12 +310,12 @@
    "params": {
     "deal": 2,
     "seat": 1,
-    "scores": "3 – 7",
+    "scores": "10 – 1",
     "target": 16
    }
   },
-  "fi": "Jako 2, vuorossa paikka 1. Pisteet: 3 – 7 (tavoite 16)",
-  "en": "Deal 2, seat 1 to play. Score: 3 – 7 (target 16)"
+  "fi": "Jako 2, vuorossa paikka 1. Pisteet: 10 – 1 (tavoite 16)",
+  "en": "Deal 2, seat 1 to play. Score: 10 – 1 (target 16)"
  },
  {
   "msg": {
@@ -323,56 +323,56 @@
    "params": {
     "deal": 2,
     "seat": 2,
-    "scores": "3 – 7",
+    "scores": "10 – 1",
     "target": 16
    }
   },
-  "fi": "Jako 2, vuorossa paikka 2. Pisteet: 3 – 7 (tavoite 16)",
-  "en": "Deal 2, seat 2 to play. Score: 3 – 7 (target 16)"
+  "fi": "Jako 2, vuorossa paikka 2. Pisteet: 10 – 1 (tavoite 16)",
+  "en": "Deal 2, seat 2 to play. Score: 10 – 1 (target 16)"
  },
  {
   "msg": {
    "key": "eng.laistokasino.result.most.seat",
    "params": {
     "seats": "1",
-    "points": 6
+    "points": 8
    }
   },
-  "fi": "Eniten pisteitä (6) saanut: paikka 1 hävisi",
-  "en": "Most points (6): seat 1 lost"
- },
- {
-  "msg": {
-   "key": "eng.laistokasino.result.most.seat",
-   "params": {
-    "seats": "1",
-    "points": 7
-   }
-  },
-  "fi": "Eniten pisteitä (7) saanut: paikka 1 hävisi",
-  "en": "Most points (7): seat 1 lost"
- },
- {
-  "msg": {
-   "key": "eng.laistokasino.result.most.seat",
-   "params": {
-    "seats": "1",
-    "points": 9
-   }
-  },
-  "fi": "Eniten pisteitä (9) saanut: paikka 1 hävisi",
-  "en": "Most points (9): seat 1 lost"
+  "fi": "Eniten pisteitä (8) saanut: paikka 1 hävisi",
+  "en": "Most points (8): seat 1 lost"
  },
  {
   "msg": {
    "key": "eng.laistokasino.result.most.seat",
    "params": {
     "seats": "2",
+    "points": 6
+   }
+  },
+  "fi": "Eniten pisteitä (6) saanut: paikka 2 hävisi",
+  "en": "Most points (6): seat 2 lost"
+ },
+ {
+  "msg": {
+   "key": "eng.laistokasino.result.most.seat",
+   "params": {
+    "seats": "2",
+    "points": 9
+   }
+  },
+  "fi": "Eniten pisteitä (9) saanut: paikka 2 hävisi",
+  "en": "Most points (9): seat 2 lost"
+ },
+ {
+  "msg": {
+   "key": "eng.laistokasino.result.most.seat",
+   "params": {
+    "seats": "4",
     "points": 7
    }
   },
-  "fi": "Eniten pisteitä (7) saanut: paikka 2 hävisi",
-  "en": "Most points (7): seat 2 lost"
+  "fi": "Eniten pisteitä (7) saanut: paikka 4 hävisi",
+  "en": "Most points (7): seat 4 lost"
  },
  {
   "msg": {
@@ -423,33 +423,33 @@
    "key": "eng.laistokasino.result.reached.seat",
    "params": {
     "seats": "1",
-    "points": 18
-   }
-  },
-  "fi": "Paikka 1 saavutti 18 pistettä ja hävisi",
-  "en": "Seat 1 reached 18 points and lost"
- },
- {
-  "msg": {
-   "key": "eng.laistokasino.result.reached.seat",
-   "params": {
-    "seats": "2",
     "points": 19
    }
   },
-  "fi": "Paikka 2 saavutti 19 pistettä ja hävisi",
-  "en": "Seat 2 reached 19 points and lost"
+  "fi": "Paikka 1 saavutti 19 pistettä ja hävisi",
+  "en": "Seat 1 reached 19 points and lost"
  },
  {
   "msg": {
    "key": "eng.laistokasino.result.reached.seat",
    "params": {
     "seats": "2",
-    "points": 20
+    "points": 16
    }
   },
-  "fi": "Paikka 2 saavutti 20 pistettä ja hävisi",
-  "en": "Seat 2 reached 20 points and lost"
+  "fi": "Paikka 2 saavutti 16 pistettä ja hävisi",
+  "en": "Seat 2 reached 16 points and lost"
+ },
+ {
+  "msg": {
+   "key": "eng.laistokasino.result.reached.seat",
+   "params": {
+    "seats": "2",
+    "points": 21
+   }
+  },
+  "fi": "Paikka 2 saavutti 21 pistettä ja hävisi",
+  "en": "Seat 2 reached 21 points and lost"
  },
  {
   "msg": {
@@ -531,12 +531,12 @@
    "params": {
     "round": 2,
     "seat": 1,
-    "scores": "6 – 4",
+    "scores": "2 – 9",
     "limit": 16
    }
   },
-  "fi": "Kierros 2, vuorossa paikka 1. Pisteet: 6 – 4 (häviöraja 16)",
-  "en": "Round 2, seat 1 to play. Score: 6 – 4 (losing score 16)"
+  "fi": "Kierros 2, vuorossa paikka 1. Pisteet: 2 – 9 (häviöraja 16)",
+  "en": "Round 2, seat 1 to play. Score: 2 – 9 (losing score 16)"
  },
  {
   "msg": {
@@ -544,12 +544,12 @@
    "params": {
     "round": 2,
     "seat": 2,
-    "scores": "6 – 4",
+    "scores": "2 – 9",
     "limit": 16
    }
   },
-  "fi": "Kierros 2, vuorossa paikka 2. Pisteet: 6 – 4 (häviöraja 16)",
-  "en": "Round 2, seat 2 to play. Score: 6 – 4 (losing score 16)"
+  "fi": "Kierros 2, vuorossa paikka 2. Pisteet: 2 – 9 (häviöraja 16)",
+  "en": "Round 2, seat 2 to play. Score: 2 – 9 (losing score 16)"
  },
  {
   "msg": {
@@ -1083,85 +1083,85 @@
   "msg": {
    "key": "eng.paskahousu.move.play",
    "params": {
-    "playCards": "3H"
+    "playCards": "2S"
    }
   },
-  "fi": "Lyö hertta-3",
-  "en": "Play 3 of hearts"
+  "fi": "Lyö pata-2",
+  "en": "Play 2 of spades"
  },
  {
   "msg": {
    "key": "eng.paskahousu.move.play",
    "params": {
-    "playCards": "6S"
+    "playCards": "4H"
    }
   },
-  "fi": "Lyö pata-6",
-  "en": "Play 6 of spades"
+  "fi": "Lyö hertta-4",
+  "en": "Play 4 of hearts"
  },
  {
   "msg": {
    "key": "eng.paskahousu.move.play",
    "params": {
-    "playCards": "TD"
+    "playCards": "7C"
    }
   },
-  "fi": "Lyö ruutu-10",
-  "en": "Play 10 of diamonds"
+  "fi": "Lyö risti-7",
+  "en": "Play 7 of clubs"
  },
  {
   "msg": {
    "key": "eng.paskahousu.move.play",
    "params": {
-    "playCards": "TH"
+    "playCards": "AH"
    }
   },
-  "fi": "Lyö hertta-10",
-  "en": "Play 10 of hearts"
+  "fi": "Lyö hertta-ässä",
+  "en": "Play ace of hearts"
  },
  {
   "msg": {
    "key": "eng.paskahousu.move.playClaim",
    "params": {
-    "playCards": "3H",
+    "playCards": "4H",
     "claimRank": "3"
    }
   },
-  "fi": "Lyö hertta-3 kuvapuoli alas, ilmoita 3",
-  "en": "Play 3 of hearts face down, claim 3"
+  "fi": "Lyö hertta-4 kuvapuoli alas, ilmoita 3",
+  "en": "Play 4 of hearts face down, claim 3"
  },
  {
   "msg": {
    "key": "eng.paskahousu.move.playClaim",
    "params": {
-    "playCards": "3H",
+    "playCards": "4H",
     "claimRank": "4"
    }
   },
-  "fi": "Lyö hertta-3 kuvapuoli alas, ilmoita 4",
-  "en": "Play 3 of hearts face down, claim 4"
+  "fi": "Lyö hertta-4 kuvapuoli alas, ilmoita 4",
+  "en": "Play 4 of hearts face down, claim 4"
  },
  {
   "msg": {
    "key": "eng.paskahousu.move.playClaim",
    "params": {
-    "playCards": "3H",
+    "playCards": "4H",
     "claimRank": "5"
    }
   },
-  "fi": "Lyö hertta-3 kuvapuoli alas, ilmoita 5",
-  "en": "Play 3 of hearts face down, claim 5"
+  "fi": "Lyö hertta-4 kuvapuoli alas, ilmoita 5",
+  "en": "Play 4 of hearts face down, claim 5"
  },
  {
   "msg": {
    "key": "eng.paskahousu.move.playClaim",
    "params": {
-    "playCards": "3H",
+    "playCards": "4H",
     "claimRank": "6"
    }
   },
-  "fi": "Lyö hertta-3 kuvapuoli alas, ilmoita 6",
-  "en": "Play 3 of hearts face down, claim 6"
+  "fi": "Lyö hertta-4 kuvapuoli alas, ilmoita 6",
+  "en": "Play 4 of hearts face down, claim 6"
  },
  {
   "msg": {
@@ -1197,51 +1197,51 @@
   "msg": {
    "key": "eng.paskahousu.move.playTable",
    "params": {
-    "tableCard": "2S"
+    "tableCard": "7C"
    }
   },
-  "fi": "Lyö pöytäkortti pata-2",
-  "en": "Play table card 2 of spades"
+  "fi": "Lyö pöytäkortti risti-7",
+  "en": "Play table card 7 of clubs"
  },
  {
   "msg": {
    "key": "eng.paskahousu.move.playTable",
    "params": {
-    "tableCard": "AH"
+    "tableCard": "9C"
    }
   },
-  "fi": "Lyö pöytäkortti hertta-ässä",
-  "en": "Play table card ace of hearts"
+  "fi": "Lyö pöytäkortti risti-9",
+  "en": "Play table card 9 of clubs"
  },
  {
   "msg": {
    "key": "eng.paskahousu.move.playTable",
    "params": {
-    "tableCard": "KS"
+    "tableCard": "JC"
    }
   },
-  "fi": "Lyö pöytäkortti pata-kuningas",
-  "en": "Play table card king of spades"
+  "fi": "Lyö pöytäkortti risti-jätkä",
+  "en": "Play table card jack of clubs"
  },
  {
   "msg": {
    "key": "eng.paskahousu.move.playTable",
    "params": {
-    "tableCard": "TH"
+    "tableCard": "JH"
    }
   },
-  "fi": "Lyö pöytäkortti hertta-10",
-  "en": "Play table card 10 of hearts"
+  "fi": "Lyö pöytäkortti hertta-jätkä",
+  "en": "Play table card jack of hearts"
  },
  {
   "msg": {
    "key": "eng.paskahousu.move.playTableMany",
    "params": {
-    "tableCards": "8D,8D"
+    "tableCards": "JC,JH"
    }
   },
-  "fi": "Lyö pöytäkortit ruutu-8, ruutu-8",
-  "en": "Play table cards 8 of diamonds, 8 of diamonds"
+  "fi": "Lyö pöytäkortit risti-jätkä, hertta-jätkä",
+  "en": "Play table cards jack of clubs, jack of hearts"
  },
  {
   "msg": {
@@ -1254,45 +1254,45 @@
   "msg": {
    "key": "eng.paskahousu.move.swap",
    "params": {
-    "handCard": "7C",
-    "tableCard": "4H"
+    "handCard": "3S",
+    "tableCard": "2S"
    }
   },
-  "fi": "Vaihda risti-7 pöytäkorttiin hertta-4",
-  "en": "Swap 7 of clubs for table card 4 of hearts"
+  "fi": "Vaihda pata-3 pöytäkorttiin pata-2",
+  "en": "Swap 3 of spades for table card 2 of spades"
  },
  {
   "msg": {
    "key": "eng.paskahousu.move.swap",
    "params": {
-    "handCard": "7C",
-    "tableCard": "6S"
+    "handCard": "3S",
+    "tableCard": "KS"
    }
   },
-  "fi": "Vaihda risti-7 pöytäkorttiin pata-6",
-  "en": "Swap 7 of clubs for table card 6 of spades"
+  "fi": "Vaihda pata-3 pöytäkorttiin pata-kuningas",
+  "en": "Swap 3 of spades for table card king of spades"
  },
  {
   "msg": {
    "key": "eng.paskahousu.move.swap",
    "params": {
-    "handCard": "7C",
-    "tableCard": "TH"
+    "handCard": "3S",
+    "tableCard": "QD"
    }
   },
-  "fi": "Vaihda risti-7 pöytäkorttiin hertta-10",
-  "en": "Swap 7 of clubs for table card 10 of hearts"
+  "fi": "Vaihda pata-3 pöytäkorttiin ruutu-rouva",
+  "en": "Swap 3 of spades for table card queen of diamonds"
  },
  {
   "msg": {
    "key": "eng.paskahousu.move.swap",
    "params": {
-    "handCard": "QD",
-    "tableCard": "4H"
+    "handCard": "6C",
+    "tableCard": "QD"
    }
   },
-  "fi": "Vaihda ruutu-rouva pöytäkorttiin hertta-4",
-  "en": "Swap queen of diamonds for table card 4 of hearts"
+  "fi": "Vaihda risti-6 pöytäkorttiin ruutu-rouva",
+  "en": "Swap 6 of clubs for table card queen of diamonds"
  },
  {
   "msg": {
@@ -1427,84 +1427,94 @@
  },
  {
   "msg": {
+   "key": "eng.paskahousu.result.loser",
+   "params": {
+    "seat": 4
+   }
+  },
+  "fi": "Paikka 4 on paskahousu",
+  "en": "Seat 4 is the paskahousu (loser)"
+ },
+ {
+  "msg": {
    "key": "eng.paskahousu.status.claimed",
    "params": {
     "turn": 1,
-    "claimRank": "8",
+    "claimRank": "2",
     "count": 1
    }
   },
-  "fi": "Paikan 1 vuoro: ilmoitettu 8 (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
-  "en": "Seat 1’s turn: 8 claimed (1 card face down, anyone else may call bluff)"
+  "fi": "Paikan 1 vuoro: ilmoitettu 2 (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
+  "en": "Seat 1’s turn: 2 claimed (1 card face down, anyone else may call bluff)"
  },
  {
   "msg": {
    "key": "eng.paskahousu.status.claimed",
    "params": {
-    "turn": 2,
-    "claimRank": "6",
-    "count": 1
-   }
-  },
-  "fi": "Paikan 2 vuoro: ilmoitettu 6 (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
-  "en": "Seat 2’s turn: 6 claimed (1 card face down, anyone else may call bluff)"
- },
- {
-  "msg": {
-   "key": "eng.paskahousu.status.claimed",
-   "params": {
-    "turn": 2,
-    "claimRank": "8",
-    "count": 1
-   }
-  },
-  "fi": "Paikan 2 vuoro: ilmoitettu 8 (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
-  "en": "Seat 2’s turn: 8 claimed (1 card face down, anyone else may call bluff)"
- },
- {
-  "msg": {
-   "key": "eng.paskahousu.status.claimed",
-   "params": {
-    "turn": 2,
+    "turn": 1,
     "claimRank": "K",
     "count": 1
    }
   },
-  "fi": "Paikan 2 vuoro: ilmoitettu kuningas (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
-  "en": "Seat 2’s turn: king claimed (1 card face down, anyone else may call bluff)"
+  "fi": "Paikan 1 vuoro: ilmoitettu kuningas (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
+  "en": "Seat 1’s turn: king claimed (1 card face down, anyone else may call bluff)"
+ },
+ {
+  "msg": {
+   "key": "eng.paskahousu.status.claimed",
+   "params": {
+    "turn": 2,
+    "claimRank": "4",
+    "count": 1
+   }
+  },
+  "fi": "Paikan 2 vuoro: ilmoitettu 4 (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
+  "en": "Seat 2’s turn: 4 claimed (1 card face down, anyone else may call bluff)"
+ },
+ {
+  "msg": {
+   "key": "eng.paskahousu.status.claimed",
+   "params": {
+    "turn": 2,
+    "claimRank": "7",
+    "count": 1
+   }
+  },
+  "fi": "Paikan 2 vuoro: ilmoitettu 7 (1 korttia kuvapuoli alas, kuka tahansa muu voi epäillä)",
+  "en": "Seat 2’s turn: 7 claimed (1 card face down, anyone else may call bluff)"
  },
  {
   "msg": {
    "key": "eng.paskahousu.status.claimedBurner",
    "params": {
     "turn": 1,
-    "claimRank": "A"
+    "claimRank": "2"
    }
   },
-  "fi": "Paikan 1 vuoro: pinon päälle ilmoitettiin kaataja (ässä) – epäile vai hyväksy (muut voivat epäillä)",
-  "en": "Seat 1’s turn: a burner (ace) was claimed on the pile – call bluff or accept (others may call bluff too)"
- },
- {
-  "msg": {
-   "key": "eng.paskahousu.status.claimedBurner",
-   "params": {
-    "turn": 1,
-    "claimRank": "T"
-   }
-  },
-  "fi": "Paikan 1 vuoro: pinon päälle ilmoitettiin kaataja (10) – epäile vai hyväksy (muut voivat epäillä)",
-  "en": "Seat 1’s turn: a burner (10) was claimed on the pile – call bluff or accept (others may call bluff too)"
+  "fi": "Paikan 1 vuoro: pinon päälle ilmoitettiin kaataja (2) – epäile vai hyväksy (muut voivat epäillä)",
+  "en": "Seat 1’s turn: a burner (2) was claimed on the pile – call bluff or accept (others may call bluff too)"
  },
  {
   "msg": {
    "key": "eng.paskahousu.status.claimedBurner",
    "params": {
     "turn": 2,
-    "claimRank": "6"
+    "claimRank": "2"
    }
   },
-  "fi": "Paikan 2 vuoro: pinon päälle ilmoitettiin kaataja (6) – epäile vai hyväksy (muut voivat epäillä)",
-  "en": "Seat 2’s turn: a burner (6) was claimed on the pile – call bluff or accept (others may call bluff too)"
+  "fi": "Paikan 2 vuoro: pinon päälle ilmoitettiin kaataja (2) – epäile vai hyväksy (muut voivat epäillä)",
+  "en": "Seat 2’s turn: a burner (2) was claimed on the pile – call bluff or accept (others may call bluff too)"
+ },
+ {
+  "msg": {
+   "key": "eng.paskahousu.status.claimedBurner",
+   "params": {
+    "turn": 2,
+    "claimRank": "A"
+   }
+  },
+  "fi": "Paikan 2 vuoro: pinon päälle ilmoitettiin kaataja (ässä) – epäile vai hyväksy (muut voivat epäillä)",
+  "en": "Seat 2’s turn: a burner (ace) was claimed on the pile – call bluff or accept (others may call bluff too)"
  },
  {
   "msg": {
@@ -1686,22 +1696,22 @@
    "key": "eng.paskahousu.status.onTop",
    "params": {
     "turn": 1,
-    "topCard": "2S"
+    "topCard": "2C"
    }
   },
-  "fi": "Paikan 1 vuoro: päällä pata-2",
-  "en": "Seat 1’s turn: on top: 2 of spades"
+  "fi": "Paikan 1 vuoro: päällä risti-2",
+  "en": "Seat 1’s turn: on top: 2 of clubs"
  },
  {
   "msg": {
    "key": "eng.paskahousu.status.onTop",
    "params": {
     "turn": 1,
-    "topCard": "4D"
+    "topCard": "8H"
    }
   },
-  "fi": "Paikan 1 vuoro: päällä ruutu-4",
-  "en": "Seat 1’s turn: on top: 4 of diamonds"
+  "fi": "Paikan 1 vuoro: päällä hertta-8",
+  "en": "Seat 1’s turn: on top: 8 of hearts"
  },
  {
   "msg": {
@@ -1719,11 +1729,11 @@
    "key": "eng.paskahousu.status.onTop",
    "params": {
     "turn": 2,
-    "topCard": "3H"
+    "topCard": "2S"
    }
   },
-  "fi": "Paikan 2 vuoro: päällä hertta-3",
-  "en": "Seat 2’s turn: on top: 3 of hearts"
+  "fi": "Paikan 2 vuoro: päällä pata-2",
+  "en": "Seat 2’s turn: on top: 2 of spades"
  },
  {
   "msg": {
@@ -2198,19 +2208,19 @@
   "msg": {
    "key": "eng.ristikontra.result.kusi",
    "params": {
-    "w": 2,
-    "w1": 2,
-    "w2": 4,
-    "l": 1,
-    "l1": 1,
-    "l2": 3,
-    "wp": 69,
-    "lp": 51,
+    "w": 1,
+    "w1": 1,
+    "w2": 3,
+    "l": 2,
+    "l1": 2,
+    "l2": 4,
+    "wp": 91,
+    "lp": 29,
     "kusi": 1
    }
   },
-  "fi": "Joukkue 2 (paikat 2 ja 4) voitti 69–51. Joukkue 1 (paikat 1 ja 3): kusi (1 kusi).",
-  "en": "Team 2 (seats 2 and 4) won 69–51. Team 1 (seats 1 and 3): kusi (1 kus)."
+  "fi": "Joukkue 1 (paikat 1 ja 3) voitti 91–29. Joukkue 2 (paikat 2 ja 4): kusi (1 kusi).",
+  "en": "Team 1 (seats 1 and 3) won 91–29. Team 2 (seats 2 and 4): kusi (1 kus)."
  },
  {
   "msg": {
@@ -2222,13 +2232,13 @@
     "l": 1,
     "l1": 1,
     "l2": 3,
-    "wp": 90,
-    "lp": 30,
+    "wp": 81,
+    "lp": 39,
     "kusi": 1
    }
   },
-  "fi": "Joukkue 2 (paikat 2 ja 4) voitti 90–30. Joukkue 1 (paikat 1 ja 3): kusi (1 kusi).",
-  "en": "Team 2 (seats 2 and 4) won 90–30. Team 1 (seats 1 and 3): kusi (1 kus)."
+  "fi": "Joukkue 2 (paikat 2 ja 4) voitti 81–39. Joukkue 1 (paikat 1 ja 3): kusi (1 kusi).",
+  "en": "Team 2 (seats 2 and 4) won 81–39. Team 1 (seats 1 and 3): kusi (1 kus)."
  },
  {
   "msg": {
@@ -2240,13 +2250,13 @@
     "l": 2,
     "l1": 2,
     "l2": 4,
-    "wp": 74,
-    "lp": 46,
+    "wp": 70,
+    "lp": 50,
     "kusi": 0
    }
   },
-  "fi": "Joukkue 1 (paikat 1 ja 3) voitti 74–46. Joukkue 2 (paikat 2 ja 4) hävisi.",
-  "en": "Team 1 (seats 1 and 3) won 74–46. Team 2 (seats 2 and 4) lost."
+  "fi": "Joukkue 1 (paikat 1 ja 3) voitti 70–50. Joukkue 2 (paikat 2 ja 4) hävisi.",
+  "en": "Team 1 (seats 1 and 3) won 70–50. Team 2 (seats 2 and 4) lost."
  },
  {
   "msg": {
@@ -2275,22 +2285,22 @@
    "key": "eng.ristikontra.status.dirty0",
    "params": {
     "seat": 3,
-    "deck": 27
+    "deck": 26
    }
   },
-  "fi": "Vuorossa paikka 3. Pakassa 27 korttia.",
-  "en": "Seat 3 to play. Cards in the deck: 27."
+  "fi": "Vuorossa paikka 3. Pakassa 26 korttia.",
+  "en": "Seat 3 to play. Cards in the deck: 26."
  },
  {
   "msg": {
    "key": "eng.ristikontra.status.dirty0",
    "params": {
     "seat": 4,
-    "deck": 27
+    "deck": 25
    }
   },
-  "fi": "Vuorossa paikka 4. Pakassa 27 korttia.",
-  "en": "Seat 4 to play. Cards in the deck: 27."
+  "fi": "Vuorossa paikka 4. Pakassa 25 korttia.",
+  "en": "Seat 4 to play. Cards in the deck: 25."
  },
  {
   "msg": {
@@ -2312,45 +2322,45 @@
    "key": "eng.ristikontra.status.dirty1",
    "params": {
     "seat": 2,
-    "deck": 12,
+    "deck": 11,
     "d1": 1,
     "d11": 1,
     "d12": 3,
     "q1": 1
    }
   },
-  "fi": "Vuorossa paikka 2. Pakassa 12 korttia. Joukkue 1 (paikat 1 ja 3) on likainen (1 akkaa).",
-  "en": "Seat 2 to play. Cards in the deck: 12. Team 1 (seats 1 and 3) is dirty (queens: 1)."
+  "fi": "Vuorossa paikka 2. Pakassa 11 korttia. Joukkue 1 (paikat 1 ja 3) on likainen (1 akkaa).",
+  "en": "Seat 2 to play. Cards in the deck: 11. Team 1 (seats 1 and 3) is dirty (queens: 1)."
  },
  {
   "msg": {
    "key": "eng.ristikontra.status.dirty1",
    "params": {
     "seat": 3,
-    "deck": 12,
+    "deck": 10,
     "d1": 1,
     "d11": 1,
     "d12": 3,
     "q1": 1
    }
   },
-  "fi": "Vuorossa paikka 3. Pakassa 12 korttia. Joukkue 1 (paikat 1 ja 3) on likainen (1 akkaa).",
-  "en": "Seat 3 to play. Cards in the deck: 12. Team 1 (seats 1 and 3) is dirty (queens: 1)."
+  "fi": "Vuorossa paikka 3. Pakassa 10 korttia. Joukkue 1 (paikat 1 ja 3) on likainen (1 akkaa).",
+  "en": "Seat 3 to play. Cards in the deck: 10. Team 1 (seats 1 and 3) is dirty (queens: 1)."
  },
  {
   "msg": {
    "key": "eng.ristikontra.status.dirty1",
    "params": {
     "seat": 4,
-    "deck": 12,
+    "deck": 9,
     "d1": 1,
     "d11": 1,
     "d12": 3,
     "q1": 1
    }
   },
-  "fi": "Vuorossa paikka 4. Pakassa 12 korttia. Joukkue 1 (paikat 1 ja 3) on likainen (1 akkaa).",
-  "en": "Seat 4 to play. Cards in the deck: 12. Team 1 (seats 1 and 3) is dirty (queens: 1)."
+  "fi": "Vuorossa paikka 4. Pakassa 9 korttia. Joukkue 1 (paikat 1 ja 3) on likainen (1 akkaa).",
+  "en": "Seat 4 to play. Cards in the deck: 9. Team 1 (seats 1 and 3) is dirty (queens: 1)."
  },
  {
   "msg": {
@@ -2361,15 +2371,15 @@
     "d1": 1,
     "d11": 1,
     "d12": 3,
-    "q1": 1,
+    "q1": 2,
     "d2": 2,
     "d21": 2,
     "d22": 4,
     "q2": 1
    }
   },
-  "fi": "Vuorossa paikka 1. Pakassa 0 korttia. Joukkue 1 (paikat 1 ja 3) on likainen (1 akkaa). Joukkue 2 (paikat 2 ja 4) on likainen (1 akkaa).",
-  "en": "Seat 1 to play. Cards in the deck: 0. Team 1 (seats 1 and 3) is dirty (queens: 1). Team 2 (seats 2 and 4) is dirty (queens: 1)."
+  "fi": "Vuorossa paikka 1. Pakassa 0 korttia. Joukkue 1 (paikat 1 ja 3) on likainen (2 akkaa). Joukkue 2 (paikat 2 ja 4) on likainen (1 akkaa).",
+  "en": "Seat 1 to play. Cards in the deck: 0. Team 1 (seats 1 and 3) is dirty (queens: 2). Team 2 (seats 2 and 4) is dirty (queens: 1)."
  },
  {
   "msg": {
@@ -2380,15 +2390,15 @@
     "d1": 1,
     "d11": 1,
     "d12": 3,
-    "q1": 1,
+    "q1": 2,
     "d2": 2,
     "d21": 2,
     "d22": 4,
     "q2": 1
    }
   },
-  "fi": "Vuorossa paikka 2. Pakassa 0 korttia. Joukkue 1 (paikat 1 ja 3) on likainen (1 akkaa). Joukkue 2 (paikat 2 ja 4) on likainen (1 akkaa).",
-  "en": "Seat 2 to play. Cards in the deck: 0. Team 1 (seats 1 and 3) is dirty (queens: 1). Team 2 (seats 2 and 4) is dirty (queens: 1)."
+  "fi": "Vuorossa paikka 2. Pakassa 0 korttia. Joukkue 1 (paikat 1 ja 3) on likainen (2 akkaa). Joukkue 2 (paikat 2 ja 4) on likainen (1 akkaa).",
+  "en": "Seat 2 to play. Cards in the deck: 0. Team 1 (seats 1 and 3) is dirty (queens: 2). Team 2 (seats 2 and 4) is dirty (queens: 1)."
  },
  {
   "msg": {
@@ -2399,15 +2409,15 @@
     "d1": 1,
     "d11": 1,
     "d12": 3,
-    "q1": 1,
+    "q1": 2,
     "d2": 2,
     "d21": 2,
     "d22": 4,
     "q2": 1
    }
   },
-  "fi": "Vuorossa paikka 3. Pakassa 0 korttia. Joukkue 1 (paikat 1 ja 3) on likainen (1 akkaa). Joukkue 2 (paikat 2 ja 4) on likainen (1 akkaa).",
-  "en": "Seat 3 to play. Cards in the deck: 0. Team 1 (seats 1 and 3) is dirty (queens: 1). Team 2 (seats 2 and 4) is dirty (queens: 1)."
+  "fi": "Vuorossa paikka 3. Pakassa 0 korttia. Joukkue 1 (paikat 1 ja 3) on likainen (2 akkaa). Joukkue 2 (paikat 2 ja 4) on likainen (1 akkaa).",
+  "en": "Seat 3 to play. Cards in the deck: 0. Team 1 (seats 1 and 3) is dirty (queens: 2). Team 2 (seats 2 and 4) is dirty (queens: 1)."
  },
  {
   "msg": {
@@ -2418,15 +2428,15 @@
     "d1": 1,
     "d11": 1,
     "d12": 3,
-    "q1": 1,
+    "q1": 2,
     "d2": 2,
     "d21": 2,
     "d22": 4,
     "q2": 1
    }
   },
-  "fi": "Vuorossa paikka 4. Pakassa 0 korttia. Joukkue 1 (paikat 1 ja 3) on likainen (1 akkaa). Joukkue 2 (paikat 2 ja 4) on likainen (1 akkaa).",
-  "en": "Seat 4 to play. Cards in the deck: 0. Team 1 (seats 1 and 3) is dirty (queens: 1). Team 2 (seats 2 and 4) is dirty (queens: 1)."
+  "fi": "Vuorossa paikka 4. Pakassa 0 korttia. Joukkue 1 (paikat 1 ja 3) on likainen (2 akkaa). Joukkue 2 (paikat 2 ja 4) on likainen (1 akkaa).",
+  "en": "Seat 4 to play. Cards in the deck: 0. Team 1 (seats 1 and 3) is dirty (queens: 2). Team 2 (seats 2 and 4) is dirty (queens: 1)."
  },
  {
   "msg": {
@@ -2437,20 +2447,57 @@
  },
  {
   "msg": {
+   "key": "eng.ristiseiska.move.ask"
+  },
+  "fi": "Pyydä kortti edeltäjältä",
+  "en": "Ask the previous player for a card"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.move.give",
+   "params": {
+    "moveCard": "2H"
+   }
+  },
+  "fi": "Anna hertta-2",
+  "en": "Give 2 of hearts"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.move.give",
+   "params": {
+    "moveCard": "7S"
+   }
+  },
+  "fi": "Anna pata-7",
+  "en": "Give 7 of spades"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.move.give",
+   "params": {
+    "moveCard": "8S"
+   }
+  },
+  "fi": "Anna pata-8",
+  "en": "Give 8 of spades"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.move.give",
+   "params": {
+    "moveCard": "QS"
+   }
+  },
+  "fi": "Anna pata-rouva",
+  "en": "Give queen of spades"
+ },
+ {
+  "msg": {
    "key": "eng.ristiseiska.move.pass"
   },
   "fi": "Ohita",
   "en": "Pass"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.move.play",
-   "params": {
-    "moveCard": "4C"
-   }
-  },
-  "fi": "Pelaa risti-4",
-  "en": "Play 4 of clubs"
  },
  {
   "msg": {
@@ -2476,51 +2523,21 @@
   "msg": {
    "key": "eng.ristiseiska.move.play",
    "params": {
+    "moveCard": "7S"
+   }
+  },
+  "fi": "Pelaa pata-7",
+  "en": "Play 7 of spades"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.move.play",
+   "params": {
     "moveCard": "8D"
    }
   },
   "fi": "Pelaa ruutu-8",
   "en": "Play 8 of diamonds"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.move.play.aceHigh",
-   "params": {
-    "moveCard": "2D"
-   }
-  },
-  "fi": "Pelaa ruutu-2 (ässä ylimmäiseksi)",
-  "en": "Play 2 of diamonds (ace high)"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.move.play.aceHigh",
-   "params": {
-    "moveCard": "KH"
-   }
-  },
-  "fi": "Pelaa hertta-kuningas (ässä ylimmäiseksi)",
-  "en": "Play king of hearts (ace high)"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.move.play.aceLow",
-   "params": {
-    "moveCard": "2D"
-   }
-  },
-  "fi": "Pelaa ruutu-2 (ässä alimmaiseksi)",
-  "en": "Play 2 of diamonds (ace low)"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.move.play.aceLow",
-   "params": {
-    "moveCard": "KH"
-   }
-  },
-  "fi": "Pelaa hertta-kuningas (ässä alimmaiseksi)",
-  "en": "Play king of hearts (ace low)"
  },
  {
   "msg": {
@@ -2612,22 +2629,11 @@
    "key": "eng.ristiseiska.result.win.ace",
    "params": {
     "seat": 1,
-    "aceKey": "eng.ristiseiska.ace.high"
+    "aceKey": "eng.ristiseiska.ace.low"
    }
   },
-  "fi": "Paikka 1 pääsi korteistaan eroon ensimmäisenä. Ässä: ylimmäisenä",
-  "en": "Seat 1 got rid of their cards first. Ace: high"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.result.win.ace",
-   "params": {
-    "seat": 2,
-    "aceKey": "eng.ristiseiska.ace.high"
-   }
-  },
-  "fi": "Paikka 2 pääsi korteistaan eroon ensimmäisenä. Ässä: ylimmäisenä",
-  "en": "Seat 2 got rid of their cards first. Ace: high"
+  "fi": "Paikka 1 pääsi korteistaan eroon ensimmäisenä. Ässä: A = 1",
+  "en": "Seat 1 got rid of their cards first. Ace: A = 1"
  },
  {
   "msg": {
@@ -2637,235 +2643,258 @@
     "aceKey": "eng.ristiseiska.ace.low"
    }
   },
-  "fi": "Paikka 2 pääsi korteistaan eroon ensimmäisenä. Ässä: alimmaisena",
-  "en": "Seat 2 got rid of their cards first. Ace: low"
+  "fi": "Paikka 2 pääsi korteistaan eroon ensimmäisenä. Ässä: A = 1",
+  "en": "Seat 2 got rid of their cards first. Ace: A = 1"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.result.win.ace",
+   "params": {
+    "seat": 3,
+    "aceKey": "eng.ristiseiska.ace.low"
+   }
+  },
+  "fi": "Paikka 3 pääsi korteistaan eroon ensimmäisenä. Ässä: A = 1",
+  "en": "Seat 3 got rid of their cards first. Ace: A = 1"
  },
  {
   "msg": {
    "key": "eng.ristiseiska.result.win.ace",
    "params": {
     "seat": 4,
-    "aceKey": "eng.ristiseiska.ace.high"
+    "aceKey": "eng.ristiseiska.ace.low"
    }
   },
-  "fi": "Paikka 4 pääsi korteistaan eroon ensimmäisenä. Ässä: ylimmäisenä",
-  "en": "Seat 4 got rid of their cards first. Ace: high"
+  "fi": "Paikka 4 pääsi korteistaan eroon ensimmäisenä. Ässä: A = 1",
+  "en": "Seat 4 got rid of their cards first. Ace: A = 1"
  },
  {
   "msg": {
    "key": "eng.ristiseiska.result.winScored",
    "params": {
     "seat": 1,
-    "totals": "0, 1"
+    "totals": "0, 13"
    }
   },
-  "fi": "Paikka 1 pääsi korteistaan eroon ensimmäisenä. Pisteet: 0, 1",
-  "en": "Seat 1 got rid of their cards first. Scores: 0, 1"
+  "fi": "Paikka 1 pääsi korteistaan eroon ensimmäisenä. Pisteet: 0, 13",
+  "en": "Seat 1 got rid of their cards first. Scores: 0, 13"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.result.winScored",
+   "params": {
+    "seat": 1,
+    "totals": "0, 49, 76, 38"
+   }
+  },
+  "fi": "Paikka 1 pääsi korteistaan eroon ensimmäisenä. Pisteet: 0, 49, 76, 38",
+  "en": "Seat 1 got rid of their cards first. Scores: 0, 49, 76, 38"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.result.winScored",
+   "params": {
+    "seat": 1,
+    "totals": "50, 88"
+   }
+  },
+  "fi": "Paikka 1 pääsi korteistaan eroon ensimmäisenä. Pisteet: 50, 88",
+  "en": "Seat 1 got rid of their cards first. Scores: 50, 88"
  },
  {
   "msg": {
    "key": "eng.ristiseiska.result.winScored",
    "params": {
     "seat": 2,
-    "totals": "26, 0"
+    "totals": "125, 50, 87, 76"
    }
   },
-  "fi": "Paikka 2 pääsi korteistaan eroon ensimmäisenä. Pisteet: 26, 0",
-  "en": "Seat 2 got rid of their cards first. Scores: 26, 0"
+  "fi": "Paikka 2 pääsi korteistaan eroon ensimmäisenä. Pisteet: 125, 50, 87, 76",
+  "en": "Seat 2 got rid of their cards first. Scores: 125, 50, 87, 76"
  },
  {
   "msg": {
-   "key": "eng.ristiseiska.result.winScored",
+   "key": "eng.ristiseiska.result.winScored.ace",
+   "params": {
+    "seat": 1,
+    "totals": "0, 13",
+    "aceKey": "eng.ristiseiska.ace.low"
+   }
+  },
+  "fi": "Paikka 1 pääsi korteistaan eroon ensimmäisenä. Pisteet: 0, 13. Ässä: A = 1",
+  "en": "Seat 1 got rid of their cards first. Scores: 0, 13. Ace: A = 1"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.result.winScored.ace",
+   "params": {
+    "seat": 1,
+    "totals": "0, 49, 76, 38",
+    "aceKey": "eng.ristiseiska.ace.low"
+   }
+  },
+  "fi": "Paikka 1 pääsi korteistaan eroon ensimmäisenä. Pisteet: 0, 49, 76, 38. Ässä: A = 1",
+  "en": "Seat 1 got rid of their cards first. Scores: 0, 49, 76, 38. Ace: A = 1"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.result.winScored.ace",
+   "params": {
+    "seat": 1,
+    "totals": "50, 88",
+    "aceKey": "eng.ristiseiska.ace.low"
+   }
+  },
+  "fi": "Paikka 1 pääsi korteistaan eroon ensimmäisenä. Pisteet: 50, 88. Ässä: A = 1",
+  "en": "Seat 1 got rid of their cards first. Scores: 50, 88. Ace: A = 1"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.result.winScored.ace",
    "params": {
     "seat": 2,
-    "totals": "38, 25"
+    "totals": "125, 50, 87, 76",
+    "aceKey": "eng.ristiseiska.ace.low"
    }
   },
-  "fi": "Paikka 2 pääsi korteistaan eroon ensimmäisenä. Pisteet: 38, 25",
-  "en": "Seat 2 got rid of their cards first. Scores: 38, 25"
+  "fi": "Paikka 2 pääsi korteistaan eroon ensimmäisenä. Pisteet: 125, 50, 87, 76. Ässä: A = 1",
+  "en": "Seat 2 got rid of their cards first. Scores: 125, 50, 87, 76. Ace: A = 1"
  },
  {
   "msg": {
-   "key": "eng.ristiseiska.result.winScored",
+   "key": "eng.ristiseiska.status.pending.ace",
+   "params": {
+    "from": 2,
+    "to": 1,
+    "aceKey": "eng.ristiseiska.ace.low"
+   }
+  },
+  "fi": "Paikka 2 antaa kortin paikalle 1. Ässä: A = 1",
+  "en": "Seat 2 gives a card to seat 1. Ace: A = 1"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.status.pending.ace",
+   "params": {
+    "from": 2,
+    "to": 3,
+    "aceKey": "eng.ristiseiska.ace.low"
+   }
+  },
+  "fi": "Paikka 2 antaa kortin paikalle 3. Ässä: A = 1",
+  "en": "Seat 2 gives a card to seat 3. Ace: A = 1"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.status.pending.ace",
+   "params": {
+    "from": 3,
+    "to": 4,
+    "aceKey": "eng.ristiseiska.ace.low"
+   }
+  },
+  "fi": "Paikka 3 antaa kortin paikalle 4. Ässä: A = 1",
+  "en": "Seat 3 gives a card to seat 4. Ace: A = 1"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.status.pending.ace",
+   "params": {
+    "from": 4,
+    "to": 1,
+    "aceKey": "eng.ristiseiska.ace.low"
+   }
+  },
+  "fi": "Paikka 4 antaa kortin paikalle 1. Ässä: A = 1",
+  "en": "Seat 4 gives a card to seat 1. Ace: A = 1"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.status.start.ace",
+   "params": {
+    "seat": 1,
+    "aceKey": "eng.ristiseiska.ace.low"
+   }
+  },
+  "fi": "Paikka 1 aloittaa risti-seiskalla. Ässä: A = 1",
+  "en": "Seat 1 starts with the seven of clubs. Ace: A = 1"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.status.start.ace",
+   "params": {
+    "seat": 2,
+    "aceKey": "eng.ristiseiska.ace.low"
+   }
+  },
+  "fi": "Paikka 2 aloittaa risti-seiskalla. Ässä: A = 1",
+  "en": "Seat 2 starts with the seven of clubs. Ace: A = 1"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.status.start.ace",
+   "params": {
+    "seat": 3,
+    "aceKey": "eng.ristiseiska.ace.low"
+   }
+  },
+  "fi": "Paikka 3 aloittaa risti-seiskalla. Ässä: A = 1",
+  "en": "Seat 3 starts with the seven of clubs. Ace: A = 1"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.status.start.ace",
    "params": {
     "seat": 4,
-    "totals": "55, 38, 26, 25"
-   }
-  },
-  "fi": "Paikka 4 pääsi korteistaan eroon ensimmäisenä. Pisteet: 55, 38, 26, 25",
-  "en": "Seat 4 got rid of their cards first. Scores: 55, 38, 26, 25"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.result.winScored.ace",
-   "params": {
-    "seat": 1,
-    "totals": "0, 1",
-    "aceKey": "eng.ristiseiska.ace.high"
-   }
-  },
-  "fi": "Paikka 1 pääsi korteistaan eroon ensimmäisenä. Pisteet: 0, 1. Ässä: ylimmäisenä",
-  "en": "Seat 1 got rid of their cards first. Scores: 0, 1. Ace: high"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.result.winScored.ace",
-   "params": {
-    "seat": 2,
-    "totals": "26, 0",
-    "aceKey": "eng.ristiseiska.ace.high"
-   }
-  },
-  "fi": "Paikka 2 pääsi korteistaan eroon ensimmäisenä. Pisteet: 26, 0. Ässä: ylimmäisenä",
-  "en": "Seat 2 got rid of their cards first. Scores: 26, 0. Ace: high"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.result.winScored.ace",
-   "params": {
-    "seat": 2,
-    "totals": "38, 25",
     "aceKey": "eng.ristiseiska.ace.low"
    }
   },
-  "fi": "Paikka 2 pääsi korteistaan eroon ensimmäisenä. Pisteet: 38, 25. Ässä: alimmaisena",
-  "en": "Seat 2 got rid of their cards first. Scores: 38, 25. Ace: low"
+  "fi": "Paikka 4 aloittaa risti-seiskalla. Ässä: A = 1",
+  "en": "Seat 4 starts with the seven of clubs. Ace: A = 1"
  },
  {
   "msg": {
-   "key": "eng.ristiseiska.result.winScored.ace",
+   "key": "eng.ristiseiska.status.turn.ace",
+   "params": {
+    "seat": 1,
+    "aceKey": "eng.ristiseiska.ace.low"
+   }
+  },
+  "fi": "Vuorossa paikka 1. Ässä: A = 1",
+  "en": "Seat 1 to play. Ace: A = 1"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.status.turn.ace",
+   "params": {
+    "seat": 2,
+    "aceKey": "eng.ristiseiska.ace.low"
+   }
+  },
+  "fi": "Vuorossa paikka 2. Ässä: A = 1",
+  "en": "Seat 2 to play. Ace: A = 1"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.status.turn.ace",
+   "params": {
+    "seat": 3,
+    "aceKey": "eng.ristiseiska.ace.low"
+   }
+  },
+  "fi": "Vuorossa paikka 3. Ässä: A = 1",
+  "en": "Seat 3 to play. Ace: A = 1"
+ },
+ {
+  "msg": {
+   "key": "eng.ristiseiska.status.turn.ace",
    "params": {
     "seat": 4,
-    "totals": "55, 38, 26, 25",
-    "aceKey": "eng.ristiseiska.ace.high"
-   }
-  },
-  "fi": "Paikka 4 pääsi korteistaan eroon ensimmäisenä. Pisteet: 55, 38, 26, 25. Ässä: ylimmäisenä",
-  "en": "Seat 4 got rid of their cards first. Scores: 55, 38, 26, 25. Ace: high"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.status.start",
-   "params": {
-    "seat": 1
-   }
-  },
-  "fi": "Paikka 1 aloittaa risti-seiskalla",
-  "en": "Seat 1 starts with the seven of clubs"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.status.start",
-   "params": {
-    "seat": 2
-   }
-  },
-  "fi": "Paikka 2 aloittaa risti-seiskalla",
-  "en": "Seat 2 starts with the seven of clubs"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.status.start",
-   "params": {
-    "seat": 3
-   }
-  },
-  "fi": "Paikka 3 aloittaa risti-seiskalla",
-  "en": "Seat 3 starts with the seven of clubs"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.status.start",
-   "params": {
-    "seat": 4
-   }
-  },
-  "fi": "Paikka 4 aloittaa risti-seiskalla",
-  "en": "Seat 4 starts with the seven of clubs"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.status.turn",
-   "params": {
-    "seat": 1
-   }
-  },
-  "fi": "Vuorossa paikka 1",
-  "en": "Seat 1 to play"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.status.turn",
-   "params": {
-    "seat": 2
-   }
-  },
-  "fi": "Vuorossa paikka 2",
-  "en": "Seat 2 to play"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.status.turn",
-   "params": {
-    "seat": 3
-   }
-  },
-  "fi": "Vuorossa paikka 3",
-  "en": "Seat 3 to play"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.status.turn",
-   "params": {
-    "seat": 4
-   }
-  },
-  "fi": "Vuorossa paikka 4",
-  "en": "Seat 4 to play"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.status.turn.ace",
-   "params": {
-    "seat": 1,
-    "aceKey": "eng.ristiseiska.ace.high"
-   }
-  },
-  "fi": "Vuorossa paikka 1. Ässä: ylimmäisenä",
-  "en": "Seat 1 to play. Ace: high"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.status.turn.ace",
-   "params": {
-    "seat": 1,
     "aceKey": "eng.ristiseiska.ace.low"
    }
   },
-  "fi": "Vuorossa paikka 1. Ässä: alimmaisena",
-  "en": "Seat 1 to play. Ace: low"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.status.turn.ace",
-   "params": {
-    "seat": 2,
-    "aceKey": "eng.ristiseiska.ace.high"
-   }
-  },
-  "fi": "Vuorossa paikka 2. Ässä: ylimmäisenä",
-  "en": "Seat 2 to play. Ace: high"
- },
- {
-  "msg": {
-   "key": "eng.ristiseiska.status.turn.ace",
-   "params": {
-    "seat": 2,
-    "aceKey": "eng.ristiseiska.ace.low"
-   }
-  },
-  "fi": "Vuorossa paikka 2. Ässä: alimmaisena",
-  "en": "Seat 2 to play. Ace: low"
+  "fi": "Vuorossa paikka 4. Ässä: A = 1",
+  "en": "Seat 4 to play. Ace: A = 1"
  },
  {
   "msg": {
@@ -3401,10 +3430,17 @@
  },
  {
   "msg": {
+   "key": "eng.rule.ristiseiska.aceNotChosen"
+  },
+  "fi": "Ässää ei voi pelata ennen kuin ässän arvo on valittu: ensimmäinen 2:n tai kuninkaan pelaaja valitsee sen.",
+  "en": "The ace cannot be played before its value is chosen: the first player to play a 2 or a king chooses it."
+ },
+ {
+  "msg": {
    "key": "eng.rule.ristiseiska.aceNotReady"
   },
-  "fi": "Ässä pelataan vasta, kun rivi on edennyt kakkoseen (alapää) tai kuninkaaseen (yläpää) ja ässän pää on sen puolella.",
-  "en": "The ace is played only once the row has reached the two (low end) or the king (high end) and the ace end is on that side."
+  "fi": "Ässä pelataan vasta, kun rivi on edennyt kakkoseen (A = 1, alapää) tai kuninkaaseen (A = 14, yläpää).",
+  "en": "The ace is played only once the row has reached the two (A = 1, low end) or the king (A = 14, high end)."
  },
  {
   "msg": {
@@ -3412,6 +3448,16 @@
   },
   "fi": "Ensimmäinen kortti on aina ristiseiska.",
   "en": "The first card is always the seven of clubs."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.ristiseiska.fiveNeedsSixAndEight",
+   "params": {
+    "rowSuit": "H"
+   }
+  },
+  "fi": "Maan (hertta) viitosen saa pelata vasta, kun saman maan kutonen ja kasi on pelattu.",
+  "en": "The five of hearts can be played only after both the six and the eight of the same suit."
  },
  {
   "msg": {

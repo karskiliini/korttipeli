@@ -4,6 +4,7 @@ import type { GameInfo } from '@korttipeli/protocol';
 import { configFor, currentPreset, defaultSeats, lockedSeats, CUSTOM_PRESET, DEFAULT_PRESET, TIMEOUTS } from '../game/config.ts';
 import type { ConfigValues } from '../game/config.ts';
 import { useI18n } from '../i18n/react.ts';
+import { pileInspectEnabled } from '../game/pileFan.ts';
 import { useAppState, useController } from '../state/useApp.ts';
 import { RuleEditor } from './RuleEditor.tsx';
 
@@ -18,6 +19,7 @@ export function CreateTable(props: { initialGame: string | null; onClose: () => 
   const [visibility, setVisibility] = useState<'public' | 'private'>('public');
   const [timeout, setTimeoutSec] = useState(0);
   const [fillWithBots, setFillWithBots] = useState(true);
+  const [pileInspect, setPileInspect] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const game: GameInfo | undefined = games.find((g) => g.id === gameId);
@@ -26,6 +28,7 @@ export function CreateTable(props: { initialGame: string | null; onClose: () => 
     setGameId(g.id);
     setValues(configFor(g, null));
     setSeats(defaultSeats(g, null));
+    setPileInspect(pileInspectEnabled(null, g, g.id));
   };
 
   // Valitaan oletuspeli heti kun pelilista on ladattu (tilan säätö renderöinnin aikana)
@@ -38,7 +41,7 @@ export function CreateTable(props: { initialGame: string | null; onClose: () => 
   const submit = async (): Promise<void> => {
     if (!game) return;
     setBusy(true);
-    const id = await app.createTable({ gameType: game.id, variantConfig: values, seats: effectiveSeats, visibility, turnTimeoutSec: timeout, fillWithBots });
+    const id = await app.createTable({ gameType: game.id, variantConfig: values, seats: effectiveSeats, visibility, turnTimeoutSec: timeout, fillWithBots, pileInspect });
     setBusy(false);
     if (id) props.onClose();
   };
@@ -128,6 +131,10 @@ export function CreateTable(props: { initialGame: string | null; onClose: () => 
                   <div className="form-row">
                     <label htmlFor="ct-bots">{t('create.fillBots')}</label>
                     <input id="ct-bots" type="checkbox" checked={fillWithBots} onChange={(e) => setFillWithBots(e.target.checked)} />
+                  </div>
+                  <div className="form-row">
+                    <label htmlFor="ct-inspect">{t('create.pileInspect')}</label>
+                    <input id="ct-inspect" type="checkbox" checked={pileInspect} onChange={(e) => setPileInspect(e.target.checked)} />
                   </div>
                 </fieldset>
                 <fieldset>

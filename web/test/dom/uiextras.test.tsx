@@ -153,6 +153,19 @@ describe('kokeile pakasta klikkaamalla', () => {
     expect(moveReq(h)).toHaveLength(1);
   });
 
+  it('nostopeli (draw): pakan klikkaus nostaa, "Ota kortti" -nappi ei ole näkyvissä, pakka korostuu', async () => {
+    const h = makeHarness();
+    const DRAW = { move: { type: 'draw' }, label: 'Ota kortti' };
+    await open(h, v2(['3H'], [pl(['3H']), DRAW, { move: { type: 'pass' }, label: 'Ohi' }]));
+    const deck = deckEl()!;
+    expect(deck).toHaveAttribute('role', 'button');
+    expect(deck.className).toContain('deck-try');
+    expect(screen.queryByRole('button', { name: 'Ota kortti' })).toBeNull();
+    expect(deck).toHaveAttribute('aria-label', 'Nosta kortti pakasta');
+    await userEvent.setup().click(deck);
+    expect(moveReq(h).map((r) => (r as { move: unknown }).move)).toEqual([{ type: 'draw' }]);
+  });
+
   it('ei painike, kun tryDeck ei ole laillinen tai ei ole oma vuoro', async () => {
     await open(makeHarness(), v2(['3H'], [pl(['3H'])]));
     expect(deckEl()).not.toHaveAttribute('role');

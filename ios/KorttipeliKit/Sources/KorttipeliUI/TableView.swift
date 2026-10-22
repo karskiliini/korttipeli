@@ -24,6 +24,8 @@ struct TableActions {
 /// oma käsi alhaalla viuhkana, siirtopalkki, loki ja chat.
 struct TableView: View {
     let session: TableSession
+    /// Pelin oletus lyöntipakan tutkimiselle (`GameInfo.pileInspectDefault`), kun pöydän asetus puuttuu.
+    var pileInspectDefault = false
     var actions = TableActions()
 
     @AppStorage(CardIndex.storageKey) private var finnishIndex = false
@@ -78,6 +80,12 @@ struct TableView: View {
     @State private var sweepToken: Int?
     @State private var sweepCounter = 0
     @State private var sweepTask: Task<Void, Never>?
+    /// Risti-seiska: ässän arvon valinnan ilmoitus (`aceEnd`-tapahtuma) hetkeksi pöydälle.
+    @State private var aceNotice: (n: Int, text: String)?
+    @State private var aceNoticeTask: Task<Void, Never>?
+    /// Kasino/laisto: mökkien merkkikortit ottopakoissa ja jaon mökit (oletusotto).
+    @State private var mokkiMarks = MokkiMarks()
+    @State private var mokkiTask: Task<Void, Never>?
     /// Poistoon vielä saapumattomat kaatokortit (poistopakan näytetty määrä = nykyinen - tämä).
     @State private var removedBefore: Int?
     @State private var removedHeldCount = 0
@@ -101,6 +109,12 @@ struct TableView: View {
     @State private var pileOwners = TeamPileOwners()
     /// Aloitusjako on käynnistetty (onAppear tai ensimmäinen näkymä): ennen sitä kädet pidetään piilossa (jakoportti).
     @State private var initialDealStarted = false
+    /// Risti-seiska: käden maaryhmien järjestys (pelkkä näkymäasetus) ja meneillään oleva ryhmän veto.
+    @State private var handSuitOrder = HandGroups.defaultSuitOrder
+    @State private var groupDrag: GroupDrag?
+    /// Lyöntipakan viuhka: auki oleva pino (`open` false = sulkeutumassa).
+    @State private var inspect: (pileID: String, open: Bool)?
+    @State private var inspectTask: Task<Void, Never>?
 
     private var base: BaseView? { session.view?.base }
     private var moves: [LabeledMove] { session.view?.legalMoves ?? [] }
@@ -111,7 +125,27 @@ struct TableView: View {
     }
     private var hand: [Card] {
         guard let base, let s = mySeat, s < base.players.count else { return [] }
+        if gameType == "ristiseiska" {
+            return HandGroups.sorted(base.players[s].handCards, suitOrder: groupDrag?.tentative ?? handSuitOrder, aceHigh: base.aceEnd == "high")
+        }
         return HandOrder.sorted(base.players[s].handCards, game: gameType, config: session.table?.variantConfig ?? [:])
+    }
+    private var pileInspectEnabled: Bool { session.table?.pileInspect ?? pileInspectDefault }
+    private var pileInspectControl: PileInspectControl {
+        PileInspectControl(enabled: pileInspectEnabled) { id, open in setInspect(id, open: open) }
+    }
+
+    private func setInspect(_ id: String, open: Bool) {
+        inspectTask?.cancel()
+        if open {
+            inspect = (id, true)
+        } else if inspect?.pileID == id {
+            inspect = (id, false)
+            inspectTask = Task {
+                try? await Task.sleep(for: .milliseconds(reduceMotion ? 30 : 380))
+                if !Task.isCancelled { inspect = nil }
+            }
+        }
     }
     /// Uusi peli -nappi: päättyneen pelin jälkeen istuvalle pelaajalle.
     private var canRematch: Bool { !isSpectator && mySeat != nil && session.result != nil && session.table?.status == .finished }
@@ -192,6 +226,7 @@ struct TableView: View {
         .animation(.snappy(duration: 0.25).unless(reduceMotion), value: selectedTable)
         .environment(\.tablePick, tablePick)
         .environment(\.pileTaps, pileTaps)
+        .environment(\.pileInspect, pileInspectControl)
         .onChange(of: mainPileCards) { _, new in if !new.isEmpty { knownPile = new } }
         .onAppear {
             knownPile = mainPileCards
@@ -212,11 +247,32 @@ struct TableView: View {
             }
         }
         .overlayPreferenceValue(FlightAnchorKey.self) { anchors in
+            GeometryReader { geo in
+                if let ins = inspect, pileInspectEnabled, let pile = base?.piles.first(where: { $0.id == ins.pileID }),
+                   let pr = anchors["pile:\(ins.pileID)"].map({ geo[$0] }), let c = anchors["center"].map({ geo[$0] }) {
+                    let area = CGRect(x: 8, y: c.minY, width: geo.size.width - 16, height: c.height)
+                    PileFanOverlay(cards: TrickHold.displayed(pile, held: heldPiles[pile.id]).visibleCards, origin: CGPoint(x: pr.midX, y: pr.midY), area: area,
+                                   cardWidth: min(TableLayout.cardWidth(forTable: c.size), 64), open: ins.open, finnishIndex: finnishIndex)
+                        .id(ins.pileID)
+                }
+            }
+        }
+        .overlayPreferenceValue(FlightAnchorKey.self) { anchors in
             // "Kaato!" piirretään lentokerroksen päälle, ettei lentävä kortti peitä tekstiä.
             GeometryReader { geo in
                 if let hold = burnHold {
                     let r = anchors["center"].map { geo[$0] } ?? CGRect(origin: .zero, size: geo.size)
                     BurnBanner().id(hold.n).position(x: r.midX, y: r.midY)
+                }
+                if let notice = aceNotice {
+                    let r = anchors["center"].map { geo[$0] } ?? CGRect(origin: .zero, size: geo.size)
+                    Text(notice.text)
+                        .font(.callout.weight(.bold)).foregroundStyle(Color(hex: 0xFFD54F))
+                        .padding(.horizontal, 14).padding(.vertical, 6)
+                        .background(Color.black.opacity(0.75), in: Capsule())
+                        .id(notice.n).transition(.opacity)
+                        .position(x: r.midX, y: r.minY + 12)
+                        .accessibilityIdentifier("aceNotice")
                 }
                 if let token = sweepToken {
                     let r = anchors["center"].map { geo[$0] } ?? CGRect(origin: .zero, size: geo.size)
@@ -239,6 +295,8 @@ struct TableView: View {
             react(ReactionMapper.reactions(game: session.table?.gameType ?? "", events: fresh),
                   delay: reduceMotion ? 0 : max(0, flightQueueEnd.timeIntervalSinceNow - FlightPlanner.eventGap))
             startBurnHold(fresh, delay: burnDelay)
+            if CaptureChoice.supports(game: gameType) { applyMokki(fresh) }
+            if let t = SevensLogic.aceNoticeText(fresh, name: seatName) { showAceNotice(t, delay: max(0, flightQueueEnd.timeIntervalSinceNow - FlightPlanner.eventGap)) }
             if SweepLogic.hasSweep(fresh) {
                 let sweepDelay = max(0, flightQueueEnd.timeIntervalSinceNow - FlightPlanner.eventGap)
                 showSweep(delay: sweepDelay)
@@ -292,6 +350,30 @@ struct TableView: View {
         .environment(\.captureHighlight, highlightOption.map { CaptureHighlight(preview: $0) })
     }
 
+    /// Mökin merkkikortti kääntyy näkyviin vasta, kun oton lento on perillä.
+    private func applyMokki(_ events: [JSONValue]) {
+        let partnership = session.table?.variantConfig["partnership"]?.boolValue ?? false
+        let delay = max(0, flightQueueEnd.timeIntervalSinceNow - FlightPlanner.eventGap)
+        mokkiTask?.cancel()
+        if delay <= 0.05 || reduceMotion { mokkiMarks.apply(events: events, partnership: partnership); return }
+        mokkiTask = Task {
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            mokkiMarks.apply(events: events, partnership: partnership)
+        }
+    }
+
+    private func showAceNotice(_ text: String, delay: Double) {
+        aceNoticeTask?.cancel()
+        aceNoticeTask = Task {
+            if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.2).unless(reduceMotion)) { aceNotice = ((aceNotice?.n ?? 0) + 1, text) }
+            try? await Task.sleep(for: .seconds(2.6))
+            if !Task.isCancelled { withAnimation(.easeOut(duration: 0.3).unless(reduceMotion)) { aceNotice = nil } }
+        }
+    }
+
     private func showSweep(delay: Double) {
         sweepCounter += 1
         let token = sweepCounter
@@ -319,8 +401,14 @@ struct TableView: View {
             ) { showBurnHistory = true })
         }
         guard myTurn else { return taps }
+        let countdown = AutoMoveCountdown.window(autoMoveAt: session.turn.autoMoveAt, arrival: session.autoMoveArrival)
+            .map { PileCountdown(start: $0.start, end: $0.end) }
         if gameType == "paskahousu", let m = MoveSelection.pickUpMove(in: moves) {
-            taps.append(PileTap(pileID: "pile", label: String(localized: "Nosta pino", bundle: .module)) { play(m) })
+            taps.append(PileTap(pileID: "pile", label: String(localized: "Nosta pino", bundle: .module), countdown: countdown) { play(m) })
+        }
+        // Nosto pakkaa napauttamalla: pakka korostuu, kun nosto on sallittu (nappi pois, VoiceOver-toiminto säilyy).
+        if let m = MoveSelection.drawMove(in: moves), let deck = base?.piles.first(where: { DeckStack.isDeck($0) }) {
+            taps.append(PileTap(pileID: deck.id, label: EngineText.label(m), countdown: countdown) { play(m) })
         }
         // Kokeile pakasta napauttamalla ottopakkaa (kaikki pelit, joilla on pakkasiirto).
         if let m = MoveSelection.tryDeckMove(in: moves),
@@ -362,7 +450,7 @@ struct TableView: View {
     private func startFlights(_ events: [JSONValue], pileBefore: [Card], eventsBefore: Int) -> Double {
         let known = pileMemory.before(eventCount: eventsBefore)
         let ctx = FlightContext(game: gameType, mySeat: mySeat, numPlayers: base?.numPlayers ?? seats.count,
-                                pileIDs: Set(base?.piles.map(\.id) ?? []), knownPiles: known)
+                                pileIDs: Set(base?.piles.map(\.id) ?? []), knownPiles: known, aceHigh: base?.aceEnd == "high")
         flightCounter += 1
         guard let (batch, queued) = enqueue(FlightPlanner.batch(id: flightCounter, events: events, context: ctx, reduceMotion: reduceMotion)) else { return 0 }
         startPileHolds(TrickHold.holds(batch: batch, known: known))
@@ -444,6 +532,7 @@ struct TableView: View {
             pileMemory.reset(to: new.piles, eventCount: session.eventCount)
             pileOwners.reset()
             playLedger = PlayLedger()
+            mokkiMarks.reset()
             _ = enqueue(FlightPlanner.initialDealBatch(id: flightCounter, view: new, game: gameType, reduceMotion: reduceMotion))
             return
         }
@@ -652,7 +741,8 @@ struct TableView: View {
                     if let slot = order.firstIndex(of: entry.seat) {
                         let pos = TableLayout.position(slot: slot, count: n, in: size, seatSize: seatBox)
                         let pileSize = CGSize(width: 44, height: 58)
-                        CapturedPileStack(pile: entry.pile)
+                        CapturedPileStack(pile: entry.pile, marks: Int(entry.pile.id.dropFirst("taken-".count)).map { mokkiMarks.marks(unit: $0) } ?? [],
+                                          finnishIndex: finnishIndex)
                             .position(TableLayout.capturedPilePosition(seat: pos, seatSize: seatBox, pileSize: pileSize, tableWidth: size.width))
                             .zIndex(2)
                     }
@@ -729,7 +819,13 @@ struct TableView: View {
                                   }, cardWidth: min(regularCW * 0.55, 24), maxWidth: size.width,
                                   finnishIndex: finnishIndex, namespace: cardNS)
                 }
-                if !rows.isEmpty {
+                if !rows.isEmpty, gameType == "ristiseiska" {
+                    let aceText = SevensBoard.aceLabel(aceValue: base.aceValue, choicePending: base.aceChoicePending ?? false)
+                    SevensBoardView(columns: SevensBoard.columns(piles: base.piles, aceEnd: base.aceEnd, rows: base.rows),
+                                    metrics: SevensBoard.metrics(available: CGSize(width: size.width - 30, height: size.height), preferredCardWidth: cw,
+                                                                 reservedTop: aceText == nil ? 0 : SevensBoard.aceChipHeight),
+                                    finnishIndex: finnishIndex, aceText: aceText)
+                } else if !rows.isEmpty {
                     VStack(spacing: 2) {
                         ForEach(rows) { pile in
                             PileRowView(pile: pile, cardWidth: rowCW, maxWidth: size.width,
@@ -767,6 +863,9 @@ struct TableView: View {
         var shown = MoveSelection.matching(moves, selected: sel, selectedTable: selTable)
         // Kasino: ottokombinaatiot ovat valintanappeina pöydän päällä; muut siirrot (esim. "Lyö pöytään") jäävät tähän.
         if !captureOptions.isEmpty || automaticCapture != nil { shown = CaptureChoice.withoutCaptures(shown) }
+        if myTurn, MoveSelection.drawMove(in: moves) != nil, base?.piles.contains(where: DeckStack.isDeck) == true {
+            shown = MoveSelection.withoutDraw(shown)
+        }
         // Paskahousu, neljä samaa: kaksi selkeää nappia (Kaada / Älä kaada) muiden siirtojen sijaan.
         // Napit näytetään vasta kun lyöntilento on perillä (Reduce Motion: ei lentoeriä -> heti); siirtoja ei silti listata yleisinä nappeina.
         let fourAll = myTurn ? MoveSelection.fourChoice(in: moves) : nil
@@ -784,6 +883,9 @@ struct TableView: View {
                     }
                 } else if myTurn, none && shown.isEmpty && MoveSelection.hasCardMoves(moves) {
                     Text("Valitse kortti tai kortteja.", bundle: .module).font(.caption).foregroundStyle(.secondary)
+                }
+                if shown.contains(where: { $0.move["ace"] != nil }) {
+                    Text("Valitse ässän arvo", bundle: .module).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 }
                 let choice = MoveSelection.claimChoices(shown)
                 if !choice.claims.isEmpty {
@@ -866,7 +968,17 @@ struct TableView: View {
     /// Kortin tuplanapautus: casinossa pöytäys (tai valittu otto), laistossa ainoa pakollinen otto;
     /// muissa peleissä pikasiirto, jos yksiselitteinen.
     private func doubleTapMove(for card: Card, index: Int? = nil) -> LabeledMove? {
-        if CaptureChoice.supports(game: gameType) { return CaptureChoice.doubleTapMove(for: card, preview: previewOption, in: moves) }
+        if CaptureChoice.supports(game: gameType) {
+            // Valittu esikatseltu otto, muuten oletusotto (casinoDefaultMove: pisteet, padat, mökkimahdollisuus, kortit).
+            if let p = previewOption, MoveSelection.sameCards(MoveSelection.cards(of: p.move), [card]) { return p.move }
+            let table = base?.piles.first { $0.id == "table" }?.visibleCards ?? []
+            let deck = base?.piles.first { DeckStack.isDeck($0) }?.count ?? 0
+            if let m = CasinoDefaultContext.move(game: gameType, card: card, moves: moves, hand: base.flatMap { b in mySeat.flatMap { $0 < b.players.count ? b.players[$0].handCards : nil } } ?? hand,
+                                                 table: table, config: session.table?.variantConfig ?? [:], mokit: mokkiMarks.mokit,
+                                                 mySeat: mySeat, numPlayers: base?.numPlayers ?? seats.count, deckCount: deck,
+                                                 unitScores: base?.unitScores) { return m }
+            return CaptureChoice.doubleTapMove(for: card, preview: previewOption, in: moves)
+        }
         // Pikalyönti: valitut samanarvoiset kortit + tuplanapautettu kortti kerralla (tuplanapautus ehtii vaihtaa valinnan kahdesti).
         guard let index else { return MoveSelection.quickMove(for: card, in: moves) }
         let idxs = selected.contains(index) ? selected : selected.union([index])
@@ -928,9 +1040,11 @@ struct TableView: View {
 
     /// Liukuvalinta usean kortin lyöntiin. minimumDistance 8 pitää napautuksen ja tuplanapautuksen ennallaan.
     /// Koordinaatit ovat korttiviuhkan (ZStack) omassa tilassa, joten kortti sijainnista lasketaan suoraan `SwipeSelection.cardIndex`illa.
-    private func swipeGesture(step: CGFloat, cardWidth cw: CGFloat) -> some Gesture {
+    private func swipeGesture(step: CGFloat, cardWidth cw: CGFloat, grabTop: CGFloat? = nil) -> some Gesture {
         DragGesture(minimumDistance: 8)
             .onChanged { v in
+                // Käden alalaidasta alkava veto siirtää maaryhmää (Risti-seiska), ei valitse kortteja.
+                if swipeStart == nil, let grabTop, v.startLocation.y >= grabTop { return }
                 if swipeStart == nil {
                     guard let s = SwipeSelection.cardIndex(atX: v.startLocation.x, count: hand.count, step: step, cardWidth: cw),
                           SwipeSelection.isEnabled(singleSelectGame: CaptureChoice.supports(game: gameType), myTurn: myTurn,
@@ -954,6 +1068,31 @@ struct TableView: View {
             }
     }
 
+    /// Maaryhmän veto (Risti-seiska): alalaidasta tartuttu maa seuraa sormea, muut ryhmät väistävät livenä; pudotus vahvistaa
+    /// järjestyksen. Vain näkymäasetus (ei pelitilaa, ei lähetetä palvelimelle).
+    private func groupDragGesture(step: CGFloat, cardWidth cw: CGFloat, total: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 4)
+            .onChanged { v in
+                let counts = Dictionary(hand.map { ($0.suit, 1) }, uniquingKeysWith: +)
+                if groupDrag == nil {
+                    guard let i = SwipeSelection.cardIndex(atX: v.startLocation.x, count: hand.count, step: step, cardWidth: cw),
+                          let g = HandGroups.groups(hand).first(where: { $0.suit == hand[i].suit }) else { return }
+                    selected = []; selectedTable = []; swipeStart = nil; swipeSel = []
+                    groupDrag = GroupDrag(suit: g.suit, startLeft: CGFloat(g.start) * step, dx: 0, tentative: handSuitOrder)
+                }
+                guard var d = groupDrag else { return }
+                d.dx = v.translation.width
+                let n = counts[d.suit] ?? 0
+                let gw = CGFloat(max(0, n - 1)) * step + cw
+                let left = HandGroups.dragLeft(startLeft: d.startLeft, dx: d.dx, groupWidth: gw, total: total)
+                d.tentative = HandGroups.reordered(order: handSuitOrder, counts: counts, moving: d.suit, left: left, step: step, cardWidth: cw)
+                groupDrag = d
+            }
+            .onEnded { _ in
+                if let d = groupDrag { withAnimation(.snappy(duration: 0.22).unless(reduceMotion)) { handSuitOrder = d.tentative; groupDrag = nil } }
+            }
+    }
+
     // MARK: Oma käsi
 
     @ViewBuilder
@@ -963,16 +1102,27 @@ struct TableView: View {
         } else if !hand.isEmpty {
             GeometryReader { geo in
                 let cw = TableLayout.handCardWidth(available: geo.size.width)
-                let st = TableLayout.handStep(count: hand.count, cardWidth: cw, available: geo.size.width - 28)
+                let st = TableLayout.handStep(count: hand.count, cardWidth: cw, available: geo.size.width - 28,
+                                              minimum: gameType == "ristiseiska" ? 10 : 18)
                 let total = cw + st.step * CGFloat(max(0, hand.count - 1))
                 let ids = TableLayout.uniqueIDs(hand)
                 let angles = TableLayout.fanAngles(count: hand.count, step: 2.5, maxTotal: 22)
+                let groupsEnabled = gameType == "ristiseiska" && !st.scrolls
+                let groups = HandGroups.groups(hand)
+                let contentHeight = cw * 1.4 + 22
                 let content = ZStack(alignment: .topLeading) {
                     ForEach(Array(zip(ids, hand).enumerated()), id: \.element.0) { i, pair in
                         let card = pair.1
                         let swiping = swipeSel.contains(i)
                         let isSel = selected.contains(i) || swiping
                         let a = angles[i]
+                        let dragged = groupDrag?.suit == card.suit
+                        let groupInfo = groups.first { $0.suit == card.suit }
+                        let x: CGFloat = {
+                            guard dragged, let d = groupDrag, let g = groupInfo else { return CGFloat(i) * st.step }
+                            let gw = CGFloat(g.count - 1) * st.step + cw
+                            return HandGroups.dragLeft(startLeft: d.startLeft, dx: d.dx, groupWidth: gw, total: total) + CGFloat(i - g.start) * st.step
+                        }()
                         CardFaceView(card: card, width: cw, finnishIndex: finnishIndex,
                                      dimmed: dimUnplayable && MoveSelection.isDimmed(card, moves: moves, myTurn: myTurn))
                             .cardMatch(id: pair.0, in: cardNS)
@@ -983,7 +1133,8 @@ struct TableView: View {
                                 }
                             }
                             .rotationEffect(.degrees(a), anchor: .bottom)
-                            .offset(x: CGFloat(i) * st.step, y: (isSel ? 0 : 16) + CGFloat(abs(a)) * 0.35)
+                            .offset(x: x, y: (isSel ? 0 : 16) + CGFloat(abs(a)) * 0.35 - (dragged ? 8 : 0))
+                            .shadow(color: .black.opacity(dragged ? 0.4 : 0), radius: dragged ? 6 : 0)
                             .flightAnchor("card:\(card.code)")
                             .opacity(hiddenHand.contains(card) ? 0 : 1)
                             .keyframeAnimator(initialValue: CGFloat(0), trigger: (!reduceMotion && ruleShake?.card == card) ? ruleShake?.n ?? 0 : 0) { v, x in
@@ -1013,13 +1164,25 @@ struct TableView: View {
                             .accessibilityAction(named: Text("Pelaa kortti", bundle: .module)) {
                                 if let m = doubleTapMove(for: card) { play(m) }
                             }
-                            .zIndex(Double(i))
+                            .zIndex(Double(i) + (dragged ? 100 : 0))
                     }
                 }
-                .frame(width: total + 4, height: cw * 1.4 + 22, alignment: .topLeading)
+                .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: groupDrag?.tentative)
+                .frame(width: total + 4, height: contentHeight, alignment: .topLeading)
+                .overlay(alignment: .bottomLeading) {
+                    // Maaryhmän tarttumisalue: käden alalaita. Veto siirtää koko maan; kortin valinta/pelaus on napautus yläosaan.
+                    if groupsEnabled {
+                        Color.clear
+                            .frame(width: total + 4, height: contentHeight * 0.3)
+                            .contentShape(Rectangle())
+                            .gesture(groupDragGesture(step: st.step, cardWidth: cw, total: total))
+                            .zIndex(500)
+                            .accessibilityHidden(true)
+                    }
+                }
                 // Vaakasuuntainen vieritys (kortteja ei mahdu) veisi sormiliu'un iOS:llä → liukuvalinta pois siellä;
                 // macOS:llä hiiren veto ei vieritä, joten se toimii aina.
-                .simultaneousGesture(swipeGesture(step: st.step, cardWidth: cw), including: swipeAllowed(scrolls: st.scrolls) ? .all : .subviews)
+                .simultaneousGesture(swipeGesture(step: st.step, cardWidth: cw, grabTop: groupsEnabled ? contentHeight * 0.7 : nil), including: swipeAllowed(scrolls: st.scrolls) ? .all : .subviews)
                 if st.scrolls {
                     ScrollView(.horizontal, showsIndicators: false) { content }
                 } else {

@@ -78,11 +78,15 @@ public struct TableSummary: Codable, Hashable, Sendable, Identifiable {
     public var number: Int?
     public var createdBy: String
     public var createdAt: String
+    /// Saako lyöntipakan tutkia viuhkana (pöytäasetus). nil = vanha palvelin: käytä pelin oletusta (`GameInfo.pileInspectDefault`) tai false.
+    public var pileInspect: Bool?
 
     public init(id: String, gameType: String, gameName: String, variantConfig: VariantConfig = [:],
                 configSummary: [String] = [], seats: [SeatInfo], visibility: TableVisibility = .public,
                 status: TableStatus = .waiting, spectatorCount: Int = 0, turnTimeoutSec: Int = 0,
-                spectatorDelayMoves: Int = 0, number: Int? = nil, createdBy: String = "", createdAt: String = "") {
+                spectatorDelayMoves: Int = 0, number: Int? = nil, createdBy: String = "", createdAt: String = "",
+                pileInspect: Bool? = nil) {
+        self.pileInspect = pileInspect
         self.id = id; self.gameType = gameType; self.gameName = gameName; self.variantConfig = variantConfig
         self.configSummary = configSummary; self.seats = seats; self.visibility = visibility; self.status = status
         self.spectatorCount = spectatorCount; self.turnTimeoutSec = turnTimeoutSec
@@ -92,7 +96,7 @@ public struct TableSummary: Codable, Hashable, Sendable, Identifiable {
 
     enum CodingKeys: String, CodingKey {
         case id, gameType, gameName, variantConfig, configSummary, seats, visibility, status
-        case spectatorCount, turnTimeoutSec, spectatorDelayMoves, number, createdBy, createdAt
+        case spectatorCount, turnTimeoutSec, spectatorDelayMoves, number, createdBy, createdAt, pileInspect
     }
 
     public init(from decoder: Decoder) throws {
@@ -111,6 +115,7 @@ public struct TableSummary: Codable, Hashable, Sendable, Identifiable {
         number = try c.decodeIfPresent(Int.self, forKey: .number)
         createdBy = try c.decodeIfPresent(String.self, forKey: .createdBy) ?? ""
         createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt) ?? ""
+        pileInspect = try? c.decodeIfPresent(Bool.self, forKey: .pileInspect)
     }
 
     public var filledSeats: Int { seats.filter { !$0.isEmpty }.count }
@@ -255,16 +260,20 @@ public struct GameInfo: Codable, Hashable, Sendable, Identifiable {
     public var defaultPlayers: Int?
     public var configSchema: ConfigSchema
     public var presets: [ConfigPreset]
+    /// Pelin oletus pöytäasetukselle `pileInspect` (nil = vanha palvelin: false).
+    public var pileInspectDefault: Bool?
 
     public init(id: String, name: String, minPlayers: Int, maxPlayers: Int, defaultPlayers: Int? = nil,
-                configSchema: ConfigSchema, presets: [ConfigPreset] = [], nameEn: String? = nil) {
+                configSchema: ConfigSchema, presets: [ConfigPreset] = [], nameEn: String? = nil,
+                pileInspectDefault: Bool? = nil) {
         self.nameEn = nameEn
+        self.pileInspectDefault = pileInspectDefault
         self.id = id; self.name = name; self.minPlayers = minPlayers; self.maxPlayers = maxPlayers
         self.defaultPlayers = defaultPlayers
         self.configSchema = configSchema; self.presets = presets
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, nameEn, minPlayers, maxPlayers, defaultPlayers, configSchema, presets }
+    enum CodingKeys: String, CodingKey { case id, name, nameEn, minPlayers, maxPlayers, defaultPlayers, configSchema, presets, pileInspectDefault }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -276,6 +285,14 @@ public struct GameInfo: Codable, Hashable, Sendable, Identifiable {
         defaultPlayers = try c.decodeIfPresent(Int.self, forKey: .defaultPlayers)
         configSchema = try c.decodeIfPresent(ConfigSchema.self, forKey: .configSchema) ?? ConfigSchema(properties: [:])
         presets = try c.decodeIfPresent([ConfigPreset].self, forKey: .presets) ?? []
+        pileInspectDefault = try? c.decodeIfPresent(Bool.self, forKey: .pileInspectDefault)
+    }
+}
+
+/// Lyöntipakan tutkiminen viuhkana: pöydän asetus, puuttuessa pelin oletus, muuten pois (SPEC §10).
+public enum PileInspect {
+    public static func enabled(table: TableSummary?, game: GameInfo?) -> Bool {
+        table?.pileInspect ?? game?.pileInspectDefault ?? false
     }
 }
 
@@ -288,23 +305,27 @@ public struct TurnInfo: Codable, Hashable, Sendable {
     public var turnSeats: [Int]?
     /// ISO-aikaleima tai nil.
     public var deadline: String?
-    public init(activeSeats: [Int] = [], turnSeats: [Int]? = nil, deadline: String? = nil) {
-        self.activeSeats = activeSeats; self.turnSeats = turnSeats; self.deadline = deadline
+    /// ISO-aikaleima, jolloin palvelin tekee pelaajan puolesta pakkosiirron (vain pakkosiirron tekijälle; nil = ei ajastinta).
+    public var autoMoveAt: String?
+    public init(activeSeats: [Int] = [], turnSeats: [Int]? = nil, deadline: String? = nil, autoMoveAt: String? = nil) {
+        self.activeSeats = activeSeats; self.turnSeats = turnSeats; self.deadline = deadline; self.autoMoveAt = autoMoveAt
     }
     /// Vuoropaikat: turnSeats tai (puuttuessa) activeSeats.
     public var effectiveTurnSeats: [Int] { turnSeats ?? activeSeats }
-    enum CodingKeys: String, CodingKey { case activeSeats, turnSeats, deadline }
+    enum CodingKeys: String, CodingKey { case activeSeats, turnSeats, deadline, autoMoveAt }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         activeSeats = try c.decodeIfPresent([Int].self, forKey: .activeSeats) ?? []
         turnSeats = try c.decodeIfPresent([Int].self, forKey: .turnSeats)
         deadline = try c.decodeIfPresent(String.self, forKey: .deadline)
+        autoMoveAt = try? c.decodeIfPresent(String.self, forKey: .autoMoveAt)
     }
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(activeSeats, forKey: .activeSeats)
         try c.encodeIfPresent(turnSeats, forKey: .turnSeats)
         try c.encode(deadline, forKey: .deadline)
+        try c.encodeIfPresent(autoMoveAt, forKey: .autoMoveAt)
     }
 }
 
@@ -413,10 +434,24 @@ public struct BaseView: Codable, Hashable, Sendable {
     public var status: String?
     /// Tilarivi rakenteisena viestinä (asiakas kääntää; nil = vanha palvelin).
     public var statusMsg: Msg?
+    /// Risti-seiska: ässän pää ("low" | "high"; nil = ei valittu / muu peli) ja maittaiset sivupinot (`rows`, raakana).
+    public var aceEnd: String?
+    public var rows: JSONValue?
+    /// Risti-seiska: ässän arvo (1 | 14; nil = ei valittu), valinta kesken pelin ja antopelissä kortin odottaja.
+    public var aceValue: Int?
+    public var aceChoicePending: Bool?
+    public var pendingFor: Int?
+    /// Kasino/laisto: pisteet yksiköittäin aiemmista jaoista (jaon alun pisteet).
+    public var unitScores: [Int]?
 
     public init(game: String, viewer: Viewer = .spectator, numPlayers: Int, phase: String = "playing",
                 result: GameResult? = nil, activePlayers: [Int] = [], players: [PlayerView] = [],
-                piles: [PileView] = [], status: String? = nil, statusMsg: Msg? = nil) {
+                piles: [PileView] = [], status: String? = nil, statusMsg: Msg? = nil,
+                aceEnd: String? = nil, rows: JSONValue? = nil, aceValue: Int? = nil,
+                aceChoicePending: Bool? = nil, pendingFor: Int? = nil, unitScores: [Int]? = nil) {
+        self.unitScores = unitScores
+        self.aceEnd = aceEnd; self.rows = rows
+        self.aceValue = aceValue; self.aceChoicePending = aceChoicePending; self.pendingFor = pendingFor
         self.statusMsg = statusMsg
         self.game = game; self.viewer = viewer; self.numPlayers = numPlayers; self.phase = phase
         self.result = result; self.activePlayers = activePlayers; self.players = players
@@ -424,7 +459,7 @@ public struct BaseView: Codable, Hashable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case game, viewer, numPlayers, phase, result, activePlayers, players, piles, status, statusMsg
+        case game, viewer, numPlayers, phase, result, activePlayers, players, piles, status, statusMsg, aceEnd, rows, aceValue, aceChoicePending, pendingFor, unitScores
     }
 
     public init(from decoder: Decoder) throws {
@@ -439,6 +474,12 @@ public struct BaseView: Codable, Hashable, Sendable {
         piles = try c.decodeIfPresent([PileView].self, forKey: .piles) ?? []
         status = try c.decodeIfPresent(String.self, forKey: .status)
         statusMsg = try? c.decodeIfPresent(Msg.self, forKey: .statusMsg)
+        aceEnd = try? c.decodeIfPresent(String.self, forKey: .aceEnd)
+        rows = try? c.decodeIfPresent(JSONValue.self, forKey: .rows)
+        aceValue = try? c.decodeIfPresent(Int.self, forKey: .aceValue)
+        aceChoicePending = try? c.decodeIfPresent(Bool.self, forKey: .aceChoicePending)
+        pendingFor = try? c.decodeIfPresent(Int.self, forKey: .pendingFor)
+        unitScores = try? c.decodeIfPresent([Int].self, forKey: .unitScores)
     }
 }
 

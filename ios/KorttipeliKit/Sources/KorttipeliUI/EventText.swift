@@ -102,7 +102,15 @@ enum EventText {
         switch type {
         case "play": return c.withCard({ "\(a) pelasi \($0)" }, else: "\(a) pelasi")
         case "aceEnd":
-            return c.str("end") == "low" ? c.L("\(a) asetti ässän pieneksi") : c.L("\(a) asetti ässän suureksi")
+            // A = 1 (end low) tai A = 14 (end high); `value` tulee moottorilta.
+            let v = c.int("value") ?? (c.str("end") == "low" ? 1 : 14)
+            return c.L("\(a) valitsi ässän arvoksi \(v)")
+        case "close":
+            let side = c.str("side") == "low" ? c.L("alapuoli") : c.L("yläpuoli")
+            return c.L("Maan \(c.suit ?? "?") \(side) sulkeutui")
+        case "ask": return c.L("\(a) pyytää kortin edelliseltä pelaajalta")
+        case "give": return c.L("\(a) antoi kortin pelaajalle \(c.int("to").map(c.resolve) ?? c.someone)")
+        case "take": return c.L("\(a) otti kortin pelaajalta \(c.int("from").map(c.resolve) ?? c.someone)")
         case "win": return c.L("\(a) voitti kierroksen")
         case "continue": return c.L("\(a) jatkaa")
         default: return nil

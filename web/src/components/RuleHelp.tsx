@@ -38,6 +38,8 @@ export interface RuleHelp {
   /** Pelaamattomien korttien tummennus päällä (Options-kytkin, oletus päällä). */
   dimOn: boolean;
   optionsButton: ReactNode;
+  /** Aina näkyvä "Säännöt"-nappi: avaa sääntöoppaan kesken pelin (peli jatkuu). */
+  rulesButton: ReactNode;
   /** Päivittää kontekstin (kutsutaan <RuleHelpSync>-komponentista joka renderöinnillä). */
   setCtx: (ctx: RuleHelpContext) => void;
   overlays: (ctx: RuleHelpContext) => ReactNode;
@@ -101,6 +103,9 @@ export function useRuleHelp(input: RuleHelpInput): RuleHelp {
     setCtx: (c) => {
       ctx.current = c;
     },
+    rulesButton: (
+      <button type="button" className="rules-btn" onClick={() => setGuide(true)} aria-haspopup="dialog">{t('table.rules')}</button>
+    ),
     optionsButton: (
       <button type="button" className="options-btn" onClick={() => setDrawer(true)} aria-haspopup="dialog">{t('options.button')}</button>
     ),

@@ -77,18 +77,23 @@ struct RulesGuideView: View {
     var body: some View {
         NavigationStack {
             List {
+                // Tämän pöydän asetukset ensin ja korostettuina: kesken pelin näkee heti, mitkä säännöt ovat voimassa.
+                Section(String(localized: "Tämän pöydän asetukset", bundle: .module)) {
+                    if settings.isEmpty {
+                        Text("Tässä pelissä ei ole säädettäviä asetuksia.", bundle: .module).foregroundStyle(.secondary)
+                    } else {
+                        ForEach(Array(settings.enumerated()), id: \.offset) { _, l in
+                            Label { Text(l).fontWeight(.semibold) } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor) }
+                                .listRowBackground(Color.accentColor.opacity(0.14))
+                        }
+                    }
+                }
+                .accessibilityIdentifier("rulesSettings")
                 Section {
                     if lines.isEmpty {
                         Text("Tälle pelille ei ole sääntöopasta.", bundle: .module).foregroundStyle(.secondary)
                     } else {
                         ForEach(Array(lines.enumerated()), id: \.offset) { _, l in Text(l) }
-                    }
-                }
-                Section(String(localized: "Tämän pöydän asetukset", bundle: .module)) {
-                    if settings.isEmpty {
-                        Text("Tässä pelissä ei ole säädettäviä asetuksia.", bundle: .module).foregroundStyle(.secondary)
-                    } else {
-                        ForEach(Array(settings.enumerated()), id: \.offset) { _, l in Text(l) }
                     }
                 }
             }
@@ -100,6 +105,19 @@ struct RulesGuideView: View {
                 ToolbarItem(placement: .confirmationAction) { Button { dismiss() } label: { Text("Sulje", bundle: .module) } }
             }
         }
+    }
+}
+
+/// Pöydän asetukset sääntöoppaaseen: pelin sääntöasetukset + lyöntipakan viuhka päällä/pois (pöytäasetus).
+enum TableSettingsSummary {
+    static func lines(game: GameInfo?, table: TableSummary, loc: EventLoc = .current) -> [String] {
+        var out: [String] = game.map { g in
+            g.configSchema.properties.isEmpty ? table.configSummary
+                : g.configSchema.summarize(table.variantConfig, yes: loc.string("kyllä"), no: loc.string("ei"), english: loc.isEnglish)
+        } ?? table.configSummary
+        let inspect = PileInspect.enabled(table: table, game: game)
+        out.append(loc.string("Lyöntipakan tutkiminen viuhkana") + ": " + (inspect ? loc.string("kyllä") : loc.string("ei")))
+        return out
     }
 }
 

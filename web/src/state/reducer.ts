@@ -1,5 +1,6 @@
 // Sovelluksen tila ja sen redusointi palvelinviesteistä (puhdas, testattava). Peilaa iOS:n AppModel.handle.
 
+import { autoMoveTotalMs } from '../game/autoMove.ts';
 import type { ClientView, GameEvent, GameResult } from '@korttipeli/engine';
 import type { GameInfo, ServerMessage, SpectatorInfo, TableSummary, TurnInfo, UserSummary } from '@korttipeli/protocol';
 import type { ConnectionState } from '../net/connection.ts';
@@ -23,6 +24,8 @@ export interface TableSession {
   /** Viimeisimmän game.view'n seq; seuraava game.move lähetetään tällä. */
   seq: number;
   turn: TurnInfo;
+  /** Pakkosiirron laskuri (turn.autoMoveAt): kesto laskettu viestin saapuessa; null = ei laskuria. */
+  autoMove?: { ms: number; n: number } | null;
   result: GameResult | null;
   events: GameEvent[];
   chat: ChatLine[];
@@ -130,6 +133,7 @@ export function reduceServerMessage(state: AppState, msg: ServerMessage): AppSta
           view: msg.view,
           seq: msg.seq,
           turn: msg.turn,
+          autoMove: ((ms) => (ms === null ? null : { ms, n: (s.autoMove?.n ?? 0) + 1 }))(autoMoveTotalMs(msg.turn.autoMoveAt, Date.now())),
           events: restarted ? [] : s.events,
           result: msg.view.phase === 'finished' && msg.view.result ? msg.view.result : restarted ? null : s.result,
           message: null,

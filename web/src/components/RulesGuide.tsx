@@ -3,6 +3,7 @@ import { summarizeConfig } from '@korttipeli/engine';
 import type { GameInfo, TableSummary } from '@korttipeli/protocol';
 import { useI18n } from '../i18n/react.ts';
 import { DICTIONARIES } from '../i18n/index.ts';
+import { pileInspectEnabled } from '../game/pileFan.ts';
 
 /** Pöydän sääntöopas: pelin säännöt (eng.guide.<peli>) ja tämän pöydän asetukset (skeema + pöydän arvot) nykyisellä kielellä. */
 export function RulesGuide(props: { gameId: string; game: GameInfo | undefined; table: TableSummary | undefined; gameName: string; onClose: () => void }) {
@@ -19,6 +20,9 @@ export function RulesGuide(props: { gameId: string; game: GameInfo | undefined; 
   const settings = game && table && Object.keys(game.configSchema.properties).length > 0
     ? summarizeConfig(game.configSchema, table.variantConfig, locale)
     : table?.configSummary ?? [];
+  // Viuhka (lyöntipakan tutkiminen) on pöytäasetus, joka ei ole pelin säännöissä: korostetaan sekin.
+  const inspect = table ? pileInspectEnabled(table, game, gameId) : null;
+  const shown = inspect === null ? settings : [...settings, t(inspect ? 'rules.pileInspectOn' : 'rules.pileInspectOff')];
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal rules-guide" role="dialog" aria-modal="true" aria-label={t('rules.title')} onClick={(e) => e.stopPropagation()}>
@@ -31,9 +35,9 @@ export function RulesGuide(props: { gameId: string; game: GameInfo | undefined; 
           <p className="muted">{t('rules.noGuide')}</p>
         )}
         <h4>{t('rules.settings')}</h4>
-        {settings.length > 0 ? (
-          <ul className="rules-list settings">
-            {settings.map((line, i) => <li key={i}>{line}</li>)}
+        {shown.length > 0 ? (
+          <ul className="rules-list settings" data-testid="rules-settings">
+            {shown.map((line, i) => <li key={i}>{line}</li>)}
           </ul>
         ) : (
           <p className="muted">{t('rules.noSettings')}</p>

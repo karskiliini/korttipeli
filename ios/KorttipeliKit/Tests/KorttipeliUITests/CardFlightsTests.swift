@@ -348,7 +348,7 @@ struct CardFlightPlanTests {
             "paskahousu": ["accept", "burn", "challenge", "deadPile", "draw", "drawn", "out", "pickUp", "play", "ready", "reveal", "starter", "swap", "tryDeck"],
             "ramina": ["burn", "chip", "deal", "decision", "draw", "exchange", "lonePlayer", "play", "rest", "takeTrump", "trickWon", "trump", "voidDeal", "win"],
             "ristikontra": ["draw", "drawCount", "gameOver", "play", "redKingRejected", "trickWon"],
-            "ristiseiska": ["aceEnd", "ask", "continue", "give", "giveCard", "pass", "play", "pledge", "take", "takeCard", "win"],
+            "ristiseiska": ["aceEnd", "ask", "close", "continue", "give", "giveCard", "pass", "play", "pledge", "take", "takeCard", "win"],
             "seiskanvaihto": ["draw", "drawn", "finish", "lappu", "lappuPenalty", "pass", "play", "reshuffle", "reverse", "seven"],
         ]
         #expect(engineTypes.count == 8)

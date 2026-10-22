@@ -96,7 +96,10 @@ struct EventTextTests {
     }
 
     @Test func ristiseiska() {
-        #expect(text("ristiseiska", ev("aceEnd", ["player": 0, "end": "high"])) == "P1 asetti ässän suureksi")
+        #expect(text("ristiseiska", ev("aceEnd", ["player": 0, "end": "high", "value": 14])) == "P1 valitsi ässän arvoksi 14")
+        #expect(text("ristiseiska", ev("close", ["player": 0, "suit": "H", "side": "low"])) == "Maan hertta alapuoli sulkeutui")
+        #expect(text("ristiseiska", ev("give", ["player": 1, "to": 2])) == "P2 antoi kortin pelaajalle P3")
+        #expect(text("ristiseiska", ev("take", ["player": 2, "from": 1])) == "P3 otti kortin pelaajalta P2")
         #expect(text("ristiseiska", ev("win", ["player": 2])) == "P3 voitti kierroksen")
     }
 
@@ -161,7 +164,7 @@ struct EventTextTests {
         #expect(en("paskahousu", ev("drawn", ["visibleTo": .array([.int(0)])])) == "Someone drew cards")
         #expect(en("ristikontra", ev("trickWon", ["player": 1, "cards": .array([.string("7H"), .string("KS")]), "points": 10]))
                 == "P2 won the trick: ♥7 ♠K (10 pts)")
-        #expect(en("ristiseiska", ev("aceEnd", ["player": 0, "end": "low"])) == "P1 set the ace low")
+        #expect(en("ristiseiska", ev("aceEnd", ["player": 0, "end": "low", "value": 1])) == "P1 chose the ace value 1")
         #expect(en("seiskanvaihto", ev("seven", ["player": 0, "suit": "H"])) == "P1 changed the suit to hearts")
         #expect(en("seiskanvaihto", ev("lappuPenalty", ["player": 0, "count": 2])) == "P1 got 2 cards as a slip penalty")
         #expect(en("seiskanvaihto", ev("reshuffle", ["count": 1])) == "The deck was reshuffled (1 card)")

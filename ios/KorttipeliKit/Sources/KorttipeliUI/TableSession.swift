@@ -13,6 +13,8 @@ public struct TableSession: Equatable, Sendable {
     /// Viimeisimmän game.view'n seq; seuraava game.move lähetetään tällä.
     public var seq = 0
     public var turn = TurnInfo()
+    /// Hetki, jolloin `turn.autoMoveAt` saapui (pakkosiirron laskuri ankkuroidaan siihen, ei asiakkaan ja palvelimen kellojen eroon).
+    public var autoMoveArrival: Date?
     public var result: GameResult?
     public var events: [JSONValue] = []
     /// Kaikkien vastaanotettujen tapahtumien määrä (events-lista on rajattu, joten sen pituus ei kelpaa laukaisimeksi).

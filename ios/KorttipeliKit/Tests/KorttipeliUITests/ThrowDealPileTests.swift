@@ -111,6 +111,15 @@ struct OwnPlayShowcaseTests {
         #expect(fs.contains { $0.to == .seatShow(2) && $0.endScale == FlightPlanner.showcaseScale })
     }
 
+    @Test func otherPlayersCardFlipsFaceUpAndIsTheSameCardThroughout() {
+        let fs = FlightPlanner.flights(for: [ev(["type": "play", "player": 2, "cards": cards("9H")])], context: c, reduceMotion: false)
+        #expect(fs.count == 2)
+        #expect(fs[0].flip && fs[0].card == Card("9H"))
+        #expect(!fs[1].flip && fs[1].card == fs[0].card)
+        #expect(fs[0].endScale == FlightPlanner.showcaseScale && fs[1].startScale == FlightPlanner.showcaseScale)
+        #expect((fs[1].endScale ?? 0.8) < FlightPlanner.showcaseScale)
+    }
+
     @Test func reduceMotionStillShowsOthersCardEnlargedWithHold() {
         let fs = FlightPlanner.flights(for: [ev(["type": "play", "player": 2, "cards": cards("9H")])], context: c, reduceMotion: true)
         #expect(!fs.isEmpty)

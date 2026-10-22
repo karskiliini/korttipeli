@@ -126,12 +126,20 @@ describe('Kasino: ottokombinaatiot pöydän päällä', () => {
     expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: CAP_B.move, seq: 4 });
   });
 
-  it('tuplaklikkaus lyö kortin pöytään (trail), ottoa ei pakoteta', async () => {
+  it('tuplaklikkaus tekee oletusoton (casinoDefaultMove), kun otto on mahdollinen', async () => {
     const h = makeHarness();
     await open(h);
     await userEvent.setup().dblClick(handCard('8H'));
+    // 3♠+5♦ (pata mukana) voittaa 8♣:n moottorin oletusotto-järjestyksessä
+    expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: CAP_A.move, seq: 4 });
+    expect(h.requests.some((r) => r.type === 'game.move' && (r.move as { type: string }).type === 'trail')).toBe(false);
+  });
+
+  it('tuplaklikkaus lyö kortin pöytään (trail), kun ottoa ei ole', async () => {
+    const h = makeHarness();
+    await open(h, kasinoView({ legalMoves: [TRAIL, OTHER] }));
+    await userEvent.setup().dblClick(handCard('8H'));
     expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: TRAIL.move, seq: 4 });
-    expect(h.requests.some((r) => r.type === 'game.move' && (r.move as { type: string }).type === 'capture')).toBe(false);
   });
 
   it('laiston ainoa pakollinen otto näkyy valintanappina ja tehdään myös tuplaklikkauksella', async () => {
@@ -171,7 +179,7 @@ describe('Kasino: ottokombinaatiot pöydän päällä', () => {
     for (const card of ['6H', '5D', 'JS', '7C', '4D']) expect(pcard(card)).toHaveClass('take-hi');
   });
 
-  it('vain yksi otto: valintanappi pöydän päällä (otto + Lyö pöytään); tuplaklikkaus lähettää trailin', async () => {
+  it('vain yksi otto: valintanappi pöydän päällä (otto + Lyö pöytään); tuplaklikkaus lähettää oletusoton', async () => {
     const h = makeHarness();
     await open(h, kasinoView({ legalMoves: [CAP_B, TRAIL, OTHER] }));
     const user = userEvent.setup();
@@ -183,8 +191,8 @@ describe('Kasino: ottokombinaatiot pöydän päällä', () => {
     expect(screen.queryByRole('button', { name: 'Tyhjennä valinta' })).toBeNull();
     await user.click(handCard('8H'));
     await user.dblClick(handCard('8H'));
-    expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: TRAIL.move, seq: 4 });
-    expect(h.requests.some((r) => r.type === 'game.move' && (r.move as { type: string }).type === 'capture')).toBe(false);
+    expect(h.requests).toContainEqual({ type: 'game.move', tableId: 't1', move: CAP_B.move, seq: 4 });
+    expect(h.requests.some((r) => r.type === 'game.move' && (r.move as { type: string }).type === 'trail')).toBe(false);
   });
 
   it('kädestä valitaan vain yksi kortti kerrallaan: toinen klikkaus korvaa aiemman', async () => {

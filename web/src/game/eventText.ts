@@ -165,6 +165,11 @@ function ristiseiska(type: string, c: Ctx): string | null {
     case 'aceEnd': return c.said(c.str('end') === 'low' ? 'ev.aceLow' : 'ev.aceHigh');
     case 'win': return c.said('ev.wonRound');
     case 'continue': return c.said('ev.continues');
+    case 'close': return c.said('ev.closedSeries');
+    case 'ask': return c.said('ev.asked');
+    case 'give': return c.said('ev.gave');
+    case 'take': return c.said('ev.tookFromPrev');
+    case 'pledge': return c.said('ev.pledged');
     default: return null;
   }
 }

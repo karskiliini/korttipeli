@@ -146,6 +146,12 @@ class Builder {
     const f: Flight = { card, from, to, delay };
     if (defer) f.defer = defer;
     if (flip) f.flip = true;
+    // Oma nostokortti pakasta: ei näy pakan päällä kuvapuoli ylöspäin odotusaikana (esim. kaadon jälkeinen nosto), vaan
+    // ilmestyy selkäpuolena vasta kun sen lento alkaa ja kääntyy käteen tullessaan.
+    if (card !== null && !flip && from.k === 'deck' && to.k === 'seat' && to.seat === this.ctx.mySeat) {
+      f.flip = true;
+      f.latent = true;
+    }
     this.flights.push(f);
     if (to.k === 'seat' && to.seat !== this.ctx.mySeat) this.intoSeat[to.seat] = (this.intoSeat[to.seat] ?? 0) + 1;
   }

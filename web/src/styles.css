@@ -430,7 +430,9 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
 .pile-cards.deck-stack { --deck-dx: 3px; --deck-dy: 2px; }
 .deck-stack > span { position: absolute; }
 .deck-edge { display: block; width: var(--card-pile); height: calc(var(--card-pile) * 1.4); box-sizing: border-box; border-radius: 6px; background: #1e3f8a; border: 1px solid #fff; box-shadow: 0 1px 2px #0007; }
-.deck-stack.deck-try { cursor: pointer; border-radius: 6px; transition: box-shadow 0.15s; }
+.deck-stack.deck-try { cursor: pointer; border-radius: 6px; transition: box-shadow 0.15s; box-shadow: 0 0 0 2px var(--accent), 0 0 10px 2px #ffd54f88; animation: deck-ready 1.6s ease-in-out infinite; }
+@keyframes deck-ready { 50% { box-shadow: 0 0 0 2px var(--accent), 0 0 16px 5px #ffd54fcc; } }
+@media (prefers-reduced-motion: reduce) { .deck-stack.deck-try { animation: none; } }
 .deck-stack.deck-try:hover, .deck-stack.deck-try:focus-visible { box-shadow: 0 0 0 3px var(--accent), 0 0 14px 4px #ffd54f; outline: none; }
 .deck-stack.leaving { animation: deck-vanish 0.45s ease-in both; pointer-events: none; }
 @keyframes deck-vanish { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.7) translateY(-14px); } }
@@ -441,3 +443,65 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
 
 /* Liukuvalinta: vaakasuuntainen veto kuuluu sovellukselle (sivu saa vieritä vain pystyyn), ettei sivu vieritä liu'uttaessa. */
 .hand[data-swipe] { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+
+/* Lyöntipakan tutkiminen viuhkana (hover / pitkä painallus): kiinteä kerros, ei estä pelaamista. */
+.pile-cards[data-inspect] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.pile-fan { position: fixed; width: 0; height: 0; z-index: 55; pointer-events: none; }
+.pile-fan-card { position: absolute; left: 0; top: 0; transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.3, 1); filter: drop-shadow(0 3px 5px #0009); will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .pile-fan-card { transition: none; } }
+
+/* Risti-seiska: seiskat vaakarivissä, sarake per maa; yläpino (8–K) seiskan päällä, alapino (6–A) alla. */
+.sevens-board { --sv-card: clamp(40px, 14vw, 84px); --sv-step: 0.62; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
+.sevens-cols { display: grid; grid-template-columns: repeat(4, auto); gap: clamp(6px, 2.4vw, 22px); justify-content: center; }
+.sevens-col { display: flex; flex-direction: column; align-items: center; width: var(--sv-card); }
+.sevens-col .card-pile { width: var(--sv-card); height: calc(var(--sv-card) * 1.4); }
+.sevens-side, .sevens-seven { position: relative; width: var(--sv-card); height: calc(var(--sv-card) * 1.4); }
+/* Pinot limittyvät: yläpino ja alapino peittävät seiskan vain osittain, joten sarake on kompakti. */
+.sevens-side.high { z-index: 1; margin-bottom: calc(var(--sv-card) * 1.4 * (var(--sv-step) * -1)); }
+.sevens-seven { z-index: 2; }
+.sevens-side.low { z-index: 3; margin-top: calc(var(--sv-card) * 1.4 * (var(--sv-step) * -1)); }
+.sevens-card { position: absolute; left: 0; top: 0; display: block; }
+.sevens-card.under { z-index: 0; }
+.sevens-card.top { z-index: 1; }
+.sevens-side.deep .sevens-card.top { filter: drop-shadow(1px 2px 0 #ffffff66) drop-shadow(2px 4px 0 #ffffff33); }
+.sevens-empty { position: absolute; inset: 0; border: 2px dashed #ffffff40; border-radius: 6px; display: grid; place-items: center; font-size: calc(var(--sv-card) * 0.6); color: #ffffff55; box-sizing: border-box; }
+.sevens-side .sevens-empty { opacity: 0.35; }
+.sevens-col:not([data-open]) .sevens-side .sevens-empty { opacity: 0.15; }
+.seven-flip { display: block; position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.55s ease-in-out 0.3s; }
+.seven-flip.closed { transform: rotateY(180deg); }
+.seven-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.seven-back { transform: rotateY(180deg); }
+.sevens-card { perspective: 600px; }
+.sevens-ace { font-size: 13px; padding: 2px 10px; border-radius: 10px; background: #0006; color: #ffe9a8; border: 1px solid #ffd54f66; }
+.sevens-ace[data-ace='open'] { color: #d5ead9; border-color: #ffffff33; }
+.sevens-ace-banner { position: absolute; left: 50%; top: 6%; transform: translateX(-50%); z-index: 30; background: #1e3f8a; color: #fff; padding: 6px 16px; border-radius: 14px; border: 2px solid #ffd54f; font-weight: 700; animation: sevens-ace-in 0.3s ease-out both; pointer-events: none; white-space: nowrap; }
+@keyframes sevens-ace-in { from { opacity: 0; transform: translateX(-50%) translateY(-8px) scale(0.9); } to { opacity: 1; transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .seven-flip { transition: none; } .sevens-ace-banner { animation: none; } }
+
+/* Risti-seiska: maaryhmän vetosiirto kädessä (veto kortin alalaidasta). */
+.hand[data-groups] { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.hand[data-groups] .hand-card { transition: transform 0.2s ease-out; }
+.hand[data-groups] .hand-card.dragging { transition: none; z-index: 8; cursor: grabbing; }
+.hand[data-groups] .hand-card.dragging .card { box-shadow: 0 6px 14px #0008; }
+@media (prefers-reduced-motion: reduce) { .hand[data-groups] .hand-card { transition: none; } }
+
+/* Pakkosiirron laskuri: edistymispalkki pakan/pinon alla. */
+.auto-move { width: var(--card-pile); height: 6px; background: #0007; border-radius: 3px; overflow: hidden; margin: 4px auto 0; border: 1px solid #ffffff44; }
+.auto-move > span { display: block; height: 100%; background: #ffd54f; transform-origin: left center; animation: auto-move-drain linear forwards; }
+@keyframes auto-move-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* Mökkimerkit ottopakassa: kuvapuoli ylös käännetty kortti per mökki, poikittain pinon reunassa. */
+.mokki-mark { position: absolute; top: calc(var(--card-mini) * 0.1); left: calc(50% + var(--card-mini) * 0.35 + var(--mi, 0) * 9px); z-index: 4; perspective: 500px; transform: rotate(90deg); filter: drop-shadow(0 0 4px #ffd54f) drop-shadow(0 1px 1px #000a); }
+.mokki-flip { display: block; position: relative; transform-style: preserve-3d; }
+.mokki-face { display: block; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.mokki-back { position: absolute; inset: 0; transform: rotateY(180deg); }
+.mokki-mark.made .mokki-flip { animation: mokki-in 0.6s ease-out both; }
+.mokki-mark.leaving .mokki-flip { animation: mokki-out 0.6s ease-in both; }
+@keyframes mokki-in { from { transform: rotateY(180deg); } to { transform: rotateY(0deg); } }
+@keyframes mokki-out { from { transform: rotateY(0deg); opacity: 1; } 85% { opacity: 1; } to { transform: rotateY(180deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mokki-mark.made .mokki-flip, .mokki-mark.leaving .mokki-flip { animation: none; } .mokki-mark.leaving { display: none; } }
+
+/* Säännöt-nappi pöydässä ja pöydän voimassa olevien asetusten korostus oppaassa. */
+.rules-btn { font: inherit; }
+.rules-list.settings { background: #ffd54f22; border: 1px solid #ffd54f88; border-radius: 8px; padding: 8px 8px 8px 26px; }
+.rules-list.settings li { font-weight: 600; }

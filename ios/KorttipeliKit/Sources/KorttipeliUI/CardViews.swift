@@ -175,6 +175,7 @@ struct PileStackView: View {
         }
         .flightAnchor("pile:\(pile.id)")
         .modifier(PileTapModifier(tap: pileTaps.first { $0.pileID == pile.id }, hovering: $hovering))
+        .modifier(PileInspectModifier(pileID: pile.id, cardCount: pile.visibleCards.count))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(isDeck || !showsCount ? Text(EngineText.label(pile)) : Text("\(EngineText.label(pile)), \(pile.count) korttia", bundle: .module))
     }
@@ -471,7 +472,14 @@ struct PileTap: Sendable {
     var pileID: String
     /// Saavutettavuustoiminnon nimi.
     var label: String = ""
+    /// Pakkosiirron laskuri (palvelin tekee siirron itse): rengas pinon ympärillä.
+    var countdown: PileCountdown?
     var action: @MainActor @Sendable () -> Void
+}
+
+struct PileCountdown: Equatable, Sendable {
+    var start: Date
+    var end: Date
 }
 
 private struct PileTapKey: EnvironmentKey { static let defaultValue: [PileTap] = [] }
@@ -492,6 +500,18 @@ private struct PileTapModifier: ViewModifier {
                 .padding(4)
                 .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.yellow.opacity(hovering ? 0.25 : 0.08)))
                 .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.yellow.opacity(hovering ? 0.95 : 0.35), lineWidth: hovering ? 2.5 : 1))
+                .overlay {
+                    if let c = tap.countdown {
+                        TimelineView(.animation(minimumInterval: 0.05)) { ctx in
+                            let p = AutoMoveCountdown.progress(window: (c.start, c.end), now: ctx.date)
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .trim(from: 0, to: 1 - p)
+                                .stroke(Color.orange, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                        }
+                        .accessibilityIdentifier("autoMoveRing")
+                    }
+                }
                 .scaleEffect(hovering ? 1.04 : 1)
                 .animation(.snappy(duration: 0.15), value: hovering)
                 .contentShape(Rectangle())

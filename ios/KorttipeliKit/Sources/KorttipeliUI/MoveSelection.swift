@@ -166,3 +166,34 @@ enum CardIndex {
         switch card.rank { case 11: return "J"; case 12: return "Q"; case 13: return "K"; default: return nil }
     }
 }
+
+
+/// Pakkosiirron laskuri (palvelin tekee siirron `autoMoveAt`-hetkellä, kun ainoa laillinen siirto on pakkosiirto).
+/// Ankkuroitu viestin saapumishetkeen: kesto = autoMoveAt - saapumishetki (rajattu), ei asiakkaan kellon absoluuttiseen aikaan.
+enum AutoMoveCountdown {
+    /// Laskurin alku ja loppu; nil, kun kenttä puuttuu/ei jäsenny tai saapumishetkeä ei ole.
+    static func window(autoMoveAt: String?, arrival: Date?, maxSeconds: TimeInterval = 10) -> (start: Date, end: Date)? {
+        guard let arrival, let at = TurnTimer.parse(autoMoveAt) else { return nil }
+        let span = min(max(0, at.timeIntervalSince(arrival)), maxSeconds)
+        return (arrival, arrival.addingTimeInterval(span))
+    }
+
+    /// Edistyminen 0…1 (1 = aika täynnä); alkamattomana 0.
+    static func progress(window: (start: Date, end: Date), now: Date) -> Double {
+        let total = window.end.timeIntervalSince(window.start)
+        guard total > 0 else { return 1 }
+        return min(1, max(0, now.timeIntervalSince(window.start) / total))
+    }
+}
+
+extension MoveSelection {
+    /// Pakan nosto (`draw`, ilman kortteja), jos laillinen: napautetaan pakkaa.
+    static func drawMove(in moves: [LabeledMove]) -> LabeledMove? {
+        moves.first { $0.move["type"]?.stringValue == "draw" && cards(of: $0).isEmpty }
+    }
+
+    /// Siirtopalkin siirrot ilman pakan nostoa (nosto on pakan napautus; saavutettavuustoiminto säilyy pakassa).
+    static func withoutDraw(_ moves: [LabeledMove]) -> [LabeledMove] {
+        moves.filter { !($0.move["type"]?.stringValue == "draw" && cards(of: $0).isEmpty) }
+    }
+}

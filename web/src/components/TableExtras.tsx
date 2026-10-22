@@ -36,7 +36,7 @@ function scatter(seed: string, index: number): { x: number; y: number; degrees: 
  * Pelaajan vieressä oleva hieman hajanainen kääntöpakka. Myös tyhjä pino säilyttää lentoankkurin,
  * jotta ensimmäinen otto lentää oikean pelaajan luo.
  */
-export function CapturedPileStack({ pile, fourColor, side, finnish = false, rk }: { pile: PileView; fourColor: boolean; side: 'left' | 'right' | 'above'; finnish?: boolean; rk?: RedKingAnim }) {
+export function CapturedPileStack({ pile, fourColor, side, finnish = false, rk, markers, settling }: { pile: PileView; fourColor: boolean; side: 'left' | 'right' | 'above'; finnish?: boolean; rk?: RedKingAnim; markers?: (string | null)[]; settling?: boolean }) {
   const { t } = useI18n();
   const layers = capturedLayers(pile.count);
   return (
@@ -55,8 +55,53 @@ export function CapturedPileStack({ pile, fourColor, side, finnish = false, rk }
             <CardView card={rk.revealedCard} finnish={finnish} fourColor={fourColor} size="pile" />
           </div>
         )}
+        {markers && <MokkiMarks markers={markers} settling={!!settling} finnish={finnish} fourColor={fourColor} />}
       </div>
     </div>
+  );
+}
+
+/** Mökin purkautuvan merkin kääntymisen kesto (ms). */
+export const MOKKI_FLIP_MS = 600;
+
+/**
+ * Mökkimerkit: yksi kuvapuoli ylös käännetty kortti per voimassa oleva mökki (poikittain pinon vieressä). Uusi mökki kääntyy
+ * esiin ja purkautuva kääntyy takaisin nurin (animoitu). Muutos odottaa (`settling`), kunnes ottolennot ovat perillä.
+ */
+export function MokkiMarks({ markers, settling, finnish, fourColor }: { markers: (string | null)[]; settling: boolean; finnish: boolean; fourColor: boolean }) {
+  const { t } = useI18n();
+  const [shown, setShown] = useState(markers);
+  const [leaving, setLeaving] = useState<(string | null)[]>([]);
+  const [initial] = useState(markers.length);
+  if (!settling && (shown.length !== markers.length || shown.some((c, i) => c !== markers[i]))) {
+    if (markers.length < shown.length) setLeaving(shown.slice(markers.length));
+    setShown(markers);
+  }
+  useEffect(() => {
+    if (leaving.length === 0) return;
+    const id = setTimeout(() => setLeaving([]), MOKKI_FLIP_MS + 50);
+    return () => clearTimeout(id);
+  }, [leaving]);
+  const all = [...shown.map((card, i) => ({ card, i, leave: false })), ...leaving.map((card, k) => ({ card, i: shown.length + k, leave: true }))];
+  if (all.length === 0) return null;
+  return (
+    <>
+      {all.map(({ card, i, leave }) => (
+        <span
+          key={leave ? `leave-${i}` : `mark-${i}`}
+          className={`mokki-mark${leave ? ' leaving' : i >= initial ? ' made' : ''}`}
+          data-testid="mokki-mark"
+          data-card={card ?? ''}
+          aria-label={t('mokki.mark')}
+          style={{ ['--mi' as string]: i }}
+        >
+          <span className="mokki-flip">
+            <span className="mokki-face mokki-front"><CardView card={card} finnish={finnish} fourColor={fourColor} size="mini" /></span>
+            <span className="mokki-face mokki-back"><CardView card={null} fourColor={fourColor} size="mini" /></span>
+          </span>
+        </span>
+      ))}
+    </>
   );
 }
 
@@ -137,6 +182,16 @@ export function DeckStack({ count, fourColor, onActivate, activateLabel }: { cou
       <span className="deck-top" style={{ left: `calc(${n - 1} * var(--deck-dx))`, top: 0 }}>
         <CardView card={null} fourColor={fourColor} size="pile" />
       </span>
+    </div>
+  );
+}
+
+/** Pakkosiirron edistymispalkki (tyhjenee ajassa `ms`); pelaaja voi toimia itse ennen kuin palkki on tyhjä. */
+export function AutoMoveBar({ ms, n }: { ms: number; n: number }) {
+  const { t } = useI18n();
+  return (
+    <div className="auto-move" key={n} role="progressbar" aria-label={t('autoMove.aria')} aria-valuetext={t('autoMove.secs', { s: Math.max(1, Math.ceil(ms / 1000)) })} data-testid="auto-move">
+      <span style={{ animationDuration: `${ms}ms` }} />
     </div>
   );
 }

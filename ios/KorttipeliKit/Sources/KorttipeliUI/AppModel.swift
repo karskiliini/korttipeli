@@ -333,6 +333,7 @@ public final class AppModel {
             session.view = g.view
             session.seq = g.seq
             session.turn = g.turn
+            session.autoMoveArrival = g.turn.autoMoveAt == nil ? nil : Date()
             if g.view.base.phase == "finished", let r = g.view.base.result { session.result = r }
             session.message = nil
             sessions[g.tableId] = session

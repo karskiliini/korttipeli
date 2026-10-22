@@ -956,4 +956,76 @@ final class LiveUITests: XCTestCase {
         setOption("Tummenna pelaamattomat kortit", on: true)
         shot("\(prefix)-dim-3-on-again")
     }
+
+    // MARK: Risti-seiska ja lyöntipakan viuhka (22.10.)
+
+    /// Käsikorttien kehykset (näkymäkoordinaatit), vasemmalta oikealle.
+    func handFrames() -> [CGRect] {
+        guard let root = try? app.snapshot() else { return [] }
+        var frames: [CGRect] = []
+        func walk(_ s: XCUIElementSnapshot) {
+            let f = s.frame
+            if s.elementType == .other, (s.label.contains("-") || s.label.contains(" of ")), f.minY > app.frame.height * 0.7, f.width > 20, f.width < 160 { frames.append(f) }
+            s.children.forEach(walk)
+        }
+        walk(root)
+        return frames.sorted { $0.minX < $1.minX }
+    }
+
+    /// Kuvat taustasäikeestä annetuin viivein (veto/painallus on pääsäikeessä).
+    func shotsInBackground(_ prefix: String, at times: [Double]) -> DispatchGroup {
+        let g = DispatchGroup(); g.enter()
+        let dir = ProcessInfo.processInfo.environment["KP_SHOTS"] ?? "/tmp"
+        nonisolated(unsafe) let grp = g
+        Thread.detachNewThread {
+            var last = 0.0
+            for (i, t) in times.enumerated() {
+                Thread.sleep(forTimeInterval: max(0, t - last)); last = t
+                let data = XCUIScreen.main.screenshot().pngRepresentation
+                try? data.write(to: URL(fileURLWithPath: "\(dir)/kp-\(prefix)-\(i).png"))
+            }
+            grp.leave()
+        }
+        return g
+    }
+
+    /// Ristikontra: pitkä painallus pelipakan/tikin päällä levittää kortit viuhkaksi, vapautus sulkee.
+    func testPileFan() {
+        launch(ProcessInfo.processInfo.environment["KP_DEMO"] ?? "ristikontra")
+        let end = Date().addingTimeInterval(120)
+        while Date() < end {
+            if app.staticTexts["Sinun vuorosi"].exists {
+                for c in handCards() { c.tap(); wait(0.2); if let b = moveButtons().first { b.tap(); break }; c.tap() }
+            }
+            wait(0.8)
+            let piles = app.otherElements.matching(NSPredicate(format: "label CONTAINS 'korttia' OR label CONTAINS 'cards'")).allElementsBoundByIndex
+                .filter { $0.frame.midY > app.frame.height * 0.25 && $0.frame.midY < app.frame.height * 0.7 && $0.frame.width > 20 }
+            if let pile = piles.first(where: { ($0.label.split(separator: ",").last.map { Int($0.filter(\.isNumber)) ?? 0 } ?? 0) >= 3 }) {
+                shot("fan-0-before")
+                let g = shotsInBackground("fan-during", at: [0.9, 1.4, 2.0])
+                pile.press(forDuration: 2.4)
+                g.wait(); wait(0.8); shot("fan-2-after")
+                return
+            }
+        }
+        XCTFail("ei pinoa")
+    }
+
+    /// Risti-seiska: maaryhmän veto käden alalaidasta.
+    func testGroupDrag() {
+        launch(ProcessInfo.processInfo.environment["KP_DEMO"] ?? "ristiseiska::3")
+        wait(8)
+        let fr = handFrames()
+        XCTAssertGreaterThan(fr.count, 5)
+        shot("drag-0-before")
+        guard let first = fr.first, let last = fr.last else { return }
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let start = origin.withOffset(CGVector(dx: first.midX, dy: first.maxY - 8))
+        let target = origin.withOffset(CGVector(dx: last.midX - 20, dy: first.maxY - 8))
+        let g = shotsInBackground("drag-during", at: [1.0, 1.6, 2.2])
+        start.press(forDuration: 0.3, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 1.2)
+        g.wait(); wait(0.8); shot("drag-2-after")
+        // Pelkkä napautus kortin yläosaan valitsee kortin (ei veto).
+        if let f = handFrames().first { origin.withOffset(CGVector(dx: f.midX, dy: f.minY + 12)).tap(); wait(0.5); shot("drag-3-tap") }
+    }
 }

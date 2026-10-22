@@ -107,6 +107,20 @@ describe('deriveFlights: muut pelit', () => {
     expect(d.flights.map((f) => f.card)).toEqual(['TH', null, null]);
     expect(d.flights[0].via).toBeUndefined();
   });
+  it('paskahousu: kaadon jälkeinen oma nostokortti odottaa kaadon loppuun piilossa (latent, selkä ylöspäin pakalla) ja kääntyy käteen', () => {
+    const d = derive('paskahousu', [
+      { type: 'play', player: 0, cards: ['TH'] },
+      { type: 'burn', player: 0, count: 2 },
+      { type: 'draw', player: 0, count: 1 },
+      { type: 'drawn', player: 0, cards: ['4H'], visibleTo: [0] },
+    ]);
+    const burn = d.flights.find((f) => f.to.k === 'pile' && f.to.id === 'removed')!;
+    const draw = d.flights.find((f) => f.card === '4H')!;
+    expect(draw.from).toEqual({ k: 'deck' });
+    expect(draw.latent).toBe(true);
+    expect(draw.flip).toBe(true);
+    expect(draw.delay).toBeGreaterThanOrEqual(burn.delay + (burn.defer ?? 0) + CARD_FLIGHT_MS);
+  });
   it('jonottaa lyönnin, kaadon ja seuraavan lyönnin tapahtumajärjestykseen', () => {
     const d = derive('paskahousu', [
       { type: 'play', player: 0, cards: ['TH'] },

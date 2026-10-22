@@ -29,6 +29,9 @@ enum DeckStack {
 struct CapturedPileStack: View {
     let pile: PileView
     var width: CGFloat = 30
+    /// Mökkien merkkikortit (kuvapuoli ylös), yksi per voimassa oleva mökki.
+    var marks: [Card] = []
+    var finnishIndex = false
     @Environment(\.hiddenArrivals) private var hiddenArrivals
 
     var body: some View {
@@ -42,7 +45,13 @@ struct CapturedPileStack: View {
                     .rotationEffect(.degrees(at.degrees))
                     .offset(x: at.x, y: at.y)
             }
+            ForEach(Array(marks.enumerated()), id: \.offset) { i, card in
+                MokkiMarkCard(card: card, width: width * 0.8, finnishIndex: finnishIndex, tilt: Double(i * 14 - 7))
+                    .offset(x: CGFloat(i) * 5, y: CGFloat(i) * -4)
+                    .transition(.cardFlip)
+            }
         }
+        .animation(.easeInOut(duration: 0.45), value: marks)
         .flightAnchor("pile:\(pile.id)")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(EngineText.label(pile)))

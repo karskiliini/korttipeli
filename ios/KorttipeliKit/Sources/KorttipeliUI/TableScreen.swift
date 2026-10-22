@@ -41,7 +41,7 @@ struct TableScreen: View {
                     .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
             }
             if let session {
-                TableView(session: session, actions: TableActions(
+                TableView(session: session, pileInspectDefault: session.table.flatMap { model.game($0.gameType)?.pileInspectDefault } ?? false, actions: TableActions(
                     move: { m in Task { await model.sendMove(m, tableId: tableId) } },
                     chat: { t in Task { await model.sendChat(t, tableId: tableId) } },
                     rematch: { Task { await model.rematch(tableId) } },
@@ -78,14 +78,18 @@ struct TableScreen: View {
         .sheet(isPresented: $showGuide) {
             if let t = session?.table {
                 let game = model.game(t.gameType)
-                let settings: [String] = game.map { g in
-                    g.configSchema.properties.isEmpty ? t.configSummary
-                        : g.configSchema.summarize(t.variantConfig, yes: String(localized: "kyllä", bundle: .module), no: String(localized: "ei", bundle: .module), english: EventLoc.current.isEnglish)
-                } ?? t.configSummary
+                let settings = TableSettingsSummary.lines(game: game, table: t)
                 RulesGuideView(gameId: t.gameType, gameName: model.gameName(t.gameType, fallback: t.gameName), settings: settings)
             }
         }
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                // Säännöt-nappi aina näkyvissä: avaa sääntöoppaan kesken pelin (peli ei keskeydy).
+                Button { showGuide = true } label: {
+                    Label { Text("Säännöt", bundle: .module) } icon: { Image(systemName: "book") }
+                }
+                .accessibilityIdentifier("rulesButton")
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button { drawerOpen = true } label: {
                     Label { Text("Valinnat", bundle: .module) } icon: { Image(systemName: "ellipsis.circle") }

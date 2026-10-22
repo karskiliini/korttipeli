@@ -13,6 +13,7 @@ struct CreateTableView: View {
     @State private var visibility: TableVisibility = .public
     @State private var turnTimeout = 0
     @State private var fillWithBots = true
+    @State private var pileInspect = false
     @State private var busy = false
 
     private static var timeouts: [(Int, String)] {
@@ -68,6 +69,7 @@ struct CreateTableView: View {
                                 ForEach(Self.timeouts, id: \.0) { Text($0.1).tag($0.0) }
                             }
                             Toggle(String(localized: "Täytä boteilla", bundle: .module), isOn: $fillWithBots)
+                            Toggle(String(localized: "Lyöntipakan tutkiminen viuhkana", bundle: .module), isOn: $pileInspect)
                         }
                         Section(String(localized: "Yhteenveto", bundle: .module)) {
                             ForEach(Array(summary(game).enumerated()), id: \.offset) { _, line in
@@ -140,6 +142,7 @@ struct CreateTableView: View {
         guard let game else { return }
         values = game.config(applying: nil)
         seats = game.defaultSeats()
+        pileInspect = game.pileInspectDefault ?? false
     }
 
     private func summary(_ game: GameInfo) -> [String] {
@@ -157,7 +160,7 @@ struct CreateTableView: View {
         busy = true
         let request = CreateTableRequest(gameType: game.id, variantConfig: values, seats: game.lockedSeats(for: values) ?? seats,
                                          visibility: visibility, turnTimeoutSec: turnTimeout,
-                                         fillWithBots: fillWithBots)
+                                         fillWithBots: fillWithBots, pileInspect: pileInspect)
         Task {
             let id = await model.createTable(request)
             busy = false
