@@ -134,11 +134,14 @@ export class GameSession {
     return this.state.phase === 'finished';
   }
 
-  turnInfo(): TurnInfo {
-    return { activeSeats: this.activeSeats(), turnSeats: this.turnSeats(), deadline: this.hooks.currentDeadline(), ...this.autoMoveAtField() };
+  turnInfo(viewer?: number): TurnInfo {
+    const activeSeats = this.activeSeats();
+    return { activeSeats, turnSeats: this.turnSeats(), deadline: this.hooks.currentDeadline(), ...this.autoMoveAtField(viewer, activeSeats) };
   }
 
-  private autoMoveAtField(): { autoMoveAt?: string } {
+  /** autoMoveAt vain pakkosiirron tekijälle: vastustajille se paljastaisi, ettei kädessä ole lyötävää. */
+  private autoMoveAtField(viewer: number | undefined, activeSeats: number[]): { autoMoveAt?: string } {
+    if (viewer === undefined || !activeSeats.includes(viewer)) return {};
     const at = this.hooks.currentAutoMoveAt?.() ?? null;
     return at ? { autoMoveAt: at } : {};
   }
@@ -179,7 +182,7 @@ export class GameSession {
       tableId,
       seq: this.seq,
       view: clientView(this.module, this.state, viewer),
-      turn: this.turnInfo(),
+      turn: this.turnInfo(viewer),
     };
   }
 

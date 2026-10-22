@@ -79,8 +79,8 @@ describe('pakkosiirto automaattisesti', () => {
       const wait = at - s.clock.now();
       expect(wait).toBeGreaterThanOrEqual(FORCED_MOVE_DELAY_MS);
       expect(wait).toBeLessThanOrEqual(FORCED_MOVE_DELAY_MS + 6000);
-      // Myös vastustaja (ei vuorossa) saa saman arvon.
-      expect(s.view(s.bySeat(first)).turn.autoMoveAt).toBe(s.view(nc).turn.autoMoveAt);
+      // Vastustaja (ei vuorossa) ei saa kenttää: se paljastaisi, ettei kädessä ole lyötävää.
+      expect(s.view(s.bySeat(first)).turn.autoMoveAt).toBeUndefined();
       s.clock.advance(wait - 1);
       await settle();
       expect(types((await s.moveCount()).moves)).toEqual(['play']);

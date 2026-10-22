@@ -158,7 +158,7 @@ export interface TurnInfo {
   /**
    * Valinnainen, taaksepäin yhteensopiva: ISO-aikaleima, jolloin palvelin tekee pelaajan puolesta pakkosiirron
    * (esim. paskahousun pakkonosto) ellei tämä ehdi siirtää itse. Asetettu vain kun vuorossa olevan ihmispaikan
-   * ainoa laillinen siirto on pakkosiirto; puuttuu / null = ei ajastinta. Sama arvo kaikille pelaajille, ei katsojille.
+   * ainoa laillinen siirto on pakkosiirto; puuttuu / null = ei ajastinta. Vain pakkosiirron tekijälle (ei vastustajille eikä katsojille: paljastaisi, ettei kädessä ole lyötävää).
    * Peruuntuu (kenttä pois seuraavasta game.view'stä) kun tila muuttuu. Laskuri = autoMoveAt - nyt.
    */
   autoMoveAt?: string | null;
