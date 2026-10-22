@@ -583,6 +583,22 @@ final class LiveUITests: XCTestCase {
         g.wait()
     }
 
+    /// Tilannetutkain: kirjaa sekunnin välein pinon saavutettavuusotsikon ja vuorotekstin (KP_PROBE_FILE).
+    func testPileProbe() {
+        let env = ProcessInfo.processInfo.environment
+        launch(env["KP_DEMO"] ?? "paskahousu::3")
+        let out = env["KP_PROBE_FILE"] ?? "/tmp/kp-probe.txt"
+        var lines: [String] = []
+        let t0 = Date()
+        while Date().timeIntervalSince(t0) < (Double(env["KP_WATCH_SECONDS"] ?? "") ?? 60) {
+            let q = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'korttia' OR label BEGINSWITH 'Vuorossa' OR label BEGINSWITH 'Sinun vuorosi'"))
+            let labels = (0..<min(q.count, 12)).map { q.element(boundBy: $0).label }
+            lines.append(String(format: "%.1f %@", Date().timeIntervalSince(t0), labels.joined(separator: " | ")))
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        try? lines.joined(separator: "\n").write(toFile: out, atomically: true, encoding: .utf8)
+    }
+
     /// Katselu: odottaa pelin loppuun (autopilot: KP_TURN_TIMEOUT=1), kuvaa tulosikkunan, painaa "Uusi peli" ja kuvaa uuden jaon.
     /// Kuvat: kp-watch-<tag>-*.png; KP_DEMO, KP_WATCH_SECONDS. Kaadon ja käsiviuhkan kuvasarjat otetaan rinnalla `simctl io recordVideo`lla.
     func testWatchToEnd() {
