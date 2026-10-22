@@ -1995,6 +1995,8 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- **UUSI TEHTÄVÄ (käyttäjä 22.10. klo 14:16): Risti-seiskan käden järjestys.** Käsi järjestetään maan mukaan ja maan sisällä
+  suuruuden mukaan. Web + iOS, testi. Ks. rules/risti-seiska.md "Käden järjestys".
 - **VASTATTU (käyttäjä 22.10. klo 14:15), animaatiotarkastuksen kysymykset:** F22 kyllä: avatar reagoi vasta kun kortti on
   laskeutunut. F23: tiimin ottopino sen pelaajan viereen, joka ottaa tiimille ensimmäisen oton/tikin, ja pysyy siinä (kaikki
   joukkuepelit). Reduce Motion: lennot pois, mutta lyöty kortti näytetään hetken suurena ja pysähdys säilyy. Toteuta ja

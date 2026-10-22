@@ -16,3 +16,7 @@
 - Kunkin seiskan **yläpuolelle** pelataan saman maan 8 ja suuremmat (8, 9, 10, J, Q, K, A ylöspäin pinoutuen/jonona).
 - Kunkin seiskan **alapuolelle** pelataan saman maan 6 ja pienemmät (6, 5, 4, ... alaspäin).
 - Kaikki pöydän kortit näkyvät (yleinen sääntö), sarakkeet skaalautuvat tarvittaessa, eikä mitään piiloteta.
+
+## Käden järjestys (käyttäjä 22.10. klo 14:16)
+- Pelaajan kädessä kortit järjestetään ensin **maan mukaan** (maat ryhmiksi) ja kunkin maan sisällä **suuruuden mukaan**.
+  Järjestys päivittyy automaattisesti, kun kortteja pelataan tai nostetaan.
