@@ -1987,7 +1987,12 @@ Päivitetty: 2026-10-21 17:16
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
-- IDLE: ei tehtäviä (21.10. klo 18:30). Kaikki jäljellä olevat kohdat odottavat käyttäjän päätöstä (Avoimet kysymykset, Vaatii käyttäjän).
+- **UUSI TEHTÄVÄ (käyttäjä 22.10.): palvelimen kehitystila Paskahousun piilokorttivaiheeseen.** Käyttäjä hyväksyi: tee palvelimelle
+  DEV-tila (vain kehityksessä, ei koskaan tuotannossa, esim. ympäristömuuttuja + erillinen pöytäasetus/testireitti), joka aloittaa
+  Paskahousun suoraan vaiheesta, jossa pelaajan käsi ja avoimet kortit ovat lopussa ja seuraava siirto kääntää piilokortin.
+  Siirrot kulkevat silti saman moottorin ja validoinnin läpi (ei erillistä logiikkaa). Käytä tätä iOS:n `testHiddenFlip`-
+  live-tarkistukseen (normaali + Reduce Motion), ota kuvasarja ja tarkista, että kortti lähtee piilopaikasta, kääntyy pinoon
+  eikä lennä kahdesti. Lisää testi, joka varmistaa, ettei DEV-tila ole käytettävissä ilman kehitysasetusta. Kirjaa SPEC.md:hen.
 - **Ruotsalaisen piilokortin kääntölento, iOS:** aja `testHiddenFlip` normaalina ja Reduce Motionilla kiinteällä siemenellä
   `paskahousu:0000000200000000000000000000000000000000000000000000000000000000` sandboxin ulkopuolella ja tarkista kuvasarjasta,
   että kortti lähtee piilopaikasta, kääntyy pinoon eikä lennä kahdesti. Testireitti, piilokortin painikesuodatin ja
