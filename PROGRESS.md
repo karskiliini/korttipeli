@@ -1996,6 +1996,8 @@ Päivitetty: 2026-10-22 12:50
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
 
+- [ ] **BUGI (käyttäjä 22.10. 15:58): Paskahousun lyöntianimaatiossa kortti lentää hienosti pelipakkaan, mutta katoaa sitten hetkeksi ja ilmestyy takaisin (välähdys).** Todennäköinen syy: lentävä kopio poistetaan ennen kuin pinon oikea kortti renderöidään, tai pinon kortti piilotetaan/avainnetaan uudelleen tilapäivityksen yhteydessä (esim. heitetyn kortin kierto lasketaan uudestaan). Lentävän kortin pitää vaihtua pinon korttiin saumattomasti samaan kohtaan ja samaan kiertoon. Tarkista sama kaikista peleistä ja kaikilta pelaajilta. Varmista kuvasarjalla (web + iOS).
+
 - **22.10. klo 15:55 KÄYNNISSÄ (sonnet, web + iOS rinnakkain):** alla olevat viisi 15:49–15:51 kirjausta (poistopino pois
   pelaajan päältä, kaato vasta lyönnin laskeuduttua, hajonta, Seiskanvaihdon pino, näkyvyys selausasetuksen mukaan) +
   `vitest.setup.ts` kytkentä `setupFiles`-listaan (f7813ec lisäsi tiedoston, mutta ei kytkenyt sitä).
