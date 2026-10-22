@@ -19,6 +19,8 @@ export interface RevealHold {
   cards: string[];
   /** Pidätyksen kesto millisekunteina tapahtuman hetkestä (nostolentojen alku). */
   releaseMs: number;
+  /** Näytettävä korttimäärä, jos se poikkeaa korttilistan pituudesta (sisältö tuntematon, esim. valepaska). */
+  count?: number;
 }
 
 /**

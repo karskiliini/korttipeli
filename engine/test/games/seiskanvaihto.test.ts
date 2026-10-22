@@ -385,6 +385,15 @@ describe('seiskanvaihto: näkymä', () => {
     expect(v.piles.find((p) => p.id === 'discard')?.cards).toEqual([s.discard[0]]);
     expect(v.activePlayers).toEqual([0]);
   });
+  it('lyöntipakka näkyy kokonaan lyöntijärjestyksessä (ei vain päällimmäinen)', () => {
+    const t = mk({ hands: [['5H', 'KC', '2D'], ['9H', 'KD'], ['2S', '3S']], top: '4H', discard: ['AC', 'JD'] });
+    const r = game.apply(t, 0, play(['5H']));
+    const v = game.view(r.state, 1);
+    const d = v.piles.find((p) => p.id === 'discard');
+    expect(d?.cards).toEqual(['AC', 'JD', '4H', '5H']);
+    expect(d?.count).toBe(4);
+    expect(game.view(r.state, 'spectator').piles.find((p) => p.id === 'discard')?.cards).toEqual(['AC', 'JD', '4H', '5H']);
+  });
   it('katsojalla ei ole omia kortteja', () => {
     const v = game.view(s, 'spectator');
     expect(v.players.every((p) => p.hand === undefined)).toBe(true);

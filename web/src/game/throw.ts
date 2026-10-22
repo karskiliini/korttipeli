@@ -26,11 +26,23 @@ export interface Throw {
   rot: number;
 }
 
-/** Siirtymä lyöjän suuntaan (kortin leveyksinä), satunnaisosa ja kierron enimmäisarvo. Pienet: kortit pysyvät päällekkäin. */
-export const THROW_SIDE_X = 0.18;
-export const THROW_SIDE_Y = 0.14;
-export const THROW_JITTER = 0.04;
-export const THROW_ROT_MAX = 9;
+/**
+ * Heiton mitat (kortin leveyksinä): kortit sijoitetaan kultaisen kulman mukaan soikiolle pinon keskipisteen ympärille,
+ * jolloin mitkä tahansa peräkkäiset THROW_VISIBLE korttia ovat selvästi erillään toisistaan (jokaisen erottaa),
+ * ja lisäksi lyöjän suuntaan on pieni siirtymä. Kierto on aina vähintään THROW_ROT_MIN astetta (ei suoraan).
+ */
+export const THROW_VISIBLE = 5;
+export const THROW_RING_X = 0.5;
+export const THROW_RING_Y = 0.36;
+export const THROW_SIDE_X = 0.06;
+export const THROW_SIDE_Y = 0.05;
+export const THROW_JITTER = 0.03;
+export const THROW_ROT_MIN = 4;
+export const THROW_ROT_MAX = 18;
+/** Pinon korttialueen mitat kortin leveyksinä (leveys, ylimääräinen korkeus kortin korkeuden päälle) ja kortin keskipisteen yläreuna. */
+export const THROW_AREA_W = 2 * (0.5 + THROW_RING_X + THROW_SIDE_X + THROW_JITTER);
+export const THROW_AREA_EXTRA_H = 2 * (THROW_RING_Y + THROW_SIDE_Y + THROW_JITTER);
+const GOLDEN_ANGLE = 2.399963229728653;
 
 export function hash32(s: string): number {
   let h = 2166136261;
@@ -50,10 +62,12 @@ const unit = (h: number, shift: number): number => ((h >>> shift) & 0xff) / 127.
 /** Yksi heitto: `dir` = yksikkövektorin suuntainen (≈ -1..1) suunta pinon keskeltä lyöjän paikkaa kohti (null = ei tiedossa). */
 export function throwFor(card: string, moveNo: number, dir: { x: number; y: number } | null): Throw {
   const h = hash32(`${card}:${moveNo}`);
+  const a = moveNo * GOLDEN_ANGLE;
+  const mag = THROW_ROT_MIN + ((unit(h, 16) + 1) / 2) * (THROW_ROT_MAX - THROW_ROT_MIN);
   return {
-    dx: (dir ? dir.x * THROW_SIDE_X : 0) + unit(h, 0) * THROW_JITTER,
-    dy: (dir ? dir.y * THROW_SIDE_Y : 0) + unit(h, 8) * THROW_JITTER,
-    rot: unit(h, 16) * THROW_ROT_MAX,
+    dx: Math.cos(a) * THROW_RING_X + (dir ? dir.x * THROW_SIDE_X : 0) + unit(h, 0) * THROW_JITTER,
+    dy: Math.sin(a) * THROW_RING_Y + (dir ? dir.y * THROW_SIDE_Y : 0) + unit(h, 8) * THROW_JITTER,
+    rot: unit(h, 24) < 0 ? -mag : mag,
   };
 }
 

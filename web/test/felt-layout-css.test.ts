@@ -22,14 +22,13 @@ describe('mobiilipöytä: oman paikan avatar ei peitä tilariviä (2 ja 4 paikka
   });
 });
 
-describe('mobiilipöytä: poistopakka ei peitä keskialueen pinoja (2 ja 4 paikkaa)', () => {
-  it('poistopakka osallistuu normaalivirtaan enintään 900 px leveällä näytöllä', () => {
-    expect(mobile).toMatch(/\.felt\[data-seats='2'\] \.felt-content, \.felt\[data-seats='4'\] \.felt-content \{[^}]*display: flex[^}]*flex-direction: column/);
-    expect(mobile).toMatch(/\.felt\[data-seats='2'\] \.removed-side, \.felt\[data-seats='4'\] \.removed-side \{[^}]*position: static[^}]*transform: none/);
-  });
-
-  it('leveän näytön poistopakka säilyy huovan reunaan asemoituna', () => {
-    expect(css).toMatch(/\.removed-side \{[^}]*position: absolute[^}]*top: 50%[^}]*right: clamp\(12px, 5%, 64px\)/);
+describe('poistopakka ei ole minkään paikan päällä (SPEC 22.10.)', () => {
+  it('ei erillistä absoluuttisesti reunaan asemoitua poistopakkaa: pieni pino nostopakan vieressä keskialueella', () => {
+    expect(css).not.toContain('.removed-side');
+    expect(css).toMatch(/\.pile-pair \{[^}]*display: flex/);
+    expect(css).toMatch(/\.pile\.small \{[^}]*--card-pile: clamp\(/);
+    expect(css).not.toMatch(/\.pile-pair \{[^}]*position: (absolute|fixed)/);
+    expect(css).not.toMatch(/\.pile\.small \{[^}]*position: (absolute|fixed)/);
   });
 });
 
@@ -42,10 +41,9 @@ describe('2 pelaajan pöytä (601 px ylöspäin): pystyvirta, jossa mikään ei 
     expect(tabletAndUp).toMatch(/\.seat\[data-slot='0'\] \{[^}]*order: 3/);
   });
 
-  it('keskialue ja poistopakka ovat normaalivirrassa, poistopakka omassa sarakkeessaan', () => {
+  it('keskialue (pinot ja poistopakka) on normaalivirrassa', () => {
     expect(tabletAndUp).toMatch(/\.felt-content \{[^}]*display: grid[^}]*grid-template-columns: minmax\(0, 1fr\) auto/);
     expect(tabletAndUp).toMatch(/\.felt\[data-seats='2'\] \.felt-center \{[^}]*position: static[^}]*inset: auto/);
-    expect(tabletAndUp).toMatch(/\.felt\[data-seats='2'\] \.removed-side \{[^}]*position: static[^}]*transform: none/);
   });
 
   it('pelialue vierittyy, ettei huopa leikkaannu', () => {

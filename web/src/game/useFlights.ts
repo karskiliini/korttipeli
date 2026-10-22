@@ -6,7 +6,7 @@ import type { RefObject } from 'react';
 import type { BaseView, GameEvent } from '@korttipeli/engine';
 import { lookup, snapshotRects } from './flightDom.ts';
 import type { Rect, RectMap } from './flightDom.ts';
-import { BURN_FLIGHT_DELAY_MS, BURN_HOLD_MS, burnHoldFrom, burnRemovedHoldMs } from './burn.ts';
+import { BURN_FLIGHT_DELAY_MS, BURN_HOLD_MS, burnHoldFrom, burnRemovedHoldMs, pickUpHoldFrom } from './burn.ts';
 import type { BurnHold } from './burn.ts';
 import { CARD_FLIGHT_MS, deriveFlights, handGrowthFlights, initialDealFlights } from './flights.ts';
 import type { Anchor, Flight } from './flights.ts';
@@ -112,8 +112,13 @@ export interface FlightsApi {
   hidden: ReadonlyMap<string, ReadonlySet<string>>;
   /** Pino-id / `seat:N` -> lentämässä olevien (saapumattomien) korttien määrä; näytetty määrä = määrä - tämä. */
   pending: ReadonlyMap<string, number>;
-  /** Paskahousun kaato: pino pidetään näkyvissä BURN_HOLD_MS ajan (null = ei kaatoa käynnissä). */
+  /** Paskahousun kaato: kaato on alkanut (teksti, ääni): kaatokortit pidetään pinossa BURN_HOLD_MS ajan (null = ei kaatoa käynnissä). */
   burn: BurnHold | null;
+  /**
+   * Kaadettava pino näkyy sellaisenaan (lyöty kortti mukana) heti tapahtuman saapumisesta kaadon loppuun asti, vaikka uusi näkymä
+   * on jo tyhjä: pino ei kaadu ennen kuin lyöty kortti on laskeutunut (SPEC 22.10.).
+   */
+  burnPile: BurnHold | null;
   /** Paskahousun pakasta/piilosta paljastus, jonka jälkeen nostetaan pino: vanha pino + paljastettu kortti pysyy näkyvissä nostolentoon asti. */
   reveal: RevealHold | null;
   /** Poistopakan kaatoa edeltävä korttimäärä, kunnes kaatokortit ovat laskeutuneet poistoon (null = ei kaatoa kesken). */
@@ -144,6 +149,7 @@ export function useFlights(args: {
   const prevRects = useRef<RectMap>(new Map());
   const credit = useRef<Record<number, number>>({});
   const [burn, setBurn] = useState<BurnHold | null>(null);
+  const [burnPile, setBurnPile] = useState<BurnHold | null>(null);
   const [reveal, setReveal] = useState<RevealHold | null>(null);
   const revealTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [removedBefore, setRemovedBefore] = useState<number | null>(null);
@@ -213,14 +219,21 @@ export function useFlights(args: {
         const burnStarts = list.filter((f) => f.defer === BURN_FLIGHT_DELAY_MS).map((f) => f.delay);
         const eventDelay = burnStarts.length > 0 ? Math.min(...burnStarts) : 0;
         const startDelay = prefersReducedMotion() ? 0 : queueDelay + Math.max(0, eventDelay);
+        // Saapuminen: pino (lyöty kortti mukana) ja poistopakan määrä pysyvät kaatoa edeltävinä, vaikka uusi näkymä on jo kaadon jälkeinen.
+        const base = (viewChanged ? prior : view)?.piles.find((p) => p.id === 'removed')?.count ?? 0;
+        setBurnPile(hold);
+        removedHeld.current += hold.count;
+        setRemovedBefore((cur) => cur ?? base);
+        clearTimeout(removedTimer.current);
+        // Kaato alkaa vasta, kun lyöty kortti on laskeutunut pinoon: teksti, ääni ja kaatolento (jonotus).
         const start = (): void => {
           setBurn(hold);
           clearTimeout(burnTimer.current);
-          burnTimer.current = setTimeout(() => setBurn((cur) => (cur && cur.n === hold.n ? null : cur)), BURN_HOLD_MS);
+          burnTimer.current = setTimeout(() => {
+            setBurn((cur) => (cur && cur.n === hold.n ? null : cur));
+            setBurnPile((cur) => (cur && cur.n === hold.n ? null : cur));
+          }, BURN_HOLD_MS);
           // Poistopakan määrä pysyy kaatoa edeltävänä, kunnes kortit laskeutuvat (Reduce Motion: pidätyksen loppuun).
-          removedHeld.current += hold.count;
-          const base = (viewChanged ? prior : view)?.piles.find((p) => p.id === 'removed')?.count ?? 0;
-          setRemovedBefore((cur) => cur ?? base);
           clearTimeout(removedTimer.current);
           removedTimer.current = setTimeout(() => {
             removedHeld.current = 0;
@@ -242,6 +255,18 @@ export function useFlights(args: {
         setReveal(hold);
         clearTimeout(revealTimer.current);
         revealTimer.current = setTimeout(() => setReveal((cur) => (cur && cur.n === hold.n ? null : cur)), hold.releaseMs);
+      }
+    }
+    if (game === 'paskahousu' && fresh.length > 0 && !prefersReducedMotion() && !fresh.some((e) => e.type === 'reveal' && (e.fromDeck === true || e.hidden === true))) {
+      // Pinon nosto: pino pidetään näkyvissä (lyöty kortti mukana) kunnes nostolennot alkavat, ettei nosto ala ennen lyönnin laskeutumista.
+      const lifts = list.filter((f) => f.from.k === 'pile' && f.from.id === 'pile' && f.to.k === 'seat').map((f) => queueDelay + f.delay + (f.defer ?? 0));
+      const pre = (viewChanged ? prior : view)?.piles.find((p) => p.id === 'pile')?.cards ?? [];
+      const hold = lifts.length > 0 ? pickUpHoldFrom(fresh, pre, ++counter.current) : null;
+      const releaseMs = lifts.length > 0 ? Math.min(...lifts) : 0;
+      if (hold && releaseMs > 0) {
+        setReveal({ n: hold.n, cards: hold.cards, count: hold.count, releaseMs });
+        clearTimeout(revealTimer.current);
+        revealTimer.current = setTimeout(() => setReveal((cur) => (cur && cur.n === hold.n ? null : cur)), releaseMs);
       }
     }
     const reducedMotion = prefersReducedMotion();
@@ -358,5 +383,5 @@ export function useFlights(args: {
   }, [flights]);
   const pending = useMemo(() => pendingArrivals(flights), [flights]);
   const settleIn = useCallback((): number => Math.max(0, queueUntil.current - Date.now()), []);
-  return { flights, done, pulses, hidden, pending, burn, reveal, removedBefore, sweep, settleIn };
+  return { flights, done, pulses, hidden, pending, burn, burnPile, reveal, removedBefore, sweep, settleIn };
 }

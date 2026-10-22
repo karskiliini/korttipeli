@@ -136,7 +136,8 @@ struct PileStackView: View {
     var body: some View {
         let visible = pile.visibleCards
         // Pinoon vielä lentämässä olevat selkäpuoliset kortit eivät kasvata pinon paksuutta ennen laskeutumista.
-        let hiddenCount = max(0, pile.count - visible.count - hiddenArrivals.pendingBack(in: pile.id, among: visible))
+        let heap = CardThrow.isThrownPile(pile.id) && !visible.isEmpty
+        let hiddenCount = heap ? 0 : max(0, pile.count - visible.count - hiddenArrivals.pendingBack(in: pile.id, among: visible))
         let isDeck = DeckStack.isDeck(pile)
         VStack(spacing: 3) {
             if showsLabel {
@@ -214,8 +215,33 @@ struct PileStackView: View {
         .frame(width: cardWidth + 4, height: cardWidth * 1.4 + 4)
     }
 
+    /// Lyöntipakka/pelipakka/tikki: päällimmäiset kortit hajalleen heitettyinä (SPEC §10, `PileHeap`); jokaisen erottaa.
+    private func thrownCards(_ all: [Card]) -> some View {
+        let cards = PileHeap.shown(all)
+        let ids = TableLayout.uniqueIDs(cards)
+        // Kortin järjestysnumero pinossa: paikka ei muutu, kun uusia kortteja lyödään päälle.
+        let first = max(0, pile.count - cards.count)
+        let size = PileHeap.size(cardWidth: cardWidth)
+        return ZStack {
+            ForEach(Array(zip(ids, cards).enumerated()), id: \.element.0) { i, pair in
+                let pose = throwContext?.heapPose(pileID: pile.id, card: pair.1, index: first + i, cardWidth: cardWidth)
+                    ?? PileHeap.pose(card: pair.1, move: first + i, toward: nil, cardWidth: cardWidth)
+                CardFaceView(card: pair.1, width: cardWidth, finnishIndex: finnishIndex)
+                    .rotationEffect(.degrees(pose.degrees))
+                    .offset(x: CGFloat(pose.dx), y: CGFloat(pose.dy))
+                    .flightAnchor("card:\(pair.1.code)")
+                    .opacity(hiddenArrivals.isHidden(pair.1, in: pile.id) ? 0 : 1)
+                    .cardMatch(id: pair.0, in: namespace)
+                    .transition(.asymmetric(insertion: .scale(scale: 1.35).combined(with: .opacity), removal: .opacity))
+                    .zIndex(Double(i))
+            }
+        }
+        .frame(width: size.width, height: size.height)
+    }
+
     private func visibleCards(_ cards: [Card]) -> some View {
         let ids = TableLayout.uniqueIDs(cards)
+        if CardThrow.isThrownPile(pile.id), !cards.isEmpty { return AnyView(thrownCards(cards)) }
         if spread { return AnyView(spreadCards(cards, ids: ids)) }
         let step = TableLayout.pileStep(count: cards.count, cardWidth: cardWidth, available: maxWidth)
         let total = cards.isEmpty ? 0 : cardWidth + step * CGFloat(cards.count - 1)

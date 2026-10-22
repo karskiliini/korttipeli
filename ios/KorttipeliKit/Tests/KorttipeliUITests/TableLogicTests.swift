@@ -187,9 +187,11 @@ struct TableLayoutTests {
         let piles = try JSONDecoder().decode([PileView].self, from: Data(json.utf8))
         let (rows, regular) = TableLayout.splitPiles(piles)
         #expect(rows.isEmpty && regular.map(\.id) == ["pile", "removed"])
-        let separated = TableLayout.separateRemoved(regular, game: "paskahousu")
-        #expect(separated.center.map(\.id) == ["pile"])
-        #expect(separated.removed?.id == "removed")
+        // Poistopino pysyy keskialueella (ei omaa paikkaa istumapaikan päällä); nostopakan jälkeen heti.
+        #expect(TableLayout.centerOrder(regular, game: "paskahousu").map(\.id) == ["removed", "pile"])
+        let withDeck = [PileView(id: "deck", label: "Pakka", count: 20)] + regular
+        #expect(TableLayout.centerOrder(withDeck, game: "paskahousu").map(\.id) == ["deck", "removed", "pile"])
+        #expect(TableLayout.centerOrder(withDeck, game: "kasino").map(\.id) == ["deck", "pile", "removed"])
         #expect(!TableLayout.showsPileCount(game: "paskahousu", pileID: "removed"))
         #expect(TableLayout.showsPileCount(game: "kasino", pileID: "removed"))
         let removed = piles[1]

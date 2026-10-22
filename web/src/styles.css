@@ -95,7 +95,9 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
 .felt { position: relative; flex: 1 1 auto; min-height: 260px; border-radius: 50% / 46%; background: radial-gradient(ellipse at center, var(--felt) 0%, var(--felt-dark) 100%); border: 10px solid #5a3a1e; box-shadow: inset 0 0 40px #0007, 0 8px 24px #0009; margin: 8px 40px; }
 .felt-content { display: contents; }
 .felt-center { position: absolute; inset: 22% 22%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
-.removed-side { position: absolute; top: 50%; right: clamp(12px, 5%, 64px); z-index: 2; transform: translateY(-50%); text-align: center; }
+.pile-pair { display: flex; gap: 12px; align-items: flex-end; }
+/* Poisto-/kaatopino: pieni pino nostopakan vieressä keskialueella (SPEC 22.10.), pienemmät kortit kuin pelipakassa. */
+.pile.small { --card-pile: clamp(34px, min(4.2vw, 6vh), 62px); --pile-step: calc(var(--card-pile) * 0.36); }
 .piles { display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; align-items: flex-end; }
 .pile-cards { position: relative; height: calc(var(--card-pile) * 1.4); }
 .pile-cards.empty { height: calc(var(--card-pile) * 0.3); }
@@ -187,7 +189,6 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
   .felt[data-seats='2'] .felt-content, .felt[data-seats='4'] .felt-content { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0 20%; padding: 124px 0; }
   .felt[data-seats='2'] .felt-content { margin: 0 12%; }
   .felt[data-seats='2'] .felt-center, .felt[data-seats='4'] .felt-center { position: static; inset: auto; width: 100%; }
-  .felt[data-seats='2'] .removed-side, .felt[data-seats='4'] .removed-side { position: static; transform: none; }
   /* Yläpaikan avatar ulottuu felt-reunan yli ja kupla sen päälle: tilaa, ettei table-bodyn overflow leikkaa. */
   .stage { padding-top: 40px; }
   /* Yläpalkki rivittyy: muuten sivu levenee ja position:fixed -tulosikkuna leikkautuu oikealta. */
@@ -211,7 +212,6 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
   .felt[data-seats='2'] .seat[data-slot='0'] { order: 3; }
   .felt[data-seats='2'] .felt-content { order: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; justify-items: center; width: 90%; margin: auto 0; padding: 14px 0 0; }
   .felt[data-seats='2'] .felt-center { position: static; inset: auto; max-width: 100%; }
-  .felt[data-seats='2'] .removed-side { position: static; transform: none; margin-left: 20px; }
   /* Tilan kasvaessa pelialueen oma vieritys, ettei huopa leikkaannu matalalla ikkunalla. */
   .stage:has(.felt[data-seats='2']) { overflow-y: auto; padding-top: 40px; }
 }

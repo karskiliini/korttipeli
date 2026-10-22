@@ -312,13 +312,16 @@ describe('Paskahousu: piilotettu poistopakka', () => {
       ],
     });
 
-  it('poisto näytetään sivussa selkäpuolin ilman korttimäärää', async () => {
+  it('poisto näytetään nostopakan vieressä selkäpuolin ilman korttimäärää', async () => {
     const h = makeHarness();
     await open(h, { mySeat: 0, v: pileView(6) });
     const removed = document.querySelector('[data-pile="removed"]') as HTMLElement;
     expect(removed.querySelector('.pile-label')?.textContent).toBe('Poistetut');
-    expect(removed.closest('.removed-side')).not.toBeNull();
-    expect(removed.closest('.felt-center')).toBeNull();
+    // Pieni pino nostopakan vieressä pöydän keskialueella (ei paikan päällä, ei huovan reunassa).
+    expect(removed.closest('.felt-center .piles .pile-pair')).not.toBeNull();
+    expect(removed.previousElementSibling?.getAttribute('data-pile')).toBe('deck');
+    expect(removed.classList.contains('small')).toBe(true);
+    expect(removed.closest('.seat')).toBeNull();
     expect(removed.querySelectorAll('[data-pcard]')).toHaveLength(0);
     expect(removed.querySelector('.pile-cards')?.children.length).toBeGreaterThan(0); // selkäkortti
     expect(removed.querySelector('.pile-empty')).toBeNull();

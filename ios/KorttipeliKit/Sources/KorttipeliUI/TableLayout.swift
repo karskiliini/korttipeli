@@ -92,7 +92,36 @@ enum TableLayout {
         // Sivupaikat (3+ pelaajaa) ovat soikion reunoilla: keskialue ei saa ulottua niiden alle.
         let sideSafe = seatCount >= 3 ? table.width - 2 * seatBox.width - 8 : table.width
         let width = min(table.width * widthFactor, max(table.width * 0.3, sideSafe))
-        return CGSize(width: width, height: max(table.height * 0.4, min(table.height * 0.58, between)))
+        let preferred = CGSize(width: width, height: max(table.height * 0.4, min(table.height * 0.58, between)))
+        let seatRects = (0..<max(0, seatCount)).map { slot -> CGRect in
+            let p = position(slot: slot, count: seatCount, in: table, seatSize: seatBox)
+            return CGRect(x: p.x - seatBox.width / 2, y: p.y - seatBox.height / 2, width: seatBox.width, height: seatBox.height)
+        }
+        return avoidingSeats(preferred, table: table, seats: seatRects)
+    }
+
+    /// Kutistaa keskipisteestä keskitetyn keskialueen niin, ettei se leikkaa yhtäkään paikan kehystä (SPEC §10: pinot eivät
+    /// peitä pelaajaa, avataria eikä kättä). Jokaiselle leikkaavalle paikalle valitaan se kutistus (kavennus tai matalammaksi),
+    /// jossa alue pysyy suurempana; jo vapaa alue palautetaan sellaisenaan.
+    static func avoidingSeats(_ size: CGSize, table: CGSize, seats: [CGRect], margin: CGFloat = 4) -> CGSize {
+        let cx = table.width / 2, cy = table.height / 2
+        var hw = size.width / 2, hh = size.height / 2
+        func rect() -> CGRect { CGRect(x: cx - hw, y: cy - hh, width: 2 * hw, height: 2 * hh) }
+        for _ in 0..<3 {
+            var changed = false
+            for r in seats where rect().insetBy(dx: -margin, dy: -margin).intersects(r) {
+                // Etäisyys keskipisteestä paikan lähimpään reunaan; jos paikka ylittää keskilinjan, sitä akselia ei voi käyttää.
+                let dx: CGFloat = (r.minX <= cx && cx <= r.maxX) ? 0 : min(abs(r.minX - cx), abs(r.maxX - cx)) - margin
+                let dy: CGFloat = (r.minY <= cy && cy <= r.maxY) ? 0 : min(abs(r.minY - cy), abs(r.maxY - cy)) - margin
+                let byWidth = dx > 0 ? dx * hh : -1
+                let byHeight = dy > 0 ? hw * dy : -1
+                if byWidth < 0 && byHeight < 0 { continue }
+                if byWidth >= byHeight { hw = min(hw, dx) } else { hh = min(hh, dy) }
+                changed = true
+            }
+            if !changed { break }
+        }
+        return CGSize(width: 2 * hw, height: 2 * hh)
     }
 
     /// Ristikontran hylätyn kortin paikka: paikan vieressä kohti pöydän keskilinjaa (keskilinjalla oikealle), kortti + "Ei sallittu"
@@ -178,11 +207,18 @@ extension TableLayout {
         (piles.filter { $0.id.hasPrefix("row") }, piles.filter { !$0.id.hasPrefix("row") })
     }
 
-    /// Paskahousun kaadetut kortit näytetään omana sivupinona, ei pelipinojen keskellä.
-    static func separateRemoved(_ piles: [PileView], game: String) -> (center: [PileView], removed: PileView?) {
-        guard game == "paskahousu" else { return (piles, nil) }
-        return (piles.filter { $0.id != "removed" }, piles.first { $0.id == "removed" })
+    /// Paskahousun poistopino (kaadetut) on pieni pino nostopakan vieressä pöydän keskialueella (ei yhdenkään istumapaikan
+    /// päällä, SPEC §10): palauttaa pinot keskialueen järjestyksessä, poistopino heti nostopakan jälkeen.
+    static func centerOrder(_ piles: [PileView], game: String) -> [PileView] {
+        guard game == "paskahousu", let removed = piles.first(where: { $0.id == "removed" }) else { return piles }
+        var rest = piles.filter { $0.id != "removed" }
+        let at = (rest.firstIndex { DeckStack.isDeck($0) }).map { $0 + 1 } ?? 0
+        rest.insert(removed, at: at)
+        return rest
     }
+
+    /// Poistopinon korttien leveys suhteessa pelikortteihin (pieni sivupino).
+    static let removedPileScale: CGFloat = 0.6
 
     /// Paskahousun poistopakan tarkkaa kokoa ei paljasteta käyttöliittymässä.
     static func showsPileCount(game: String, pileID: String) -> Bool {

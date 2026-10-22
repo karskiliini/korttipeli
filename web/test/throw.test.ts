@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { THROW_JITTER, THROW_ROT_MAX, THROW_SIDE_X, isThrowPile, pileThrows, playersOfCards, seatDirection, throwFor } from '../src/game/throw.ts';
+import { THROW_AREA_EXTRA_H, THROW_AREA_W, THROW_JITTER, THROW_RING_X, THROW_RING_Y, THROW_ROT_MAX, THROW_ROT_MIN, THROW_SIDE_X, THROW_SIDE_Y, THROW_VISIBLE, isThrowPile, pileThrows, playersOfCards, seatDirection, throwFor } from '../src/game/throw.ts';
 
-const CARD_W = 1; // yksikkö: kortin leveys
-const STEP = 0.36; // pinon korttiväli (--pile-step / --card-pile)
+const CARDS = ['2C', '5D', 'KH', 'AS', 'TD', 'JC', '9S', '3H'];
 
 describe('heitetyt kortit (SPEC §10)', () => {
   it('on deterministinen: sama kortti ja siirto antavat saman heiton, eri siirto tai kortti eri heiton', () => {
@@ -15,29 +14,60 @@ describe('heitetyt kortit (SPEC §10)', () => {
     expect(a).toEqual(b);
   });
 
-  it('kierto ja satunnaisosa pysyvät pieninä', () => {
-    for (const c of ['2C', '5D', 'KH', 'AS', 'TD', 'JC']) {
-      for (let n = 0; n < 30; n++) {
-        const t = throwFor(c, n, null);
+  it('kierto on aina selvä (ei suoraan) mutta rajattu; siirtymä pysyy pinon alueella', () => {
+    for (const c of CARDS) {
+      for (let n = 0; n < 40; n++) {
+        const t = throwFor(c, n, { x: 1, y: 1 });
+        expect(Math.abs(t.rot)).toBeGreaterThanOrEqual(THROW_ROT_MIN);
         expect(Math.abs(t.rot)).toBeLessThanOrEqual(THROW_ROT_MAX);
-        expect(Math.abs(t.dx)).toBeLessThanOrEqual(THROW_JITTER);
-        expect(Math.abs(t.dy)).toBeLessThanOrEqual(THROW_JITTER);
+        expect(Math.abs(t.dx)).toBeLessThanOrEqual(THROW_RING_X + THROW_SIDE_X + THROW_JITTER + 1e-9);
+        expect(Math.abs(t.dy)).toBeLessThanOrEqual(THROW_RING_Y + THROW_SIDE_Y + THROW_JITTER + 1e-9);
+        // Korttialue (kortin keskipiste +- puolikas kortti) mahtuu pinon laatikkoon.
+        expect(Math.abs(t.dx) + 0.5).toBeLessThanOrEqual(THROW_AREA_W / 2 + 1e-9);
+        expect(Math.abs(t.dy)).toBeLessThanOrEqual(THROW_AREA_EXTRA_H / 2 + 1e-9);
       }
     }
   });
 
-  it('kortti jää lyöjän istumapaikan puolelle pinon keskipisteestä (jokaisella paikalla ja pelaajamäärällä)', () => {
+  it('jokaisen näkyvän kortin erottaa: peräkkäisten korttien keskipisteet ovat selvästi erillään (kaikilla lyöjillä ja alkuindekseillä)', () => {
+    const dirs = [null, ...Array.from({ length: 8 }, (_, seat) => seatDirection(seat, 8, 0))];
+    let min = Infinity;
+    for (let first = 0; first < 60; first++) {
+      for (const d of dirs) {
+        const e = dirs[(first * 3) % dirs.length];
+        const placed = Array.from({ length: THROW_VISIBLE }, (_, i) => throwFor(CARDS[(first + i) % CARDS.length], first + i, i % 2 === 0 ? d : e));
+        for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++) min = Math.min(min, Math.hypot(placed[i].dx - placed[j].dx, placed[i].dy - placed[j].dy));
+      }
+    }
+    // Kortin leveys = 1: keskipisteiden väli vähintään 0,15 korttia, jolloin jokaisen kortin kulma ja arvo erottuu.
+    expect(min).toBeGreaterThan(0.15);
+    // Hajonta on selvästi suurempi kuin ennen (silloin korkeintaan 0,22): pinon leveys kasvaa vähintään kaksinkertaiseksi kortin leveyteen.
+    expect(THROW_AREA_W).toBeGreaterThan(2);
+  });
+
+  it('kortit ovat osittain päällekkäin: ei yli korttia erillään toisistaan, ja myöhempi on päällä (z kasvaa)', () => {
+    const placed = pileThrows(['3C', '4D', '5H', '6S', '7C'], 12, () => 1, () => seatDirection(1, 3, 0));
+    for (let i = 1; i < placed.length; i++) {
+      expect(placed[i].z).toBeGreaterThan(placed[i - 1].z);
+      expect(Math.abs(placed[i].dx - placed[i - 1].dx)).toBeLessThan(1);
+      expect(Math.abs(placed[i].dy - placed[i - 1].dy)).toBeLessThan(1.4);
+    }
+  });
+
+  it('kortti jää lyöjän istumapaikan puolelle: lyöjän suuntaan siirtymä on suurempi kuin vastakkaiseen', () => {
     for (const count of [3, 4, 5, 6]) {
       for (let mySeat = 0; mySeat < count; mySeat++) {
         for (let seat = 0; seat < count; seat++) {
           const dir = seatDirection(seat, count, mySeat);
+          const opp = { x: -dir.x, y: -dir.y };
           for (const card of ['2C', '6D', 'QH', 'AS']) {
             for (let n = 0; n < 12; n++) {
-              const t = throwFor(card, n, dir);
-              // Vaakasuunta: jos paikka on selvästi sivulla, siirtymä on samalle puolelle.
-              if (Math.abs(dir.x) > THROW_JITTER / THROW_SIDE_X + 0.05) expect(Math.sign(t.dx)).toBe(Math.sign(dir.x));
-              // Kokonaisuutena siirtymä osoittaa kohti paikkaa (pistetulo > 0), kun suunta on selvä.
-              if (Math.hypot(dir.x, dir.y) > 0.6) expect(t.dx * dir.x + t.dy * dir.y).toBeGreaterThan(0);
+              const toward = throwFor(card, n, dir);
+              const away = throwFor(card, n, opp);
+              // Sama kortti ja siirto: pelkkä lyöjän suunta muuttaa heittoa, ja suuntaan päin heitto on kauempana lyöjästä päin.
+              expect(toward.dx * dir.x + toward.dy * dir.y).toBeGreaterThan(away.dx * dir.x + away.dy * dir.y);
+              expect(toward.dx - away.dx).toBeCloseTo(2 * dir.x * THROW_SIDE_X, 9);
+              expect(toward.dy - away.dy).toBeCloseTo(2 * dir.y * THROW_SIDE_Y, 9);
             }
           }
         }
@@ -48,22 +78,6 @@ describe('heitetyt kortit (SPEC §10)', () => {
   it('oma paikka on alhaalla, vastapäinen ylhäällä', () => {
     expect(seatDirection(0, 4, 0).y).toBeGreaterThan(0.5);
     expect(seatDirection(2, 4, 0).y).toBeLessThan(-0.5);
-    expect(seatDirection(1, 4, 0).x).toBeLessThan(-0.5);
-    expect(seatDirection(3, 4, 0).x).toBeGreaterThan(0.5);
-  });
-
-  it('kortit ovat aina päällekkäin ja myöhempi on päällä (z kasvaa lyöntijärjestyksessä)', () => {
-    const cards = ['3C', '4D', '5H', '6S', '7C', '8D', '9H', 'TS'];
-    for (const seats of [[0, 0, 0, 0, 0, 0, 0, 0], [1, 3, 1, 3, 1, 3, 1, 3], [0, 2, 0, 2, 3, 1, 3, 1]]) {
-      const placed = pileThrows(cards, 5, (c) => seats[cards.indexOf(c)], (s) => seatDirection(s, 4, 0));
-      expect(placed.map((p) => p.z)).toEqual([5, 6, 7, 8, 9, 10, 11, 12]);
-      for (let i = 1; i < placed.length; i++) {
-        const gapX = Math.abs(STEP + placed[i].dx - placed[i - 1].dx);
-        const gapY = Math.abs(placed[i].dy - placed[i - 1].dy);
-        expect(gapX).toBeLessThan(CARD_W * 0.9);
-        expect(gapY).toBeLessThan(1.4 * 0.5);
-      }
-    }
   });
 
   it('siirron numero (pinon absoluuttinen indeksi) ei muutu, kun vanhimmat kortit karsiutuvat näkyvistä', () => {
@@ -74,9 +88,9 @@ describe('heitetyt kortit (SPEC §10)', () => {
     expect(tail).toEqual(full.slice(-4));
   });
 
-  it('tuntematon lyöjä: ei siirtymää sivulle, vain pieni satunnaisosa ja kierto', () => {
+  it('tuntematon lyöjä: ei siirtymää lyöjän puolelle, vain rengasasettelu ja satunnaisosa', () => {
     const placed = pileThrows(['3C'], 0, () => null, () => ({ x: 1, y: 1 }));
-    expect(Math.abs(placed[0].dx)).toBeLessThanOrEqual(THROW_JITTER);
+    expect(Math.abs(placed[0].dx - THROW_RING_X)).toBeLessThanOrEqual(THROW_JITTER);
   });
 
   it('lyöjä tapahtumista: play, seven ja pakasta/piilosta paljastus; viimeisin voittaa', () => {

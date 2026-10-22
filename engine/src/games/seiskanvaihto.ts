@@ -438,7 +438,8 @@ function view(state: SeiskanvaihtoState, viewer: Viewer): SeiskanvaihtoView {
     })),
     piles: [
       { id: 'stock', ...labelOf('eng.seiskanvaihto.pile.stock'), cards: [], count: state.stock.length },
-      { id: 'discard', ...labelOf('eng.common.pile.table'), cards: [top(state)], count: state.discard.length },
+      // Koko lyöntipakka alimmasta päällimmäiseen (julkinen tieto): asiakas näyttää päällimmäiset heitettyinä ja selauksessa koko pakan.
+      { id: 'discard', ...labelOf('eng.common.pile.table'), cards: [...state.discard], count: state.discard.length },
     ],
     ...(state.phase === 'finished'
       ? state.result

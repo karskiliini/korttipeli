@@ -25,7 +25,12 @@ struct TrickHold: Equatable, Sendable {
         var order: [String] = []
         var departures: [String: [(card: Card, delay: Double)]] = [:]
         for f in batch.flights.sorted(by: { $0.delay < $1.delay }) {
-            guard case .card(let card, .pile(let id)) = f.from, f.card == card else { continue }
+            var source: (card: Card, id: String)?
+            if case .card(let card, .pile(let id)) = f.from, f.card == card { source = (card, id) }
+            // Pinon nosto käteen (Paskahousun pickUp): pino pysyy näkyvissä, kunnes kunkin kortin nostolento alkaa; muuten
+            // pino tyhjenisi heti, vaikka edeltävä lyönti on vielä jonossa tai lentämässä (SPEC §10: nosto vasta laskeutumisen jälkeen).
+            else if case .pile(let id) = f.from, let card = f.card, f.to.seatIndex != nil { source = (card, id) }
+            guard let (card, id) = source else { continue }
             if departures[id] == nil { order.append(id) }
             departures[id, default: []].append((card, f.delay))
         }
@@ -65,12 +70,13 @@ struct TrickHold: Equatable, Sendable {
 /// Pinojen sisällön muisti: jokaisen pelinäkymän pinot talletetaan tapahtumalaskurin kanssa, jotta tapahtumien jälkeen
 /// tiedetään, mitä pinoissa oli ennen niitä (näkymä tulee tapahtumien perässä, joten nykyinen pino on jo uusi).
 final class PileMemory {
-    private var snapshots: [(events: Int, piles: [String: [Card]])] = []
+    private var snapshots: [(events: Int, piles: [String: [Card]], counts: [String: Int])] = []
 
     func record(_ piles: [PileView], eventCount: Int) {
         var d: [String: [Card]] = [:]
-        for p in piles { d[p.id] = p.visibleCards }
-        snapshots.append((eventCount, d))
+        var n: [String: Int] = [:]
+        for p in piles { d[p.id] = p.visibleCards; n[p.id] = p.count }
+        snapshots.append((eventCount, d, n))
         if snapshots.count > 12 { snapshots.removeFirst(snapshots.count - 12) }
     }
 
@@ -83,5 +89,10 @@ final class PileMemory {
     /// Viimeisin talletettu tila, jonka tapahtumalaskuri on enintään `eventCount` (= tila ennen sen jälkeisiä tapahtumia).
     func before(eventCount: Int) -> [String: [Card]] {
         snapshots.last { $0.events <= eventCount }?.piles ?? snapshots.first?.piles ?? [:]
+    }
+
+    /// Pinon korttimäärä ennen tapahtumia (esim. poistopino ennen kaatoa); nil = ei tiedossa.
+    func count(of pileID: String, before eventCount: Int) -> Int? {
+        (snapshots.last { $0.events <= eventCount } ?? snapshots.first)?.counts[pileID]
     }
 }

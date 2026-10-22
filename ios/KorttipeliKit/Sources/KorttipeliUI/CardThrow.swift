@@ -34,7 +34,7 @@ enum CardThrow {
     }
 
     /// Luku väliltä -1…1 hashin kahdeksan bitin lohkosta.
-    private static func unit(_ h: UInt32, _ shift: UInt32) -> Double { Double((h >> shift) & 0xff) / 127.5 - 1 }
+    static func unit(_ h: UInt32, _ shift: UInt32) -> Double { Double((h >> shift) & 0xff) / 127.5 - 1 }
 
     /// Suurin siirtymä akseleittain pisteinä (kortin leveydellä `cardWidth`).
     static func maxOffset(cardWidth: CGFloat) -> (x: Double, y: Double) {
@@ -59,10 +59,56 @@ enum CardThrow {
     }
 }
 
+/// Lyöntipakan "kasa" (SPEC §10, 22.10.): pinosta näkyy useita päällimmäisiä lyötyjä kortteja selvästi hajalleen heitettyinä,
+/// jotta jokaisen näkyvän kortin erottaa. Kortin paikka riippuu vain kortista ja sen järjestysnumerosta pinossa (ei pinon
+/// muista korteista), joten kortti pysyy paikallaan, kun uusia lyödään sen päälle. Viisi peräkkäistä korttia osuu aina eri
+/// paikkaan (siksak-rivi), kallistus on aina erottuva ja kortit painottuvat hieman lyöjän puolelle.
+enum PileHeap {
+    /// Näkyvien päällimmäisten korttien määrä (webissä ei vakiota: sovittu 5).
+    static let shownCount = 5
+    /// Paikat kortin leveyksinä kasan keskipisteestä (siksak, jotta peräkkäiset kortit eivät asetu samalle riville).
+    static let slots: [(x: Double, y: Double)] = [(-0.48, 0.10), (-0.24, -0.12), (0.0, 0.12), (0.24, -0.10), (0.48, 0.08)]
+    /// Lyöjän suuntaan painotus ja pieni satunnaisuus kortin leveyksinä.
+    static let leanX = 0.05
+    static let leanY = 0.04
+    static let jitter = 0.02
+    /// Kallistus asteina: aina vähintään `minDegrees`, korkeintaan `maxDegrees` (kumpaankin suuntaan).
+    static let minDegrees = 4.0
+    static let maxDegrees = 14.0
+
+    /// Näytettävät kortit: pinon `shownCount` päällimmäistä.
+    static func shown(_ cards: [Card]) -> [Card] { Array(cards.suffix(shownCount)) }
+
+    /// Kasan vakiokehys (kortin leveydellä): kaikki asennot mahtuvat siihen.
+    static func size(cardWidth: CGFloat) -> CGSize {
+        let w = Double(cardWidth)
+        let ex = (slots.map { abs($0.x) }.max() ?? 0) + leanX + jitter
+        let ey = (slots.map { abs($0.y) }.max() ?? 0) + leanY + jitter
+        return CGSize(width: w * (1 + 2 * ex), height: w * (1.4 + 2 * ey))
+    }
+
+    /// Kortin asento kasan keskipisteestä. `move` = kortin järjestysnumero pinossa (0 = alin).
+    static func pose(card: Card, move: Int, toward: (x: Double, y: Double)?, cardWidth: CGFloat) -> ThrowPose {
+        let h = CardThrow.hash(card, move: move)
+        let w = Double(cardWidth)
+        let slot = slots[((move % slots.count) + slots.count) % slots.count]
+        let sign = (h >> 31) & 1 == 0 ? 1.0 : -1.0
+        let magnitude = minDegrees + Double((h >> 16) & 0xff) / 255 * (maxDegrees - minDegrees)
+        return ThrowPose(
+            degrees: sign * magnitude,
+            dx: (slot.x + (toward?.x ?? 0) * leanX + CardThrow.unit(h, 0) * jitter) * w,
+            dy: (slot.y + (toward?.y ?? 0) * leanY + CardThrow.unit(h, 8) * jitter) * w)
+    }
+}
+
 /// Kuka löi minkäkin kortin missäkin pinossa (johdetaan `play`-tapahtumista; näkymässä ei ole lyöjää). Tieto säilyy, kunnes sama
 /// kortti lyödään uudelleen, jotta pinon keräyksen ajan näytetyt kortit pysyvät paikoillaan.
 struct PlayLedger: Equatable, Sendable {
     private(set) var seats: [String: [String: Int]] = [:]
+    /// Pinoon lyötyjen korttien järjestys (vanhin ensin). Palvelin voi kertoa pinosta vain päällimmäisen kortin (Seiskanvaihto);
+    /// aiemmat kortit tunnetaan tapahtumista ja aiemmista näkymistä.
+    private(set) var order: [String: [Card]] = [:]
+    static let maxTrail = 60
 
     func seat(of card: Card, in pileID: String) -> Int? { seats[pileID]?[card.code] }
 
@@ -85,8 +131,44 @@ struct PlayLedger: Equatable, Sendable {
                     : FlightPlanner.playDestination(card: card, context: context)
                 guard let id = dest?.pileID, CardThrow.isThrownPile(id) else { continue }
                 seats[id, default: [:]][card.code] = p
+                append(card, to: id)
             }
         }
+    }
+
+    private mutating func append(_ card: Card, to pileID: String) {
+        var list = order[pileID, default: []]
+        list.append(card)
+        if list.count > Self.maxTrail { list.removeFirst(list.count - Self.maxTrail) }
+        order[pileID] = list
+    }
+
+    /// Uusi näkymä: pinon päällimmäinen kortti liitetään järjestykseen, kun se ei jo ole viimeisenä (esim. pelin aloituskortti,
+    /// jota kukaan ei ole lyönyt; palvelin voi kertoa pinosta vain päällimmäisen).
+    mutating func observe(piles: [PileView]) {
+        for pile in piles where CardThrow.isThrownPile(pile.id) {
+            let cards = pile.visibleCards
+            guard let top = cards.last, order[pile.id]?.last != top else { continue }
+            append(top, to: pile.id)
+        }
+    }
+
+    /// Pinon näytettävät kortit lyöntijärjestyksessä: palvelimen kortit, tai tapahtumista kertynyt järjestys, kun palvelin
+    /// kertoo vain päällimmäisen (viimeinen kortti vastaa palvelimen päällimmäistä, muuten ei luotettavaa historiaa).
+    func cards(of pile: PileView) -> [Card] {
+        let server = pile.visibleCards
+        guard CardThrow.isThrownPile(pile.id), pile.count > server.count, let top = server.last,
+              let trail = order[pile.id], trail.last == top else { return server }
+        return Array(trail.suffix(pile.count))
+    }
+
+    /// Pinon näkymä, jonka kortit ovat `cards(of:)`.
+    func resolved(_ pile: PileView) -> PileView {
+        let cs = cards(of: pile)
+        guard cs.count != pile.visibleCards.count else { return pile }
+        var p = pile
+        p.cards = cs.map(\.code)
+        return p
     }
 
     private func cardList(_ v: JSONValue?) -> [Card] {
@@ -111,6 +193,13 @@ struct ThrowContext: Equatable, Sendable {
             out[seat] = Direction(x: d.x, y: d.y)
         }
         return out
+    }
+
+    /// Lyöntipakan kasan asento: pinon `index`:s kortti (SPEC §10, `PileHeap`).
+    func heapPose(pileID: String, card: Card, index: Int, cardWidth: CGFloat) -> ThrowPose? {
+        guard CardThrow.isThrownPile(pileID) else { return nil }
+        let d = ledger.seat(of: card, in: pileID).flatMap { directions[$0] }
+        return PileHeap.pose(card: card, move: index, toward: d.map { ($0.x, $0.y) }, cardWidth: cardWidth)
     }
 
     /// Pinon `index`:s kortti: asento (kiertymä + siirtymä).

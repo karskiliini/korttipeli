@@ -74,6 +74,8 @@ struct TableView: View {
     @State private var hoverClearTask: Task<Void, Never>?
     /// Paskahousun kaato: kaatokortit näkyvissä pinon päällä `BurnLogic.holdTime` ajan.
     @State private var burnHold: BurnHold?
+    /// "Kaato!"-teksti näkyy vasta, kun lyöty kortti on laskeutunut (kaatokortit ovat pinossa jo lyönnin lennon ajan).
+    @State private var burnBanner: BurnHold?
     @State private var burnCounter = 0
     @State private var burnTask: Task<Void, Never>?
     /// Kasino/laisto: pöydän tyhjennyksen näkyvä Mökki!-maininta.
@@ -232,7 +234,7 @@ struct TableView: View {
             knownPile = mainPileCards
             prevView = base
             viewEventCount = session.eventCount
-            if let base { pileMemory.record(base.piles, eventCount: session.eventCount) }
+            if let base { pileMemory.record(base.piles, eventCount: session.eventCount); playLedger.observe(piles: base.piles) }
             startInitialDealIfNeeded()
         }
         .onChange(of: base) { _, new in viewChanged(to: new) }
@@ -248,7 +250,7 @@ struct TableView: View {
         }
         .overlayPreferenceValue(FlightAnchorKey.self) { anchors in
             GeometryReader { geo in
-                if let ins = inspect, pileInspectEnabled, let pile = base?.piles.first(where: { $0.id == ins.pileID }),
+                if let ins = inspect, pileInspectEnabled, let pile = base?.piles.first(where: { $0.id == ins.pileID }).map({ playLedger.resolved($0) }),
                    let pr = anchors["pile:\(ins.pileID)"].map({ geo[$0] }), let c = anchors["center"].map({ geo[$0] }) {
                     let area = CGRect(x: 8, y: c.minY, width: geo.size.width - 16, height: c.height)
                     PileFanOverlay(cards: TrickHold.displayed(pile, held: heldPiles[pile.id]).visibleCards, origin: CGPoint(x: pr.midX, y: pr.midY), area: area,
@@ -260,7 +262,7 @@ struct TableView: View {
         .overlayPreferenceValue(FlightAnchorKey.self) { anchors in
             // "Kaato!" piirretään lentokerroksen päälle, ettei lentävä kortti peitä tekstiä.
             GeometryReader { geo in
-                if let hold = burnHold {
+                if let hold = burnBanner {
                     let r = anchors["center"].map { geo[$0] } ?? CGRect(origin: .zero, size: geo.size)
                     BurnBanner().id(hold.n).position(x: r.midX, y: r.midY)
                 }
@@ -294,7 +296,7 @@ struct TableView: View {
             // Avatar reagoi vasta, kun lyöty kortti on laskeutunut (F22): reaktio viivästetään lentojonon loppuun.
             react(ReactionMapper.reactions(game: session.table?.gameType ?? "", events: fresh),
                   delay: reduceMotion ? 0 : max(0, flightQueueEnd.timeIntervalSinceNow - FlightPlanner.eventGap))
-            startBurnHold(fresh, delay: burnDelay)
+            startBurnHold(fresh, delay: burnDelay, eventsBefore: old)
             if CaptureChoice.supports(game: gameType) { applyMokki(fresh) }
             if let t = SevensLogic.aceNoticeText(fresh, name: seatName) { showAceNotice(t, delay: max(0, flightQueueEnd.timeIntervalSinceNow - FlightPlanner.eventGap)) }
             if SweepLogic.hasSweep(fresh) {
@@ -418,30 +420,34 @@ struct TableView: View {
         return taps
     }
 
-    /// Kaato: pidä kaatokortit pinon päällä, soita ääni ja näytä "Kaato!".
-    private func startBurnHold(_ fresh: [JSONValue], delay: Double) {
+    /// Kaato: kaatokortit (edellinen pino + lyödyt) pysyvät pinossa heti tapahtumasta kaatoon asti, jotta pino ei katoa ennen kuin
+    /// lyöty kortti on laskeutunut. Lyönnin laskeuduttua (`delay`) soi ääni ja näytetään "Kaato!"; kaatolento alkaa pidätyksen jälkeen.
+    private func startBurnHold(_ fresh: [JSONValue], delay: Double, eventsBefore: Int) {
         guard gameType == "paskahousu" else { return }
         let types = fresh.compactMap { $0["type"]?.stringValue }
         defer { if types.contains("burn") || types.contains("pickUp") { knownPile = [] } }
         burnCounter += 1
         guard let hold = BurnLogic.hold(events: fresh, knownPile: knownPile, n: burnCounter) else { return }
         burnTask?.cancel()
+        // Pino ja poistopakka pidetään kaatoa edeltävässä tilassa heti (uusi näkymä on tai tulee tapahtumien perässä).
+        burnHold = hold
+        if removedBefore == nil {
+            removedBefore = pileMemory.count(of: "removed", before: eventsBefore) ?? base?.piles.first { $0.id == "removed" }?.count ?? 0
+        }
+        removedHeldCount += hold.count
+        let held = removedHeldCount
+        removedTask?.cancel()
+        removedTask = Task {
+            try? await Task.sleep(for: .seconds(max(0, delay) + BurnLogic.removedHoldTime(count: held, reduceMotion: reduceMotion)))
+            if !Task.isCancelled { removedBefore = nil; removedHeldCount = 0 }
+        }
         burnTask = Task {
             if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
             guard !Task.isCancelled else { return }
-            burnHold = hold
+            burnBanner = hold
             BurnSound.play()
-            // Tapahtuma tulee ennen kaadon jälkeistä näkymää: nykyinen poistomäärä on kaatoa edeltävä.
-            if removedBefore == nil { removedBefore = base?.piles.first { $0.id == "removed" }?.count ?? 0 }
-            removedHeldCount += hold.count
-            let held = removedHeldCount
-            removedTask?.cancel()
-            removedTask = Task {
-                try? await Task.sleep(for: .seconds(BurnLogic.removedHoldTime(count: held, reduceMotion: reduceMotion)))
-                if !Task.isCancelled { removedBefore = nil; removedHeldCount = 0 }
-            }
             try? await Task.sleep(for: .seconds(BurnLogic.holdTime))
-            if !Task.isCancelled { withAnimation(.easeOut(duration: 0.2).unless(reduceMotion)) { burnHold = nil } }
+            if !Task.isCancelled { withAnimation(.easeOut(duration: 0.2).unless(reduceMotion)) { burnHold = nil; burnBanner = nil } }
         }
     }
 
@@ -518,6 +524,7 @@ struct TableView: View {
         prevView = new
         guard let new else { return }
         pileMemory.record(new.piles, eventCount: session.eventCount)
+        playLedger.observe(piles: new.piles)
         pileOwners.prune(piles: new.piles)
         guard let previous else {
             // Ensimmäinen näkymä (pöytä avattu ennen pelin alkua): pelin aloitusjako pakasta.
@@ -694,22 +701,12 @@ struct TableView: View {
             let order = TableLayout.displayOrder(count: n, mySeat: mySeat)
             let bubbleRoom = 26 * scale   // kuplan korkeus avatarin yläpuolella (skaalattuna)
             let center = TableLayout.centerSize(table: size, seatBox: seatBox, seatCount: n)
-            let removed = TableLayout.separateRemoved(base?.piles ?? [], game: gameType).removed
             ZStack {
                 feltBackground(size)
                 centerArea(in: center)
                     .frame(width: center.width, height: center.height)
                     .flightAnchor("center")
                     .position(x: size.width / 2, y: size.height / 2)
-                if let rawPile = removed {
-                    let pile = BurnLogic.displayed(rawPile, hold: burnHold, removedBefore: removedBefore)
-                    let cw = TableLayout.cardWidth(forTable: center)
-                    PileStackView(pile: pile, cardWidth: cw, maxWidth: cw * 1.5,
-                                  finnishIndex: finnishIndex, namespace: cardNS,
-                                  showsCount: TableLayout.showsPileCount(game: gameType, pileID: pile.id))
-                        .position(x: max(cw * 0.65, size.width * 0.1), y: size.height / 2)
-                        .zIndex(2)
-                }
                 if !captureOptions.isEmpty {
                     // Oman paikan yläpuolelle (ei peitä nimeä/avataria eikä "Napauta uudelleen" -vihjettä sen päälle).
                     CaptureChooserView(options: captureOptions, preview: $previewIndex, finnishIndex: finnishIndex,
@@ -793,7 +790,7 @@ struct TableView: View {
         if let base {
             let (rows, regular) = TableLayout.splitPiles(base.piles)
             let moveCapturedPiles = base.phase != "finished" && (gameType == "kasino" || gameType == "laistokasino")
-            let centerPiles = TableLayout.separateRemoved(regular, game: gameType).center.filter {
+            let centerPiles = TableLayout.centerOrder(regular, game: gameType).filter {
                 (!moveCapturedPiles || !$0.id.hasPrefix("taken-")) && !TrickPileLayout.isTrickPile($0.id)
             }
             let cw = TableLayout.cardWidth(forTable: size)
@@ -806,10 +803,13 @@ struct TableView: View {
                 FlowLayout(spacing: 12) {
                     ForEach(others) { rawPile in
                         let pile = TrickHold.displayed(
-                            RevealHold.displayed(BurnLogic.displayed(rawPile, hold: burnHold, removedBefore: removedBefore), hold: revealHold),
+                            RevealHold.displayed(BurnLogic.displayed(playLedger.resolved(rawPile), hold: burnHold, removedBefore: removedBefore), hold: revealHold),
                             held: heldPiles[rawPile.id])
-                        PileStackView(pile: pile, cardWidth: rows.isEmpty ? regularCW : rowCW, maxWidth: size.width,
-                                      finnishIndex: finnishIndex, namespace: cardNS,
+                        // Paskahousun poistopino: pieni pino nostopakan vieressä keskialueella, tarkkaa kokoa ei näytetä.
+                        let isRemoved = gameType == "paskahousu" && pile.id == "removed"
+                        PileStackView(pile: pile, cardWidth: isRemoved ? regularCW * TableLayout.removedPileScale : (rows.isEmpty ? regularCW : rowCW),
+                                      maxWidth: size.width, finnishIndex: finnishIndex, namespace: cardNS,
+                                      showsCount: TableLayout.showsPileCount(game: gameType, pileID: pile.id),
                                       spread: (gameType == "kasino" || gameType == "laistokasino") && pile.id == "table")
                     }
                 }
@@ -1005,8 +1005,12 @@ struct TableView: View {
 
     /// Heitetyn kortin lopullinen kiertymä pinossa (näkymän mukaan; 0, jos korttia ei vielä ole pinossa).
     private func landingDegrees(_ card: Card, _ pileID: String) -> Double {
-        guard let pile = base?.piles.first(where: { $0.id == pileID }), let i = pile.visibleCards.lastIndex(of: card) else { return 0 }
-        return throwContext.pose(pileID: pileID, card: card, index: i, cardWidth: 60)?.degrees ?? 0
+        guard let raw = base?.piles.first(where: { $0.id == pileID }) else { return 0 }
+        let pile = playLedger.resolved(raw)
+        guard let i = pile.visibleCards.lastIndex(of: card) else { return 0 }
+        // Sama järjestysnumero kuin PileStackView:n kasassa: pinon viimeinen kortti on numero `count - 1`.
+        let move = max(0, pile.count - (pile.visibleCards.count - i))
+        return throwContext.heapPose(pileID: pileID, card: card, index: move, cardWidth: 60)?.degrees ?? 0
     }
 
     private var throwContext: ThrowContext {
