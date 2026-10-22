@@ -2014,6 +2014,9 @@ Päivitetty: 2026-10-22 12:50
   tikkipeleistä, kasinosta ja paskahoususta. Avoimet (käyttäjä): F22 avatarin reaktio vasta laskeutumisen jälkeen? F23 parikasinon
   tiimipakka paikoille 2/3? F25 (web lentokopion koko) tekemättä. Reduce Motion jättää showcase-/keräyslennot pois — SPEC §10
   "kaikki tapahtumat animoidaan" vaatii tulkinnan.
+  **22.10. klo 13:50:** edellisen ajon kuvasarja-aliagentit katkesivat ilman raporttia ja jättivät 19 orpoa palvelinta
+  (tapettu) sekä repon juureen `korttipeli.sqlite*` (poistettu seurannasta + .gitignore, b45fc8b). Uudelleen käynnistetty:
+  web-kuvasarja + F25 ja iOS-simulaattorin kuvasarja (sonnet, rinnakkain). Aliagenttien on tapettava omat prosessinsa.
 - Codexin hiekkalaatikko (workspace-write) estää porttien avauksen, Chromiumin ja git-commitin → livetarkistukset Claude-aliagentille, commitit orkestroija.
 - iOS `testSwipeSelect` ajettu 15.10. klo 18:56 (iPhone 17 Pro): läpi, kaksi 7:ää korostuu liukuman aikana ja lyödään pinoon (/tmp/kps/sw).
 - **Paskahousu: kuvakortit vasta 7:n päälle + lyönti pakasta aina (15.10. klo 16:40, ed823b6):** `minRankForFaceCards` oletus 7
