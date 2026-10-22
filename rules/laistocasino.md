@@ -29,3 +29,12 @@
 ## Lyöntipakan tutkiminen (pöytäasetus `pileInspect`, SPEC §10)
 - **Oletus: POIS.** Sama kuin kasino: pöytä avoin, ottopakat nurin, ei lyöntipakkaa.
 - Pelikohtainen oletus: `PILE_INSPECT_DEFAULTS` (shared/protocol); pöydän luoja voi ohittaa sen `table.create`-viestin kentällä `pileInspect`.
+
+## Tuplaklikkauksen oletusotto (käyttäjä 22.10. klo 14:27, Casinon sääntö käänteisenä)
+- Tuplaklikkaus tekee oletuksena oton, joka antaa (järjestyksessä):
+  1. vähiten pisteitä,
+  2. vähiten patoja,
+  3. käänteinen mökkikriteeri (ALUSTAVA TULKINTA, vahvistettava käyttäjältä): suositaan yhdistelmää, joka jättää seuraavalle
+     pelaajalle mahdollisuuden tehdä mökki (Laistossa mökki on haitta tekijälleen),
+  4. vähiten kortteja.
+- Yksi klikkaus toimii kuten ennenkin. Siirto kulkee saman moottorin ja validoinnin läpi.

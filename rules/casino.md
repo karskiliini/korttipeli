@@ -26,3 +26,13 @@ Huom: rakennuskasino piilotettu käyttäjän päätöksellä 14.10., koodi säil
 
 ## Parikasino: tiimin ottopino (käyttäjä 22.10.)
 - Tiimin ottopino on sen tiimin pelaajan vieressä, joka tekee tiimille ensimmäisen oton, ja pysyy siinä koko jaon.
+
+## Tuplaklikkauksen oletusotto (käyttäjä 22.10. klo 14:27)
+- Kun pelaaja tuplaklikkaa kädessä olevaa korttia, peli tekee oletuksena sen oton, joka antaa (järjestyksessä, tasatilanteessa
+  seuraava kriteeri ratkaisee):
+  1. eniten pisteitä,
+  2. eniten patoja,
+  3. yhdistelmän, joka ei jätä pöytään mahdollisuutta tehdä mökkiä (seuraavalle pelaajalle),
+  4. eniten kortteja.
+- Yksi klikkaus toimii kuten ennenkin (korostus + ottovalikko). Tuplaklikkaus on pikavalinta. Siirto kulkee saman
+  moottorin ja validoinnin läpi.
