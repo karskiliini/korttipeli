@@ -2044,6 +2044,14 @@ Päivitetty: 2026-10-22 12:50
 - **UUSI TEHTÄVÄ (käyttäjä 22.10. klo 14:12): Risti-seiskan pöytäasettelu.** TARKENNUS 14:23: ei sarakkeita, vaan seiskan yläpuolella yksi pino (8–K) ja alapuolella yksi pino (A–6), joista näkyy vain viimeisin lyöty kortti. Seiskat vaakarivissä, saman maan 8+ seiskan
   yläpuolelle ja 6- alapuolelle (sarake per maa). Web + iOS, kortin lento menee oikeaan kohtaan saraketta, kaikki kortit
   näkyvissä 390 px:llä, testi + kuvasarja. Ks. rules/risti-seiska.md "Pöydän asettelu".
+- **22.10. klo 15:35 tila: kaikki 14:07–14:41 kirjatut tehtävät toteutettu web + iOS (dc5c5a1, tarkistettu; d6c6aa9 lisätestit).**
+  Testit: JS 1879 ok (testTimeout 30 s, b5e4a6d), Swift Core 39 + Net 31 + UI 307 ok, iOS-sovellus ja UI-testit kääntyvät.
+  iOS-simulaattorin kuvat /tmp/kpios3 (390 pt): Risti-seiskan asettelu, maaryhmän veto, viuhka, pinon napautus, Säännöt-nappi ok.
+  KÄYNNISSÄ: vitestin "Timeout calling onTaskUpdate" -virhe (raskaat synkroniset testit tukkivat workerin) → korjaus.
+  AUKI (tarkistamatta livenä): ässän valinta (demo-pöydässä ei `aceEnd: chooseFirst`), Casinon mökkimerkki (ei DEV-skenaariota),
+  pakkosiirron lähtölaskenta, pakan napautus nostoon; web-puolen veto ja 390 px vain yksikkötesteissä.
+  Huomiot: Risti-seiskan käsi 390 pt:llä niin tiivis, että "10" leikkautuu (minimiaskel 10); Ristikontran viuhka peittää
+  "Pakka"-tekstin osittain; Laistokasinon sokea UI-ajo jumittui ässä-vs-pöytä-tilanteeseen (selvitettävä, voi olla testiajurin vika).
 - **22.10. klo 15:12 tila:** dc5c5a1 = edellisen ajon keskeneräinen web+iOS-työ auto-commitoituna (tarkistetaan).
   e1bb488 korjasi legacy-restore-testin (autoMoveAt saa uuden ajan palautuksessa). JS 1877/1877 ok, typecheck ok.
   KÄYNNISSÄ (sonnet) web ja iOS: viuhka, Risti-seiska (asettelu/järjestys/veto/säännöt), oma lyönti (iOS), Paskahousun nosto
