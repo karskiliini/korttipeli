@@ -22,7 +22,18 @@ export function snapshotRects(root: ParentNode): RectMap {
   root.querySelectorAll('[data-pile]').forEach((el) => {
     const id = el.getAttribute('data-pile');
     const cards = el.querySelector('.pile-cards') ?? el;
-    if (id) m.set(`pile:${id}`, rectOf(cards));
+    if (!id) return;
+    const pileRect = rectOf(cards);
+    m.set(`pile:${id}`, pileRect);
+    // Pinon seuraavan kortin paikka (viimeinen kortti + askel) ja askel: lentävä kortti voi tähdätä lopulliseen paikkaansa.
+    const rs = [...el.querySelectorAll('[data-pcard]')].map(rectOf);
+    const last = rs[rs.length - 1];
+    if (last) {
+      const prev = rs[rs.length - 2];
+      const step = prev ? { cx: last.cx - prev.cx, cy: last.cy - prev.cy, w: 0, h: 0 } : { cx: Math.min(last.w * 0.4, 28), cy: 0, w: 0, h: 0 };
+      m.set(`step:${id}`, step);
+      m.set(`next:${id}`, { ...last, cx: last.cx + step.cx, cy: last.cy + step.cy });
+    }
   });
   root.querySelectorAll('[data-seat]').forEach((el) => {
     const n = el.getAttribute('data-seat');
@@ -52,11 +63,43 @@ export function anchorKeys(a: Anchor, mySeat: number | null): string[] {
     case 'deck': return ['pile:deck', 'pile:stock', 'center'];
     case 'center': return ['center'];
     case 'card': return [`card:${a.card}`, ...anchorKeys(a.fallback, mySeat)];
+    case 'seatShow': return anchorKeys({ k: 'seat', seat: a.seat }, mySeat);
   }
+}
+
+/** Lyöjän paikan ja pöydän keskustan välinen näyttöpiste (osuus matkasta paikalta keskustaan). */
+export const SEAT_SHOW_T = 0.38;
+
+function first(key: string, maps: RectMap[]): Rect | null {
+  for (const map of maps) {
+    const r = map.get(key);
+    if (r) return r;
+  }
+  return null;
 }
 
 /** Ensimmäinen löytyvä sijainti annetuista mittauksista (avaimen ensisijaisuus ensin, sitten kartat järjestyksessä). */
 export function lookup(a: Anchor, mySeat: number | null, ...maps: RectMap[]): Rect | null {
+  if (a.k === 'seatShow') {
+    const seat = lookup({ k: 'seat', seat: a.seat }, mySeat, ...maps);
+    const center = lookup({ k: 'center' }, mySeat, ...maps);
+    if (!seat || !center) return seat ?? center;
+    return { ...seat, cx: seat.cx + (center.cx - seat.cx) * SEAT_SHOW_T, cy: seat.cy + (center.cy - seat.cy) * SEAT_SHOW_T };
+  }
+  if (a.k === 'card') {
+    const exact = first(`card:${a.card}`, maps);
+    if (exact) return exact;
+    if (a.fallback.k === 'pile') {
+      // Kortti ei ole (vielä) näkyvissä: pinon seuraava vapaa paikka (+ tämän erän järjestys).
+      const next = first(`next:${a.fallback.id}`, maps);
+      const step = first(`step:${a.fallback.id}`, maps);
+      if (next && step) {
+        const n = a.slot ?? 0;
+        return { ...next, cx: next.cx + step.cx * n, cy: next.cy + step.cy * n };
+      }
+    }
+    return lookup(a.fallback, mySeat, ...maps);
+  }
   for (const key of anchorKeys(a, mySeat)) {
     for (const map of maps) {
       const r = map.get(key);

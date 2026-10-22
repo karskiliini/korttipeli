@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TableScreen } from '../../src/components/TableScreen.tsx';
 import { RULE_POPUPS_OFF_KEY } from '../../src/game/ruleHints.ts';
@@ -248,7 +248,9 @@ describe('Vastustajien kädet viuhkana', () => {
     expect(width(2)).toBeGreaterThan(width(1));
     const w13 = width(2);
     h.push({ type: 'game.view', tableId: 't1', seq: 5, view: view({ players: [{ handCount: 2, hand: ['7H', 'KD'] }, { handCount: 3 }, { handCount: 20 }] }), turn: { activeSeats: [0], deadline: null } });
-    expect(cards(2)).toBe(20);
+    // Viuhka kasvaa vasta, kun lentävät kortit ovat perillä.
+    expect(cards(2)).toBeLessThan(20);
+    await waitFor(() => expect(cards(2)).toBe(20), { timeout: 3000 });
     expect(width(2)).toBeCloseTo(w13, 5);
     expect(document.querySelector('[data-seat="2"] .seat-hand img')?.getAttribute('src')).toContain('back');
   });
@@ -314,7 +316,7 @@ describe('Paskahousun kaato: kaatokortti jää näkyviin 2 s', () => {
     h.push({ type: 'game.view', tableId: 't1', seq: 5, view: post(), turn: { activeSeats: [2], deadline: null } });
     expect(screen.queryByTestId('burn-banner')).toBeNull();
     expect(audio).toHaveLength(0);
-    act(() => void vi.advanceTimersByTime(600)); // kaatokortin lyönti lentää ensin loppuun
+    act(() => void vi.advanceTimersByTime(1300)); // kaatokortin lyönti (näyttö lyöjän paikalla + lento) lentää ensin loppuun
     expect(screen.getByTestId('burn-banner')).toHaveTextContent('Kaato!');
     expect(document.querySelectorAll('[data-pile="pile"] [data-pcard]')).toHaveLength(3);
     expect(document.querySelector('[data-pile="pile"] [data-pcard="TH"]')).not.toBeNull();
@@ -337,7 +339,7 @@ describe('Paskahousun kaato: kaatokortti jää näkyviin 2 s', () => {
     const h = makeHarness();
     await open(h, pre());
     h.push({ type: 'game.event', tableId: 't1', seq: 5, events: burnEvents } as never);
-    act(() => void vi.advanceTimersByTime(600));
+    act(() => void vi.advanceTimersByTime(1300));
     expect(screen.getByTestId('burn-banner')).toHaveTextContent('Burn!');
   });
 
@@ -348,7 +350,7 @@ describe('Paskahousun kaato: kaatokortti jää näkyviin 2 s', () => {
     const h = makeHarness();
     await open(h, pre());
     h.push({ type: 'game.event', tableId: 't1', seq: 5, events: burnEvents } as never);
-    act(() => void vi.advanceTimersByTime(600));
+    act(() => void vi.advanceTimersByTime(1300));
     expect(audio).toHaveLength(0);
     expect(screen.getByTestId('burn-banner')).toBeInTheDocument();
   });

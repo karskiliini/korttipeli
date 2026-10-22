@@ -7,14 +7,14 @@ import { autoAcceptHint, showAutoAcceptHint, displayOrder, fanAngles, makeSeatDi
 import type { SeatDisplay } from '../game/layout.ts';
 import { swipeAdd, swipeEnabled, swipeFinish } from '../game/swipe.ts';
 import { toggleHandSelection, automaticCapture, casinoQuickMove, deckMove, fourChoice, hasCardMoves, isDimmed, isFourChoiceMove, moveButtons, pickUpMove, sortHandRedTwos, playableTableCards, quickPlayMove, takeOptions, tryRedKingMove, uniqueIds } from '../game/moves.ts';
-import { useFlights } from '../game/useFlights.ts';
+import { DEAL_SUMMARY_DELAY_MS, shownCount, useFlights } from '../game/useFlights.ts';
 import { FlightLayer } from './FlightLayer.tsx';
 import { TakeOptions } from './TakeOptions.tsx';
 import { BurnBanner, CapturedPileStack, DeckStack, OpponentHand, SweepBanner, isCapturedPile } from './TableExtras.tsx';
 import { isDeckPile } from '../game/deck.ts';
 import { removedShownCount } from '../game/burn.ts';
 import { playBurnSound } from '../game/sound.ts';
-import { parseRedKingRejected, useRedKingAnim } from '../game/redking.ts';
+import { parseRedKingRejected, prefersReducedMotion, useRedKingAnim } from '../game/redking.ts';
 import type { RedKingAnim } from '../game/redking.ts';
 import { FINNISH_INDEX_KEY, FOUR_COLOR_KEY } from '../state/controller.ts';
 import { useAppState, useController, useLocalFlag } from '../state/useApp.ts';
@@ -355,6 +355,13 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const [showResult, setShowResult] = useState(true);
   const [showBurnHistory, setShowBurnHistory] = useState(false);
   const [dismissedDeal, setDismissedDeal] = useState<number | null>(null);
+  const [readyDeal, setReadyDeal] = useState<number | null>(() => {
+    for (let i = (session?.events.length ?? 0) - 1; i >= 0; i--) {
+      const d = summaryOfEvent(session!.events[i])?.dealNo;
+      if (d !== undefined) return d;
+    }
+    return null;
+  });
   const [confirmLeave, setConfirmLeave] = useState(false);
   // Uusi peli alkaa seq 0:sta: edellisen pelin sulkemiset nollataan.
   const seqNow = session?.seq ?? 0;
@@ -363,6 +370,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
     setPrevSeqNow(seqNow);
     if (seqNow < prevSeqNow) {
       setDismissedDeal(null);
+      setReadyDeal(null);
       setShowResult(true);
     }
   }
@@ -433,8 +441,8 @@ export function TableScreen({ tableId }: { tableId: string }) {
     } else if (!finished) setResultReady(false);
   }
 
-  const seats = makeSeatDisplays({ table, base, activeSeats: turnSeats, mySeat, playing: !finished && !waiting });
-  const nameOf = useNameOf(JSON.stringify(seats.map((s) => [s.index, s.name])), t);
+  const seatsRaw = makeSeatDisplays({ table, base, activeSeats: turnSeats, mySeat, playing: !finished && !waiting });
+  const nameOf = useNameOf(JSON.stringify(seatsRaw.map((s) => [s.index, s.name])), t);
 
   const deadline = session?.turn.deadline ?? null;
   const now = useNow(deadline !== null);
@@ -446,6 +454,9 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const lastEvent = useRef<GameEvent | null | undefined>(undefined);
   const { anim: rk, start: startRk } = useRedKingAnim();
   const events = session?.events;
+  // Jaon yhteenvetopaneeli odottaa animaatioiden loppua (+ tauko); pöydän avautuessa jo ollut yhteenveto näytetään heti.
+  let latestDealNo: number | null = null;
+  for (let i = (events?.length ?? 0) - 1; i >= 0 && latestDealNo === null; i--) latestDealNo = summaryOfEvent(events![i])?.dealNo ?? null;
   const result = session?.result ?? null;
   const fire = (list: Reaction[]): void => {
     if (list.length === 0) return;
@@ -478,13 +489,23 @@ export function TableScreen({ tableId }: { tableId: string }) {
     return () => clearTimeout(id);
   }, [reactions]);
 
-  const { flights, done: flightDone, pulses, hidden, burn, reveal, removedBefore, sweep } = useFlights({ root: rootRef, game: base?.game ?? table?.gameType ?? '', events, view: base, mySeat });
+  const { flights, done: flightDone, pulses, hidden, pending, burn, reveal, removedBefore, sweep } = useFlights({ root: rootRef, game: base?.game ?? table?.gameType ?? '', events, view: base, mySeat, seq: session?.seq });
+
+  // Vastustajan viuhka kasvaa vasta, kun lentävät kortit ovat perillä.
+  const seats = pending.size === 0 ? seatsRaw : seatsRaw.map((x) => (pending.has(`seat:${x.index}`) ? { ...x, handCount: shownCount(x.handCount, pending, `seat:${x.index}`) } : x));
 
   useEffect(() => {
     if (!finished || resultReady || flights.length > 0 || burn !== null || reveal !== null) return;
     const id = setTimeout(() => setResultReady(true), 3000);
     return () => clearTimeout(id);
   }, [finished, resultReady, flights.length, burn, reveal]);
+
+  useEffect(() => {
+    if (latestDealNo === null || readyDeal === latestDealNo || flights.length > 0 || sweep !== null) return;
+    const dealNo = latestDealNo;
+    const id = setTimeout(() => setReadyDeal(dealNo), prefersReducedMotion() ? 0 : DEAL_SUMMARY_DELAY_MS);
+    return () => clearTimeout(id);
+  }, [latestDealNo, readyDeal, flights.length, sweep]);
 
   const burnN = burn?.n;
   useEffect(() => {
@@ -552,7 +573,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
   // Kasino/laisto: viimeisin jaon/kierroksen yhteenveto tapahtumista (näytetään kunnes suljetaan tai pelin tulos korvaa).
   let dealSummary: DealSummary | null = null;
   for (let i = (events?.length ?? 0) - 1; i >= 0 && !dealSummary; i--) dealSummary = summaryOfEvent(events![i]);
-  const showDealPanel = !!dealSummary && !finished && dismissedDeal !== dealSummary.dealNo;
+  const showDealPanel = !!dealSummary && !finished && dismissedDeal !== dealSummary.dealNo && readyDeal === dealSummary.dealNo;
 
   const selectedCards = selected.flatMap((i) => (i < hand.length ? [hand[i]] : []));
   // Omat avoimet pöytäkortit (ruotsalainen paskahousu): valittavissa omalla vuorolla, jos jokin pöytäkorttisiirto on laillinen.
@@ -634,13 +655,16 @@ export function TableScreen({ tableId }: { tableId: string }) {
       ? { ...rawPile, cards: reveal.cards, count: reveal.cards.length }
       : rawPile.id === 'removed' && removedBefore !== null
         ? { ...rawPile, cards: rawPile.cards.slice(0, removedShownCount(rawPile.count, removedBefore)), count: removedShownCount(rawPile.count, removedBefore) }
-        : rawPile;
+        : pending.has(rawPile.id)
+          // Kohdepino kasvaa vasta, kun kortit ovat laskeutuneet.
+          ? { ...rawPile, count: shownCount(rawPile.count, pending, rawPile.id) }
+          : rawPile;
   const removedPile = base?.game === 'paskahousu' ? base.piles.find((pile) => pile.id === 'removed') : undefined;
   const capturedBySeat = new Map<number, PileView>();
   if (isKasino && !finished) {
     for (const pile of base?.piles ?? []) {
       const match = /^taken-(\d+)$/.exec(pile.id);
-      if (match) capturedBySeat.set(Number(match[1]), pile);
+      if (match) capturedBySeat.set(Number(match[1]), displayPile(pile));
     }
   }
   const burnHistory = finished && base?.game === 'paskahousu' ? burnHistoryOf(session.result?.details) : null;

@@ -4,11 +4,37 @@ import KorttipeliCore
 /// "Lentävä kortti" -kerroksen puhdas malli: pelitapahtuma -> lentosuunnitelma (lähde, kohde, kortti, viive).
 /// Ei riipu SwiftUI:sta, jotta kaikkien pelien kuvaus on yksikkötestattavissa.
 
-/// Lennon pää: pelaajan paikka (oma paikka = oma käsi), pöydän pino/rivi (pinon tunniste) tai keskialue (varakohde).
-enum FlightEndpoint: Hashable, Sendable {
+/// Lennon pää: pelaajan paikka (oma paikka = oma käsi), pöydän pino/rivi (pinon tunniste), tietty kortti (tarkka paikka,
+/// varakohteena toinen pää), paikan päällä oleva näyttöpiste tai keskialue (varakohde).
+indirect enum FlightEndpoint: Hashable, Sendable {
+    /// Pelaajan paikka; oma paikka = oma käsi.
     case seat(Int)
+    /// Pelaajan avatar (myös omalla paikalla avatar, ei käsi): esim. raminan tikin voittajan kohde.
+    case seatAvatar(Int)
+    /// Piste lyöjän paikan ja pöydän keskustan välissä: lyöty kortti näkyy siinä hetken suurempana (SPEC 22.10.).
+    case seatShow(Int)
     case pile(String)
+    /// Tarkka kortti (ankkuri `card:<koodi>`); jos sitä ei ole näkymässä, käytetään varakohdetta.
+    case card(Card, FlightEndpoint)
     case center
+
+    /// Paikka, jonka käden kokoon lento vaikuttaa (kädestä lähtevä / käteen saapuva kortti).
+    var seatIndex: Int? {
+        switch self {
+        case .seat(let i): return i
+        case .card(_, let fallback): return fallback.seatIndex
+        default: return nil
+        }
+    }
+
+    /// Pino, jonka sisältöön lento vaikuttaa.
+    var pileID: String? {
+        switch self {
+        case .pile(let id): return id
+        case .card(_, let fallback): return fallback.pileID
+        default: return nil
+        }
+    }
 }
 
 enum CaptureFlightPhase: Hashable, Sendable { case played, group, collect }
@@ -37,6 +63,13 @@ struct CardFlight: Hashable, Sendable, Identifiable {
     var emphasis = false
     var cue: String?
     var capturePhase: CaptureFlightPhase?
+    /// Lähtee kasvot ylöspäin ja kääntyy selkäpuoli ylöspäin kesken lennon (tikin keräys kääntöpakkaan).
+    var flipToBack = false
+    /// `delay` on jo tapahtuman alusta laskettu lopullinen viive (ei korttiporrastusta kerran lisää).
+    var staged = false
+    /// Kortin koko lennon alussa ja lopussa (1 = normaali lentokoko); nil = oletus.
+    var startScale = 1.1
+    var endScale: Double?
 }
 
 /// Yhdestä tapahtumaerästä johdettu lentoerä (näytetään kerralla).
@@ -53,6 +86,9 @@ struct FlightContext: Sendable {
     var numPlayers: Int
     /// Näkymässä olevat pinojen tunnisteet (kohteen ratkaisuun).
     var pileIDs: Set<String>
+    /// Pinojen näkyvät kortit ennen näitä tapahtumia (edellinen tunnettu näkymä): tikin kortit, pöydän kortit, oman
+    /// pöytäpinon kortit, nostettava pino. Tyhjä = ei tiedossa (vanha tila / testit).
+    var knownPiles: [String: [Card]] = [:]
 }
 
 enum FlightPlanner {
@@ -68,21 +104,41 @@ enum FlightPlanner {
     /// Paljastuksen (pakka/piilokortti) lennon laskeuduttua kortti jää näkyviin pinon päälle näin kauan, ennen kuin seuraava
     /// tapahtuma (pinon nosto) alkaa.
     static let revealPause = 0.25
-    /// Korkeintaan näin monta tapahtumaa kerralla (vanhat tapahtumat esim. uudelleenyhdistyksen jälkeen ohitetaan).
-    static let maxEvents = 12
+    /// Valepaskan epäilyssä paljastetut kortit jäävät näkyviin pinon päälle näin kauan.
+    static let challengeShow = 1.0
+    /// Korkeintaan näin monta tapahtumaa kerralla animoidaan (uusimmat); selvästi suurempi erä (esim. uudelleenyhdistyksen
+    /// tapahtumavyöry) ohitetaan kokonaan.
+    static let maxEvents = 30
+    static let maxEventBatch = 60
+
+    // Lyöntinäyttö (SPEC 22.10.): kortti lentää lyöjän paikan päälle, näkyy siinä suurempana ja liukuu sitten pöytään.
+    static let showcaseTravel = 0.25
+    static let showcaseHold = 0.30
+    static let showcaseScale = 1.5
+    static let showcaseSpread = 22.0
+    static let showcaseOut = 0.35
+    /// Tikin loppu: viimeinen kortti näkyy, tämän tauon jälkeen kortit kääntyvät nurin ja liukuvat voittajalle (SPEC 22.10.).
+    static let trickPause = 0.7
+    static let collectTime = 0.45
+    /// Jaon korttiporrastus ja yläraja kierroksille.
+    static let dealGap = 0.05
+    static let maxDealRounds = 13
+    /// Jaon yhteenveto avautuu animaatioiden jälkeen näin viiveellä.
+    static let dealSummaryDelay = 1.5
 
     /// Tapahtumatyypit, joilla on lentoanimaatio (jollain pelillä).
     static let animatedTypes: Set<String> = [
         "play", "trail", "capture", "build", "buildIncrease", "sweepRest", "draw", "drawn", "drawCount", "dealHand", "newDeal", "newRound",
-        "deal", "pickUp", "burn", "reveal", "swap", "exchange", "takeTrump", "trickWon", "trick", "give", "giveCard", "take", "takeCard",
+        "pickUp", "burn", "reveal", "swap", "exchange", "takeTrump", "trickWon", "trick", "give", "giveCard", "take", "takeCard",
         "reshuffle", "lappuPenalty", "playFromDeck", "tryDeck", "seven",
     ]
 
-    /// Tapahtumatyypit, joilla ei ole korttiliikettä (ilmoitukset, pisteet, vuorot) tai jotka animoidaan muualla.
+    /// Tapahtumatyypit, joilla ei ole korttiliikettä (ilmoitukset, pisteet, vuorot) tai jotka animoidaan muualla
+    /// (`deal`/`hand`: jako johdetaan käden koon kasvusta, `handGrowth`).
     static let staticTypes: Set<String> = [
         "accept", "challenge", "deadPile", "out", "ready", "gameEnd", "gameOver", "dealMore", "dealScore", "roundScore", "mokki", "ask", "answer",
         "declare", "hand", "chip", "decision", "lonePlayer", "voidDeal", "win", "rest", "trump", "card", "continue", "pass", "pledge", "aceEnd",
-        "finish", "lappu", "reverse", "tryRedKing", "redKingRejected", "playTable", "playHidden", "starter",
+        "finish", "lappu", "reverse", "tryRedKing", "redKingRejected", "playTable", "playHidden", "starter", "deal", "deal_end",
     ]
 
     // MARK: Julkinen rajapinta
@@ -92,12 +148,29 @@ enum FlightPlanner {
         return flights.isEmpty ? nil : FlightBatch(id: id, flights: flights)
     }
 
-    /// Kaikki erän tapahtumat peräkkäisinä lentoina. Reduce Motion: ei liikettä (tyhjä lista).
+    /// Kaikki erän tapahtumat peräkkäisinä lentoina. Reduce Motion: ei liikettä (tyhjä lista), paitsi kasinon otto.
     static func flights(for events: [JSONValue], context: FlightContext, reduceMotion: Bool) -> [CardFlight] {
-        guard events.count <= maxEvents * 2 else { return [] }
-        let evs = dedupe(events.suffix(maxEvents))
+        assemble(events: events, context: context, reduceMotion: reduceMotion, capped: true)
+    }
+
+    /// Tapahtumien nettovaikutus pelaajien käsien kokoon (saapuvat - lähtevät kortit, ilman korttimäärärajoja).
+    /// Käden kasvun johtaminen vähentää tämän: vain selittämätön kasvu (yksityinen jako) lennätetään erikseen.
+    static func seatDelta(events: [JSONValue], context: FlightContext) -> [Int: Int] {
+        var out: [Int: Int] = [:]
+        for f in assemble(events: events, context: context, reduceMotion: false, capped: false) {
+            if let s = f.to.seatIndex { out[s, default: 0] += 1 }
+            if let s = f.from.seatIndex { out[s, default: 0] -= 1 }
+        }
+        return out
+    }
+
+    private static func assemble(events: [JSONValue], context: FlightContext, reduceMotion: Bool, capped: Bool) -> [CardFlight] {
+        guard !capped || events.count <= maxEventBatch else { return [] }
+        let evs = dedupe(capped ? events.suffix(maxEvents) : events[...])
         var out: [CardFlight] = []
         var t = 0.0
+        /// Pinojen sisältö tapahtumaerän aikana (alkuarvo: edellinen tunnettu näkymä).
+        var piles = context.knownPiles
         /// Edellisen tapahtuman paljastama kortti (pakasta tai piilosta) ja pelaaja: seuraava play/pickUp jatkaa siitä.
         var revealed: (player: Int, card: Card)?
         /// Paljastuslennon laskeutumishetki + tauko (sekuntia erän alusta): paljastuksen jatkotapahtuma ei saa alkaa sitä ennen.
@@ -111,29 +184,31 @@ enum FlightPlanner {
                let c = e["card"]?.stringValue.flatMap(Card.init) {
                 revealed = (p, c)
             }
+            var ctx = context
+            ctx.knownPiles = piles
+            var extra: [Card] = []
+            if let r = revealedNow, type == "pickUp", e["player"]?.intValue == r.player { extra = [r.card] }
             var fs = type == "capture"
-                ? captureFlights(for: e, context: context, reduceMotion: reduceMotion)
-                : flights(for: e, context: context)
+                ? captureFlights(for: e, context: ctx, reduceMotion: reduceMotion)
+                : flights(for: e, context: ctx, extra: extra, cap: capped ? maxCardsPerEvent : Int.max)
             if let r = revealedNow, e["player"]?.intValue == r.player {
                 if type == "play", e["cards"]?.arrayValue?.compactMap({ $0.stringValue.flatMap(Card.init) }) == [r.card] {
                     // Paljastuksen lento kattoi jo kortin matkan pinoon: ei toista lentoa pelaajan kädestä.
                     fs = []
-                } else if type == "pickUp", let first = fs.first {
+                } else if type == "pickUp", !fs.isEmpty {
                     t = max(t, revealEnd)
-                    // Paljastettu kortti on mukana pinon nostossa (kasvot ylöspäin), loput selkäpuolia.
-                    var head = first
-                    head.card = r.card
-                    fs = [head] + fs.dropFirst()
                 }
             }
+            track(&piles, type: type, flights: fs)
             guard !fs.isEmpty else { continue }
             if revealed != nil { revealEnd = t + flightTime + revealPause }
             var eventEnd = t
-            let limit = type == "capture" ? maxCardsPerCapture : maxCardsPerEvent
+            let staged = fs.contains { $0.staged }
+            let limit = !capped ? Int.max : (type == "capture" || staged ? maxCardsPerCapture : maxCardsPerEvent)
             for (i, f) in fs.prefix(limit).enumerated() {
                 var g = f
                 g.id = out.count
-                let relative = type == "capture" ? f.delay : Double(i) * cardGap
+                let relative = type == "capture" || f.staged ? f.delay : Double(i) * cardGap
                 g.delay = t + relative + (type == "burn" ? BurnLogic.flightDelay : 0)
                 out.append(g)
                 eventEnd = max(eventEnd, g.delay + g.duration + g.linger)
@@ -143,23 +218,87 @@ enum FlightPlanner {
         return out
     }
 
-    /// Uuden Paskahousu-pöydän aloitusjako: viisi selkäkorttia poistoon, sitten kädet paikoille.
-    static func initialDealBatch(id: Int, view: BaseView, game: String, reduceMotion: Bool) -> FlightBatch? {
-        guard !reduceMotion, game == "paskahousu", view.phase != "finished",
-              (view.piles.first { $0.id == "removed" }?.count ?? 0) == 5 else { return nil }
-        var flights: [CardFlight] = []
-        for i in 0..<5 {
-            flights.append(CardFlight(id: flights.count, from: .pile("deck"), to: .pile("removed"), card: nil, delay: Double(i) * cardGap))
+    /// Pitää pinojen sisällön ajan tasalla erän sisällä (tikin kortit, nostettava pino, pöytä).
+    private static func track(_ piles: inout [String: [Card]], type: String?, flights: [CardFlight]) {
+        for f in flights {
+            guard let card = f.card else { continue }
+            let from = f.from.pileID, to = f.to.pileID
+            if let from, from != to { piles[from]?.removeAll { $0 == card } }
+            if let to, to != from { piles[to, default: []].append(card) }
         }
-        var t = Double(4) * cardGap + flightTime + eventGap
-        let maxHand = view.players.map(\.handCount).max() ?? 0
-        for round in 0..<min(maxHand, maxCardsPerEvent) {
-            for seat in view.players.indices where view.players[seat].handCount > round {
-                flights.append(CardFlight(id: flights.count, from: .pile("deck"), to: .seat(seat), card: nil, delay: t))
-                t += cardGap
+        guard let type, ["pickUp", "burn", "trickWon", "trick"].contains(type) else { return }
+        for f in flights { if let id = f.from.pileID { piles[id] = [] } }
+    }
+
+    /// Uuden pöydän aloitusjako: Paskahousussa viisi selkäkorttia poistoon, sitten piilo-/pöytäkortit ja kädet paikoille
+    /// kierroksittain pakasta (tai keskeltä, jos pakkaa ei ole). Kutsuja päättää, onko kyse pelin alusta (`seq == 0`).
+    static func initialDealBatch(id: Int, view: BaseView, game: String, reduceMotion: Bool) -> FlightBatch? {
+        guard !reduceMotion, view.phase != "finished" else { return nil }
+        var mySeat: Int?
+        if case .seat(let i) = view.viewer { mySeat = i }
+        let ctx = FlightContext(game: game, mySeat: mySeat, numPlayers: view.numPlayers, pileIDs: Set(view.piles.map(\.id)))
+        let deck = firstExisting(["deck", "stock"], in: ctx) ?? .center
+        var flights: [CardFlight] = []
+        var t = 0.0
+        if game == "paskahousu", (view.piles.first { $0.id == "removed" }?.count ?? 0) == 5 {
+            for i in 0..<5 {
+                flights.append(CardFlight(id: flights.count, from: deck, to: .pile("removed"), card: nil, delay: Double(i) * cardGap))
+            }
+            t = Double(4) * cardGap + flightTime + eventGap
+        }
+        for pile in view.piles where pile.id == "table" || pile.id.hasPrefix("hidden-") || pile.id.hasPrefix("table-") {
+            let visible = pile.visibleCards
+            for k in 0..<min(max(pile.count, visible.count), 8) {
+                flights.append(CardFlight(id: flights.count, from: deck, to: .pile(pile.id), card: k < visible.count ? visible[k] : nil, delay: t))
+                t += dealGap
             }
         }
-        return FlightBatch(id: id, flights: flights)
+        let maxHand = view.players.map(\.handCount).max() ?? 0
+        let myHand = mySeat.flatMap { $0 < view.players.count ? view.players[$0].hand : nil }?.compactMap(Card.init) ?? []
+        for round in 0..<min(maxHand, maxDealRounds) {
+            for seat in view.players.indices where view.players[seat].handCount > round {
+                let card: Card? = seat == mySeat && round < myHand.count ? myHand[round] : nil
+                flights.append(CardFlight(id: flights.count, from: deck, to: .seat(seat), card: card, delay: t))
+                t += dealGap
+            }
+        }
+        return flights.isEmpty ? nil : FlightBatch(id: id, flights: flights)
+    }
+
+    /// Käden kasvu ilman selittävää tapahtumaa (yksityinen jako/nosto, jonka muut eivät näe tai uusi jako): kortit pakasta
+    /// paikalle kierroksittain. `explained` = tapahtumien nettovaikutus (`seatDelta`). Oma uusi kortti tunnetaan käden erotuksesta.
+    static func handGrowthBatch(id: Int, prev: BaseView, next: BaseView, mySeat: Int?, explained: [Int: Int],
+                                context: FlightContext) -> FlightBatch? {
+        var growth: [Int: Int] = [:]
+        for s in next.players.indices where s < prev.players.count {
+            let g = next.players[s].handCount - prev.players[s].handCount - (explained[s] ?? 0)
+            if g > 0 { growth[s] = g }
+        }
+        guard !growth.isEmpty else { return nil }
+        let deck = firstExisting(["deck", "stock"], in: context) ?? .center
+        var newMine: [Card] = []
+        if let me = mySeat, me < next.players.count, me < prev.players.count {
+            var old = (prev.players[me].hand ?? []).compactMap(Card.init)
+            for c in (next.players[me].hand ?? []).compactMap(Card.init) {
+                if let i = old.firstIndex(of: c) { old.remove(at: i) } else { newMine.append(c) }
+            }
+        }
+        var flights: [CardFlight] = []
+        var t = 0.0
+        let rounds = min(growth.values.max() ?? 0, maxDealRounds)
+        for round in 0..<rounds {
+            for s in growth.keys.sorted() where (growth[s] ?? 0) > round {
+                let card: Card? = s == mySeat && round < newMine.count ? newMine[round] : nil
+                flights.append(CardFlight(id: flights.count, from: deck, to: .seat(s), card: card, delay: t))
+                t += dealGap
+            }
+        }
+        return flights.isEmpty ? nil : FlightBatch(id: id, flights: flights)
+    }
+
+    /// Jaon yhteenveto avautuu vasta, kun jonossa olevat animaatiot ovat valmiit + hetki (SPEC: lopputilanne näkyy ensin).
+    static func dealSummaryDelay(queueRemaining: Double, reduceMotion: Bool) -> Double {
+        reduceMotion ? 0.4 : max(0, queueRemaining) + dealSummaryDelay
     }
 
     /// Julkinen (vain määrä) ja yksityinen (kortit) versio samasta tapahtumasta: vain yksi animoidaan.
@@ -175,12 +314,13 @@ enum FlightPlanner {
 
     // MARK: Yksi tapahtuma
 
-    static func flights(for e: JSONValue, context c: FlightContext) -> [CardFlight] {
+    static func flights(for e: JSONValue, context c: FlightContext, extra: [Card] = [], cap: Int = maxCardsPerEvent) -> [CardFlight] {
         guard let type = e["type"]?.stringValue else { return [] }
         let p = e["player"]?.intValue
         let hiddenFromMe = isHiddenFromViewer(e, mySeat: c.mySeat)
+        func shown(_ card: Card?) -> Card? { hiddenFromMe ? nil : card }
         func f(_ from: FlightEndpoint, _ to: FlightEndpoint, _ cards: [Card?]) -> [CardFlight] {
-            cards.map { CardFlight(id: 0, from: from, to: to, card: hiddenFromMe ? nil : $0, delay: 0) }
+            cards.map { CardFlight(id: 0, from: from, to: to, card: shown($0), delay: 0) }
         }
         /// Tapahtuman kortit; jos vain `count` (piilotieto) -> selkäpuolia.
         func cards(_ keys: [String] = ["cards", "card"]) -> [Card?] {
@@ -188,18 +328,24 @@ enum FlightPlanner {
                 if let a = e[k]?.arrayValue { return a.map { $0.stringValue.flatMap(Card.init) } }
                 if let s = e[k]?.stringValue { return [Card(s)] }
             }
-            if let n = e["count"]?.intValue, n > 0 { return Array(repeating: nil, count: min(n, maxCardsPerEvent)) }
+            if let n = e["count"]?.intValue, n > 0 { return Array(repeating: nil, count: min(n, cap)) }
             return []
         }
         let deck = firstExisting(["deck", "stock"], in: c) ?? .center
+        let table = firstExisting(["table"], in: c) ?? .center
 
         switch type {
         case "play", "trail", "seven", "playFromDeck":
             guard let p else { return [] }
-            let cs = cards()
-            let from: FlightEndpoint = (e["fromDeck"]?.boolValue == true || type == "playFromDeck") ? deck : .seat(p)
-            if type == "trail" { return f(from, firstExisting(["table"], in: c) ?? .center, cs) }
-            return cs.flatMap { card in f(from, playDestination(card: card, context: c), [card]) }
+            let cs = cards().map(shown)
+            let fromDeck = e["fromDeck"]?.boolValue == true || type == "playFromDeck"
+            let dests = cs.map { card in landing(card, type == "trail" ? table : playDestination(card: card, context: c)) }
+            if fromDeck {
+                // Pakasta lyöty kortti kääntyy lennon aikana ja laskeutuu suoraan pöytään.
+                return zip(cs, dests).map { card, dest in flipped(CardFlight(id: 0, from: deck, to: dest, card: card, delay: 0)) }
+            }
+            let sources = cs.map { handSource($0, player: p, context: c) }
+            return showcase(player: p, sources: sources, cards: cs, dests: dests)
         case "tryDeck":
             return []
         case "capture":
@@ -207,16 +353,17 @@ enum FlightPlanner {
         case "build":
             guard let p else { return [] }
             let dest = firstExisting(["build-\(p)", "table"], in: c) ?? .center
-            let table = firstExisting(["table"], in: c) ?? .center
-            return f(.seat(p), dest, cards(["card", "cards"])) + f(table, dest, cardList(e["take"]))
+            let played = cards(["card", "cards"]).map(shown)
+            return played.flatMap { card in f(handSource(card, player: p, context: c), dest, [card]) }
+                + cardList(e["take"]).flatMap { card in f(tableSource(card, table), dest, [card]) }
         case "buildIncrease":
             guard let p else { return [] }
             let owner = e["onto"]?.intValue ?? p
-            let dest = firstExisting(["build-\(owner)", "table"], in: c) ?? .center
-            return f(.seat(p), dest, cards(["card", "cards"]))
+            let dest = firstExisting(["build-\(owner)", "build-\(p)", "table"], in: c) ?? .center
+            return cards(["card", "cards"]).map(shown).flatMap { card in f(handSource(card, player: p, context: c), dest, [card]) }
         case "sweepRest":
             guard let p else { return [] }
-            return f(firstExisting(["table"], in: c) ?? .center, takenPile(seat: p, context: c), cards(["cards"]))
+            return cards(["cards"]).flatMap { card in f(tableSource(card, table), takenPile(seat: p, context: c), [card]) }
         case "draw", "drawn", "drawCount":
             guard let p else { return [] }
             return f(deck, .seat(p), cards(["cards", "card"]))
@@ -224,13 +371,21 @@ enum FlightPlanner {
             guard let p else { return [] }
             return f(deck, .seat(p), cards(["cards"]))
         case "newDeal", "newRound":
-            return f(deck, firstExisting(["table"], in: c) ?? .center, cardList(e["table"]))
-        case "deal":
-            // Jako: yksi selkäpuolinen kortti jokaiselle paikalle.
-            return (0..<max(0, c.numPlayers)).flatMap { f(deck, .seat($0), [nil]) }
+            return f(deck, table, cardList(e["table"]))
         case "pickUp":
             guard let p else { return [] }
-            return f(firstExisting(["pile", "discard"], in: c) ?? .center, .seat(p), cards())
+            let pile = firstExisting(["pile", "discard"], in: c) ?? .center
+            var cs = cards()
+            if e["cards"] == nil, e["card"] == nil, let n = e["count"]?.intValue, n > 0 {
+                // Pino on kaikille näkyvissä: nostettavat kortit tunnetaan edellisestä näkymästä (+ juuri paljastettu kortti).
+                let known = (pile.pileID.flatMap { c.knownPiles[$0] } ?? []) + extra
+                if known.count == n {
+                    cs = known.reversed().map { Optional($0) }
+                } else if let first = extra.first, !cs.isEmpty {
+                    cs[0] = first
+                }
+            }
+            return f(pile, .seat(p), cs)
         case "burn":
             guard p != nil || e["count"] != nil else { return [] }
             let src = firstExisting(["pile", "discard"], in: c) ?? .center
@@ -245,13 +400,14 @@ enum FlightPlanner {
                 // Pakan kortti käännetään animoidusti ja lähtee pakasta pinoon.
                 return f(deck, firstExisting(["pile"], in: c) ?? .center, cards(["card", "cards"])).map(flipped)
             }
+            // Valepaskan epäily: paljastetut kortit jäävät hetkeksi näkyviin pinon päälle ennen nostoa/kaatoa.
             let pile = firstExisting(["pile"], in: c) ?? .center
-            return f(pile, pile, cards(["cards", "card"]))
+            return f(pile, pile, cards(["cards", "card"])).map { var g = $0; g.linger = challengeShow; return g }
         case "swap":
             guard let p, let arr = e["cards"]?.arrayValue, arr.count == 2 else { return [] }
-            let table = firstExisting(["table-\(p)"], in: c) ?? .center
+            let tablePile = firstExisting(["table-\(p)"], in: c) ?? .center
             let h = arr[0].stringValue.flatMap(Card.init), t = arr[1].stringValue.flatMap(Card.init)
-            return f(.seat(p), table, [h]) + f(table, .seat(p), [t])
+            return f(handSource(shown(h), player: p, context: c), tablePile, [h]) + f(tablePile, .seat(p), [t])
         case "exchange":
             guard let p, e["count"] != nil else { return [] }
             return f(.seat(p), firstExisting(["discards", "discard"], in: c) ?? .center, cards())
@@ -260,9 +416,21 @@ enum FlightPlanner {
             return f(deck, .seat(p), cards(["card"]))
         case "trickWon", "trick":
             guard let w = e["winner"]?.intValue ?? p else { return [] }
-            let trick = firstExisting(["trick", "table"], in: c) ?? .center
+            let trickID = ["trick", "table"].first { c.pileIDs.contains($0) }
+            let best = e["card"]?.stringValue.flatMap(Card.init)
+            var cs = cardList(e["cards"]).compactMap { $0 }
+            if cs.isEmpty {
+                // Vanha loki (Ramina: vain voittokortti): tikin kortit edellisestä näkymästä + erän lyönnit.
+                cs = trickID.flatMap { c.knownPiles[$0] } ?? []
+                if let best, !cs.contains(best) { cs.append(best) }
+            }
+            if cs.isEmpty, let best { cs = [best] }
             let dest = trickDestination(winner: w, team: e["team"]?.intValue, context: c)
-            return f(trick, dest, cardList(e["cards"]) .isEmpty ? [e["card"]?.stringValue.flatMap(Card.init)] : cardList(e["cards"]))
+            return cs.enumerated().map { i, card in
+                CardFlight(id: 0, from: trickID.map { .card(card, .pile($0)) } ?? .center, to: dest, card: card,
+                           delay: trickPause + Double(i) * cardGap, duration: collectTime,
+                           flipToBack: true, staged: true)
+            }
         case "give", "giveCard":
             guard let p, let to = e["to"]?.intValue else { return [] }
             return f(.seat(p), .seat(to), cards(["card"]).isEmpty ? [nil] : cards(["card"]))
@@ -274,13 +442,54 @@ enum FlightPlanner {
         case "lappuPenalty":
             guard let p else { return [] }
             let n = e["count"]?.intValue ?? 0
-            return f(deck, .seat(p), Array(repeating: nil, count: min(max(n, 0), maxCardsPerEvent)))
+            return f(deck, .seat(p), Array(repeating: nil, count: min(max(n, 0), cap)))
         default:
             return []
         }
     }
 
     // MARK: Apurit
+
+    /// Lyönti: kortit lentävät lyöjän paikan päälle (suurempina, hetki paikallaan) ja sieltä pöytään.
+    private static func showcase(player p: Int, sources: [FlightEndpoint], cards cs: [Card?], dests: [FlightEndpoint]) -> [CardFlight] {
+        let n = cs.count
+        guard n > 0 else { return [] }
+        let outStart = Double(n - 1) * cardGap + showcaseTravel + showcaseHold
+        func spread(_ i: Int) -> FlightOffset { FlightOffset(x: (Double(i) - Double(n - 1) / 2) * showcaseSpread, y: 0) }
+        var out: [CardFlight] = []
+        for i in 0..<n {
+            let start = Double(i) * cardGap
+            out.append(CardFlight(id: 0, from: sources[i], to: .seatShow(p), card: cs[i], delay: start,
+                                  duration: showcaseTravel, linger: outStart - start - showcaseTravel, toOffset: spread(i),
+                                  staged: true, endScale: showcaseScale))
+        }
+        for i in 0..<n {
+            out.append(CardFlight(id: 0, from: .seatShow(p), to: dests[i], card: cs[i], delay: outStart + Double(i) * cardGap,
+                                  duration: showcaseOut, fromOffset: spread(i), staged: true, startScale: showcaseScale))
+        }
+        return out
+    }
+
+    /// Oman käden kortti lähtee tarkasta paikastaan; avoin pöytäkortti (ruotsalainen paskahousu) omasta pöytäpinostaan;
+    /// muiden lyöntien lähtö on heidän paikkansa.
+    private static func handSource(_ card: Card?, player p: Int, context c: FlightContext) -> FlightEndpoint {
+        guard let card else { return .seat(p) }
+        let tableID = "table-\(p)"
+        if c.pileIDs.contains(tableID), c.knownPiles[tableID]?.contains(card) == true { return .card(card, .pile(tableID)) }
+        return p == c.mySeat ? .card(card, .seat(p)) : .seat(p)
+    }
+
+    /// Pöytäkortti lähtee omalta paikaltaan pöydässä (varakohteena pöydän keskusta).
+    private static func tableSource(_ card: Card?, _ table: FlightEndpoint) -> FlightEndpoint {
+        guard let card, case .pile = table else { return table }
+        return .card(card, table)
+    }
+
+    /// Kortti laskeutuu omalle paikalleen pinossa (varakohteena pino).
+    private static func landing(_ card: Card?, _ dest: FlightEndpoint) -> FlightEndpoint {
+        guard let card, case .pile = dest else { return dest }
+        return .card(card, dest)
+    }
 
     private static func captureFlights(for e: JSONValue, context c: FlightContext, reduceMotion: Bool) -> [CardFlight] {
         guard let player = e["player"]?.intValue,
@@ -311,7 +520,7 @@ enum FlightPlanner {
         let table = firstExisting(["table"], in: c) ?? .center
         let playedOffset = FlightOffset(x: 0, y: -34)
         var out = [CardFlight(
-            id: 0, from: .seat(player), to: .center, card: card, delay: 0,
+            id: 0, from: handSource(card, player: player, context: c), to: .center, card: card, delay: 0,
             duration: phase, linger: collectAt - phase, toOffset: playedOffset,
             emphasis: true, capturePhase: .played
         )]
@@ -325,7 +534,7 @@ enum FlightPlanner {
                 )
                 staged.append((groupCard, offset))
                 out.append(CardFlight(
-                    id: 0, from: table, to: .center, card: groupCard, delay: at,
+                    id: 0, from: tableSource(groupCard, table), to: .center, card: groupCard, delay: at,
                     duration: phase, linger: collectAt - at - phase, toOffset: offset,
                     emphasis: true,
                     cue: cardIndex == 0 ? "\(group.map(tableValue).map(String.init).joined(separator: "+")) = \(value)" : nil,
@@ -384,14 +593,16 @@ enum FlightPlanner {
         firstExisting(["taken-\(seat)", "taken-\(seat % 2)"], in: c) ?? .seat(seat)
     }
 
-    /// Tikin keräys: voittajan/joukkueen voittopino, muuten voittajan paikka.
+    /// Tikin keräys: voittajan/joukkueen voittopino (ristikontra `won{joukkue}`, marjapussi `taken{joukkue}`; 4 pelaajaa
+    /// voittaja % 2, 3 pelaajaa voittaja), Raminassa voittajan avatar. Ilman `team`-kenttää (vanha loki) joukkue johdetaan.
     static func trickDestination(winner: Int, team: Int?, context c: FlightContext) -> FlightEndpoint {
-        let t = team ?? winner % 2
+        if c.game == "ramina" { return .seatAvatar(winner) }
+        let t = team ?? (c.game == "marjapussi" && c.numPlayers != 4 ? winner : winner % 2)
         if let e = firstExisting(["won\(t)", "taken\(t)"], in: c) { return e }
-        if c.game == "ramina", c.mySeat != winner { return .seat(winner) }
-        return firstExisting(["won"], in: c) ?? .seat(winner)
+        return firstExisting(["won"], in: c) ?? .seatAvatar(winner)
     }
 }
+
 
 // MARK: Kasino: ottokombinaatiot
 

@@ -2,7 +2,7 @@
 // Moottorin tuottamat näyttötekstit (pinot, tilarivi, tulos, siirtonapit, pelinimet, sääntöeditori, lobbyn yhteenveto)
 // englanniksi oikeilla moottorinäkymillä: suomea ei saa näkyä; suomeksi teksti on täsmälleen moottorin oma.
 import { describe, expect, it } from 'vitest';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { GAMES, clientView, defaultConfig } from '@korttipeli/engine';
 import type { GameInfo } from '@korttipeli/protocol';
@@ -86,7 +86,8 @@ describe('moottorin tekstit englanniksi', () => {
     expect(screen.getByText(view.status!)).toBeInTheDocument();
     for (const p of view.piles) {
       if (p.id.startsWith('taken-')) expect(screen.getByLabelText(p.label)).toBeInTheDocument();
-      else expect(screen.getAllByText(p.id === 'deck' ? p.label : `${p.label} · ${p.count}`).length).toBeGreaterThan(0);
+      // Aloitusjaon lennot ovat kesken: pinon määrä kasvaa vasta kun kortit ovat perillä.
+      else await waitFor(() => expect(screen.getAllByText(p.id === 'deck' ? p.label : `${p.label} · ${p.count}`).length).toBeGreaterThan(0), { timeout: 4000 });
     }
   });
 

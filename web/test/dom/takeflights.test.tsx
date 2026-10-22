@@ -272,7 +272,7 @@ describe('Lentävät kortit', () => {
       const h = makeHarness();
       await open(h);
       h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'trail', player: 1, card: '2C' }] } as never);
-      expect(flights()).toHaveLength(1);
+      expect(flights()).toHaveLength(2); // näyttö lyöjän paikalla + lento pöytään
       expect(flights()[0].closest('.flight-layer')).toHaveAttribute('aria-hidden', 'true');
       expect(css).toMatch(/\.flight-layer \{[^}]*pointer-events: none/);
       expect(css).not.toMatch(/prefers-reduced-motion: reduce\) \{[^@]*\.flight-layer[^{]*\{ display: none/);
@@ -335,7 +335,7 @@ describe('Lentävät kortit', () => {
         await open(h, kasinoView({ legalMoves: FOUR }));
         expect(fourGroup()).not.toBeNull();
         h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'trail', player: 1, card: '2C' }] } as never);
-        expect(flights()).toHaveLength(1);
+        expect(flights()).toHaveLength(2);
         expect(fourGroup()).toBeNull();
         expect(screen.queryByRole('button', { name: 'Kaada' })).toBeNull();
         act(() => void vi.advanceTimersByTime(1500));

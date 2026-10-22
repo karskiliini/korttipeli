@@ -9,14 +9,17 @@ import type { Rect, RectMap } from './flightDom.ts';
 import { BURN_FLIGHT_DELAY_MS, BURN_HOLD_MS, burnHoldFrom, burnRemovedHoldMs } from './burn.ts';
 import type { BurnHold } from './burn.ts';
 import { CARD_FLIGHT_MS, deriveFlights, handGrowthFlights, initialDealFlights } from './flights.ts';
-import type { Flight } from './flights.ts';
+import type { Anchor, Flight } from './flights.ts';
 import { revealHoldFrom, REVEAL_PICKUP_DEFER_MS } from './reveal.ts';
 import type { RevealHold } from './reveal.ts';
 import { eventsAfter } from './reactions.ts';
 import { prefersReducedMotion } from './redking.ts';
 
 export const FLIGHT_MS = CARD_FLIGHT_MS;
-const MAX_ACTIVE = 80;
+/** Turvaraja jonossa oleville lennoille; ylitys pudottaa vanhimmat (käytännössä ei koskaan: yksi erä on korkeintaan joitakin kymmeniä). */
+export const MAX_ACTIVE = 400;
+/** Jaon yhteenvetopaneeli avataan tämän ajan kuluttua siitä, kun viimeinen lento on perillä. */
+export const DEAL_SUMMARY_DELAY_MS = 1500;
 const PULSE_MS = 900;
 const SWEEP_MS = 1600;
 
@@ -35,6 +38,45 @@ export interface ActiveFlight {
   emphasis?: true;
   cue?: string;
   capturePhase?: 'played' | 'group' | 'collect';
+  flipToBack?: true;
+  showcase?: true;
+  fromScale?: number;
+  toScale?: number;
+  latent?: true;
+  /** Kortti, jonka lopullinen paikka pinossa mitataan, kun uusi näkymä on piirretty (F16). Null = ei uudelleentähtäystä. */
+  retarget: string | null;
+  /** Kohdepinon (pile id) tai muun paikan (`seat:N`) näytetty määrä pienenee tämän lennon verran, kunnes lento on perillä (F17). */
+  arrival: string | null;
+  /** Uusi näkymä on jo saapunut: arrival lasketaan mukaan. */
+  counted: boolean;
+  /** Kohde on jo mitattu tarkasti uudesta näkymästä. */
+  retargeted?: true;
+}
+
+/** Lisää uudet lennot jonoon; yli rajan pudotetaan vanhimmat. */
+export function mergeActive<T>(cur: readonly T[], add: readonly T[], max = MAX_ACTIVE): T[] {
+  return [...cur, ...add].slice(-max);
+}
+
+/** Kohdepinoon / paikalle saapumattomat kortit: avain -> lukumäärä (vain jo näkymään kirjatut lennot). */
+export function pendingArrivals(flights: readonly Pick<ActiveFlight, 'arrival' | 'counted'>[]): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const f of flights) if (f.arrival && f.counted) m.set(f.arrival, (m.get(f.arrival) ?? 0) + 1);
+  return m;
+}
+
+/** Pelaajan lennon kohteen "saapumisavain" (pino tai muun kuin oman paikan käsi); null = ei vaikuta näytettyyn määrään. */
+export function arrivalKey(f: Pick<Flight, 'to' | 'card' | 'noArrival' | 'capturePhase'>, mySeat: number | null): string | null {
+  if (f.noArrival) return null;
+  const t: Anchor = f.to.k === 'card' ? f.to.fallback : f.to;
+  if (t.k === 'pile') return t.id === 'removed' ? null : t.id;
+  if (t.k === 'seat' && t.seat !== mySeat) return `seat:${t.seat}`;
+  return null;
+}
+
+/** Pelaajan ruudulla näytettävä kortti on vielä lentämässä: kohdepinon/paikan määrä miinus saapumattomat. */
+export function shownCount(count: number, pending: ReadonlyMap<string, number>, key: string): number {
+  return Math.max(0, count - (pending.get(key) ?? 0));
 }
 
 export interface FlightsApi {
@@ -44,6 +86,8 @@ export interface FlightsApi {
   pulses: Record<number, number>;
   /** Kohdeankkuri -> kortit, joiden kohdekopio on piilossa lennon ajan. */
   hidden: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Pino-id / `seat:N` -> lentämässä olevien (saapumattomien) korttien määrä; näytetty määrä = määrä - tämä. */
+  pending: ReadonlyMap<string, number>;
   /** Paskahousun kaato: pino pidetään näkyvissä BURN_HOLD_MS ajan (null = ei kaatoa käynnissä). */
   burn: BurnHold | null;
   /** Paskahousun pakasta/piilosta paljastus, jonka jälkeen nostetaan pino: vanha pino + paljastettu kortti pysyy näkyvissä nostolentoon asti. */
@@ -60,8 +104,10 @@ export function useFlights(args: {
   events: readonly GameEvent[] | undefined;
   view: BaseView | null;
   mySeat: number | null;
+  /** Pelin tapahtumajärjestysnumero; 0 = pelin alku (aloitusjako animoidaan, kun pöytä avataan). */
+  seq?: number;
 }): FlightsApi {
-  const { root, game, events, view, mySeat } = args;
+  const { root, game, events, view, mySeat, seq } = args;
   const [flights, setFlights] = useState<ActiveFlight[]>([]);
   const [pulses, setPulses] = useState<Record<number, number>>({});
   const counter = useRef(0);
@@ -114,6 +160,7 @@ export function useFlights(args: {
       }
     }
     const viewChanged = seenView.current !== view;
+    const seenBefore = seenView.current !== null;
     const prior = prevView.current;
     if (fresh.length > 0) {
       const d = deriveFlights(fresh, { game, mySeat, numPlayers: view.numPlayers, prev: prior, pileIds: view.piles.map((p) => p.id) });
@@ -123,8 +170,11 @@ export function useFlights(args: {
       hasSweep = fresh.some((event) => event.type === 'mokki');
     }
     if (viewChanged) {
-      if (seenView.current !== null) list = [...list, ...handGrowthFlights(prior, view, mySeat, credit.current)];
-      else if (opening && (events?.length ?? 0) === 0) list = initialDealFlights(view, game);
+      // Uusi peli (rematch): edellinen näkymä oli päättynyt, uusi ei -> jaetaan alusta.
+      const restarted = prior !== null && prior.phase === 'finished' && view.phase !== 'finished';
+      if (restarted) list = [...list, ...initialDealFlights(view, game, mySeat)];
+      else if (seenView.current !== null) list = [...list, ...handGrowthFlights(prior, view, mySeat, credit.current)];
+      else if (opening && (events?.length ?? 0) === 0 && (game === 'paskahousu' || seq === 0)) list = initialDealFlights(view, game, mySeat);
       credit.current = {};
       prevView.current = view;
       seenView.current = view;
@@ -191,6 +241,7 @@ export function useFlights(args: {
       const from = fromBase ? shifted(fromBase, f.fromOffset) : null;
       const to = toBase ? shifted(toBase, f.toOffset) : null;
       if (!from || !to) continue;
+      const target: Anchor = f.to.k === 'card' ? f.to.fallback : f.to;
       active.push({
         id: ++counter.current,
         card: f.card,
@@ -201,20 +252,36 @@ export function useFlights(args: {
         linger: f.linger ?? 0,
         hideAt: f.card === null
           ? null
-          : f.to.k === 'pile'
-            ? f.to.id
-            : f.to.k === 'seat' && f.to.seat === mySeat
+          : target.k === 'pile'
+            ? target.id
+            : target.k === 'seat' && target.seat === mySeat
               ? 'hand'
               : null,
+        retarget: f.to.k === 'card' && f.card !== null ? f.to.card : null,
+        arrival: arrivalKey(f, mySeat),
+        counted: viewChanged,
+        ...(f.flipToBack ? { flipToBack: true as const } : {}),
+        ...(f.showcase ? { showcase: true as const } : {}),
+        ...(f.fromScale !== undefined ? { fromScale: f.fromScale } : {}),
+        ...(f.toScale !== undefined ? { toScale: f.toScale } : {}),
+        ...(f.latent ? { latent: true as const } : {}),
         ...(f.flip ? { flip: true as const } : {}),
         ...(f.emphasis ? { emphasis: true as const } : {}),
         ...(f.cue ? { cue: f.cue } : {}),
         ...(f.capturePhase ? { capturePhase: f.capturePhase } : {}),
       });
     }
+    if (viewChanged && seenBefore) {
+      // Uusi näkymä on piirretty: lentävien korttien kohteeksi tarkka lopullinen paikka, ja saapumattomat lasketaan mukaan.
+      setFlights((cur) => cur.map((fl) => {
+        if (fl.counted && (!fl.retarget || fl.retargeted)) return fl;
+        const r = fl.retarget ? live.get(`card:${fl.retarget}`) : undefined;
+        return { ...fl, counted: true, ...(r ? { to: r, retargeted: true } : {}) };
+      }));
+    }
     if (active.length > 0) {
       queueUntil.current = now + Math.max(...active.map((f) => f.delay + f.duration + f.linger)) + 80;
-      setFlights((cur) => [...cur, ...active].slice(-MAX_ACTIVE));
+      setFlights((cur) => mergeActive(cur, active));
     }
     if (hasSweep) {
       const token = ++counter.current;
@@ -238,6 +305,7 @@ export function useFlights(args: {
         return next;
       });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seq vaikuttaa vain pöydän avaukseen
   }, [root, game, events, view, mySeat]);
 
   useEffect(() => {
@@ -257,5 +325,6 @@ export function useFlights(args: {
     }
     return byTarget;
   }, [flights]);
-  return { flights, done, pulses, hidden, burn, reveal, removedBefore, sweep };
+  const pending = useMemo(() => pendingArrivals(flights), [flights]);
+  return { flights, done, pulses, hidden, pending, burn, reveal, removedBefore, sweep };
 }

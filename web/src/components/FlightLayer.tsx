@@ -17,44 +17,51 @@ function Flying({ f, finnish, fourColor, onDone }: { f: ActiveFlight; finnish: b
     const el = ref.current;
     const finish = (): void => doneRef.current(f.id);
     const at = (r: { cx: number; cy: number }, s: number): string => `translate(${r.cx - W / 2}px, ${r.cy - H / 2}px) scale(${s})`;
+    const s0 = f.fromScale ?? 1;
+    const s1 = f.toScale ?? 0.85;
+    // Pysähdys (linger) kuuluu samaan animaatioon: kortti pysyy kohteessa näkyvissä, kunnes seuraava vaihe alkaa.
+    const total = f.duration + f.linger;
+    const arrive = f.duration / total;
     let anim: Animation | undefined;
     let flipAnim: Animation | undefined;
     if (el && typeof el.animate === 'function') {
-      anim = el.animate(
-        [
-          { transform: at(f.from, 1), opacity: 0.95 },
-          { transform: at(f.to, 0.85), opacity: 1, offset: 0.9 },
-          { transform: at(f.to, 0.85), opacity: 0 },
-        ],
-        { duration: f.duration, delay: f.delay, easing: 'cubic-bezier(0.25, 0.8, 0.3, 1)', fill: 'both' },
-      );
-      if (f.linger === 0) anim.onfinish = finish;
-      // Käännös: selkäpuoli -> kuvapuoli lennon alkupuoliskolla.
+      const frames: Keyframe[] = f.latent ? [{ transform: at(f.from, s0), opacity: 0, offset: 0 }, { transform: at(f.from, s0), opacity: 0.95, offset: 0.001 }] : [{ transform: at(f.from, s0), opacity: 0.95, offset: 0 }];
+      frames.push({ transform: at(f.to, s1), opacity: 1, offset: arrive * 0.9 });
+      if (f.linger > 0) frames.push({ transform: at(f.to, s1), opacity: 1, offset: 1 });
+      else frames.push({ transform: at(f.to, s1), opacity: 0, offset: 1 });
+      anim = el.animate(frames, { duration: total, delay: f.delay, easing: 'cubic-bezier(0.25, 0.8, 0.3, 1)', fill: 'both' });
+      anim.onfinish = finish;
+      // Käännös: selkäpuoli -> kuvapuoli (tai kuvapuoli -> selkäpuoli) lennon alkupuoliskolla.
       const flipEl = flipRef.current;
-      if (f.flip && flipEl && typeof flipEl.animate === 'function') {
+      if (flipEl && typeof flipEl.animate === 'function') {
+        const [a, b] = f.flipToBack ? ['rotateY(0deg)', 'rotateY(180deg)'] : ['rotateY(180deg)', 'rotateY(0deg)'];
         flipAnim = flipEl.animate(
-          [{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(0deg)', offset: 0.6 }, { transform: 'rotateY(0deg)' }],
-          { duration: f.duration, delay: f.delay, easing: 'ease-in-out', fill: 'both' },
+          [{ transform: a }, { transform: b, offset: Math.min(1, (f.duration * 0.6) / total) }, { transform: b }],
+          { duration: total, delay: f.delay, easing: 'ease-in-out', fill: 'both' },
         );
       }
       if (f.cue && cueRef.current && typeof cueRef.current.animate === 'function') {
         cueRef.current.animate(
-          [{ opacity: 0 }, { opacity: 0, offset: 0.62 }, { opacity: 1 }],
-          { duration: f.duration, delay: f.delay, easing: 'ease-out', fill: 'both' },
+          [{ opacity: 0 }, { opacity: 0, offset: 0.62 * arrive }, { opacity: 1, offset: arrive }, { opacity: 1 }],
+          { duration: total, delay: f.delay, easing: 'ease-out', fill: 'both' },
         );
       }
     }
-    const timer = setTimeout(finish, f.delay + f.duration + f.linger + 120);
+    const timer = setTimeout(finish, f.delay + total + 120);
     return () => {
       clearTimeout(timer);
       anim?.cancel();
       flipAnim?.cancel();
     };
-  }, [f]);
-  if (f.flip) {
+    // Lento rakennetaan kerran; vain uudelleentähtäys (kohteen sijainti) käynnistää animaation uudelleen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [f.id, f.to.cx, f.to.cy]);
+  const cls = `flying-card${f.flip || f.flipToBack ? ' flip' : ''}${f.emphasis ? ' capture-emphasis' : ''}${f.showcase ? ' showcase' : ''}`;
+  const style = { width: W, height: H, transform: `translate(${f.from.cx - W / 2}px, ${f.from.cy - H / 2}px) scale(${f.fromScale ?? 1})`, ...(f.latent ? { opacity: 0 } : {}) };
+  if (f.flip || f.flipToBack) {
     return (
-      <div ref={ref} className={`flying-card flip${f.emphasis ? ' capture-emphasis' : ''}`} data-testid="flight" data-card={f.card ?? 'back'} data-phase={f.capturePhase} data-duration={f.duration} style={{ width: W, height: H, transform: `translate(${f.from.cx - W / 2}px, ${f.from.cy - H / 2}px)` }}>
-        <div ref={flipRef} className="flip-inner" style={{ transform: 'rotateY(180deg)' }}>
+      <div ref={ref} className={cls} data-testid="flight" data-card={f.card ?? 'back'} data-phase={f.capturePhase} data-duration={f.duration} data-flip={f.flipToBack ? 'back' : 'front'} style={style}>
+        <div ref={flipRef} className="flip-inner" style={{ transform: f.flipToBack ? 'rotateY(0deg)' : 'rotateY(180deg)' }}>
           <div className="flip-face flip-front"><CardImage card={f.card} finnish={finnish} fourColor={fourColor} /></div>
           <div className="flip-face flip-back"><CardImage card={null} finnish={finnish} fourColor={fourColor} /></div>
         </div>
@@ -62,7 +69,7 @@ function Flying({ f, finnish, fourColor, onDone }: { f: ActiveFlight; finnish: b
     );
   }
   return (
-    <div ref={ref} className={`flying-card${f.emphasis ? ' capture-emphasis' : ''}`} data-testid="flight" data-card={f.card ?? 'back'} data-phase={f.capturePhase} data-duration={f.duration} style={{ width: W, height: H, transform: `translate(${f.from.cx - W / 2}px, ${f.from.cy - H / 2}px)` }}>
+    <div ref={ref} className={cls} data-testid="flight" data-card={f.card ?? 'back'} data-phase={f.capturePhase} data-duration={f.duration} style={style}>
       <CardImage card={f.card} finnish={finnish} fourColor={fourColor} />
       {f.cue && <span ref={cueRef} className="capture-sum">{f.cue}</span>}
     </div>

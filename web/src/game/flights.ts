@@ -18,7 +18,9 @@ export type Anchor =
   /** Pöydän keskusta. */
   | { k: 'center' }
   /** Yksittäinen näkyvä kortti (kädessä tai pinossa); jos ei löydy, käytetään fallbackia. */
-  | { k: 'card'; card: string; fallback: Anchor };
+  | { k: 'card'; card: string; fallback: Anchor; slot?: number }
+  /** Lyöjän paikan ja pöydän keskustan välissä: lyödyt kortit näytetään tässä hetken suurempina (SPEC 22.10.). */
+  | { k: 'seatShow'; seat: number };
 
 export interface Flight {
   /** Kortti kuvapuoli ylöspäin tai null = selkäpuoli. */
@@ -42,6 +44,17 @@ export interface Flight {
   emphasis?: true;
   cue?: string;
   capturePhase?: 'played' | 'group' | 'collect';
+  /** Alkaa kuvapuoli ylöspäin ja kääntyy selkäpuolelle lennon alussa (tikin keräys kääntöpakkaan). */
+  flipToBack?: true;
+  /** Lyöjän paikan päällä näytettävä suurennettu vaihe. */
+  showcase?: true;
+  /** Mittakaava lennon alussa ja lopussa (oletus 1 ja 0,85). */
+  fromScale?: number;
+  toScale?: number;
+  /** Kopio on näkymätön viiveen aikana (ilmestyy vasta kun lento alkaa), ettei lähteessä ole ennenaikaista kaksoiskappaletta. */
+  latent?: true;
+  /** Lento ei kasvata kohdepinon/paikan näytettyä määrää (esim. paljastus samaan pinoon). */
+  noArrival?: true;
 }
 
 export interface FlightCtx {
@@ -66,6 +79,19 @@ const MAX_BACKS = 6;
 export const CARD_FLIGHT_MS = 520;
 const EVENT_SETTLE_MS = 80;
 const CARD_GAP = 70;
+/** Tikin täysi kuva näkyy tämän ajan ennen kuin kortit kääntyvät nurin ja liukuvat voittajalle (SPEC 22.10.). */
+export const TRICK_PAUSE_MS = 650;
+/** Lyöjän paikan päällä näytettävä suurennus: sisäänlento, pysähdys (oma / muu) ja mittakaava. */
+export const SHOW_IN_MS = 260;
+export const SHOW_HOLD_MS = 450;
+export const SHOW_HOLD_OWN_MS = 220;
+export const SHOW_SCALE = 1.4;
+const SHOW_OUT_MS = 420;
+const SHOW_SPREAD = 26;
+/** Valepaskan epäilyssä paljastettujen korttien näkymisaika. */
+export const REVEAL_SHOW_MS = 900;
+const INITIAL_PER_SEAT = 8;
+const INITIAL_GAP = 40;
 
 const int = (v: unknown): number | undefined => (typeof v === 'number' && Number.isInteger(v) ? v : undefined);
 const isCardStr = (v: unknown): v is string => typeof v === 'string' && isCard(v);
@@ -116,11 +142,63 @@ class Builder {
     this.flights.push(f);
     if (to.k === 'seat' && to.seat !== this.ctx.mySeat) this.intoSeat[to.seat] = (this.intoSeat[to.seat] ?? 0) + 1;
   }
-  addAt(card: string, from: Anchor, to: Anchor, at: number, extra: Omit<Flight, 'card' | 'from' | 'to' | 'delay'>): void {
+  addAt(card: string | null, from: Anchor, to: Anchor, at: number, extra: Omit<Flight, 'card' | 'from' | 'to' | 'delay'>): void {
     this.flights.push({ card, from, to, delay: this.eventStart + at, ...extra });
   }
   get count(): number {
     return this.flights.length;
+  }
+  /** Kirjaa selitettyjä kortteja paikalle ilman omaa lentoa. */
+  credit(seat: number, n: number): void {
+    if (n > 0 && seat !== this.ctx.mySeat) this.intoSeat[seat] = (this.intoSeat[seat] ?? 0) + n;
+  }
+  private slots = new Map<string, number>();
+  private landed = new Map<string, Map<string, number>>();
+  /** Tämän erän kortit, jotka on jo lyöty tikkiin ennen keräystä (Ramina: vanhoissa lokeissa ei trickWon.cards). */
+  trickPlays: string[] = [];
+  /** Kohde: kortin lopullinen paikka pinossa (tämän erän järjestysindeksillä), jos kortin identiteetti tiedetään. */
+  land(card: string | null, pile: string): Anchor {
+    if (card === null) return pileAt(pile);
+    const slot = this.slots.get(pile) ?? 0;
+    this.slots.set(pile, slot + 1);
+    const m = this.landed.get(pile) ?? new Map<string, number>();
+    m.set(card, slot);
+    this.landed.set(pile, m);
+    return { k: 'card', card, fallback: pileAt(pile), slot };
+  }
+  /**
+   * Lyönti: lähde -> lyöjän paikan päälle (suurempana, pysähdys) -> pino. `items` = kortit (null = selkäpuoli).
+   * Oma lyönti pysähtyy lyhyemmin.
+   */
+  play(p: number, items: { card: string | null; from: Anchor }[], pile: string): void {
+    const own = p === this.ctx.mySeat;
+    const hold = own ? SHOW_HOLD_OWN_MS : SHOW_HOLD_MS;
+    const n = items.length;
+    const show: Anchor = { k: 'seatShow', seat: p };
+    items.forEach((it, i) => {
+      const off = { x: (i - (n - 1) / 2) * SHOW_SPREAD, y: 0 };
+      const at = i * CARD_GAP;
+      this.addAt(it.card, it.from, show, at, { duration: SHOW_IN_MS, linger: hold, toOffset: off, toScale: SHOW_SCALE, showcase: true, noArrival: true });
+      this.addAt(it.card, show, this.land(it.card, pile), at + SHOW_IN_MS + hold, { duration: SHOW_OUT_MS, fromOffset: off, fromScale: SHOW_SCALE });
+    });
+    this.inEvent += n;
+  }
+  /** Tikin keräys: tauko, kortit kääntyvät nurin ja liukuvat kohteeseen. Tämän erän tikkiin lyödyt kortit pysyvät näkyvissä keräykseen asti. */
+  collect(cards: readonly string[], pile: string, to: Anchor): void {
+    const start = this.eventStart + TRICK_PAUSE_MS;
+    const earlier = this.flights.length;
+    cards.forEach((c, i) => {
+      const lands = this.landed.get(pile)?.has(c) === true;
+      this.addAt(c, this.at(c, pile), to, TRICK_PAUSE_MS + i * CARD_GAP, { flipToBack: true, ...(lands ? { latent: true as const } : {}) });
+    });
+    for (const f of this.flights.slice(0, earlier)) {
+      if (f.to.k === 'card' && f.to.fallback.k === 'pile' && f.to.fallback.id === pile && f.card !== null && cards.includes(f.card) && !f.showcase) {
+        const end = f.delay + (f.defer ?? 0) + (f.duration ?? CARD_FLIGHT_MS) + (f.linger ?? 0);
+        if (start > end) f.linger = (f.linger ?? 0) + (start - end);
+      }
+    }
+    this.slots.delete(pile);
+    this.landed.delete(pile);
   }
   /** Lähde omalle paikalle: itse kortti kädessä (tarkka sijainti), muille paikan avatar. */
   src(player: number, card: string | null): Anchor {
@@ -131,7 +209,8 @@ class Builder {
   }
   /** Pöydän kortti tai pinon kortti: tarkka sijainti jos näkyvissä, muuten pino. */
   at(card: string, pile: string): Anchor {
-    return { k: 'card', card, fallback: pileAt(pile) };
+    const slot = this.landed.get(pile)?.get(card);
+    return { k: 'card', card, fallback: pileAt(pile), ...(slot !== undefined ? { slot } : {}) };
   }
   has(id: string): boolean {
     return this.ctx.pileIds.includes(id);
@@ -228,7 +307,7 @@ function kasinoEvent(ev: GameEvent, b: Builder): void {
       return;
     }
     case 'trail':
-      if (p !== undefined) for (const c of cards) b.add(c, b.src(p, c), pileAt('table'));
+      if (p !== undefined) b.play(p, cards.map((c) => ({ card: c, from: b.src(p, c) })), 'table');
       return;
     case 'build': {
       if (p === undefined) return;
@@ -237,9 +316,14 @@ function kasinoEvent(ev: GameEvent, b: Builder): void {
       for (const t of take) b.add(t, b.at(t, 'table'), to);
       return;
     }
-    case 'buildIncrease':
-      if (p !== undefined) for (const c of cards) b.add(c, b.src(p, c), pileAt(`build-${p}`));
+    case 'buildIncrease': {
+      if (p === undefined) return;
+      // Rakennelman omistus siirtyy korottajalle vasta tapahtuman jälkeen: kortti lentää korotettavaan (`onto`) rakennelmaan.
+      const onto = int(ev.onto);
+      const target = onto !== undefined && (b.has(`build-${onto}`) || !b.has(`build-${p}`)) ? `build-${onto}` : `build-${p}`;
+      for (const c of cards) b.add(c, b.src(p, c), pileAt(target));
       return;
+    }
     case 'sweepRest':
       if (p !== undefined) for (const c of cards) b.add(c, b.at(c, 'table'), takenAnchor(b, p));
       return;
@@ -252,7 +336,7 @@ function kasinoEvent(ev: GameEvent, b: Builder): void {
     case 'newDeal':
     case 'newRound': {
       const tableCards = Array.isArray(ev.table) ? ev.table.filter(isCardStr) : [];
-      for (const c of tableCards.slice(0, MAX_BACKS * 2)) b.add(c, { k: 'deck' }, pileAt('table'));
+      for (const c of tableCards.slice(0, MAX_BACKS * 2)) b.add(c, { k: 'deck' }, b.land(c, 'table'), undefined, true);
       return;
     }
     default:
@@ -270,26 +354,45 @@ function paskahousuEvent(ev: GameEvent, b: Builder, ctx: FlightCtx): void {
       const c = cards[0];
       if (p === undefined || c === undefined) return;
       const hiddenPile = `hidden-${p}`;
+      if (ev.fromDeck !== true && ev.hidden !== true) {
+        // Valepaskan epäily: paljastetut kortit käännetään pinon päällä näkyviin hetkeksi, ennen nostoa tai kaatoa.
+        const shown = cards.slice(0, MAX_BACKS * 2);
+        shown.forEach((rc, i) => {
+          b.addAt(rc, pileAt('pile'), pileAt('pile'), i * CARD_GAP, {
+            flip: true,
+            duration: SHOW_IN_MS + 140,
+            linger: REVEAL_SHOW_MS,
+            toOffset: { x: (i - (shown.length - 1) / 2) * 30, y: -34 },
+            noArrival: true,
+          });
+        });
+        return;
+      }
       const from: Anchor = ev.fromDeck === true ? { k: 'deck' } : ev.hidden === true && b.has(hiddenPile) ? pileAt(hiddenPile) : seatAt(p);
-      if (ev.fromDeck !== true && ev.hidden !== true) return;
-      b.add(c, from, pileAt('pile'), undefined, true);
+      b.add(c, from, b.land(c, 'pile'), undefined, true);
       b.revealed = { card: c, player: p };
       return;
     }
     case 'play': {
       if (p === undefined) return;
       if (ev.faceDown === true || cards.length === 0) {
-        b.backs(n ?? 1, seatAt(p), pileAt('pile'));
+        const k = Math.min(n ?? 1, MAX_BACKS);
+        b.play(p, Array.from({ length: k }, () => ({ card: null, from: seatAt(p) })), 'pile');
         return;
       }
+      const items: { card: string; from: Anchor }[] = [];
       for (const c of cards) {
         // Paljastettu kortti on jo lentänyt pinoon.
         if (b.revealed && b.revealed.player === p && b.revealed.card === c) {
           b.revealed = null;
           continue;
         }
-        b.add(c, b.src(p, c), pileAt('pile'));
+        // Avoimesta pöytäkortista lyönti lähtee pelaajan omasta pöytäpinosta (ei avatarista / käden keskeltä).
+        const tableId = `table-${p}`;
+        const fromTable = ctx.prev?.piles.find((x) => x.id === tableId)?.cards.includes(c) === true;
+        items.push({ card: c, from: fromTable ? b.at(c, tableId) : b.src(p, c) });
       }
+      if (items.length > 0) b.play(p, items, 'pile');
       return;
     }
     case 'draw':
@@ -311,8 +414,11 @@ function paskahousuEvent(ev: GameEvent, b: Builder, ctx: FlightCtx): void {
       // Paljastettu kortti kuuluu nostettuun määrään (pino + kortti), mutta ei ole edellisen näkymän pinossa.
       // Paljastuksen jälkeen nosto lykätään, jotta paljastettu kortti ehtii laskeutua pinon päälle ja jäädä hetkeksi näkyviin.
       const defer = rev ? REVEAL_PICKUP_DEFER_MS : undefined;
+      const before = b.flights.length;
       for (const c of prevTail(ctx.prev, 'pile', rev ? Math.max(0, (n ?? 0) - 1) : (n ?? 0))) b.add(c, pileAt('pile'), seatAt(p), defer);
       if (rev) b.add(rev, b.at(rev, 'pile'), seatAt(p), defer);
+      // Koko nostettu määrä kuuluu selitettyihin kortteihin, vaikka lentoja rajataan (F13).
+      if (p !== ctx.mySeat && n !== undefined) b.credit(p, n - (b.flights.length - before));
       return;
     }
     case 'swap': {
@@ -332,12 +438,13 @@ function ristikontraEvent(ev: GameEvent, b: Builder, ctx: FlightCtx): void {
   switch (ev.type) {
     case 'play':
       if (p === undefined) return;
-      for (const c of cards) b.add(c, ev.fromDeck === true ? { k: 'deck' } : b.src(p, c), pileAt('trick'));
+      if (ev.fromDeck === true) for (const c of cards) b.add(c, { k: 'deck' }, b.land(c, 'trick'), undefined, true);
+      else b.play(p, cards.map((c) => ({ card: c, from: b.src(p, c) })), 'trick');
       return;
     case 'trickWon': {
       const team = int(ev.team) ?? 0;
       const to = b.has(`won${team}`) ? pileAt(`won${team}`) : p !== undefined ? seatAt(p) : { k: 'center' as const };
-      for (const c of cards) b.add(c, b.at(c, 'trick'), to);
+      b.collect(cards, 'trick', to);
       return;
     }
     case 'draw':
@@ -355,7 +462,7 @@ function ristiseiskaEvent(ev: GameEvent, b: Builder, covered: Set<string>): void
   const cards = cardList(ev);
   switch (ev.type) {
     case 'play':
-      if (p !== undefined) for (const c of cards) b.add(c, b.src(p, c), pileAt(`row-${c.slice(-1)}`));
+      if (p !== undefined) for (const c of cards) b.play(p, [{ card: c, from: b.src(p, c) }], `row-${c.slice(-1)}`);
       return;
     case 'give': {
       const to = int(ev.to);
@@ -388,7 +495,7 @@ function seiskanvaihtoEvent(ev: GameEvent, b: Builder, ctx: FlightCtx): void {
   switch (ev.type) {
     case 'play':
     case 'seven':
-      if (p !== undefined) for (const c of cards) b.add(c, b.src(p, c), pileAt('discard'));
+      if (p !== undefined) b.play(p, cards.map((c) => ({ card: c, from: b.src(p, c) })), 'discard');
       return;
     case 'draw':
       if (p !== undefined && p !== ctx.mySeat) b.backs(n ?? 1, { k: 'deck' }, seatAt(p));
@@ -411,18 +518,19 @@ function marjapussiEvent(ev: GameEvent, b: Builder, ctx: FlightCtx): void {
   const cards = cardList(ev);
   switch (ev.type) {
     case 'play':
-      if (p !== undefined) for (const c of cards) b.add(c, b.src(p, c), pileAt('trick'));
+      if (p !== undefined) b.play(p, cards.map((c) => ({ card: c, from: b.src(p, c) })), 'trick');
       return;
     case 'trick': {
       const w = int(ev.winner);
       if (w === undefined) return;
-      const team = ctx.numPlayers === 4 ? w % 2 : w;
+      // Vanhoissa lokeissa ei ole `team`-kenttää: 4 pelaajaa = winner % 2, 3 pelaajaa = winner.
+      const team = int(ev.team) ?? (ctx.numPlayers === 4 ? w % 2 : w);
       const to = b.has(`taken${team}`) ? pileAt(`taken${team}`) : seatAt(w);
-      for (const c of cards) b.add(c, b.at(c, 'trick'), to);
+      b.collect(cards, 'trick', to);
       return;
     }
     case 'hand':
-      if (p !== undefined) for (const c of cards.slice(0, MAX_BACKS * 2)) b.add(c, { k: 'center' }, seatAt(p));
+      if (p !== undefined) for (const c of cards.slice(0, MAX_BACKS * 2)) b.add(c, { k: 'deck' }, seatAt(p));
       return;
     default:
   }
@@ -433,13 +541,22 @@ function raminaEvent(ev: GameEvent, b: Builder, ctx: FlightCtx): void {
   const cards = cardList(ev);
   switch (ev.type) {
     case 'play':
-      if (p !== undefined) for (const c of cards) b.add(c, b.src(p, c), pileAt('trick'));
+      if (p === undefined) return;
+      b.trickPlays.push(...cards);
+      b.play(p, cards.map((c) => ({ card: c, from: b.src(p, c) })), 'trick');
       return;
     case 'trickWon': {
       if (p === undefined) return;
-      const prevTrick = ctx.prev?.piles.find((x) => x.id === 'trick')?.cards ?? [];
-      const faces = prevTrick.length > 0 ? prevTrick : [null];
-      for (const c of faces) b.add(c, c ? b.at(c, 'trick') : pileAt('trick'), seatAt(p));
+      // Kaikki tikin kortit lyöntijärjestyksessä (`cards`); vanhoissa lokeissa edellisen näkymän tikki + tämän erän lyönnit.
+      let trick = cardList(ev);
+      if (!Array.isArray(ev.cards)) {
+        const prevTrick = ctx.prev?.piles.find((x) => x.id === 'trick')?.cards ?? [];
+        trick = [...new Set([...prevTrick, ...b.trickPlays, ...(isCardStr(ev.card) ? [ev.card] : [])])];
+      }
+      b.trickPlays = [];
+      // Voittaja: muu pelaaja = hänen paikkansa; oma voitto = oma voittopino (jos näkymässä).
+      const to = p === ctx.mySeat && b.has('won') ? pileAt('won') : seatAt(p);
+      b.collect(trick, 'trick', to);
       return;
     }
     case 'takeTrump':
@@ -450,6 +567,10 @@ function raminaEvent(ev: GameEvent, b: Builder, ctx: FlightCtx): void {
       return;
     case 'draw':
       if (p !== undefined) for (const c of cards) b.add(c, { k: 'deck' }, seatAt(p));
+      return;
+    case 'drawCount':
+      // Julkinen määrätapahtuma vaihdon korvaavasta nostosta; nostaja itse saa yksityisen `draw`-tapahtuman (ei tuplaa).
+      if (p !== undefined && p !== ctx.mySeat) b.backs(int(ev.count) ?? 1, { k: 'deck' }, seatAt(p));
       return;
     default:
   }
@@ -492,9 +613,8 @@ export function deriveFlights(events: readonly GameEvent[], ctx: FlightCtx): Der
   return { flights: b.flights, pulses: [...pulses], intoSeat: b.intoSeat };
 }
 
-/** Uuden Paskahousu-pöydän aloitusjako: viisi selkäkorttia poistoon, sitten kädet paikoille. */
-export function initialDealFlights(view: BaseView, game: string): Flight[] {
-  if (game !== 'paskahousu' || view.phase === 'finished') return [];
+/** Paskahousun aloitusjako: viisi selkäkorttia poistoon, sitten kädet paikoille. */
+function paskahousuDeal(view: BaseView): Flight[] {
   const removed = view.piles.find((p) => p.id === 'removed')?.count ?? 0;
   if (removed !== 5) return [];
   const out: Flight[] = [];
@@ -513,19 +633,56 @@ export function initialDealFlights(view: BaseView, game: string): Flight[] {
 }
 
 /**
+ * Uuden pelin (pöydän avaus ilman tapahtumia tai Uusi peli) aloitusjako: pöydän avokortit pakasta pinoon, sitten
+ * kädet pakasta paikoille kierroksittain (yksi kortti kerrallaan jokaiselle). Oma käsi lentää kuvapuoli ylöspäin,
+ * jos näkymä kertoo kortit (`hand`), muut selkäpuolina. Ei pakkaa: lähtö on pöydän keskusta (ankkurin varapolku).
+ */
+export function initialDealFlights(view: BaseView, game: string, mySeat: number | null = null): Flight[] {
+  if (view.phase === 'finished') return [];
+  if (game === 'paskahousu') return paskahousuDeal(view);
+  const out: Flight[] = [];
+  let cursor = 0;
+  const table = view.piles.find((p) => p.id === 'table');
+  for (const c of (table?.cards ?? []).slice(0, MAX_BACKS * 2)) {
+    out.push({ card: c, from: { k: 'deck' }, to: { k: 'card', card: c, fallback: pileAt('table') }, delay: cursor, flip: true });
+    cursor += INITIAL_GAP;
+  }
+  if (out.length > 0) cursor += CARD_FLIGHT_MS / 2;
+  const own = (view as { hand?: unknown }).hand;
+  const myCards = Array.isArray(own) ? own.filter(isCardStr) : [];
+  const rounds = Math.min(INITIAL_PER_SEAT, Math.max(0, ...view.players.map((p) => p.handCount)));
+  for (let round = 0; round < rounds; round++) {
+    for (let seat = 0; seat < view.players.length; seat++) {
+      if (view.players[seat].handCount <= round) continue;
+      const card = seat === mySeat ? (myCards[round] ?? null) : null;
+      out.push({ card, from: { k: 'deck' }, to: seatAt(seat), delay: cursor, ...(card ? { flip: true as const } : {}) });
+      cursor += INITIAL_GAP;
+    }
+  }
+  return out;
+}
+
+/**
  * Jaossa ja muissa tilanteissa, joista muut kuin oma paikka eivät saa tapahtumaa (visibleTo), kädenkoon kasvu
  * näkymässä kertoo korttien tulleen: selkäpuolet pakasta paikalle. `explained` = tapahtumilla jo selitetyt kortit.
  */
 export function handGrowthFlights(prev: BaseView | null, next: BaseView, mySeat: number | null, explained: Record<number, number>): Flight[] {
   if (!prev) return [];
-  const out: Flight[] = [];
+  const grownBy = new Map<number, number>();
   next.players.forEach((pv, seat) => {
     if (seat === mySeat) return;
     const before = prev.players[seat]?.handCount;
     if (before === undefined) return;
     const grown = pv.handCount - before - (explained[seat] ?? 0);
     if (grown <= 0 || grown > 12) return;
-    for (let i = 0; i < Math.min(grown, MAX_BACKS); i++) out.push({ card: null, from: { k: 'deck' }, to: seatAt(seat), delay: i * CARD_GAP });
+    grownBy.set(seat, Math.min(grown, MAX_BACKS));
   });
+  // Kierroksittain: yksi kortti kerrallaan jokaiselle paikalle (kuten oikea jako).
+  const out: Flight[] = [];
+  for (let round = 0; round < MAX_BACKS; round++) {
+    for (const [seat, n] of grownBy) {
+      if (n > round) out.push({ card: null, from: { k: 'deck' }, to: seatAt(seat), delay: out.length * CARD_GAP });
+    }
+  }
   return out;
 }

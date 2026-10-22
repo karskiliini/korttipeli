@@ -22,10 +22,15 @@ enum FlightAnchors {
     static func key(_ e: FlightEndpoint, mySeat: Int?) -> [String] {
         switch e {
         case .seat(let i): return i == mySeat ? ["hand", "seat:\(i)", "center"] : ["seat:\(i)", "center"]
+        case .seatAvatar(let i), .seatShow(let i): return ["seat:\(i)", "center"]
         case .pile(let id): return ["pile:\(id)", "center"]
+        case .card(let card, let fallback): return ["card:\(card.code)"] + key(fallback, mySeat: mySeat)
         case .center: return ["center"]
         }
     }
+
+    /// Lyöntinäytön paikka: lyöjän paikan ja pöydän keskustan välissä.
+    static let showFraction: CGFloat = 0.4
 }
 
 // MARK: Näkymät
@@ -35,10 +40,13 @@ final class FlightRects {
     private var cur: [String: CGRect] = [:]
     private var prev: [String: CGRect] = [:]
     private var changedAt: [String: Date] = [:]
+    /// Ankkurit, jotka ovat näkymässä juuri nyt (kadonneen ankkurin viimeinen paikka säilyy lähteeksi).
+    private var present: Set<String> = []
     /// Edellinen paikka kelpaa lähteeksi näin kauan muutoksen jälkeen.
     static let memory: TimeInterval = 0.4
 
     func update(_ rects: [String: CGRect], now: Date = Date()) {
+        present = Set(rects.keys)
         for (k, v) in rects where cur[k] != v {
             prev[k] = cur[k] ?? v
             cur[k] = v
@@ -46,12 +54,17 @@ final class FlightRects {
         }
     }
 
+    /// Lähtöpaikka. Kortin ankkuri säilyy muistissa, vaikka kortti on jo poistunut näkymästä (uusi näkymä ehtii ennen lentoa).
     func source(_ k: String, now: Date = Date()) -> CGRect? {
         if let p = prev[k], let t = changedAt[k], now.timeIntervalSince(t) < Self.memory { return p }
         return cur[k]
     }
 
-    func target(_ k: String) -> CGRect? { cur[k] }
+    /// Kohde. Kortin ankkuri kelpaa vain, kun kortti on näkymässä (muuten vanhentunut paikka veisi väärään kohtaan).
+    func target(_ k: String) -> CGRect? {
+        if k.hasPrefix("card:"), !present.contains(k) { return nil }
+        return cur[k]
+    }
 }
 
 /// Pöydän päälle piirrettävä kerros: kaikki aktiiviset lentoerät. Ei estä syötettä.
@@ -88,11 +101,20 @@ struct FlightOverlay: View {
     }
 
     private func point(_ e: FlightEndpoint, source: Bool) -> CGPoint? {
+        if case .seatShow(let i) = e {
+            guard let seat = rect("seat:\(i)", source: source), let mid = rect("center", source: source) else {
+                return point(.seatAvatar(i), source: source)
+            }
+            let f = FlightAnchors.showFraction
+            return CGPoint(x: seat.midX + (mid.midX - seat.midX) * f, y: seat.midY + (mid.midY - seat.midY) * f)
+        }
         for k in FlightAnchors.key(e, mySeat: mySeat) {
-            if let r = source ? rects.source(k) : rects.target(k) { return CGPoint(x: r.midX, y: r.midY) }
+            if let r = rect(k, source: source) { return CGPoint(x: r.midX, y: r.midY) }
         }
         return nil
     }
+
+    private func rect(_ k: String, source: Bool) -> CGRect? { source ? rects.source(k) : rects.target(k) }
 
     private func shifted(_ point: CGPoint, _ offset: FlightOffset) -> CGPoint {
         CGPoint(x: point.x + offset.x, y: point.y + offset.y)
@@ -127,6 +149,15 @@ struct FlyingCardView: View {
                                     .opacity(flipAngle < 90 ? 0 : 1)
                             }
                             .rotation3DEffect(.degrees(flipAngle), axis: (x: 0, y: 1, z: 0))
+                        } else if flight.flipToBack {
+                            // Tikin keräys: alussa kasvot, puolivälistä selkäpuoli (nurin kääntö kääntöpakkaan).
+                            ZStack {
+                                CardFaceView(card: card, width: width, finnishIndex: finnishIndex).opacity(flipAngle < 90 ? 1 : 0)
+                                CardBackView(width: width)
+                                    .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
+                                    .opacity(flipAngle < 90 ? 0 : 1)
+                            }
+                            .rotation3DEffect(.degrees(flipAngle), axis: (x: 0, y: 1, z: 0))
                         } else {
                             CardFaceView(card: card, width: width, finnishIndex: finnishIndex)
                         }
@@ -147,7 +178,7 @@ struct FlyingCardView: View {
                 }
             }
         }
-        .scaleEffect(phase == 2 ? (flight.emphasis ? 1.0 : 0.8) : 1.1)
+        .scaleEffect(phase == 2 ? (flight.endScale ?? (flight.emphasis ? 1.0 : 0.8)) : flight.startScale)
         .position(phase >= 2 ? to : (frozenFrom ?? from))
         .opacity(phase == 1 || phase == 2 ? 1 : 0)
         .allowsHitTesting(false)
@@ -160,7 +191,7 @@ struct FlyingCardView: View {
             try? await Task.sleep(for: .milliseconds(30))
             withAnimation(.easeInOut(duration: flight.duration)) {
                 phase = 2
-                if flight.flip { flipAngle = 180 }
+                if flight.flip || flight.flipToBack { flipAngle = 180 }
             }
             try? await Task.sleep(for: .seconds(flight.duration + flight.linger))
             phase = 3
@@ -170,25 +201,60 @@ struct FlyingCardView: View {
 }
 
 /// Kortit, jotka ovat vielä lentämässä kohteeseensa: kohdepino/käsi piilottaa ne (opacity 0) kunnes lento laskeutuu.
+/// Lisäksi saapumattomien korttien määrä pinoa ja paikkaa kohti, jotta pinon paksuus ja vastustajan viuhka eivät kasva
+/// ennen kuin kortit ovat perillä.
 struct HiddenArrivals: Equatable, Sendable {
     /// Pinon tunniste (tai "hand") -> piilotettavat kortit.
     var cards: [String: Set<Card>] = [:]
+    /// Pinon tunniste -> vielä saapumatta olevien korttien määrä (myös selkäpuoliset).
+    var pending: [String: Int] = [:]
+    /// Vastustajan paikka -> vielä saapumatta olevat kortit (viuhkan koko = käden koko - tämä).
+    var pendingSeats: [Int: Int] = [:]
 
-    func isHidden(_ card: Card, in key: String) -> Bool { cards[key]?.contains(card) == true }
+    func isHidden(_ card: Card, in key: String) -> Bool {
+        if cards[key]?.contains(card) == true { return true }
+        // Rakennelman omistaja vaihtuu korotuksessa: kortti voi saapua toisen nimiseen rakennelmapinoon.
+        return key.hasPrefix("build-") && cards["build-*"]?.contains(card) == true
+    }
+
+    /// Pinon piilotettujen korttien määrä (pinon näkyvistä korteista).
+    func hiddenCount(in key: String, among visible: [Card]) -> Int {
+        visible.filter { isHidden($0, in: key) }.count
+    }
+
+    /// Selkäpuolina saapuvat kortit: saapumattomat miinus ne, jotka näkyvät pinossa piilotettuina kuvina.
+    func pendingBack(in key: String, among visible: [Card]) -> Int {
+        max(0, (pending[key] ?? 0) - hiddenCount(in: key, among: visible))
+    }
+
+    /// Pitojen purkamat kortit (esim. tikistä lähteneet) piilotetaan pinosta lennon alkaessa.
+    func merging(gone: [String: Set<Card>]) -> HiddenArrivals {
+        var r = self
+        for (k, v) in gone { r.cards[k, default: []].formUnion(v) }
+        return r
+    }
 
     static func make(batches: [FlightBatch], landed: Set<String>, mySeat: Int?) -> HiddenArrivals {
-        var d: [String: Set<Card>] = [:]
+        var d = HiddenArrivals()
         for b in batches {
             for f in b.flights where !landed.contains(landedKey(b.id, f.id)) {
-                guard let card = f.card else { continue }
-                switch f.to {
-                case .pile(let id): d[id, default: []].insert(card)
-                case .seat(let s) where s == mySeat: d["hand", default: []].insert(card)
-                default: break
+                if let id = f.to.pileID {
+                    if let card = f.card {
+                        d.cards[id, default: []].insert(card)
+                        if id.hasPrefix("build-") { d.cards["build-*", default: []].insert(card) }
+                    }
+                    // Poistopakan näytetty määrä hoidetaan kaadon omalla logiikalla (`BurnLogic.displayed`).
+                    if id != "removed" { d.pending[id, default: 0] += 1 }
+                } else if case .seat(let s) = f.to {
+                    if s == mySeat {
+                        if let card = f.card { d.cards["hand", default: []].insert(card) }
+                    } else {
+                        d.pendingSeats[s, default: 0] += 1
+                    }
                 }
             }
         }
-        return HiddenArrivals(cards: d)
+        return d
     }
 
     static func landedKey(_ batch: Int, _ flight: Int) -> String { "\(batch)-\(flight)" }

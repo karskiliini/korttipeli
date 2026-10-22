@@ -29,9 +29,11 @@ enum DeckStack {
 struct CapturedPileStack: View {
     let pile: PileView
     var width: CGFloat = 30
+    @Environment(\.hiddenArrivals) private var hiddenArrivals
 
     var body: some View {
-        let layers = CapturedPileLayout.layers(count: pile.count)
+        // Vielä lentämässä olevat kortit eivät kasvata pinoa ennen laskeutumista.
+        let layers = CapturedPileLayout.layers(count: pile.count - hiddenArrivals.pendingBack(in: pile.id, among: []))
         ZStack {
             Color.clear.frame(width: width + 14, height: width * 1.4 + 14)
             ForEach(0..<layers, id: \.self) { index in

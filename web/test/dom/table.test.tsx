@@ -188,7 +188,7 @@ describe('TableScreen', () => {
       expect(flights).toHaveLength(1);
       expect(flights[0]).toHaveClass('flip');
       expect(flights[0]).toHaveAttribute('data-card', '4S');
-      expect(flights[0].style.transform).toBe('translate(47px, 209.8px)');
+      expect(flights[0].style.transform).toBe('translate(47px, 209.8px) scale(1)');
       expect([...flights[0].querySelectorAll('img')].map((img) => img.getAttribute('src'))).toEqual([
         '/cards/standard/4S.svg', '/cards/standard/back.svg',
       ]);

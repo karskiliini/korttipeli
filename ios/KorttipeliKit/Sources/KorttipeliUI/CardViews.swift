@@ -134,7 +134,8 @@ struct PileStackView: View {
 
     var body: some View {
         let visible = pile.visibleCards
-        let hiddenCount = max(0, pile.count - visible.count)
+        // Pinoon vielä lentämässä olevat selkäpuoliset kortit eivät kasvata pinon paksuutta ennen laskeutumista.
+        let hiddenCount = max(0, pile.count - visible.count - hiddenArrivals.pendingBack(in: pile.id, among: visible))
         let isDeck = DeckStack.isDeck(pile)
         VStack(spacing: 3) {
             if showsLabel {
@@ -227,6 +228,7 @@ struct PileStackView: View {
                             RoundedRectangle(cornerRadius: cardWidth * 0.1, style: .continuous).strokeBorder(Color.yellow, lineWidth: 3)
                         }
                     }
+                    .flightAnchor("card:\(pair.1.code)")
                     .opacity(hiddenArrivals.isHidden(pair.1, in: pile.id) ? 0 : 1)
                     .cardMatch(id: pair.0, in: namespace)
                     .offset(x: CGFloat(i) * step, y: isSel || mark == .taken ? -cardWidth * 0.25 : 0)
@@ -252,6 +254,7 @@ struct PileStackView: View {
                             RoundedRectangle(cornerRadius: cw * 0.1, style: .continuous).strokeBorder(Color.yellow, lineWidth: 3)
                         }
                     }
+                    .flightAnchor("card:\(pair.1.code)")
                     .opacity(hiddenArrivals.isHidden(pair.1, in: pile.id) ? 0 : 1)
                     .cardMatch(id: pair.0, in: namespace)
                     .offset(x: CGFloat(i % cols) * (cw + gap), y: (CGFloat(i / cols) * (cw * 1.4 + gap)) + (mark == .taken ? -cw * 0.2 : 0))
@@ -324,6 +327,7 @@ struct PileRowView: View {
                 }
                 ForEach(Array(zip(ids, cards).enumerated()), id: \.element.0) { i, pair in
                     CardFaceView(card: pair.1, width: cardWidth, finnishIndex: finnishIndex)
+                        .flightAnchor("card:\(pair.1.code)")
                         .opacity(hiddenArrivals.isHidden(pair.1, in: pile.id) ? 0 : 1)
                         .cardMatch(id: pair.0, in: namespace)
                         .offset(x: CGFloat(i) * step)
