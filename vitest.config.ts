@@ -7,5 +7,7 @@ export default defineConfig({
     // Kevyt oletus: kannettavalla ajettaessa ei varata kaikkia ytimiä.
     maxWorkers: 2,
     minWorkers: 1,
+    // Satunnaispelitestit vievät kuormitetulla koneella (esim. Xcode käynnissä) yli 5 s:n oletuksen.
+    testTimeout: 30000,
   },
 });
