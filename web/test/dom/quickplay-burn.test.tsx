@@ -349,6 +349,27 @@ describe('Paskahousun kaatosarja (kaatoanimaatiot.md)', () => {
     expect(h.app.getState().sessions.t1.queue.current).toBeNull();
   });
 
+  it('valepaska: hyväksytty kaato (nurin olevat kortit) kootaan ja liu\'utetaan kuten muutkin (nippu piirtyy, pino tyhjenee)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const h = makeHarness();
+    // Valepaskan näkymässä nurin olevat kortit eivät ole pinon cards-listassa, vain count.
+    const faceDownView = (cards: string[], count: number) =>
+      view({
+        players: [{ handCount: 2, hand: ['7H', 'KD'] }, { handCount: 3 }, { handCount: 3 }],
+        piles: [{ id: 'deck', label: 'Pakka', cards: [], count: 20 }, { id: 'pile', label: 'Pino', cards, count }, { id: 'removed', label: 'Poistetut', cards: [], count: count }],
+      });
+    await open(h, faceDownView([], 3));
+    h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'accept', player: 0 }, { type: 'burn', player: 1, count: 3 }] } as never);
+    h.push({ type: 'game.view', tableId: 't1', seq: 5, view: faceDownView([], 0), turn: { activeSeats: [2], deadline: null } });
+    expect(screen.getByTestId('burn-banner')).toBeInTheDocument();
+    expect(screen.queryByTestId('burn-stack')).toBeNull();
+    advance(1000);
+    expect(screen.getByTestId('burn-stack')).toBeInTheDocument();
+    expect(document.querySelectorAll('.burn-card.faceDown').length).toBe(3);
+    advance(1500);
+    expect(screen.queryByTestId('burn-stack')).toBeNull();
+  });
+
   it('englanniksi "Burn!"', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     setLocale('en');

@@ -239,7 +239,8 @@ export function useFlights(args: {
     const seenBefore = seenView.current !== null;
     const prior = prevView.current;
     const reducedMotion = prefersReducedMotion();
-    const priorPile = uidsFor(prior?.piles.find((p) => p.id === 'pile')?.cards ?? []);
+    const priorPileView = prior?.piles.find((p) => p.id === 'pile');
+    const priorPile = uidsFor(paddedPileCards(priorPileView?.cards ?? [], priorPileView?.count ?? 0));
     let burnPlan: BurnPlan | null = null;
     if (fresh.length > 0) {
       const tl = buildTimeline({
@@ -277,9 +278,9 @@ export function useFlights(args: {
       at(plan.showAt, () => setBurn((cur) => (cur && cur.n === n ? { ...cur, phase: 'show' } : cur)));
       at(plan.gatherAt, () => {
         const root2 = root.current;
-        const cards = root2 ? measurePileCards(root2, 'pile') : [];
         const m = root2 ? snapshotRects(root2) : new Map<string, Rect>();
         const pileRect = m.get('pile:pile') ?? null;
+        const cards = stackCardsFor(root2 ? measurePileCards(root2, 'pile') : [], plan.pile, pileRect);
         setBurn((cur) => (cur && cur.n === n ? { ...cur, phase: 'gather', stack: { cards, center: pileRect, target: m.get('offTable') ?? null } } : cur));
       });
       at(plan.endAt, () => setBurn((cur) => (cur && cur.n === n ? null : cur)));
@@ -465,6 +466,17 @@ export function checkFlightBounds(f: Flight, from: Rect, to: Rect, cardRef: numb
   for (const [end, r] of [['from', from], ['to', to]] as const) {
     if (outOfViewport(r, vp, margin)) reportDev('out-of-bounds', { where: 'flight', card: f.card, end, rect: { cx: Math.round(r.cx), cy: Math.round(r.cy) }, viewport: vp });
   }
+}
+
+/** Pinon näkymä antaa vain näkyvät kortit (valepaskassa nurin olevat puuttuvat): puuttuvat täydennetään tuntemattomilla (null) pinon alle. */
+export function paddedPileCards(cards: readonly string[], count: number): (string | null)[] {
+  return [...Array.from({ length: Math.max(0, count - cards.length) }, () => null), ...cards];
+}
+
+/** Kaatonipun kortit: DOMista mitatut; jos pinon kortteja ei ole DOMissa (nurin olevat valepaskassa), suunnitelman kortit pinon paikalle. */
+export function stackCardsFor(measured: { uid: string; card: string | null; rect: Rect }[], plan: readonly BurnPileCard[], pileRect: Rect | null): { uid: string; card: string | null; rect: Rect }[] {
+  if (measured.length > 0 || !pileRect) return measured;
+  return plan.map((c) => ({ uid: c.uid, card: c.card, rect: pileRect }));
 }
 
 /** Pinon kortit uid-tunnuksin (`koodi#n`); null-kortti (tuntematon) saa tunnuksen `back#i`. */
