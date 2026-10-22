@@ -1996,12 +1996,6 @@ Päivitetty: 2026-10-22 12:50
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
 
-- [ ] **PÄÄTÖKSET kaatoanimaatioihin (käyttäjä 22.10. 21:34, vastaukset docs/kaatoanimaatiot.md §7 kysymyksiin):**
-  1. **KYLLÄ:** Paskahousun neljän samanarvoisen kaato/pito-valinnassa nosto pakasta siirretään valinnan JÄLKEEN (tehtävä T7). Uusi asetus/versio, vanhat replayt ennallaan.
-  2. **Kaatavan yhdistelmän näkymäaika ennen kokoamista on 2 s** (ei 1,5 s), mikä vastaa 15.10. sääntöä. Reduce Motion saa lyhentää.
-  3. **Kaadettu pino liukuu aina kohti kaatopakkaa.** Kaatopakalla on oma määritelty sijaintinsa, joka voi olla pöydän ulkopuolella (nykyinen päätös: poissa näkyvistä pöydän ulkopuolella). Suunta ei siis riipu kaatajasta eikä ole kiinteästi "oikealle", vaan se lasketaan kaatopakan sijainnista.
-  Poista nämä kolme kysymystä Avoimet kysymykset -osiosta ja päivitä docs/kaatoanimaatiot.md sekä SPEC §10.
-
 - [ ] **BUGI, KORKEA PRIORITEETTI (käyttäjä 22.10. 16:01): kun kaksi bottia pelaa Paskahousua peräkkäin, animaatiot menevät ristiin, kortit lentelevät sinne tänne ja kaikki tapahtuu kerralla ilman viiveitä.** Todennäköinen juurisyy myös katoileville korteille ja kaadon sotkulle. Vaatimukset (kaikki pelit):
   1. **Asiakkaan animaatiojono:** jokainen palvelimelta tuleva tapahtuma tai tilapäivitys animoidaan omana vaiheenaan jonossa. Seuraava vaihe alkaa vasta, kun edellinen on kokonaan valmis (lento, laskeutuminen, kaato, nosto pakasta, vuoron siirto). Uusi tila ei saa hypätä animaation yli. Näytetty tila päivitetään vaihe kerrallaan, ei suoraan uusimpaan.
   2. **Palvelimen bottitahti:** botti tekee siirtonsa vasta, kun edellisen siirron animaatioiden arvioitu kesto on kulunut, plus luonnollinen "miettimisviive" (esim. 0,6–1,4 s, satunnainen mutta deterministinen testeissä). Sama ajoitusmalli kuin automaattisissa pakkosiirroissa (autoMoveAt).
@@ -2013,6 +2007,15 @@ Päivitetty: 2026-10-22 12:50
   - **Laajennus (käyttäjä 15:59): kortit katoilevat muutenkin merkillisesti pöydässä.** Tee yleinen tarkistus: yksikään pöydällä, pinossa tai kädessä näkyvä kortti ei saa kadota tai välähtää tilapäivityksen, animaation alun tai lopun, uudelleenrenderöinnin tai React-avaimen vaihtumisen takia. Kortin näkyvyys vaihtuu vain, kun peli niin vaatii (kaato, nosto, kääntö). Lisää e2e- tai kuvasarjatesti, joka havaitsee välähdykset (esim. kortin elementti puuttuu framesta, jossa sen pitäisi näkyä).
   - **Laajennus (käyttäjä 15:59): välillä kortteja katoaa myös omasta kädestä eri peleissä.** Selvitä, katoaako kortti vain näkymästä (renderöinti, viuhkan asettelu, raahaus, lajittelu, nostoanimaation välitila) vai myös tilasta (palvelimen state ja asiakkaan state eri mieltä). Vertaa kättä palvelimen tilaan jokaisen siirron jälkeen DEV-tarkistuksella ja lokita poikkeamat. Korjaa juurisyy ja lisää regressiotesti.
 
+- [ ] **22.10. klo 22:15: seuraavaksi (sonnet):** kuvasarjat uudella T7-järjestyksellä (web filmstrip.mjs + iOS-simulaattori:
+  four-multi, four-all, out-four, burn10, 2 bottia); iOS-bugi: four-all-skenaariossa pitkä Lyö-napin teksti ("Lyö risti-kuningas,
+  ruutu-kuningas, …") levittää pöytänäkymän ruutua leveämmäksi → pöytä rajautuu ja lento lähtee väärästä kohdasta.
+- **22.10. klo 22:15: kaatopäätökset (21:34) TOTEUTETTU ja mergetty:** T7 `refillAfterFourChoice` (9b338a6; legacy false),
+  `burn.showMs` 1400 (TS+Swift+vektorit), docs/kaatoanimaatiot.md §7 → päätetyt, SPEC §10; web kaatopakka-ankkuri
+  `web/src/game/tableLayout.ts` (1f80a13), iOS `FlightAnchors.discardPile` + `BurnPlan.slideVector` (04e0484); web-testien
+  ajoitus 1400 ms (af3bd8b). Mainissa: typecheck ok, JS 2006 ok (26 skip), Swift 382+31+44 ok. iOS-kuvasarja
+  (/tmp/kpios-2154, vanha moottorijärjestys): four-multi, four-all, out-four ja 2 bottia näyttävät kaadon oikein
+  (silmämääräisesti ~5 fps); ajuri 6735b77 toimii. Web burn10 1280/390 OK (/tmp/kpfs-burn10).
 - **22.10. klo 21:50: käynnissä (sonnet, omat worktreet):** (1) moottori T7 `refillAfterFourChoice` + `burn.showMs` 2 s
   (TS+Swift) + docs/SPEC §10; (2) web: kaadettu pino liukuu nimettyyn kaatopakka-ankkuriin; (3) iOS: sama + kuvasarjan
   uusinta (four-multi, four-all, out-four, 2 bottia) ajurikorjauksen 6735b77 jälkeen. Mergen jälkeen kuvasarjat uudelleen T7:n kanssa.
@@ -2260,10 +2263,6 @@ Päivitetty: 2026-10-22 12:50
 - Kasino: rakennuskasino toteutettu mutta piilotettu (`hidden`), koska säännöt ovat muistinvaraisia.
 
 ## Avoimet kysymykset
-- Kaatoanimaatiot (22.10., docs/kaatoanimaatiot.md §7): (1) T7: neljän sarjan kaato/pidä-valinnassa moottori nostaa pakasta
-  ennen valintaa — siirretäänkö nosto valinnan jälkeen (uusi asetus, vanhat uusinnat ennallaan)? Nyt asiakas noudattaa
-  palvelimen järjestystä. (2) Kaatavan yhdistelmän tauko: oletus ~1,5 s (vanha 15.10. sääntö sanoi 2 s) — kumpi?
-  (3) Kaadettu pino liukuu aina oikealle pois — vai poispäin kaatajasta?
 - Risti-seiska (22.10., ad67b43): (1) Antopelissä on erillinen `ask`-vaihe ennen kuin edeltäjä antaa kortin — riittääkö, vai
   siirtyykö antovalinta suoraan edeltäjälle? (2) Ottopelissä myös edeltäjä näkee otetun kortin (hän näkee kätensä muuttuvan) —
   ok? (3) Viitosen ehto on aina päällä, myös kun "kutonen ennen kasia" on pois — ok?
