@@ -8,9 +8,9 @@
 // - Tikki = yksi kierros: jokainen kortteja omaava pelaa täsmälleen yhden kortin. Pelaaja, jolla
 //   ei ole enää käsi- eikä pakkakortteja (pakan loputtua käsien koot voivat erota), ohitetaan;
 //   tällöin tikissä on alle 4 korttia. Peli päättyy, kun kenelläkään ei ole kortteja.
-// - Käsi täydennetään 6:een tikin päätyttyä (ei jokaisen kortin jälkeen): tikin voittajasta
-//   alkaen yksi kortti kerrallaan kierroksittain, kunnes kaikilla on 6 tai pakka loppuu.
-//   Pakasta pelaaja ("playFromDeck") ei saa täydennystä siitä siirrosta eli hänen kätensä
+// - Käsi täydennetään 6:een heti oman lyönnin jälkeen (käyttäjä 22.10.): lyöjä nostaa yhden
+//   kortin pakasta (jos pakkaa on) ennen kuin seuraava pelaaja lyö; 'play' -tapahtumaa seuraa
+//   heti 'draw' (vain lyöjälle) ja 'drawCount' (kaikille). Pakasta pelaaja ("playFromDeck") ei saa täydennystä siitä siirrosta eli hänen kätensä
 //   pysyy 6:ssa. Pakan päällimmäinen on taulukon viimeinen kortti; pelattu kortti tulee pöytään
 //   avoimena, mutta pakan järjestys ei näy näkymässä.
 // - Tikin voittaja: viimeksi pelannut, jonka kortin numero on sama kuin aloituskortin (aloittaja
@@ -504,6 +504,15 @@ function apply(
   s.trick.push({ player, card, fromDeck });
   events.push({ type: 'play', player, card, fromDeck });
 
+  // Täydennys heti oman lyönnin jälkeen (käyttäjä 22.10.): lyöjä nostaa yhden kortin ennen kuin
+  // seuraava pelaaja lyö. Pakasta pelattu kortti ei anna täydennystä (käsi on jo täysi).
+  if (!fromDeck && s.deck.length > 0 && s.hands[player].length < HAND_SIZE) {
+    const drawn = s.deck.pop() as Card;
+    s.hands[player] = sortCards([...s.hands[player], drawn]);
+    events.push({ type: 'draw', player, cards: [drawn], visibleTo: [player] });
+    events.push({ type: 'drawCount', player, count: 1 });
+  }
+
   const next = nextPlayer(s, (player + 1) % NUM_PLAYERS, s.trick.map((p) => p.player));
   if (next !== null) {
     s.turn = next;
@@ -516,26 +525,6 @@ function apply(
   s.tricks.push({ winner, cards });
   events.push({ type: 'trickWon', player: winner, team: teamOf(winner), cards, points: sumPoints(cards) });
   s.trick = [];
-
-  // Täydennys 6:een, voittajasta alkaen kortti kerrallaan.
-  const drawn: Card[][] = [[], [], [], []];
-  let progress = true;
-  while (s.deck.length > 0 && progress) {
-    progress = false;
-    for (let i = 0; i < NUM_PLAYERS && s.deck.length > 0; i++) {
-      const p = (winner + i) % NUM_PLAYERS;
-      if (s.hands[p].length + drawn[p].length < HAND_SIZE) {
-        drawn[p].push(s.deck.pop() as Card);
-        progress = true;
-      }
-    }
-  }
-  for (let p = 0; p < NUM_PLAYERS; p++) {
-    if (drawn[p].length === 0) continue;
-    s.hands[p] = sortCards([...s.hands[p], ...drawn[p]]);
-    events.push({ type: 'draw', player: p, cards: drawn[p], visibleTo: [p] });
-    events.push({ type: 'drawCount', player: p, count: drawn[p].length });
-  }
 
   const lead = nextPlayer(s, winner, []);
   if (lead === null) {

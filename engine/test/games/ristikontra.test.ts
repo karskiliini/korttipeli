@@ -167,30 +167,86 @@ describe('ristikontra: täydennys ja pakasta pelaaminen', () => {
     checkInvariants(G, s);
   });
 
-  it('täydennys ei ole kesken tikin', () => {
+  it('lyönti -> saman pelaajan nosto heti ennen seuraavaa lyöntiä; käden koko palautuu', () => {
     let s = start();
-    s = G.apply(s, 0, G.legalMoves(s, 0).find((m) => m.type === 'play')!).state;
-    expect(s.hands[0].length).toBe(5);
-    expect(s.deck.length).toBe(28);
+    for (let p = 0; p < 4; p++) {
+      const top = s.deck[s.deck.length - 1];
+      const r = G.apply(s, p, G.legalMoves(s, p).find((m) => m.type === 'play')!);
+      s = r.state;
+      const types = r.events.map((e) => e.type);
+      expect(types.slice(0, 3)).toEqual(['play', 'draw', 'drawCount']);
+      expect(r.events[1]).toMatchObject({ type: 'draw', player: p, cards: [top], visibleTo: [p] });
+      expect(r.events[2]).toMatchObject({ type: 'drawCount', player: p, count: 1 });
+      expect(s.hands[p].length).toBe(6);
+      expect(s.hands[p]).toContain(top);
+      expect(s.deck.length).toBe(27 - p);
+      if (p < 3) expect(s.turn).toBe(p + 1);
+      checkInvariants(G, s);
+    }
+    expect(s.tricks).toHaveLength(1);
   });
 
-  it('pakan loppuessa täydennys alkaa voittajasta ja pakka tyhjenee', () => {
+  it('nosto tapahtuu ennen trickWon-tapahtumaa viimeisellä lyönnillä', () => {
+    let s = start();
+    let events: ReturnType<typeof G.apply>['events'] = [];
+    for (let p = 0; p < 4; p++) {
+      const r = G.apply(s, p, G.legalMoves(s, p).find((m) => m.type === 'play')!);
+      s = r.state;
+      events = r.events;
+    }
+    expect(events.map((e) => e.type).slice(0, 4)).toEqual(['play', 'draw', 'drawCount', 'trickWon']);
+  });
+
+  it('pakan loppuessa nostaa se joka lyö ensin, loput jäävät ilman', () => {
     let s = build({
       hands: [['5C'], ['5D'], ['7S'], ['6H']].map((h, i) => [...h, ...(['2C', '3C', '4C', '8C', '9C'] as Card[]).map((c) => c).slice(0, 4).map((c, j) => (['2', '3', '4', '8'][j] + 'HDS'[i % 3]) as Card)]),
       deck: ['TC', 'JC'],
     });
-    // voittaja = 1 (5D vastaa 5C:tä viimeksi)
     s = play(s, 0, '5C');
+    expect(s.hands[0]).toContain('JC');
+    expect(s.hands[0].length).toBe(5);
+    expect(s.deck).toEqual(['TC']);
     s = play(s, 1, '5D');
+    expect(s.hands[1]).toContain('TC');
+    expect(s.deck).toEqual([]);
     s = play(s, 2, '7S');
     s = play(s, 3, '6H');
     expect(s.tricks[0].winner).toBe(1);
-    expect(s.deck).toEqual([]);
-    // voittajasta alkaen: paikka 1 saa päällimmäisen (JC), paikka 2 seuraavan (TC)
-    expect(s.hands[1]).toContain('JC');
-    expect(s.hands[2]).toContain('TC');
+    expect(s.hands[2].length).toBe(4);
     expect(s.hands[3].length).toBe(4);
-    expect(s.hands[0].length).toBe(4);
+    expect(s.hands[0].length).toBe(5);
+    expect(s.hands[1].length).toBe(5);
+  });
+
+  it('tyhjällä pakalla lyönti ei tuota nostotapahtumaa', () => {
+    const s = build({ hands: [['5C', '6C'], ['5D'], [], []] });
+    const r = G.apply(s, 0, { type: 'play', cards: ['5C'] });
+    expect(r.events.some((e) => e.type === 'draw' || e.type === 'drawCount')).toBe(false);
+  });
+
+  it('pakan viimeinen kortti nostetaan heti, jolloin seuraavalta ei voi enää pelata pakasta', () => {
+    let s = build({ hands: [['5C', '6C'], ['5D'], [], []], deck: ['KS'] });
+    s = play(s, 0, '5C');
+    expect(s.hands[0]).toContain('KS');
+    expect(s.deck).toEqual([]);
+    expect(G.legalMoves(s, 1).some((m) => m.type === 'playFromDeck')).toBe(false);
+  });
+
+  it('replay on deterministinen (sama siemen ja siirrot -> sama tila ja tapahtumat)', () => {
+    const run = () => {
+      let s = start({}, 7);
+      const evs: unknown[] = [];
+      while (s.phase !== 'finished') {
+        const p = s.turn as number;
+        const moves = G.legalMoves(s, p);
+        const m = moves[(s.deck.length + p) % moves.length];
+        const r = G.apply(s, p, m);
+        s = r.state;
+        evs.push(r.events);
+      }
+      return canonicalJson({ s, evs });
+    };
+    expect(run()).toBe(run());
   });
 
   it('playFromDeck pelaa pakan päällimmäisen sokkona eikä käsi täydenny', () => {
@@ -206,6 +262,7 @@ describe('ristikontra: täydennys ja pakasta pelaaminen', () => {
     for (const p of [1, 2, 3]) t = G.apply(t, p, G.legalMoves(t, p).find((m) => m.type === 'play')!).state;
     expect(t.hands.map((h) => h.length)).toEqual([6, 6, 6, 6]);
     expect(t.deck.length).toBe(27 - 3);
+    expect(t.hands[0]).toEqual(s.hands[0]);
   });
 
   it('playFromDeck on laiton kun pakka on tyhjä, ja siirtolistassa vain kun pakkaa on', () => {
@@ -548,7 +605,7 @@ describe('ristikontra: näkymä', () => {
       events = r.events;
     }
     const draws = events.filter((e) => e.type === 'draw');
-    expect(draws).toHaveLength(4);
+    expect(draws).toHaveLength(1);
     for (const d of draws) expect(d.visibleTo).toEqual([d.player]);
     for (const e of events.filter((e) => e.type === 'drawCount')) expect(e.visibleTo).toBeUndefined();
   });
