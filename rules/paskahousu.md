@@ -55,3 +55,7 @@
 
 ## Pelipakan kortit hajallaan (käyttäjä 22.10.)
 - BUGI: lyödyt kortit näkyvät, mutta liian siististi päällekkäin. Ne pitää heittää hieman hajalleen (SPEC §10 "Pelipakkaan heitetyt kortit"), jotta jokaisen näkyvän kortin erottaa toisistaan.
+
+
+## Kaato vasta kortin laskeuduttua (käyttäjä 22.10.)
+- BUGI: ässä lyötiin ja pino kaatui ennen kuin ässä oli ehtinyt pöydän keskelle. Kaato- tai nostoanimaatio alkaa vasta, kun lyöty kortti on laskeutunut pinoon kokonaan.
