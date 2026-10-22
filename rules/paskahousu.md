@@ -37,3 +37,10 @@
 ## Lyöntipakan tutkiminen (pöytäasetus `pileInspect`, SPEC §10)
 - **Oletus: POIS.** Säännöt eivät kerro saako pinoa selata (vain päällimmäinen kortti on näkyvissä), poistopakka on piilossa ja Valepaskassa pino on kuvapuoli alas. Epäselvä -> pois (avoin kysymys käyttäjälle).
 - Pelikohtainen oletus: `PILE_INSPECT_DEFAULTS` (shared/protocol); pöydän luoja voi ohittaa sen `table.create`-viestin kentällä `pileInspect`.
+
+## BUGI (käyttäjä 22.10. klo 14:39): nostokortti näkyy pakan päällä ennen kaatoa
+- Havainto: pelaaja kaatoi 10:llä. Näkyi "Kaato!", ja **samaan aikaan pakan päällimmäinen (pelaajalle tuleva) kortti avautui
+  näkyviin pakan päälle odottamaan**. Sitten animoitui kaato, ja vasta sen jälkeen nostokortti lensi pelaajalle.
+- Oikein: tapahtumat ovat tiukasti peräkkäin. 1) lyöty 10 laskeutuu, 2) "Kaato!" ja kaatoanimaatio loppuun asti, 3) vasta
+  sitten nostettava kortti lähtee pakasta (kuvapuoli alas, kääntyy vasta pelaajan kädessä tai lennon aikana vain pelaajalle) ja
+  ilmestyy käteen saapuessaan. Nostokortti ei saa näkyä pakan päällä etukäteen. Koskee kaikkia kaatoja ja nostoja.

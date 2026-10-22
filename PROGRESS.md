@@ -1995,6 +1995,9 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- **BUGI (käyttäjä 22.10. klo 14:39, Paskahousu): nostokortti näkyy ennen kaatoa.** 10:llä kaadettaessa pakasta tuleva kortti
+  avautui pakan päälle näkyviin ennen kaatoanimaatiota. Oikein: kaato valmiiksi -> sitten nosto pakasta käteen (ei etukäteen
+  näkyvissä). Animaatiojonon järjestys web + iOS, testi. Ks. rules/paskahousu.md ja SPEC.md §10.
 - **UUSI TEHTÄVÄ (käyttäjä 22.10. klo 14:37): nosto klikkaamalla pakkaa.** Seiskanvaihdossa (ja kaikissa nostopeleissä) pakan
   klikkaus/napautus nostaa kortin, pakka korostuu kun nosto sallittu, "Ota kortti" -nappi pois näkyvistä (saavutettavuus
   säilyy). Web + iOS, testi. Ks. SPEC.md §10 "Nosto klikkaamalla pakkaa".
