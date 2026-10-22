@@ -363,7 +363,7 @@ describe('Paskahousu: piilotettu poistopakka', () => {
       expect(document.querySelectorAll('[data-testid="flight"]')).toHaveLength(0);
       expect(screen.getByText('Kaato!')).toBeInTheDocument();
       expect(document.querySelector('[data-pile="removed"]')).toBeNull();
-      act(() => void vi.advanceTimersByTime(901));
+      act(() => void vi.advanceTimersByTime(1401));
       expect(screen.queryByText('Kaato!')).toBeNull();
       expect(screen.getByTestId('burn-stack')).toBeInTheDocument();
       act(() => void vi.advanceTimersByTime(1100));

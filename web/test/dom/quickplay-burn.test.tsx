@@ -335,13 +335,13 @@ describe('Paskahousun kaatosarja (kaatoanimaatiot.md)', () => {
     expect(document.querySelector('[data-pile="pile"] [data-pcard="TH"]')).toHaveClass('burn-hi');
     expect(pileCards()).toBe(3);
     expect(screen.queryByTestId('burn-stack')).toBeNull();
-    // Kokoaminen alkaa 900 ms näytön jälkeen (t = 2030): pino tyhjenee, nippu on lentokerroksessa; poistopinoa ei ole.
-    advance(900);
+    // Kokoaminen alkaa 1400 ms näytön jälkeen (t = 2530): pino tyhjenee, nippu on lentokerroksessa; poistopinoa ei ole.
+    advance(1400);
     expect(pileCards()).toBe(0);
     expect(screen.getByTestId('burn-stack')).toBeInTheDocument();
     expect(screen.queryByTestId('burn-banner')).toBeNull();
     expect(document.querySelector('[data-pile="removed"]')).toBeNull();
-    // Liuku päättyy (endAt = 3080): nippu pois, pino tyhjä.
+    // Liuku päättyy (endAt = 3580): nippu pois, pino tyhjä.
     advance(1200);
     expect(screen.queryByTestId('burn-stack')).toBeNull();
     expect(pileCards()).toBe(0);
@@ -363,7 +363,7 @@ describe('Paskahousun kaatosarja (kaatoanimaatiot.md)', () => {
     h.push({ type: 'game.view', tableId: 't1', seq: 5, view: faceDownView([], 0), turn: { activeSeats: [2], deadline: null } });
     expect(screen.getByTestId('burn-banner')).toBeInTheDocument();
     expect(screen.queryByTestId('burn-stack')).toBeNull();
-    advance(1000);
+    advance(1500);
     expect(screen.getByTestId('burn-stack')).toBeInTheDocument();
     expect(document.querySelectorAll('.burn-card.faceDown').length).toBe(3);
     advance(1500);
