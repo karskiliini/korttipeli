@@ -2007,11 +2007,11 @@ Päivitetty: 2026-10-22 12:50
 - [ ] **KAIKKIEN KAATOANIMAATIOIDEN SUUNNITTELU JA KORJAUS, Opus (käyttäjä 22.10. 15:51).** Laukaisija: Paskahousussa pelaaja kaatoi 4 jätkää ja animaatio oli "aivan hujan hajan". Tee ensin suunnitelma tiedostoon docs/kaatoanimaatiot.md ja toteuta se sitten. Kaatotapaukset ovat 10, ässä (jos kaataa), neljä samanarvoista (myös neljä ensimmäistä lyönnillä, joka täydentää neljän sarjan), useamman kortin yhtäaikainen lyönti ja vastaavat kaadot muissa peleissä. Jokaiselle tapaukselle suunnitellaan:
   1. Lyöty kortti tai kortit lentävät yksi kerrallaan (pieni porrastus), ja jokainen laskeutuu heitettynä.
   2. Pieni tauko, jotta kaatava yhdistelmä ehditään nähdä (esim. neljä jätkää hetken rinnakkain tai korostettuna).
-  3. Pino kootaan siististi yhdeksi pakaksi, käännetään selkä ylöspäin ja liu'utetaan poistopinoon (poistopino ei saa olla minkään pelaajan päällä, ks. bugi yllä).
+  3. Pino kootaan siististi yhdeksi pakaksi, käännetään selkä ylöspäin ja liu'utetaan pöydän ulkopuolelle pois näkyvistä (poistopinoa ei näytetä, käyttäjän päätös 22.10.).
   4. Vasta sitten nosto pakasta ja vuoron siirto.
   Mikään vaihe ei saa alkaa ennen kuin edellinen on valmis. Reduce Motion lyhentää vaiheita mutta säilyttää järjestyksen. Varmista kuvakaappauksilla (web + iOS) DEV-skenaarioilla jokaiselle tapaukselle ennen kuin merkitset valmiiksi. Ks. SPEC §10.
 
-- [ ] **BUGI (käyttäjä 22.10. 15:51): poistettujen korttien pino (kaadetut kortit) on yhden pelaajan istumapaikan/käden päällä.** Se ei saa peittää ketään pelaajaa, avataria eikä kättä millään istujamäärällä tai näyttökoolla. Väliaikainen ratkaisu: pieni pino nostopakan viereen pöydän keskialueelle, pois pelaajien tieltä. Tarkka paikka on kysytty käyttäjältä. Tarkista sama kaikista peleistä, joissa on poisto- tai tikkipinoja.
+- [ ] **BUGI (käyttäjä 22.10. 15:51): poistettujen korttien pino (kaadetut kortit) on yhden pelaajan istumapaikan/käden päällä.** Se ei saa peittää ketään pelaajaa, avataria eikä kättä millään istujamäärällä tai näyttökoolla. **PÄÄTÖS (käyttäjä 15:59): poistopinoa ei näytetä pöydällä lainkaan.** Kaadettu pino kootaan, käännetään ja liu'utetaan pöydän ulkopuolelle (häivytys reunan yli), minkä jälkeen se on poissa näkyvistä. Tarkista sama kaikista peleistä, joissa on poisto- tai tikkipinoja.
 
 - [ ] **BUGI (käyttäjä 22.10. 15:50): Paskahousu, pelaaja löi ässän ja pelipakka kaatui ennen kuin ässä oli ehtinyt animoitua pöydän keskelle.** Oikea järjestys on aina: lyöty kortti lentää ja laskeutuu pinoon kokonaan (myös yksittäiskortin käännä-suurenna-tauko-animaatio), vasta sitten kaato- tai nostoanimaatio, ja vasta sen jälkeen nosto pakasta. Pätee kaikkiin kaatoihin ja pinon nostoihin kaikissa peleissä. Ks. rules/paskahousu.md ja SPEC §10.
 

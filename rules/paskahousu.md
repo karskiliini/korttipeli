@@ -59,3 +59,7 @@
 
 ## Kaato vasta kortin laskeuduttua (käyttäjä 22.10.)
 - BUGI: ässä lyötiin ja pino kaatui ennen kuin ässä oli ehtinyt pöydän keskelle. Kaato- tai nostoanimaatio alkaa vasta, kun lyöty kortti on laskeutunut pinoon kokonaan.
+
+
+## Poistopino (käyttäjä 22.10.)
+- Kaadettuja kortteja ei näytetä pöydällä. Kaato liu'uttaa ne pöydän ulkopuolelle pois näkyvistä.

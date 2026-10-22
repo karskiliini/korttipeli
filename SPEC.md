@@ -247,3 +247,7 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
 ### Pakkosiirrot automaattisesti (käyttäjä 22.10. klo 14:41, yleinen periaate)
 - Kun pelaajan ainoa laillinen siirto on pakkosiirto (esim. Paskahousun pakkonosto), siirto tehdään automaattisesti 1,5 s
   kuluttua edellisen animaation päättymisestä, ellei pelaaja tee sitä itse. Palvelin ajastaa, sama siirtorajapinta.
+
+
+### Poistetut kortit (käyttäjä 22.10.)
+- Kaadetut tai poistetut kortit eivät jää pöydälle pinoksi. Ne kootaan, käännetään selkä ylöspäin ja liu'utetaan pöydän ulkopuolelle, jolloin ne katoavat näkyvistä.
