@@ -243,6 +243,7 @@ describe('Uusi peli ja Poistu', () => {
     await cb.waitFor((m) => m.type === 'game.view');
     cb.kick(tableId);
     await cb.waitFor((m) => m.type === 'game.over', 30000);
+    cb.autoplay = false; // oma käsi ei muutu uusinnassa ennen uudelleenkäynnistystä
     expect((await cb.request({ type: 'table.rematch', tableId })).type).toBe('ok');
     const v2 = await cb.waitFor((m) => m.type === 'game.view' && m.seq === 0 && cb.messages.filter((x) => x.type === 'game.view' && x.seq === 0).indexOf(m) === 1);
     expect(v2.view.activePlayers).toEqual([1]); // jakaja 0 -> paikka 1 aloittaa
@@ -252,7 +253,9 @@ describe('Uusi peli ja Poistu', () => {
     const s3 = await start({ store, botDelayMs: 100000 });
     const cc = await TestClient.connect(s3.server, a.token);
     const v3 = await cc.waitFor((m) => m.type === 'game.view');
-    expect(v3.view.activePlayers).toEqual(v2.view.activePlayers);
+    // Nopeat botit voivat ehtiä siirtää ennen sulkemista (kilpatilanne), joten vuoro voi olla edennyt paikalle 2;
+    // toiston oikeellisuus tarkistetaan omasta kädestä ja tallennetusta jakajasta.
+    expect([[1], [2]]).toContainEqual(v3.view.activePlayers);
     expect(v3.view.players[0].hand).toEqual(v2.view.players[0].hand);
     expect((await store.getGamesByTable(tableId))[1].dealer).toBe(0);
   }, 60000);
