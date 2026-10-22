@@ -169,9 +169,12 @@ struct PileStackView: View {
                         .zIndex(redKingReveal?.pileID == pile.id ? 1 : 0)
                 }
                 if visible.isEmpty && hiddenCount == 0 && !isDeck {
+                    // Heitetyn pinon tyhjä paikka on yhtä leveä kuin kasa: asettelu ei hypi kaadon (tai pinon tyhjenemisen) hetkellä.
+                    let slot = CardThrow.isThrownPile(pile.id) ? PileHeap.size(cardWidth: cardWidth) : CGSize(width: cardWidth, height: cardWidth * 1.4)
                     RoundedRectangle(cornerRadius: cardWidth * 0.1)
                         .strokeBorder(Color.white.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [3]))
                         .frame(width: cardWidth, height: cardWidth * 1.4)
+                        .frame(width: slot.width, height: slot.height)
                 }
                 visibleCards(visible)
             }

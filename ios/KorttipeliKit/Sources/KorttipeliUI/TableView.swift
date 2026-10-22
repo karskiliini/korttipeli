@@ -277,17 +277,17 @@ struct TableView: View {
             // "Kaato!" piirretään lentokerroksen päälle, ettei lentävä kortti peitä tekstiä.
             GeometryReader { geo in
                 if let tl = activeTimeline {
-                    if let plan = FrameComposer.bannerPlan(timeline: tl, t: frameT) {
-                        let r = anchors["center"].map { geo[$0] } ?? CGRect(origin: .zero, size: geo.size)
-                        BurnBanner(subtitle: plan.claimLabel.flatMap(Int.init).map { CardIndex.rankText(rank: $0, finnish: finnishIndex) })
-                            .id("\(tl.token)-\(plan.showAt)").position(x: r.midX, y: r.midY)
-                    }
                     if let plan = FrameComposer.spritePlan(timeline: tl, t: frameT),
                        let pr = anchors["pile:\(plan.pileID)"].map({ geo[$0] }), let c = anchors["center"].map({ geo[$0] }) {
                         let cw = min(TableLayout.cardWidth(forTable: c.size), 64)
                         BurnStackView(plan: plan, start: stepStart, pile: pr, cardWidth: cw,
                                       exit: FlightAnchors.offTable(center: c, canvas: geo.size, cardWidth: cw), finnishIndex: finnishIndex)
                             .id("\(tl.token)-\(plan.showAt)-sprite")
+                    }
+                    if let plan = FrameComposer.bannerPlan(timeline: tl, t: frameT) {
+                        let r = anchors["center"].map { geo[$0] } ?? CGRect(origin: .zero, size: geo.size)
+                        BurnBanner(subtitle: plan.claimLabel.flatMap(Int.init).map { CardIndex.rankText(rank: $0, finnish: finnishIndex) })
+                            .id("\(tl.token)-\(plan.showAt)").position(x: r.midX, y: r.midY)
                     }
                 }
                 if let notice = aceNotice {
