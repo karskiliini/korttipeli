@@ -16,7 +16,7 @@ Vain suunnitelma. Viitteet ovat muodossa `tiedosto:rivi` (HEAD f0c336c).
 
 - **Engine** (`engine/src/games/paskahousu.ts`):
   - `resolvePlay` (`:755-801`) tuottaa järjestyksen `play` → (`deadPile`) → `burn{count}` → `draw` + `drawn` (yksityinen) → (`out`).
-  - Neljä samaa valinnalla (`fourOfKindChoice`, oletus päällä): `play` → `draw`/`drawn`. Sitten lyöjän siirto `burnFour` (`:1264-1266`) → `burn`.
+  - Neljä samaa valinnalla (`fourOfKindChoice`, oletus päällä): `play` ilman nostoa. Sitten lyöjän siirto `burnFour` → `burn` → `draw`/`drawn`, tai `keepFour` → `draw`/`drawn` (`refillAfterFourChoice`, 22.10.). Legacy-asetuksella (`refillAfterFourChoice` false) nosto tulee jo `play`n jälkeen.
   - Ulospääsy neljännellä: `play` → `out` → `burn` (`:785-789`).
   - Valepaska: `accept` → `burn` (`:944-945`), tai epäily, joka osoittaa lyönnin rehelliseksi (`challenge` → `reveal` → …).
   - `tryDeck`: `reveal{fromDeck}` → `play` → `burn` → `draw` (`:1284-1290`). `playHidden`: `reveal{hidden}` → `play` → `burn` (`:1278-1282`).
@@ -28,7 +28,7 @@ Vain suunnitelma. Viitteet ovat muodossa `tiedosto:rivi` (HEAD f0c336c).
 - **iOS nyt:**
   - `BurnLogic.holdTime` 2,0 s (`ios/KorttipeliKit/Sources/KorttipeliUI/BurnHold.swift:14-63`) ja lento `.pile("removed")`.
   - Poistopino on `TableView.swift:809-813`.
-- **Vanha sääntö** (15.10., `rules/paskahousu.md:18`): kaatokortti näkyy 2 s, ääni ja "Kaato!". Uudempi ohje (15:51) pyytää lyhyen tauon ja vaiheet kokoaminen → kääntö → liuku. Tässä suunnitelmassa kaatokortti näkyy laskeutumisesta kääntöön noin 1,5 s, ja koko kaato kestää noin 2 s laskeutumisesta. Jos käyttäjä haluaa täsmälleen 2 s, muutetaan vain `ANIM.burn.showMs` 900 → 1400 (ks. luku 7).
+- **Vanha sääntö** (15.10., `rules/paskahousu.md:18`): kaatokortti näkyy 2 s, ääni ja "Kaato!". Uudempi ohje (15:51) pyytää lyhyen tauon ja vaiheet kokoaminen → kääntö → liuku. **Päätetty 22.10. (klo 21:34):** kaatokortti ja kaatava yhdistelmä näkyvät noin 2 s laskeutumisesta kääntöön, joten `ANIM.burn.showMs` on 1400 (aiemmin 900). Reduce Motion pysyy lyhyempänä (`reduced.burnShowMs` 700).
 
 ## 2. Yhteinen kaatosarja (kaikki Paskahousun kaadot)
 
@@ -37,20 +37,20 @@ Kaato on yhden vaiheen (`Step`) aikajana. Alivaiheet ajetaan **tiukasti peräkk�
 | # | Alivaihe | Normaali | Reduce Motion | Näkyvä tulos |
 |---|---|---|---|---|
 | A | **Lyönti:** kortit lentävät yksi kerrallaan ja laskeutuvat heitettyinä (`throw.ts`, `CardThrow.swift`). Vastustajan kortti: lähtee paikalta, kääntyy, suurenee, pysähtyy, jatkaa pinoon (SPEC §10 14:10). Oma kortti: suoraan kädestä pinoon. | Vastustaja: `showIn 260 + showHold 450 + showOut 420`. Oma: `ownPlay 480`. Monikorttilyönnissä seuraava kortti lähtee `multiPlayGap 120` ms edellisen jälkeen, ja showcasessa kortit ovat viuhkana (`SHOW_SPREAD`). | Ei lentoa. Vastustajan kortti näkyy suurena paikallaan `showHold 450`, sitten ristihäivytys pinoon 120. Oma: häivytys 120. | Pino näyttää lyödyt kortit heitettyinä. Lentokopio luovuttaa pinon kortille saumattomasti (animaatiojono.md 3.4). |
-| B | **Kaatoyhdistelmän näyttö:** "Kaato!"-banneri ja ääni alkavat. Kaatava yhdistelmä korostetaan (tapauskohtaisesti, luku 3). | `burn.showMs 900` | `reduced.burnShowMs 700`, ei skaalausta, vain kehys | Yhdistelmä näkyy selvästi |
+| B | **Kaatoyhdistelmän näyttö:** "Kaato!"-banneri ja ääni alkavat. Kaatava yhdistelmä korostetaan (tapauskohtaisesti, luku 3). | `burn.showMs 1400` | `reduced.burnShowMs 700`, ei skaalausta, vain kehys | Yhdistelmä näkyy selvästi |
 | C | **Kokoaminen:** kaikki pinon näkyvät kortit liukuvat pinon keskelle ja kierto suoristuu nollaan. Kortit kerätään päältä alaspäin, `gatherGap 25` ms porrastuksella, ja enintään 12 animoidaan (loput ovat jo pinon alla siistinä nippuna). | `burn.gatherMs 350` | 0 (nippu vaihtuu ristihäivytyksellä 150 ms, sisältyy D:hen) | Yksi siisti nippu kuvapuoli ylöspäin |
 | D | **Kääntö:** nippu kääntyy selkä ylöspäin (rotateY 0 → 180, kasvot → selkä). | `burn.flipMs 250` | 150 ms ristihäivytys | Selkäpuolinen nippu |
-| E | **Liuku pois:** nippu liukuu ankkuriin `offTable` ja häipyy (opacity 1 → 0 välillä 40–100 %). | `burn.slideMs 450` | Häivytys paikallaan `reduced.burnFadeMs 200` | Pino on tyhjä, eikä poistopinoa näy missään |
+| E | **Liuku pois:** nippu liukuu kaatopakan sijaintiin ja häipyy (opacity 1 → 0 välillä 40–100 %). Kaatopakalla on oma määritelty sijaintinsa, nykypäätöksen mukaan pöydän ulkopuolella (offscreen). Suunta lasketaan kaatopakan sijainnista, ei kaatajasta eikä kiinteästi oikealle (päätetty 22.10.). | `burn.slideMs 450` | Häivytys paikallaan `reduced.burnFadeMs 200` | Pino on tyhjä, eikä poistopinoa näy pöydällä |
 | F | **Nosto pakasta** (jos vaiheessa on `draw`): kortit lähtevät pakasta vasta nyt. Oma kortti kääntyy kuvaksi lennon aikana, vastustajille menee selkäpuoli. | `flightMs 520 + (k−1)·cardGap 70` | `reduced.flightMs 120` | Kortti näkyy kädessä vasta saapuessaan (SPEC "Jakoanimaatio") |
 | G | **Vaiheen loppu:** vuoro vaihtuu (kaatajalle tai seuraavalle), ja napit sekä vuoroaika päivittyvät. | `stepGap 120` | 120 | – |
 
-Kokonaiskesto on esimerkiksi seuraava: vastustaja kaataa yhdellä kympillä ja nostaa yhden kortin, 1130 + 900 + 350 + 250 + 450 + 520 + 120 = **3720 ms**. Sama omana lyöntinä on 3070 ms. Reduce Motionilla vastustajan kaato kestää noin 1900 ms.
+Kokonaiskesto on esimerkiksi seuraava: vastustaja kaataa yhdellä kympillä ja nostaa yhden kortin, 1130 + 1400 + 350 + 250 + 450 + 520 + 120 = **4220 ms**. Sama omana lyöntinä on 3570 ms. Reduce Motionilla vastustajan kaato kestää noin 1900 ms.
 
-**Ankkuri `offTable`:**
+**Kaatopakan sijainti (ankkuri `offTable`, päätetty 22.10.):** kaatopakalla on oma määritelty sijaintinsa. Nykypäätöksen mukaan se on pöydän ulkopuolella (offscreen). Alla kuvattu `offTable`-ankkuri on oletussijainti siihen asti, kunnes asiakkaat toteuttavat kaatopakan sijainnin erikseen. Suunta lasketaan aina kaatopakan sijainnista, ei kaatajan paikasta eikä kiinteästi oikealle.
 
 - Webissä se on pöydän (`.felt`) oikea reuna + 0,6 × kortin leveys, pinon keskipisteen korkeudella. Ankkuri lisätään `flightDom.ts`:n avaimiin.
 - iOS:llä se on `anchors["center"]`-alueen `maxX + 0,6·cardWidth`, `midY` pinon kohdalla.
-- Suunta on aina sama (oikealle). Se ei osoita kenenkään pelaajan paikkaa eikä peitä avataria tai kättä millään istujamäärällä, koska paikat ovat pöydän reunoilla ja nippu häipyy ennen kuin se ehtii niiden kohdalle (häivytys alkaa 40 %:n kohdalla). Testi tarkistaa, ettei nippu ole koskaan 100 % peittävyydellä minkään `.seat-avatar`/`hand`-ankkurin päällä.
+- Suunta tulee kaatopakan sijainnista (vanha oletus oli kiinteä oikea). Se ei saa osoittaa kenenkään pelaajan paikkaa eikä peitä avataria tai kättä millään istujamäärällä, koska paikat ovat pöydän reunoilla ja nippu häipyy ennen kuin se ehtii niiden kohdalle (häivytys alkaa 40 %:n kohdalla). Testi tarkistaa, ettei nippu ole koskaan 100 % peittävyydellä minkään `.seat-avatar`/`hand`-ankkurin päällä.
 
 **Kehys kaatovaiheen aikana** (animaatiojono.md 3.3):
 
@@ -84,10 +84,10 @@ Merkintä: `A…G` = luvun 2 alivaiheet. Kaikissa tapauksissa vaihe alkaa vasta,
 
 **b) Valinnalla (oletus):** nykyengine tuottaa kaksi vaihetta.
 
-1. Vaihe 1: `play` → `draw`. Lyönti laskeutuu (A) ja nosto lentää (F). Vasta vaiheen lopussa näkyvät Kaada / Älä kaada -napit (jono levossa, animaatiojono.md 3.5). Botti valitsee aina `burnFour`, palvelimen miettimistauon jälkeen.
+1. Vaihe 1: `play`. Lyönti laskeutuu (A); nostoa ei vielä ole. Vasta vaiheen lopussa näkyvät Kaada / Älä kaada -napit (jono levossa, animaatiojono.md 3.5). Botti valitsee aina `burnFour`, palvelimen miettimistauon jälkeen.
 2. Vaihe 2 (`burnFour`): `burn`. Sarja B (neljän korostus) → C → D → E → G.
-   - **Ongelma:** nosto tapahtuu ennen kaatoa, mikä rikkoo sääntöä "vasta sitten nosto". Korjaus on T7 (animaatiojono.md luku 7): engine siirtää täydennyksen valinnan jälkeen. Silloin vaihe 1 = `play`, ja vaihe 2 = `burn` → `draw` (B…F) tai `keepFour` → `draw`.
-   - Ilman T7:ää asiakas ei järjestä tapahtumia uudelleen, koska palvelimen järjestys on totuus.
+   - **Päätetty ja toteutettu 22.10. (T7):** engine tekee täydennyksen vasta valinnan jälkeen (`refillAfterFourChoice`, oletus true; legacy false, jolloin vanhat replayt säilyvät). Vaihe 1 = `play` (ei `draw`-tapahtumaa), ja vaihe 2 = `burnFour` → `burn` → `draw` (B…F) tai `keepFour` → `draw`. Jos pelaaja pääsee ulos neljännellä (pakka tyhjä), ei valintaa eikä nostoa: `play` → `out` → `burn`.
+   - Asiakas ei järjestä tapahtumia uudelleen, koska palvelimen järjestys on totuus.
 
 **c) Lyönti, joka täydentää neljän sarjan usealla kortilla** (esim. pinossa J, J ja pelaaja lyö J, J):
 
@@ -146,10 +146,10 @@ Sääntökansio (`rules/*.md`) ja enginen tapahtumat tarkistettu:
 | Vastustajan lyönti (showIn + showHold + showOut) | 260 + 450 + 420 | showHold 450 + häivytys 120 |
 | Oma lyönti | 480 | 120 |
 | Monikorttilyönnin porrastus | 120 | 60 |
-| B: yhdistelmän näyttö `burn.showMs` | 900 | 700 |
+| B: yhdistelmän näyttö `burn.showMs` | 1400 (päätetty 22.10.) | 700 |
 | C: kokoaminen `burn.gatherMs` (porrastus 25) | 350 | 0 |
 | D: kääntö `burn.flipMs` | 250 | 150 (ristihäivytys) |
-| E: liuku pois `burn.slideMs` | 450 | 200 (häivytys) |
+| E: liuku pois kaatopakkaa kohti `burn.slideMs` | 450 | 200 (häivytys) |
 | F: nosto | 520 + 70·(k−1) | 120 |
 | Vaiheen loppuväli | 120 | 120 |
 | Seiskanvaihdon sekoitus | 300 | 0 |
@@ -213,13 +213,15 @@ Skenaariot lisätään tiedostoon `server/src/devscenarios.ts` (T2). Malli on sa
   1. Lyöty kortti on pinossa ennen "Kaato!"-banneria.
   2. Yhdistelmä on korostettuna.
   3. Nippu on koottu ja kääntynyt.
-  4. Nippu liukuu pöydän reunan yli eikä peitä ketään.
-  5. Pino on tyhjä, eikä poistopinoa näy.
+  4. Nippu liukuu kohti kaatopakan sijaintia (pöydän ulkopuolella) eikä peitä ketään.
+  5. Pino on tyhjä, eikä poistopinoa näy pöydällä.
   6. Vasta tämän jälkeen nostolento lähtee ja vuoro vaihtuu.
 - Reduce Motion -ajossa (web `prefers-reduced-motion`, iOS Accessibility-asetus) järjestys on sama.
 
-## 7. Avoimet kohdat (oletus käytössä, kunnes käyttäjä päättää)
+## 7. Päätetyt kohdat (22.10. klo 21:34)
 
-1. **Kaatokortin näkyvyys:** 15.10. sääntö "kaatokortti näkyy 2 s" vs. 22.10. ohje "pieni tauko". Oletus `burn.showMs` 900, jolloin kortti näkyy laskeutumisesta kääntöön noin 1,5 s. Täysi 2 s saadaan arvolla `showMs` 1400. Muutos on yksi vakio.
-2. **Liukusuunta:** oletus on aina oikealle pöydän reunan yli. Vaihtoehtona on suunta poispäin kaatajasta.
-3. **Neljä samaa valinnalla:** nosto ennen kaatoa, kunnes T7 (engine) on tehty. T7 on suositeltava.
+Kaikki aiemmin avoimet kohdat on päätetty.
+
+1. **Kaatokortin näkyvyys:** kaatokortti näkyy 2 s laskeutumisesta kääntöön. `ANIM.burn.showMs` 900 → 1400 (TS ja Swift-peili `AnimTiming`, testivektorit päivitetty). Reduce Motion pysyy lyhyempänä.
+2. **Liukusuunta:** kaadettu pino liukuu aina kaatopakkaa kohti. Kaatopakalla on oma määritelty sijaintinsa, nykypäätöksen mukaan pöydän ulkopuolella (offscreen). Suunta lasketaan kaatopakan sijainnista, ei kaatajasta eikä kiinteästi oikealle. Asiakastoteutus tehdään erikseen.
+3. **Neljä samaa valinnalla:** nosto vasta valinnan jälkeen (T7, `refillAfterFourChoice`, toteutettu).

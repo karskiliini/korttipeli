@@ -184,6 +184,44 @@ describe('paskahousu: neljä samaa valintana', () => {
     expect(r.state.pile).toHaveLength(5);
     expect(paskahousu.legalMoves(r.state, 0)).toEqual([burnFour, keepFour]);
   });
+  it('refillAfterFourChoice: oletus päällä, legacy pois', () => {
+    expect(configSchema.properties.refillAfterFourChoice.default).toBe(true);
+    expect(paskahousu.legacyConfigDefaults).toMatchObject({ refillAfterFourChoice: false });
+  });
+  const small = (extra: Partial<PaskahousuConfig> = {}) =>
+    setup({ config: { multiCardMaxRank: 15, ...extra }, hands: [['7S', '7C', 'JH'], o], pile: ['7H', '7D'] });
+  it('T7: neljäs lyönti ei nosta; burnFour -> burn sitten draw; keepFour -> draw', () => {
+    const r1 = paskahousu.apply(small(), 0, play('7S', '7C'));
+    expect(r1.events.some((e) => e.type === 'draw' || e.type === 'drawn')).toBe(false);
+    const r2 = paskahousu.apply(r1.state, 0, burnFour);
+    checkInvariants(paskahousu, r2.state);
+    expect(r2.events.map((e) => e.type)).toEqual(['burn', 'draw', 'drawn']);
+    expect(r2.state.hands[0]).toHaveLength(cfg().handSize);
+    const r3 = paskahousu.apply(r1.state, 0, keepFour);
+    checkInvariants(paskahousu, r3.state);
+    expect(r3.events.map((e) => e.type)).toEqual(['draw', 'drawn']);
+    expect(r3.state.hands[0]).toHaveLength(cfg().handSize);
+    expect(r3.state.current).toBe(1);
+  });
+  it('T7 legacy (refillAfterFourChoice=false): nosto heti lyönnin jälkeen kuten ennen', () => {
+    const r1 = paskahousu.apply(small({ refillAfterFourChoice: false }), 0, play('7S', '7C'));
+    expect(r1.events.map((e) => e.type)).toEqual(['play', 'draw', 'drawn']);
+    const r2 = paskahousu.apply(r1.state, 0, burnFour);
+    expect(r2.events.map((e) => e.type)).toEqual(['burn']);
+    const r3 = paskahousu.apply(r1.state, 0, keepFour);
+    expect(r3.events).toEqual([]);
+  });
+  it('T7: käsi tyhjenee neljännellä mutta pakkaa jää: ei ulos, valinta, nosto valinnan jälkeen', () => {
+    const s = setup({ hands: [['7S'], o], pile: ['7H', '7D', '7C'] });
+    const r1 = paskahousu.apply(s, 0, play('7S'));
+    expect(r1.state.out[0]).toBe(false);
+    expect(r1.state.fourPending).toBe(true);
+    expect(paskahousu.legalMoves(r1.state, 0)).toEqual([burnFour, keepFour]);
+    const r2 = paskahousu.apply(r1.state, 0, burnFour);
+    checkInvariants(paskahousu, r2.state);
+    expect(r2.state.hands[0]).toHaveLength(cfg().handSize);
+    expect(r2.events.map((e) => e.type)).toEqual(['burn', 'draw', 'drawn']);
+  });
   it('fourOfKindChoice=false: vanha automaattikaato', () => {
     const r = paskahousu.apply(four({ fourOfKindChoice: false }), 0, play('7S', '7C'));
     expect(r.state.pile).toEqual([]);

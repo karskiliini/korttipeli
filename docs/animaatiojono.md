@@ -264,7 +264,7 @@ export const ANIM = {
   flightMs: 520, ownPlayMs: 480, cardGapMs: 70, multiPlayGapMs: 120, stepGapMs: 120,
   showInMs: 260, showHoldMs: 450, showOutMs: 420, showScale: 1.4,
   trickPauseMs: 650, collectMs: 450, revealShowMs: 900, revealPauseMs: 250,
-  burn: { showMs: 900, gatherMs: 350, gatherGapMs: 25, flipMs: 250, slideMs: 450 },
+  burn: { showMs: 1400, gatherMs: 350, gatherGapMs: 25, flipMs: 250, slideMs: 450 },
   dealGapMs: 40, catchUpFactor: 0.5, catchUpMinFlightMs: 120, maxBacklogSteps: 12,
   reduced: { flightMs: 120, showHoldMs: 450, burnShowMs: 700, burnFadeMs: 200 },
   maxStepMs: 9000,
@@ -410,10 +410,10 @@ Riippuvuudet: **T1 ensin** (pieni, rajapinta lukittu tässä dokumentissa). Sen 
   - `Tests/KorttipeliUITests/BurnPlanTests.swift`, `QuickPlayBurnTests.swift`, `BurnHistoryDetailsTests.swift` (päivitys)
 - **Hyväksyntä:** samat kuin T5:ssä Swift-testeinä ja simulaattorikuvina.
 
-### T7 (valinnainen, pieni). Engine: neljän sarjan valinta ennen nostoa
+### T7 (TEHTY 22.10.). Engine: neljän sarjan valinta ennen nostoa
 
 - **Tiedostot:** `engine/src/games/paskahousu.ts` ja `engine/test/games/paskahousu*.test.ts`.
-- **Sisältö:** `refill` siirretään `fourChoice`-tapauksessa siirron `burnFour`/`keepFour` jälkeen. Asetus `refillAfterFourChoice` (oletus true, `legacyConfigDefaults: false`, jotta vanhat replayt säilyvät). Perustelu on kaatoanimaatiot.md:n luvussa 3.3.
+- **Sisältö:** `refill` siirretään `fourChoice`-tapauksessa siirron `burnFour`/`keepFour` jälkeen. Asetus `refillAfterFourChoice` (oletus true, `legacyConfigDefaults: false`, jotta vanhat replayt säilyvät). Toteutettu 22.10. Perustelu on kaatoanimaatiot.md:n luvussa 3.3.
 - **Hyväksyntä:**
   - `play` (neljäs) → ei `draw`-tapahtumaa.
   - `burnFour` → `burn`, sitten `draw`.

@@ -232,6 +232,7 @@ export interface PaskahousuConfig {
   tryDeckAlways: boolean;
   fourOfKindBurns: boolean;
   fourOfKindChoice: boolean;
+  refillAfterFourChoice: boolean;
   faceDownTableCards: boolean;
   tableCardSwap: boolean;
   bluffMode: 'none' | 'valepaska';
@@ -435,6 +436,14 @@ export const configSchema: ConfigSchema = {
       titleEn: 'Four of a kind is optional',
       description: 'Lyöjä valitsee, kaadetaanko pino (jatkaa itse) vai jääkö se (vuoro seuraavalle). Ilman tätä pino kaatuu aina automaattisesti. Vaikuttaa vain, kun neljä samaa kaataa.',
       descriptionEn: 'The player chooses whether to burn the pile (and continue) or leave it (turn passes on). Without this the pile always burns automatically. Only matters when four of a kind burns.',
+      default: true,
+    },
+    refillAfterFourChoice: {
+      type: 'boolean',
+      title: 'Täydennys neljän valinnan jälkeen',
+      titleEn: 'Refill after four-of-a-kind choice',
+      description: 'Neljän samaan valinnassa pakasta nostaminen tapahtuu vasta valinnan (kaato tai jättö) jälkeen. Ilman tätä nosto tehdään heti lyönnin jälkeen. Vaikuttaa vain, kun neljän samaan kaato on valinnaista.',
+      descriptionEn: 'With the four-of-a-kind choice, the refill from the deck happens after the choice (burn or keep). Without this the refill happens right after the play. Only matters when the four-of-a-kind choice is on.',
       default: true,
     },
     faceDownTableCards: {
@@ -777,7 +786,8 @@ function resolvePlay(s: PaskahousuState, player: PlayerIndex, cards: Card[], eve
     events.push({ type: 'burn', player, count: recordBurn(s) });
   }
 
-  refill(s, player, events);
+  // Neljän valinnassa täydennys tehdään vasta valinnan jälkeen (refillAfterFourChoice).
+  if (!(fourChoice && cfg.refillAfterFourChoice)) refill(s, player, events);
   if (s.deck.length === 0 && cardsLeft(s, player) === 0) {
     s.out[player] = true;
     s.finishOrder.push(player);
@@ -1107,6 +1117,7 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     noFaceOnEmptyWhileDeck: false,
     fourOfKindBurns: false,
     fourOfKindChoice: false,
+    refillAfterFourChoice: false,
   },
 
   fullDeck(config: PaskahousuConfig): Card[] {
@@ -1264,9 +1275,11 @@ export const paskahousu: GameModule<PaskahousuConfig, PaskahousuState, Paskahous
     } else if (m.type === 'burnFour') {
       s.fourPending = false;
       events.push({ type: 'burn', player, count: recordBurn(s) });
+      if (s.config.refillAfterFourChoice) refill(s, player, events);
       s.current = player;
     } else if (m.type === 'keepFour') {
       s.fourPending = false;
+      if (s.config.refillAfterFourChoice) refill(s, player, events);
       s.current = nextActive(s, player);
     } else if (m.type === 'play') {
       s.hands[player] = removeCards(s.hands[player], m.cards);
