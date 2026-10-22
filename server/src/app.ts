@@ -40,6 +40,12 @@ export interface ServerOptions {
   botDelayMs?: number;
   /** Satunnainen lisäviive botille (ms, tasajakauma 0…arvo). Oletus 1000 jos botDelayMs puuttuu, muuten 0. */
   botDelayJitterMs?: number;
+  /** Bottien tahti: 'animated' (oletus kun botDelayMs puuttuu) tai 'fixed' (oletus kun botDelayMs annettu). Ks. tables.ts. */
+  botPacing?: 'animated' | 'fixed';
+  /** Deterministinen miettimistauko animoidussa tahdissa (testit); oletus 600–1400 ms. */
+  botThinkMs?: (k: { tableId: string; seq: number; seat: number }) => number;
+  /** VAIN KEHITYS: sallii `dev.check`-viestin (main.ts: env KP_DEV_CHECKS=1, ei tuotannossa). */
+  devChecks?: boolean;
   /** Ohittaa pelimoduulin autoMove-viiveen (valepaskan kaadon automaattinen accept, oletus 4000 ms); testeissä pienempi. */
   autoMoveDelayMs?: number;
   botPicker?: BotPicker;
@@ -123,6 +129,9 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
     push: pushSender,
     botDelayMs: options.botDelayMs ?? 1000,
     botDelayJitterMs: options.botDelayJitterMs ?? (options.botDelayMs === undefined ? 1000 : 0),
+    botPacing: options.botPacing ?? (options.botDelayMs === undefined ? 'animated' : 'fixed'),
+    botThinkMs: options.botThinkMs,
+    devChecks: options.devChecks,
     autoMoveDelayMs: options.autoMoveDelayMs,
     finishedLingerMs: options.finishedLingerMs ?? 30_000,
     botPicker: options.botPicker ?? createBotPicker(),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GAMES } from '@korttipeli/engine';
-import { buildScenario, devScenariosFromEnv } from '../src/devscenarios.ts';
+import { buildScenario, checkScenario, DEV_SCENARIO_NAMES, devChecksFromEnv, devScenariosFromEnv, scenarioGameType, scenarioWantedMove } from '../src/devscenarios.ts';
+import { createBotPicker, createBotRandom } from '../src/bots.ts';
 import { guest, startServer, TestClient } from './helpers.ts';
 
 const HIDDEN = { faceDownTableCards: true };
@@ -103,6 +104,149 @@ describe('KP_DEV_SCENARIOS (vain kehitys)', () => {
       expect(ok.type).toBe('ok');
       const next = await c.waitFor((m) => m.type === 'game.view' && m.tableId === tableId && m.seq > v.seq);
       expect(next.view.players[0].info.piilokortteja).toBe(2);
+    } finally {
+      await server.close();
+    }
+  });
+});
+
+// ---------- Kaatoskenaariot (docs/kaatoanimaatiot.md luku 6) ----------
+
+interface KaatoCase {
+  name: string;
+  config: Record<string, unknown>;
+  seats: number;
+  /** Vaaditut tapahtumatyypit halutun siirron (ja tarvittaessa burnFour-jatkon) tuottamissa tapahtumissa. */
+  events: string[];
+}
+const NEL = { fourOfKindBurns: true, fourOfKindChoice: true };
+const KAATO: KaatoCase[] = [
+  { name: 'paskahousu-burn10', config: {}, seats: 2, events: ['play', 'burn'] },
+  { name: 'paskahousu-burnace', config: {}, seats: 2, events: ['play', 'burn'] },
+  { name: 'paskahousu-four', config: NEL, seats: 2, events: ['play', 'burn'] },
+  { name: 'paskahousu-four-multi', config: NEL, seats: 2, events: ['play', 'burn'] },
+  { name: 'paskahousu-four-all', config: { ...NEL, multiCardMaxRank: 15 }, seats: 2, events: ['play', 'burn'] },
+  { name: 'paskahousu-bot-burn', config: {}, seats: 2, events: ['play'] },
+  { name: 'paskahousu-trydeck-burn', config: { tryDeckAlways: true }, seats: 2, events: ['reveal', 'play', 'burn'] },
+  { name: 'paskahousu-hidden-burn', config: { faceDownTableCards: true }, seats: 2, events: ['reveal', 'play', 'burn'] },
+  { name: 'paskahousu-valepaska-burn', config: { bluffMode: 'valepaska' }, seats: 2, events: ['play', 'burn'] },
+  { name: 'paskahousu-out-four', config: NEL, seats: 2, events: ['play', 'out', 'burn'] },
+  { name: 'seiskanvaihto-reshuffle', config: {}, seats: 2, events: ['reshuffle', 'draw'] },
+];
+
+describe('kaatoskenaariot', () => {
+  it('kaikki taulukon skenaariot on listattu ja yhdelle pelille', () => {
+    expect(new Set(KAATO.map((k) => k.name))).toEqual(new Set(DEV_SCENARIO_NAMES.filter((n) => n !== 'paskahousu-hidden')));
+  });
+
+  for (const k of KAATO) {
+    it(`${k.name}: maalitila löytyy ja ensimmäinen haluttu siirto kaataa/sekoittaa`, () => {
+      expect(checkScenario(k.name, k.config, k.seats)).toBeNull();
+      const module = GAMES.find((g) => g.id === scenarioGameType(k.name))!;
+      const plan = buildScenario(k.name, module, k.config, k.seats);
+      // Toisto moottorin läpi alusta: sama maalitila, pelaaja 0 vuorossa.
+      const resolved = module.init(k.config as object, k.seats, plan.seed).config;
+      let s: any = module.init(resolved, k.seats, plan.seed);
+      for (const { seat, move } of plan.moves) s = module.apply(s, seat, move).state;
+      expect(s.phase).toBe('playing');
+      expect(s.current).toBe(0);
+      const wanted = scenarioWantedMove(k.name, s, module);
+      expect(wanted, 'haluttu siirto').toBeDefined();
+      expect(module.legalMoves(s, 0)).toContainEqual(wanted);
+      const first = module.apply(s, 0, wanted!);
+      let events = first.events.map((e) => e.type);
+      if (k.name === 'paskahousu-bot-burn') {
+        // Botti (oikea valitsin) kaataa varmasti.
+        const bot = createBotPicker(createBotRandom(1))(module, first.state, 1)!;
+        events = [...events, ...module.apply(first.state, 1, bot).events.map((e) => e.type)];
+        expect(events.filter((t) => t === 'burn')).toHaveLength(1);
+      } else if (k.name === 'paskahousu-valepaska-burn') {
+        // Ilmoitettu kaato toteutuu hyväksynnällä.
+        expect((first.state as any).burnPending).toBe(true);
+        events = [...events, ...module.apply(first.state, (first.state as any).current, { type: 'accept' }).events.map((e) => e.type)];
+      } else if ((first.state as any).fourPending === true) {
+        events = [...events, ...module.apply(first.state, 0, { type: 'burnFour' }).events.map((e) => e.type)];
+      }
+      for (const t of k.events) expect(events, `tapahtuma ${t}`).toContain(t);
+      if (k.name === 'paskahousu-burn10' || k.name === 'paskahousu-burnace') expect(events.indexOf('play')).toBeLessThan(events.indexOf('burn'));
+    });
+  }
+
+  it('palvelin rakentaa pöydän uusilla skenaarioilla (pelaaja 0 vuorossa)', async () => {
+    const { server } = await startServer({ devScenarios: true });
+    try {
+      const c = await TestClient.connect(server, (await guest(server, 'Aino')).token);
+      for (const k of KAATO.filter((x) => ['paskahousu-burn10', 'paskahousu-trydeck-burn', 'seiskanvaihto-reshuffle'].includes(x.name))) {
+        const r = await c.request({
+          type: 'table.create', gameType: scenarioGameType(k.name), variantConfig: k.config, seats: k.seats, visibility: 'private', turnTimeoutSec: 0, fillWithBots: true,
+          devScenario: k.name,
+        });
+        expect(r.type, JSON.stringify(r)).toBe('ok');
+        const v = await c.waitFor((m) => m.type === 'game.view' && m.tableId === r.tableId);
+        expect(v.turn.turnSeats).toEqual([0]);
+      }
+    } finally {
+      await server.close();
+    }
+  }, 30_000);
+});
+
+describe('dev.check (vain kehitys)', () => {
+  it('devChecksFromEnv: oletuksena pois, tuotannossa aina', () => {
+    expect(devChecksFromEnv({})).toBe(false);
+    expect(devChecksFromEnv({ KP_DEV_CHECKS: '1' })).toBe(true);
+    expect(devChecksFromEnv({ KP_DEV_CHECKS: '1', NODE_ENV: 'production' })).toBe(false);
+  });
+
+  async function table(opts: Parameters<typeof startServer>[0]) {
+    const { server } = await startServer(opts);
+    const c = await TestClient.connect(server, (await guest(server, 'Aino')).token);
+    const created = await c.request({ type: 'table.create', gameType: 'paskahousu', variantConfig: {}, seats: 2, visibility: 'private', turnTimeoutSec: 0, fillWithBots: true });
+    const tableId = created.tableId as string;
+    const v = await c.waitFor((m) => m.type === 'game.view' && m.tableId === tableId);
+    return { server, c, tableId, v };
+  }
+
+  it('hylätään, kun devChecks ei ole päällä', async () => {
+    const { server, c, tableId, v } = await table({ botDelayMs: 600_000 });
+    try {
+      const r = await c.request({ type: 'dev.check', tableId, seq: v.seq, hand: [] });
+      expect(r.type).toBe('error');
+      expect(r.code).toBe('bad_request');
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('hylätään NODE_ENV=production-tilassa vaikka devChecks on päällä', async () => {
+    const prev = process.env.NODE_ENV;
+    const { server, c, tableId, v } = await table({ devChecks: true, botDelayMs: 600_000 });
+    process.env.NODE_ENV = 'production';
+    try {
+      const r = await c.request({ type: 'dev.check', tableId, seq: v.seq, hand: [] });
+      expect(r.type).toBe('error');
+    } finally {
+      process.env.NODE_ENV = prev;
+      await server.close();
+    }
+  });
+
+  it('vastaa match, mismatch (palvelimen käsi) ja stale', async () => {
+    const { server, c, tableId, v } = await table({ devChecks: true, botDelayMs: 600_000 });
+    try {
+      const seat = c.mySeat.get(tableId)!;
+      const hand = v.view.players[seat].hand as string[];
+      expect(hand.length).toBeGreaterThan(0);
+      const ok = await c.request({ type: 'dev.check', tableId, seq: v.seq, hand: [...hand].reverse() });
+      expect(ok.type).toBe('ok');
+      const res = c.messages.filter((m) => m.type === 'dev.checkResult');
+      expect(res.at(-1)).toMatchObject({ tableId, seq: v.seq, match: true });
+      await c.request({ type: 'dev.check', tableId, seq: v.seq, hand: hand.slice(1) });
+      const bad = c.messages.filter((m) => m.type === 'dev.checkResult').at(-1)!;
+      expect(bad.match).toBe(false);
+      expect([...bad.server].sort()).toEqual([...hand].sort());
+      await c.request({ type: 'dev.check', tableId, seq: v.seq + 5, hand: [] });
+      expect(c.messages.filter((m) => m.type === 'dev.checkResult').at(-1)).toMatchObject({ match: true, stale: true });
     } finally {
       await server.close();
     }

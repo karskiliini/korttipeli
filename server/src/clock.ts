@@ -51,6 +51,12 @@ export class ManualClock implements Clock {
   get pending(): number {
     return this.timers.size;
   }
+  /** Aikaisimman odottavan ajastimen laukeamishetki (ms) tai null; testien tarkka ajanajo. */
+  nextDue(): number | null {
+    let at = Infinity;
+    for (const tm of this.timers.values()) at = Math.min(at, tm.at);
+    return at === Infinity ? null : at;
+  }
   /** Siirtää aikaa ja laukaisee erääntyneet ajastimet aikajärjestyksessä (synkronisesti). */
   advance(ms: number): void {
     const target = this.t + ms;

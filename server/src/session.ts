@@ -157,6 +157,13 @@ export class GameSession {
   }
 
   /** Voiko vuoron ulkopuolinen (epäilyoikeutettu) botti nyt harkita epäilyä; päätös tehdään botChallengessa. */
+  /** VAIN KEHITYS (dev.check): paikan käsi palvelimen tilassa tai null, jos peli ei pidä kättä. */
+  devHand(seat: number): string[] | null {
+    const hands = (this.state as { hands?: unknown }).hands;
+    const h = Array.isArray(hands) ? hands[seat] : undefined;
+    return Array.isArray(h) ? (h as string[]) : null;
+  }
+
   canBotChallenge(seat: number): boolean {
     return !this.finished && !this.turnSeats().includes(seat) && this.activeSeats().includes(seat);
   }
@@ -203,9 +210,10 @@ export class GameSession {
   }
 
   /** Vuoron ulkopuolisen botin epäily: botti päättää tuoreesta tilasta (todennäköisyysheuristiikka), voi jättää epäilemättä. */
-  botChallenge(seat: number): Promise<void> {
+  botChallenge(seat: number, onlyAtSeq?: number): Promise<void> {
     return this.queue.run(async () => {
       if (!this.canBotChallenge(seat)) return;
+      if (onlyAtSeq !== undefined && onlyAtSeq !== this.seq) return;
       const move = this.pickBot(this.module, this.state, seat);
       if (move) await this.commit(seat, move, this.seq);
     });

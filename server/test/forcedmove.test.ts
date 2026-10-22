@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { GAMES, type GameModule } from '@korttipeli/engine';
 import { ManualClock } from '../src/clock.ts';
-import { FORCED_MOVE_DELAY_MS, estimateAnimationMs } from '../src/forcedmove.ts';
+import { estimateStepMs } from '@korttipeli/protocol';
+import { FORCED_MOVE_DELAY_MS } from '../src/forcedmove.ts';
 import { guest, startServer, TestClient, until, type Msg } from './helpers.ts';
 
 const paskahousu = GAMES.find((g) => g.id === 'paskahousu')!;
@@ -60,11 +61,12 @@ async function setup(extra: Parameters<typeof startServer>[0] = {}, opts: { bots
   return { clock, server, store: started.store, clients, tableId, view, bySeat, moveCount, firstPlay };
 }
 
-describe('estimateAnimationMs', () => {
+describe('estimateStepMs (palvelimen animaatiomalli)', () => {
   it('summaa tapahtumat ja rajaa', () => {
-    expect(estimateAnimationMs([])).toBe(0);
-    expect(estimateAnimationMs([{ type: 'play', player: 0, cards: ['AS'] } as never])).toBe(600);
-    expect(estimateAnimationMs(Array(40).fill({ type: 'burn', player: 0 }))).toBe(6000);
+    const ctx = { game: 'paskahousu', numPlayers: 2 };
+    expect(estimateStepMs([], ctx)).toBe(120);
+    expect(estimateStepMs([{ type: 'play', player: 0, cards: ['AS'] } as never], ctx)).toBe(260 + 450 + 420 + 120);
+    expect(estimateStepMs(Array(40).fill({ type: 'burn', player: 0 }), ctx)).toBe(9000);
   });
 });
 

@@ -73,7 +73,7 @@ Jokaiseen: property-testit (korttien säilyvyys, laillisten siirtojen ei-tyhjyys
 ## 10. Käyttöliittymän säännöt (käyttäjän tarkennukset, päivitetään jatkuvasti)
 **Yleiset (kaikki pelit, web + iOS + macOS):**
 - Kaikki pelitapahtumat animoidaan: jako, lyönnit (omat, vastustajien, bottien), otot ja nostot pakkoihin, tikit, hylätyt siirrot ja vuoronvaihdot. Ilman animaatiota pelaaja ei näe, mitä tapahtuu.
-- Botit odottavat 1–2 s ennen siirtoaan.
+- Botti siirtää, kun edellisen siirron animaatio on valmis, ja sen jälkeen pitää 0,6–1,4 s miettimistauon.
 - Kortit riittävän isoja, jotta ne näkee helposti kaikilla näyttökoilla.
 - Pöydässä yksi yhteinen chat kaikille (pelaajat ja katsojat), ei rajoitusta pelin aikana.
 - Pelaaja voi hiljentää katsojan omasta näkymästään tai poistaa häiritsevän katsojan pöydästä (ei pääse takaisin samaan pöytään).
