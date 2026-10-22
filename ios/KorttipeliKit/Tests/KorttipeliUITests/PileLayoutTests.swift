@@ -48,11 +48,28 @@ extension PileLayoutTests {
         #expect(TableLayout.centerPiles(piles, game: "seiskanvaihto").count == piles.count)
     }
 
-    /// Kaatonippu liukuu `offTable`-ankkuriin: keskialueen oikea reuna + 0,6 kortinleveyttä, pinon keskikorkeudella.
-    @Test func burnStackExitsOffTable() {
-        let p = FlightAnchors.offTable(center: CGRect(x: 80, y: 100, width: 200, height: 120), canvas: CGSize(width: 400, height: 300), cardWidth: 50)
-        #expect(p.x == 310)
+    /// Kaatopakan ankkuri on kanvaksen ulkopuolella (oikealla), keskialueen keskikorkeudella.
+    @Test func discardAnchorIsOffCanvas() {
+        let canvas = CGSize(width: 400, height: 300)
+        let p = FlightAnchors.discardPile(center: CGRect(x: 80, y: 100, width: 200, height: 120), canvas: canvas, cardWidth: 50)
+        #expect(p.x == 450)
         #expect(p.y == 160)
+        #expect(p.x > canvas.width)
+        #expect(FlightAnchors.offTable(center: nil, canvas: canvas, cardWidth: 50) == CGPoint(x: 450, y: 150))
+    }
+
+    /// Liukusuunta lasketaan vektorina pino -> kaatopakka; sama pino antaa saman vektorin kaatajasta riippumatta
+    /// (BurnPlan ei tunne kaatajaa) ja suunta seuraa pinon sijaintia (ei kovakoodattu oikealle).
+    @Test func burnSlideVectorPointsToDiscard() {
+        let discard = CGPoint(x: 450, y: 160)
+        let pile = CGRect(x: 100, y: 100, width: 40, height: 56)
+        let v = BurnPlan.slideVector(pile: pile, discard: discard)
+        #expect(v.dx == 450 - 120 && v.dy == 160 - 128)
+        // Pino oikeammalla tai vasemmalla / ylempänä: vektori osoittaa aina ankkuriin.
+        for r in [CGRect(x: 380, y: 20, width: 40, height: 56), CGRect(x: 500, y: 300, width: 40, height: 56)] {
+            let w = BurnPlan.slideVector(pile: r, discard: discard)
+            #expect(r.midX + w.dx == discard.x && r.midY + w.dy == discard.y)
+        }
     }
 
     @Test func centerStaysUsableOnPhones() {

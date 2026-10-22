@@ -156,4 +156,19 @@ struct BurnPlanTests {
         #expect(DemoLaunch.scenario(arguments: ["-demoScenario", "paskahousu-bot-burn"]) == "paskahousu-bot-burn")
         #endif
     }
+
+    /// Liukusuunta ei riipu kaatajan paikasta: sama pino ja kaatopakka antavat saman vektorin kaikilla kaatajilla.
+    @Test func slideVectorIndependentOfBurner() throws {
+        let pile = CGRect(x: 100, y: 100, width: 40, height: 56)
+        let discard = FlightAnchors.discardPile(center: CGRect(x: 80, y: 100, width: 200, height: 120), canvas: CGSize(width: 400, height: 300), cardWidth: 40)
+        var vectors: Set<String> = []
+        for burner in 0..<4 {
+            let events = [Self.ev(["type": "play", "player": .int(burner), "cards": Self.cards("TS")]), Self.ev(["type": "burn", "count": 2])]
+            _ = try #require(Self.make(events, prev: Self.cs("4H")))
+            let v = BurnPlan.slideVector(pile: pile, discard: discard)
+            vectors.insert("\(v.dx),\(v.dy)")
+        }
+        #expect(vectors.count == 1)
+        #expect(BurnPlan.slideVector(pile: pile, discard: discard).dx > 0)
+    }
 }
