@@ -208,3 +208,6 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
 - Tarkennus (käyttäjä 22.10. klo 14:09): lyöjän paikan päälle näytettävä suurempi kopio lyödystä kortista koskee **vain
   muita pelaajia** (vastustajat, joukkuetoveri). Kun pelaaja lyö itse, näytetään vain yksi kortti, se joka liukuu
   pelipakkaan; omaa korttia ei näytetä toista kertaa suurempana sen alla (bugi 22.10.).
+- Tarkennus (käyttäjä 22.10. klo 14:10): sama tuplakorttibugi (lyöty kortti + sen alla isompi kopio samasta kortista) näkyy
+  **kaikkien pelaajien** lyönneissä. Lyöty kortti näkyy pöydällä aina vain kerran. Muiden pelaajien lyöntien suurennettu
+  korostus saa näkyä vain hetken lyöjän paikan kohdalla, ei pelipakassa lyödyn kortin alla tai päällä.
