@@ -324,6 +324,30 @@ describe('Lentävät kortit', () => {
     }
   });
 
+  it('F18: jaon yhteenveto avautuu vasta lentojen loputtua + viive', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const h = makeHarness();
+      await open(h);
+      const summary = { dealNo: 1, units: [], removed: [], dead: [], complete: true };
+      h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [
+        { type: 'capture', player: 1, card: '9D', take: ['9S'], captureGroups: [['9S']], captureValue: 9 },
+        { type: 'dealScore', points: [0, 0], scores: [0, 0], summary },
+      ] } as never);
+      const panel = (): HTMLElement | null => screen.queryByRole('dialog', { name: 'Jaon yhteenveto' });
+      expect(panel()).toBeNull();
+      act(() => void vi.advanceTimersByTime(1000)); // lennot kesken
+      expect(panel()).toBeNull();
+      act(() => void vi.advanceTimersByTime(1000)); // lennot loppu (~1,7 s), viive vielä kesken
+      expect(flights()).toHaveLength(0);
+      expect(panel()).toBeNull();
+      act(() => void vi.advanceTimersByTime(1600));
+      expect(panel()).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   describe('neljä samaa -napit odottavat lentoa', () => {
     const FOUR = [{ move: { type: 'burnFour' }, label: 'Kaada' }, { move: { type: 'keepFour' }, label: 'Älä kaada' }];
     const fourGroup = () => screen.queryByRole('group', { name: 'Neljä samaa' });

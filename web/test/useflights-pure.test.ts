@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_ACTIVE, arrivalKey, mergeActive, pendingArrivals, shownCount } from '../src/game/useFlights.ts';
+import { MAX_ACTIVE, arrivalKey, dealKind, mergeActive, pendingArrivals, shownCount } from '../src/game/useFlights.ts';
 import type { Flight } from '../src/game/flights.ts';
 
 const fl = (to: Flight['to'], over: Partial<Flight> = {}): Pick<Flight, 'to' | 'card' | 'noArrival' | 'capturePhase'> => ({ card: null, to, ...over });
@@ -32,5 +32,18 @@ describe('F20: lentojono', () => {
     const a = Array.from({ length: 100 }, (_, i) => i);
     expect(mergeActive(a, [100, 101])).toHaveLength(102);
     expect(mergeActive([1, 2, 3], [4, 5], 4)).toEqual([2, 3, 4, 5]);
+  });
+});
+
+describe('F6: jaon laukaisu', () => {
+  const base = { opening: false, eventCount: 0, game: 'kasino', seq: 5 };
+  it('Uusi peli (finished -> playing) jakaa alusta; muuten kasvu; pöydän avaus seq 0:ssa jakaa', () => {
+    expect(dealKind({ ...base, prior: { phase: 'finished' }, view: { phase: 'playing' }, seenBefore: true })).toBe('initial');
+    expect(dealKind({ ...base, prior: { phase: 'playing' }, view: { phase: 'playing' }, seenBefore: true })).toBe('growth');
+    expect(dealKind({ ...base, prior: { phase: 'finished' }, view: { phase: 'finished' }, seenBefore: true })).toBe('growth');
+    expect(dealKind({ ...base, prior: null, view: { phase: 'playing' }, seenBefore: false, opening: true, seq: 0 })).toBe('initial');
+    expect(dealKind({ ...base, prior: null, view: { phase: 'playing' }, seenBefore: false, opening: true, seq: 7 })).toBeNull();
+    expect(dealKind({ ...base, prior: null, view: { phase: 'playing' }, seenBefore: false, opening: true, eventCount: 3, seq: 0 })).toBeNull();
+    expect(dealKind({ ...base, prior: null, view: { phase: 'playing' }, seenBefore: false, opening: true, game: 'paskahousu', seq: 9 })).toBe('initial');
   });
 });

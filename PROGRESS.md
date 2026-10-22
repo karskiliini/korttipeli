@@ -2007,6 +2007,13 @@ Päivitetty: 2026-10-22 12:50
   matala 7+5 epävarmaa). Työpaketit: A engine (ramina tikin kortit + vaihdon nosto, marjapussin tiimi tikkitapahtumaan) → web B+C
   ja iOS D+E rinnakkain → kuvasarjatarkistus. Tila: A valmis (1321b3f). B–E osittain tehty ja automaattisesti commitoitu
   (9096e64, edellisen ajon keskeneräinen työ, tarkistamatta); 22.10. klo 13:20 jatkettu: web B+C ja iOS D+E aliagenteille (sonnet).
+  **22.10. klo 13:32 B–E tarkistettu ja valmiit:** jokainen löydös käyty läpi koodista ja testeistä. iOS: F1–F19 + F21 valmiit
+  ja testattu (lisätty testit F8/F11/F16, 7f8016e; Swift 244+31+37 ok, iOS- ja macOS-build ok, macOS `CODE_SIGNING_ALLOWED=NO`).
+  Web: F1, F2, F4–F6, F8, F10–F14, F16–F18, F20, F24 valmiit (F18-testi ja `dealKind` lisätty; web 484 ok juuresta
+  `npx vitest run web`, typecheck + lint ok). SEURAAVAKSI: kuvasarjatarkistus (web headless-Chromium + iOS-simulaattori)
+  tikkipeleistä, kasinosta ja paskahoususta. Avoimet (käyttäjä): F22 avatarin reaktio vasta laskeutumisen jälkeen? F23 parikasinon
+  tiimipakka paikoille 2/3? F25 (web lentokopion koko) tekemättä. Reduce Motion jättää showcase-/keräyslennot pois — SPEC §10
+  "kaikki tapahtumat animoidaan" vaatii tulkinnan.
 - Codexin hiekkalaatikko (workspace-write) estää porttien avauksen, Chromiumin ja git-commitin → livetarkistukset Claude-aliagentille, commitit orkestroija.
 - iOS `testSwipeSelect` ajettu 15.10. klo 18:56 (iPhone 17 Pro): läpi, kaksi 7:ää korostuu liukuman aikana ja lyödään pinoon (/tmp/kps/sw).
 - **Paskahousu: kuvakortit vasta 7:n päälle + lyönti pakasta aina (15.10. klo 16:40, ed823b6):** `minRankForFaceCards` oletus 7

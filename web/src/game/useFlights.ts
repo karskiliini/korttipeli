@@ -58,6 +58,25 @@ export function mergeActive<T>(cur: readonly T[], add: readonly T[], max = MAX_A
   return [...cur, ...add].slice(-max);
 }
 
+/**
+ * Mikä jako animoidaan, kun näkymä vaihtuu: 'initial' = koko jako (Uusi peli: edellinen näkymä päättynyt, uusi ei; tai pöydän
+ * avaus ilman tapahtumia pelin alussa), 'growth' = muiden kädenkoon kasvu, null = ei jakoa (F6).
+ */
+export function dealKind(a: {
+  prior: Pick<BaseView, 'phase'> | null;
+  view: Pick<BaseView, 'phase'>;
+  seenBefore: boolean;
+  opening: boolean;
+  eventCount: number;
+  game: string;
+  seq?: number;
+}): 'initial' | 'growth' | null {
+  if (a.prior !== null && a.prior.phase === 'finished' && a.view.phase !== 'finished') return 'initial';
+  if (a.seenBefore) return 'growth';
+  if (a.opening && a.eventCount === 0 && (a.game === 'paskahousu' || a.seq === 0)) return 'initial';
+  return null;
+}
+
 /** Kohdepinoon / paikalle saapumattomat kortit: avain -> lukumäärä (vain jo näkymään kirjatut lennot). */
 export function pendingArrivals(flights: readonly Pick<ActiveFlight, 'arrival' | 'counted'>[]): Map<string, number> {
   const m = new Map<string, number>();
@@ -170,11 +189,9 @@ export function useFlights(args: {
       hasSweep = fresh.some((event) => event.type === 'mokki');
     }
     if (viewChanged) {
-      // Uusi peli (rematch): edellinen näkymä oli päättynyt, uusi ei -> jaetaan alusta.
-      const restarted = prior !== null && prior.phase === 'finished' && view.phase !== 'finished';
-      if (restarted) list = [...list, ...initialDealFlights(view, game, mySeat)];
-      else if (seenView.current !== null) list = [...list, ...handGrowthFlights(prior, view, mySeat, credit.current)];
-      else if (opening && (events?.length ?? 0) === 0 && (game === 'paskahousu' || seq === 0)) list = initialDealFlights(view, game, mySeat);
+      const kind = dealKind({ prior, view, seenBefore, opening, eventCount: events?.length ?? 0, game, seq });
+      if (kind === 'initial') list = [...list, ...initialDealFlights(view, game, mySeat)];
+      else if (kind === 'growth') list = [...list, ...handGrowthFlights(prior, view, mySeat, credit.current)];
       credit.current = {};
       prevView.current = view;
       seenView.current = view;
