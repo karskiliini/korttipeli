@@ -251,3 +251,8 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
 
 ### Poistetut kortit (käyttäjä 22.10.)
 - Kaadetut tai poistetut kortit eivät jää pöydälle pinoksi. Ne kootaan, käännetään selkä ylöspäin ja liu'utetaan pöydän ulkopuolelle, jolloin ne katoavat näkyvistä.
+
+
+### Animaatiojono ja bottien tahti (käyttäjä 22.10.)
+- Kaikki pelitapahtumat animoidaan jonossa yksi kerrallaan. Seuraava animaatio alkaa vasta, kun edellinen on valmis.
+- Botti siirtää vasta, kun edellinen animaatio on ehtinyt valmistua, ja sen lisäksi pitää luonnollisen miettimistauon. Pelin pitää näyttää oikealta, kun sitä katsoo, eikä kaikki saa tapahtua kerralla.
