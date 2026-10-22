@@ -32,3 +32,10 @@
 - Kun maan yläpäähän lyödään **K**, sen maan yläpuolen kortit **8–K** kaadetaan/käännetään nurin: sarja on valmis.
 - Seiska jää näkyviin. Kääntö animoidaan (ässän/kuninkaan laskeuduttua pieni viive, sitten kortit kääntyvät pinoksi nurin),
   eikä sille puolelle voi enää pelata.
+
+## Otto- vai antopeli (pöytäasetus, käyttäjä 22.10. klo 14:19–14:20)
+- Kun pelaajalla ei ole pelattavaa korttia, hän saa kortin edelliseltä pelaajalta. Pöytäasetus valitsee tavan:
+  - **Antopeli (OLETUS):** edellinen pelaaja valitsee itse, minkä kortin hän antaa pois.
+  - **Ottopeli:** pelaaja vetää edellisen pelaajan kädestä summittaisen kortin (kortit kuvapuoli alaspäin, satunnainen valinta).
+- Siirto animoidaan antajan kädestä saajan käteen. Kortti näkyy vain saajalle (ja antopelissä antajalle). Botit noudattavat
+  samaa rajapintaa ja validointia: botti valitsee annettavan kortin antopelissä samalla siirtotyypillä kuin ihminen.

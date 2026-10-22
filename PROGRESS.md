@@ -1995,6 +1995,10 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- **UUSI SÄÄNTÖ (käyttäjä 22.10. klo 14:19): Risti-seiskan otto-/antopeli.** Pöytäasetus, oletuksena antopeli. Kun pelaajalla
+  ei käy kortti: antopelissä edellinen pelaaja valitsee annettavan kortin, ottopelissä vedetään edellisen kädestä summittainen
+  kortti. Moottori (uusi siirtotyyppi, sama validointi boteille ja ihmisille), pöytäasetus, sääntöopas, animaatio web + iOS, testit.
+  Ks. rules/risti-seiska.md "Otto- vai antopeli".
 - **UUSI SÄÄNTÖ (käyttäjä 22.10. klo 14:18): Risti-seiskan sarjan sulkeutuminen.** A lyöty -> maan A–6 käännetään nurin;
   K lyöty -> maan 8–K käännetään nurin. Ässä on alapään viimeinen (arvo 1), K yläpään viimeinen. Tarkista moottorin
   arvojärjestys (ässä EI saa mennä yläpäähän), toteuta kääntöanimaatio web + iOS, testit. Ks. rules/risti-seiska.md.
