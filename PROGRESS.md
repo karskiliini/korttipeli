@@ -2030,7 +2030,10 @@ Päivitetty: 2026-10-22 12:50
   KÄYNNISSÄ (sonnet): web ja iOS: jakoanimaatio + tikkipinot (+F23 ottopinon paikka) + heitetyt kortit + oma lyönti kahdesti
   + F22 + Reduce Motion + täydennysanimaatio heti drawCountista (kuvasarjat /tmp/kpweb2, /tmp/kpios2); iOS lisää
   String Catalogiin `srv.table.badPileInspect` (iosEngineMsgCatalog-testi punainen siihen asti).
-  JONOSSA näiden jälkeen: viuhkan web/iOS-UI, Risti-seiskan pöytäasettelu + käden järjestys + maaryhmän veto.
+  KÄYNNISSÄ 14:35 (sonnet): engine+server Risti-seiskan säännöt (sulkeutuminen, otto/anto, viitosen ehto, ässän arvo);
+  engine Casino/Laisto tuplaklikkauksen oletusotto (puhdas funktio + JSON-testivektorit Swiftille).
+  JONOSSA näiden jälkeen (web+iOS): viuhkan UI, Risti-seiskan pöytäasettelu + käden järjestys + maaryhmän veto + uusien
+  sääntöjen UI/animaatiot, Casinon tuplaklikkaus.
 - **UUSI BUGI (käyttäjä 22.10. klo 14:09): oma lyönti näkyy kahdesti.** TARKENNUS 14:10: sama bugi näkyy KAIKKIEN pelaajien lyönneissä; lyöty kortti pöydällä vain kerran, muiden korostus vain hetken lyöjän paikalla. Kun pelaaja lyö itse, hän näkee lyötävän kortin ja KORVATTU 14:10: ei erillistä kopiota lainkaan; muun pelaajan kortti lähtee hänen paikaltaan, kääntyy näkyviin ja kasvaa isoksi, pysähtyy hetkeksi, jatkaa pakkaan ja pienenee normaalikokoon (yksi ja sama kortti).
   sen alla isomman version samasta kortista. Oikein: omassa lyönnissä vain yksi kortti. Suurennettu kopio lyöjän paikan
   päällä vain muiden pelaajien lyönneissä. Korjaa kaikissa peleissä web + iOS, testi. Ks. SPEC.md §10 (tarkennus 14:09).
