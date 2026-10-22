@@ -382,6 +382,31 @@ struct AppModelTests {
         #expect(h.conn.lastMove == .gameMove(reqId: nil, tableId: "T", move: .object(["type": "pickUp"]), seq: 9))
     }
 
+    @Test func viewsBecomeStepsAndShownViewAdvancesOnlyWhenFinished() throws {
+        let h = Harness()
+        h.connect()
+        h.model.handle(.message(.tableState(TableState(table: makeTable("T"), mySeat: 0, spectating: false))))
+        h.model.handle(.message(.gameView(makeView(table: "T", seq: 1))))
+        // Kolme siirtoa samassa ajossa: jokainen on oma vaiheensa, eikä näytetty tila hyppää niiden yli.
+        for n in 2...4 {
+            h.model.handle(.message(.gameEvent(tableId: "T", seq: n, events: [.object(["type": "play", "player": 1])])))
+            h.model.handle(.message(.gameView(makeView(table: "T", seq: n))))
+        }
+        var s = try #require(h.model.sessions["T"])
+        #expect(s.seq == 4 && s.queue.latest?.seq == 4)
+        #expect(s.queue.current?.seq == 2 && s.queue.inbox.map(\.seq) == [3, 4])
+        #expect(s.queue.displayed?.seq == 1 && !s.canAct, "syöteportti: ei siirtoja ennen kuin uusin tila on nähty")
+        h.model.finishStep("T", seq: 2)
+        s = try #require(h.model.sessions["T"])
+        #expect(s.queue.displayed?.seq == 2 && s.queue.current?.seq == 3)
+        h.model.finishStep("T", seq: 9) // väärä seq: ei vaikutusta
+        #expect(h.model.sessions["T"]?.queue.current?.seq == 3)
+        h.model.finishStep("T", seq: 3)
+        h.model.finishStep("T", seq: 4)
+        s = try #require(h.model.sessions["T"])
+        #expect(s.queue.isIdle && s.queue.seesLatest && s.shownView?.base.status == s.view?.base.status)
+    }
+
     @Test func staleMoveTriggersResync() async throws {
         let h = Harness(token: "saved")
         h.model.restoreSession()

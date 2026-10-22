@@ -336,12 +336,16 @@ public final class AppModel {
             session.autoMoveArrival = g.turn.autoMoveAt == nil ? nil : Date()
             if g.view.base.phase == "finished", let r = g.view.base.result { session.result = r }
             session.message = nil
+            // Animaatiojono: näkymä luokitellaan vaiheeksi (tai pikakelaukseksi) ja jono käynnistyy, jos se on levossa.
+            session.queue.receiveView(seq: g.seq, view: g.view, turn: g.turn)
+            session.queue.startNext(now: Date())
             sessions[g.tableId] = session
-        case .gameEvent(let id, _, let events):
+        case .gameEvent(let id, let seq, let events):
             guard var session = sessions[id] else { return }
             session.events.append(contentsOf: events)
             session.eventCount += events.count
             if session.events.count > 200 { session.events.removeFirst(session.events.count - 200) }
+            session.queue.receiveEvents(seq: seq, events: events)
             sessions[id] = session
         case .gameOver(let id, let result):
             var session = sessions[id] ?? TableSession(tableId: id)
@@ -433,6 +437,35 @@ public final class AppModel {
     public func addBot(_ tableId: String) async {
         _ = await run(.tableAddBot(reqId: nil, tableId: tableId, seat: nil), failure: String(localized: "Botin lisäys epäonnistui.", bundle: .module))
     }
+
+    /// Näkymä kertoo, että käynnissä oleva vaihe on valmis: jono etenee ja käynnistää seuraavan heti.
+    func finishStep(_ tableId: String, seq: Int) {
+        guard var session = sessions[tableId], session.queue.current?.seq == seq else { return }
+        session.queue.finish()
+        session.queue.startNext(now: Date())
+        sessions[tableId] = session
+    }
+
+    /// Käynnistää seuraavan vaiheen, jos jono on levossa mutta inboxissa on vaiheita (näkymä avattiin myöhemmin).
+    func startStepIfIdle(_ tableId: String) {
+        guard var session = sessions[tableId], session.queue.startNext(now: Date()) != nil else { return }
+        sessions[tableId] = session
+    }
+
+    /// Taustalta paluu (`scenePhase == .active`): jos inboxissa on yli yksi vaihe, kurotaan kiinni pikakelauksella (3.7).
+    func fastForwardIfBacklogged(_ tableId: String) {
+        guard var session = sessions[tableId], session.queue.inbox.count > 1 else { return }
+        session.queue.fastForwardIfBacklogged()
+        sessions[tableId] = session
+    }
+
+    #if DEBUG
+    /// DEBUG (animaatiojono.md 3.11): lähettää näytetyn käden palvelimelle vertailtavaksi (palvelin kirjaa eron `KP_DEV_CHECKS=1`).
+    func sendDevCheck(_ tableId: String, seq: Int, hand: [String]) {
+        guard let conn = connectionHandle else { return }
+        Task { try? await conn.send(.devCheck(reqId: nil, tableId: tableId, seq: seq, hand: hand)) }
+    }
+    #endif
 
     public func closeTable(_ tableId: String) {
         navigationPath.removeAll { $0 == tableId }
