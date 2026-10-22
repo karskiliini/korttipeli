@@ -70,7 +70,12 @@ export function snapshotRects(root: ParentNode): RectMap {
   const hand = root.querySelector('.hand');
   if (hand) m.set('hand', rectOf(hand));
   const felt = root.querySelector('.felt');
-  if (felt) m.set('center', rectOf(felt));
+  if (felt) {
+    const f = rectOf(felt);
+    m.set('center', f);
+    // Poisto-/kaatopinoa ei näytetä pöydällä: kaatokortit liukuvat huovan oikean reunan yli pois näkyvistä (häipyvät lennon lopussa).
+    if (!m.has('pile:removed')) m.set('pile:removed', { cx: f.cx + f.w / 2 + 40, cy: f.cy, w: 0, h: 0 });
+  }
   root.querySelectorAll('.hand [data-card]').forEach((el) => {
     const c = el.getAttribute('data-card');
     if (c) m.set(`card:${c}`, rectOf(el));

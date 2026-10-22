@@ -153,7 +153,7 @@ function Seat(props: { seat: SeatDisplay; slot: number; deadline: string | null;
 /** Pinon näkyvä korttimäärä pelinaikaisessa pino-näkymässä (päällimmäiset); `all` näyttää kaikki. */
 const PILE_VIEW_LIMIT = 8;
 
-function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all, spread, hideCount, small, throws, onPickUp, onDeck, deckLabel, inspect, autoMove }: { pile: PileView; finnish: boolean; fourColor: boolean; rk?: { anim: RedKingAnim; flip: boolean }; pick?: { playable: Set<string>; selected: number[]; toggle: (i: number) => void }; take?: Set<string>; hidden?: ReadonlySet<string>; all?: boolean; spread?: boolean; hideCount?: boolean; small?: boolean; throws?: (shown: readonly string[], first: number) => PlacedThrow[]; onPickUp?: () => void; onDeck?: () => void; deckLabel?: string; inspect?: boolean; autoMove?: { ms: number; n: number } }) {
+function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all, spread, hideCount, throws, onPickUp, onDeck, deckLabel, inspect, autoMove }: { pile: PileView; finnish: boolean; fourColor: boolean; rk?: { anim: RedKingAnim; flip: boolean }; pick?: { playable: Set<string>; selected: number[]; toggle: (i: number) => void }; take?: Set<string>; hidden?: ReadonlySet<string>; all?: boolean; spread?: boolean; hideCount?: boolean; throws?: (shown: readonly string[], first: number) => PlacedThrow[]; onPickUp?: () => void; onDeck?: () => void; deckLabel?: string; inspect?: boolean; autoMove?: { ms: number; n: number } }) {
   const { t } = useI18n();
   const cardsRef = useRef<HTMLDivElement>(null);
   const { handlers: fanHandlers, fan } = usePileFan({ enabled: !!inspect, cards: pile.cards, target: cardsRef, render: (c) => <CardView card={c} finnish={finnish} fourColor={fourColor} size="pile" /> });
@@ -175,7 +175,7 @@ function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all, spread, h
   const placed = throws && thrown ? throws(shown, pile.cards.length - shown.length) : null;
   const stepVar = compact ? `calc(var(--pile-step) * ${PILE_VIEW_LIMIT - 1} / ${shown.length - 1})` : undefined;
   return (
-    <div className={`pile${rk && !rk.flip ? ' rk-glow' : ''}${small ? ' small' : ''}`} data-pile={pile.id}>
+    <div className={`pile${rk && !rk.flip ? ' rk-glow' : ''}`} data-pile={pile.id}>
       <div
         ref={cardsRef}
         {...fanHandlers}
@@ -185,7 +185,7 @@ function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all, spread, h
         {shown.length === 0 && pile.count === 0 && <div className="pile-empty" />}
         {shown.length === 0 && pile.count > 0 && <CardView card={null} fourColor={fourColor} size="pile" />}
         {shown.map((c, i) => (
-          <span key={`${c}#${i}`} data-pcard={c} className={take ? (take.has(c) ? 'take-hi' : 'take-dim') : undefined} {...(placed?.[i] ? { 'data-rot': placed[i].rot.toFixed(2) } : {})} style={{ left: placed ? 'calc(50% - var(--card-pile) / 2)' : `calc(${i} * var(--pile-step))`, ...(placed ? { top: `calc(var(--card-pile) * ${(THROW_AREA_EXTRA_H / 2).toFixed(3)})` } : {}), ...(placed?.[i] ? { transform: `translate(calc(var(--card-pile) * ${placed[i].dx.toFixed(3)}), calc(var(--card-pile) * ${placed[i].dy.toFixed(3)})) rotate(${placed[i].rot.toFixed(2)}deg)` } : {}), ...(hidden?.has(c) ? { visibility: 'hidden' as const } : {}) }}>
+          <span key={`${c}#${placed ? pile.cards.length - shown.length + i : i}`} data-pcard={c} className={take ? (take.has(c) ? 'take-hi' : 'take-dim') : undefined} {...(placed?.[i] ? { 'data-rot': placed[i].rot.toFixed(2) } : {})} style={{ left: placed ? 'calc(50% - var(--card-pile) / 2)' : `calc(${i} * var(--pile-step))`, ...(placed ? { top: `calc(var(--card-pile) * ${(THROW_AREA_EXTRA_H / 2).toFixed(3)})` } : {}), ...(placed?.[i] ? { transform: `translate(calc(var(--card-pile) * ${placed[i].dx.toFixed(3)}), calc(var(--card-pile) * ${placed[i].dy.toFixed(3)})) rotate(${placed[i].rot.toFixed(2)}deg)` } : {}), ...(hidden?.has(c) ? { visibility: 'hidden' as const } : {}) }}>
             {pick && pick.playable.has(c) ? (
               <CardView card={c} finnish={finnish} fourColor={fourColor} size="pile" selected={pick.selected.includes(i)} onClick={() => pick.toggle(i)} />
             ) : (
@@ -728,8 +728,6 @@ export function TableScreen({ tableId }: { tableId: string }) {
           // Kohdepino kasvaa vasta, kun kortit ovat laskeutuneet.
           ? { ...rawPile, count: shownCount(rawPile.count, pending, rawPile.id) }
           : rawPile;
-  const removedPile = base?.game === 'paskahousu' ? base.piles.find((pile) => pile.id === 'removed') : undefined;
-  const deckPileShown = !!base?.piles.some((pile) => isDeckPile(pile.id));
   const capturedBySeat = new Map<number, PileView>();
   // Otto-/tikkipino on sen pelaajan luona, joka otti yksikölle ensimmäisen oton/tikin (pysyy jaon ajan); ennen sitä oletuspaikalla.
   for (const pile of base?.piles ?? []) {
@@ -746,12 +744,9 @@ export function TableScreen({ tableId }: { tableId: string }) {
   };
   const trickSeatOf = (pileId: string): number | null => (base ? trickPileSeat(base.game, pileId, base.numPlayers, mySeat) : null);
   const burnHistory = finished && base?.game === 'paskahousu' ? burnHistoryOf(session.result?.details) : null;
-  const removedEl = removedPile ? (
-    burnHistory ? (
-      <button key="removed" type="button" className="removed-inspect" aria-label={t('burnHistory.open')} onClick={() => setShowBurnHistory(true)}>
-        <Pile pile={displayPile(removedPile)} finnish={finnish} fourColor={fourColor} hideCount small />
-      </button>
-    ) : <Pile key="removed" pile={displayPile(removedPile)} finnish={finnish} fourColor={fourColor} hideCount small />
+  // Poisto-/kaatopinoa ei näytetä pöydällä lainkaan (käyttäjän päätös 22.10.); pelin päätyttyä sen voi avata tekstinapista.
+  const burnHistoryButton = burnHistory ? (
+    <button key="removed" type="button" className="removed-inspect" onClick={() => setShowBurnHistory(true)}>{t('burnHistory.open')}</button>
   ) : null;
 
   return (
@@ -811,9 +806,9 @@ export function TableScreen({ tableId }: { tableId: string }) {
                       />
                       );
                       // Paskahousu: poisto-/kaatopino on pieni pino nostopakan vieressä pöydän keskialueella (ei minkään paikan päällä).
-                      return removedEl && isDeckPile(p.id) ? <div key={p.id} className="pile-pair" data-testid="pile-pair">{pileEl}{removedEl}</div> : pileEl;
+                      return pileEl;
                     })}
-                    {removedEl && !deckPileShown && removedEl}
+                    {burnHistoryButton}
                     {burn && <BurnBanner n={burn.n} />}
                     {sweep !== null && <SweepBanner n={sweep} />}
                   </div>

@@ -394,14 +394,6 @@ struct TableView: View {
     /// Pinon nosto napauttamalla pinoa, kun nosto on laillinen siirto (oma vuoro).
     private var pileTaps: [PileTap] {
         var taps: [PileTap] = []
-        if gameType == "paskahousu",
-           session.result != nil,
-           BurnHistoryDetails.from(details: session.result?.details) != nil {
-            taps.append(PileTap(
-                pileID: "removed",
-                label: String(localized: "Tarkastele poistopakkaa", bundle: .module)
-            ) { showBurnHistory = true })
-        }
         guard myTurn else { return taps }
         let countdown = AutoMoveCountdown.window(autoMoveAt: session.turn.autoMoveAt, arrival: session.autoMoveArrival)
             .map { PileCountdown(start: $0.start, end: $0.end) }
@@ -790,7 +782,7 @@ struct TableView: View {
         if let base {
             let (rows, regular) = TableLayout.splitPiles(base.piles)
             let moveCapturedPiles = base.phase != "finished" && (gameType == "kasino" || gameType == "laistokasino")
-            let centerPiles = TableLayout.centerOrder(regular, game: gameType).filter {
+            let centerPiles = TableLayout.centerPiles(regular, game: gameType).filter {
                 (!moveCapturedPiles || !$0.id.hasPrefix("taken-")) && !TrickPileLayout.isTrickPile($0.id)
             }
             let cw = TableLayout.cardWidth(forTable: size)
@@ -805,13 +797,16 @@ struct TableView: View {
                         let pile = TrickHold.displayed(
                             RevealHold.displayed(BurnLogic.displayed(playLedger.resolved(rawPile), hold: burnHold, removedBefore: removedBefore), hold: revealHold),
                             held: heldPiles[rawPile.id])
-                        // Paskahousun poistopino: pieni pino nostopakan vieressä keskialueella, tarkkaa kokoa ei näytetä.
-                        let isRemoved = gameType == "paskahousu" && pile.id == "removed"
-                        PileStackView(pile: pile, cardWidth: isRemoved ? regularCW * TableLayout.removedPileScale : (rows.isEmpty ? regularCW : rowCW),
+                        PileStackView(pile: pile, cardWidth: rows.isEmpty ? regularCW : rowCW,
                                       maxWidth: size.width, finnishIndex: finnishIndex, namespace: cardNS,
                                       showsCount: TableLayout.showsPileCount(game: gameType, pileID: pile.id),
                                       spread: (gameType == "kasino" || gameType == "laistokasino") && pile.id == "table")
                     }
+                }
+                if gameType == "paskahousu", session.result != nil, BurnHistoryDetails.from(details: session.result?.details) != nil {
+                    // Poistopinoa ei näytetä pöydällä; pelin päätyttyä kaatohistorian voi avata tästä.
+                    Button(String(localized: "Tarkastele poistopakkaa", bundle: .module)) { showBurnHistory = true }
+                        .font(.caption.bold()).buttonStyle(.bordered).tint(.white)
                 }
                 if !seatPiles.isEmpty {
                     SeatPilesGrid(entries: seatPiles.map { e in

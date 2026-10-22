@@ -207,18 +207,11 @@ extension TableLayout {
         (piles.filter { $0.id.hasPrefix("row") }, piles.filter { !$0.id.hasPrefix("row") })
     }
 
-    /// Paskahousun poistopino (kaadetut) on pieni pino nostopakan vieressä pöydän keskialueella (ei yhdenkään istumapaikan
-    /// päällä, SPEC §10): palauttaa pinot keskialueen järjestyksessä, poistopino heti nostopakan jälkeen.
-    static func centerOrder(_ piles: [PileView], game: String) -> [PileView] {
-        guard game == "paskahousu", let removed = piles.first(where: { $0.id == "removed" }) else { return piles }
-        var rest = piles.filter { $0.id != "removed" }
-        let at = (rest.firstIndex { DeckStack.isDeck($0) }).map { $0 + 1 } ?? 0
-        rest.insert(removed, at: at)
-        return rest
+    /// Keskialueen pinot. Paskahousun poistopinoa (kaadetut kortit) ei näytetä pöydällä lainkaan (käyttäjän päätös 22.10.):
+    /// kaadetut kortit liukuvat pöydän reunan yli pois (`FlightAnchors.removedExit`).
+    static func centerPiles(_ piles: [PileView], game: String) -> [PileView] {
+        game == "paskahousu" ? piles.filter { $0.id != "removed" } : piles
     }
-
-    /// Poistopinon korttien leveys suhteessa pelikortteihin (pieni sivupino).
-    static let removedPileScale: CGFloat = 0.6
 
     /// Paskahousun poistopakan tarkkaa kokoa ei paljasteta käyttöliittymässä.
     static func showsPileCount(game: String, pileID: String) -> Bool {

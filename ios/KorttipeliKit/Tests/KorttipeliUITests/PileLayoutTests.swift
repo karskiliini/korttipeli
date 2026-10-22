@@ -40,15 +40,19 @@ struct PileLayoutTests {
 }
 
 extension PileLayoutTests {
-    /// Keskialueelle (jossa nostopakka, pelipakka ja Paskahousun poistopino ovat) sijoitettu pino ei saa osua paikkoihin:
-    /// poistopino on keskialueen sisällä, ja keskialue ei leikkaa paikkoja (testi yllä). Tässä varmistetaan järjestys.
-    @Test func removedPileSitsBesideDeckInCenter() {
+    /// Poistopinoa ei näytetä pöydällä lainkaan (käyttäjän päätös 22.10.): se ei ole keskialueen pinoissa.
+    @Test func removedPileIsNotOnTable() {
         let piles = [PileView(id: "deck", label: "Pakka", count: 30), PileView(id: "pile", label: "Pino", cards: ["4H"], count: 1),
                      PileView(id: "removed", label: "Poistetut", count: 5)]
-        #expect(TableLayout.centerOrder(piles, game: "paskahousu").map(\.id) == ["deck", "removed", "pile"])
-        // Poistopinoa ei enää erotella sivulle: kaikki pinot ovat keskialueen pinoja.
-        #expect(TableLayout.centerOrder(piles, game: "paskahousu").count == piles.count)
-        #expect(TableLayout.removedPileScale < 1)
+        #expect(TableLayout.centerPiles(piles, game: "paskahousu").map(\.id) == ["deck", "pile"])
+        #expect(TableLayout.centerPiles(piles, game: "seiskanvaihto").count == piles.count)
+    }
+
+    /// Kaatolento päättyy pöydän oikean reunan ulkopuolelle keskialueen korkeudelle.
+    @Test func burnFlightExitsOffTable() {
+        let p = FlightAnchors.removedExit(center: CGRect(x: 80, y: 100, width: 200, height: 120), canvas: CGSize(width: 400, height: 300))
+        #expect(p.x > 400)
+        #expect(p.y == 160)
     }
 
     @Test func centerStaysUsableOnPhones() {

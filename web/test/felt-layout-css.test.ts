@@ -22,13 +22,11 @@ describe('mobiilipöytä: oman paikan avatar ei peitä tilariviä (2 ja 4 paikka
   });
 });
 
-describe('poistopakka ei ole minkään paikan päällä (SPEC 22.10.)', () => {
-  it('ei erillistä absoluuttisesti reunaan asemoitua poistopakkaa: pieni pino nostopakan vieressä keskialueella', () => {
+describe('poistopinoa ei näytetä pöydällä (SPEC 22.10.)', () => {
+  it('ei poistopinon omia asettelusääntöjä', () => {
     expect(css).not.toContain('.removed-side');
-    expect(css).toMatch(/\.pile-pair \{[^}]*display: flex/);
-    expect(css).toMatch(/\.pile\.small \{[^}]*--card-pile: clamp\(/);
-    expect(css).not.toMatch(/\.pile-pair \{[^}]*position: (absolute|fixed)/);
-    expect(css).not.toMatch(/\.pile\.small \{[^}]*position: (absolute|fixed)/);
+    expect(css).not.toContain('.pile-pair');
+    expect(css).not.toContain('.pile.small');
   });
 });
 

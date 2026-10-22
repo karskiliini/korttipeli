@@ -110,8 +110,8 @@ describe('Seiskanvaihto: lyöntipakassa aiemmat kortit jäävät näkyviin heite
   });
 });
 
-describe('Paskahousu: poistopino on pieni pino nostopakan vieressä keskialueella', () => {
-  it.each([2, 3, 5, 8])('%i paikkaa: poisto on pöydän keskialueella nostopakan vieressä, ei minkään paikan sisällä', async (n) => {
+describe('Paskahousu: poistopinoa ei näytetä pöydällä', () => {
+  it.each([2, 3, 5, 8])('%i paikkaa: ei poistopinoa missään (ei paikan päällä, ei keskialueella)', async (n) => {
     const h = makeHarness();
     const seats = Array.from({ length: n }, (_, i) => (i === 0 ? { index: 0, user: me, isBot: false, connected: true } : { index: i, user: null, isBot: true, connected: true, botAvatarId: 'mozart' }));
     const tbl = table({ id: 't1', number: 1, status: 'playing', seats });
@@ -131,11 +131,8 @@ describe('Paskahousu: poistopino on pieni pino nostopakan vieressä keskialueell
     h.push({ type: 'game.view', tableId: 't1', seq: 4, view: v, turn: { activeSeats: [0], deadline: null } });
     act(() => h.app.openTable('t1'));
     h.renderWith(<TableScreen tableId="t1" />);
-    const removed = document.querySelector('[data-pile="removed"]') as HTMLElement;
-    expect(removed.closest('.felt-center .piles .pile-pair')).not.toBeNull();
-    expect(removed.previousElementSibling?.getAttribute('data-pile')).toBe('deck');
-    expect(removed.closest('.seat, .hand, .removed-side')).toBeNull();
-    expect(document.querySelectorAll('[data-pile="removed"]')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-pile="removed"]')).toHaveLength(0);
+    expect(document.querySelector('.removed-side, .pile-pair')).toBeNull();
   });
 });
 
@@ -158,7 +155,6 @@ describe('kaato ja nosto alkavat vasta kun lyöty kortti on laskeutunut pinoon',
         { id: 'removed', label: 'Poistetut', cards: [], count: removed },
       ],
     });
-  const removedBackCount = (): number => document.querySelectorAll('[data-pile="removed"] .pile-cards > *').length;
 
   // Ässä ja kymppi (kaatokortit); kaatajana vastustaja (suurennus + lento) ja oma pelaaja (suora lento).
   it.each([
@@ -180,7 +176,7 @@ describe('kaato ja nosto alkavat vasta kun lyöty kortti on laskeutunut pinoon',
     expect(shownCards('pile')).toEqual(expect.arrayContaining(['4H', '6H']));
     expect(shownCards('pile')).toContain(card);
     expect(document.querySelector<HTMLElement>(`[data-pile="pile"] [data-pcard="${card}"]`)?.style.visibility).toBe('hidden'); // lyöty kortti on vielä lennossa
-    expect(removedBackCount()).toBe(1); // 5 poistettua = yksi selkäkortti/kerros (muuttumaton)
+    expect(document.querySelector('[data-pile="removed"]')).toBeNull();
     // Lento kestää opponentilla ~1,1 s, omalla ~0,5 s: ennen sen loppua kaato ei ala.
     burnAt(player === 0 ? 150 : 700);
     expect(banner()).toBeNull();

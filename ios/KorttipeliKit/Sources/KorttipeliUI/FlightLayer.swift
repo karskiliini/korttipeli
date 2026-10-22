@@ -29,6 +29,11 @@ enum FlightAnchors {
         }
     }
 
+    /// Poistopinon (kaadetut) kohde: pöydällä ei ole poistopinoa, vaan kortit liukuvat pöydän (keskialueen) oikean reunan yli ulos.
+    static func removedExit(center: CGRect?, canvas: CGSize) -> CGPoint {
+        CGPoint(x: canvas.width + 30, y: center?.midY ?? canvas.height / 2)
+    }
+
     /// Lyöntinäytön paikka: lyöjän paikan ja pöydän keskustan välissä.
     static let showFraction: CGFloat = 0.4
 }
@@ -85,7 +90,7 @@ struct FlightOverlay: View {
             ZStack {
                 ForEach(batches) { batch in
                     ForEach(batch.flights) { flight in
-                        if let a = point(flight.from, source: true), let b = point(flight.to, source: false) {
+                        if let a = point(flight.from, source: true, canvas: geo.size), let b = point(flight.to, source: false, canvas: geo.size) {
                             FlyingCardView(
                                 flight: flight,
                                 from: shifted(a, flight.fromOffset),
@@ -103,15 +108,18 @@ struct FlightOverlay: View {
         .accessibilityHidden(true)
     }
 
-    private func point(_ e: FlightEndpoint, source: Bool) -> CGPoint? {
+    private func point(_ e: FlightEndpoint, source: Bool, canvas: CGSize) -> CGPoint? {
         if case .seatShow(let i) = e {
             guard let seat = rect("seat:\(i)", source: source), let mid = rect("center", source: source) else {
-                return point(.seatAvatar(i), source: source)
+                return point(.seatAvatar(i), source: source, canvas: canvas)
             }
             let f = FlightAnchors.showFraction
             return CGPoint(x: seat.midX + (mid.midX - seat.midX) * f, y: seat.midY + (mid.midY - seat.midY) * f)
         }
         for k in FlightAnchors.key(e, mySeat: mySeat) {
+            if case .pile("removed") = e, k == "center", !source, let c = rect("center", source: false) {
+                return FlightAnchors.removedExit(center: c, canvas: canvas)
+            }
             if let r = rect(k, source: source) { return CGPoint(x: r.midX, y: r.midY) }
         }
         return nil
