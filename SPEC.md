@@ -191,6 +191,7 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
 - Tämä koskee pelipakkaa/tikkiä. Casinon/Laistocasinon pöytäkortit noudattavat edelleen sääntöä "kaikki näkyvissä, ei päällekkäin".
 
 ### Lyöntipakan tutkiminen viuhkana (käyttäjä 22.10.)
+- (Tarkennus 22.10.) Selaus pois: pinosta näkyvät päällimmäiset lyödyt kortit hajalleen heitettyinä, jotta ne erottaa toisistaan. Selaus päällä: hoveroimalla (iOS: pitkä painallus) voi tutkia koko pakan.
 - Kun hiirellä hoveroi lyöntipakkaa/pelipakkaa, pakka levitetään animoidusti siistiksi viuhkaksi, josta näkyvät kaikki sen
   kortit lyöntijärjestyksessä. Kun hiiri poistuu, viuhka palaa pinoksi. Kosketuslaitteilla (iOS) sama pitkällä painalluksella
   (vapautus sulkee). Viuhka ei muuta pelitilaa eikä estä peliä.

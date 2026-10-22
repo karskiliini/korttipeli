@@ -1996,6 +1996,8 @@ Päivitetty: 2026-10-22 12:50
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
 
+- [ ] **Pinon näkyvyys selausasetuksen mukaan (käyttäjä 22.10. 15:49, Paskahousu ja Seiskanvaihto, yleissääntö).** Kun selaus on pois päältä, pinosta näkyvät päällimmäiset lyödyt kortit hajalleen heitettyinä (ei pelkkä ylin). Kun selaus on päällä, koko pakkaa voi tutkia hoveroimalla, ja iOS:llä pitkällä painalluksella. SPEC §10 "Lyöntipakan tutkiminen viuhkana" päivitetty.
+
 - [ ] **BUGI (käyttäjä 22.10. 15:49): Paskahousun pelipakassa lyödyt kortit ovat liian siististi päällekkäin.** Ne pitää "heittää" selvästi hajalleen (pieni kierto ja siirtymä lyöjän puolelle, SPEC §10 "Pelipakkaan heitetyt kortit"), jotta jokaisen näkyvän kortin erottaa. Tarkista samalla, että hajonta toimii kaikissa peleissä, joissa kortit lyödään pinoon. Ks. rules/paskahousu.md.
 
 - [ ] **BUGI (käyttäjä 22.10. 15:49): Seiskanvaihdon lyöntipakka näyttää vain päällimmäisen kortin.** Aiemmin lyötyjen korttien pitää jäädä näkyviin "heitettyinä" ja hieman päällekkäin (SPEC §10 "Pelipakkaan heitetyt kortit"), jotta lyöntijärjestys näkyy. Viuhkaselaus (PILE_INSPECT_DEFAULTS) on eri asia ja pysyy ennallaan, kunnes käyttäjä vastaa. Ks. rules/seiskanvaihto.md.
