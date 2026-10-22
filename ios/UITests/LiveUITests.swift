@@ -695,12 +695,19 @@ final class LiveUITests: XCTestCase {
     }
 
     /// Käsikortit, joiden label päättyy "-<arvo>" (esim. "risti-4"), napautuskoordinaatteina.
+    /// Korttien a11y-labelit käyttävät suomalaisia kuvakorttien nimiä ("hertta-kuningas"): K/Q/J/A -> nimi.
+    func rankLabelSuffixes(_ rank: String) -> [String] {
+        let names = ["K": "kuningas", "Q": "rouva", "J": "jätkä", "A": "ässä"]
+        return ["-" + rank] + (names[rank.uppercased()].map { ["-" + $0] } ?? [])
+    }
+
     func handCards(rank: String) -> [XCUICoordinate] {
+        let suffixes = rankLabelSuffixes(rank)
         guard let root = try? app.snapshot() else { return [] }
         var frames: [CGRect] = []
         func walk(_ s: XCUIElementSnapshot) {
             let f = s.frame
-            if s.elementType == .other, s.label.hasSuffix("-" + rank) || s.label.hasPrefix(rank + " of "), f.minY > app.frame.height * 0.7, f.width > 20, f.width < 160 { frames.append(f) }
+            if s.elementType == .other, suffixes.contains(where: { s.label.hasSuffix($0) }) || s.label.hasPrefix(rank + " of "), f.minY > app.frame.height * 0.7, f.width > 20, f.width < 160 { frames.append(f) }
             s.children.forEach(walk)
         }
         walk(root)
@@ -983,10 +990,11 @@ final class LiveUITests: XCTestCase {
             } else if count > 1, !rank.isEmpty {
                 // Tiheässä kädessä korttien keskipisteet osuvat naapuriin: napautetaan kunkin kortin vasenta (näkyvää) reunaa.
                 var edges: [XCUICoordinate] = []
+                let suffixes = rankLabelSuffixes(rank)
                 if let root = try? app.snapshot() {
                     func walk(_ sn: XCUIElementSnapshot) {
                         let f = sn.frame
-                        if sn.elementType == .other, sn.label.hasSuffix("-" + rank), f.minY > app.frame.height * 0.7, f.width > 20, f.width < 160 {
+                        if sn.elementType == .other, suffixes.contains(where: { sn.label.hasSuffix($0) }), f.minY > app.frame.height * 0.7, f.width > 20, f.width < 160 {
                             edges.append(app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.minX + f.width * 0.15, dy: f.midY)))
                         }
                         sn.children.forEach(walk)
@@ -997,11 +1005,24 @@ final class LiveUITests: XCTestCase {
             } else {
                 for c in cards.prefix(count) { c.tap(); wait(0.3) }
             }
-            if rank != "hidden", !rank.hasPrefix("button:"), let b = moveButtons().first(where: { $0.label.hasPrefix("Lyö") || $0.label.hasPrefix("Play") }) ?? moveButtons().first { b.tap() }
-            print(String(format: "KP_OUT play tapped t=%.2f", Date().timeIntervalSince(t0)))
+            if rank != "hidden", !rank.hasPrefix("button:") {
+                // Ei koskaan varavaihtoehtoa "Nosta pino": puuttuva lyöntinappi on virhe.
+                let btns = moveButtons(maxY: 0.95)
+                if let b = btns.first(where: { $0.label.hasPrefix("Lyö") || $0.label.hasPrefix("Play") }) {
+                    b.tap()
+                    print(String(format: "KP_OUT play tapped t=%.2f", Date().timeIntervalSince(t0)))
+                } else {
+                    let labels = btns.map(\.label)
+                    print("KP_OUT ERROR lyöntinappia ei löytynyt; näkyvät napit: \(labels)")
+                    XCTFail("Lyöntinappia ei löytynyt (rank \(rank), count \(count)); napit: \(labels)")
+                    g.wait(); return
+                }
+            } else {
+                print(String(format: "KP_OUT play tapped t=%.2f", Date().timeIntervalSince(t0)))
+            }
             // KP_FOLLOW=Kaada: napauttaa neljän valinnan nappia, kun se ilmestyy.
             if let follow = env["KP_FOLLOW"], !follow.isEmpty {
-                if app.buttons[follow].waitForExistence(timeout: 8) { wait(0.3); app.buttons[follow].tap(); print(String(format: "KP_OUT follow tapped t=%.2f", Date().timeIntervalSince(t0))) }
+                if app.buttons[follow].waitForExistence(timeout: 8) { wait(0.3); app.buttons[follow].tap(); print(String(format: "KP_OUT follow tapped t=%.2f", Date().timeIntervalSince(t0))) } else { print("KP_OUT ERROR seurantanappia \(follow) ei löytynyt"); XCTFail("Nappia \(follow) ei löytynyt") }
             }
         }
         g.wait()
