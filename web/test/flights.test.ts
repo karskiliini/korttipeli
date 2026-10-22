@@ -417,18 +417,39 @@ describe('handGrowthFlights', () => {
 });
 
 describe('initialDealFlights', () => {
-  it('siirtää viisi korttia poistoon ennen käsien jakoa', () => {
+  it('viisi poistettua korttia kootaan nipuksi pinon paikalle, nippu liukuu ulos ja vasta sitten jaetaan (ei suoraan pois)', () => {
     const initial = view([5, 5, 5], [
       { id: 'deck', label: '', cards: [], count: 32 },
       { id: 'removed', label: '', cards: [], count: 5 },
     ]);
     initial.game = 'paskahousu';
     const flights = initialDealFlights(initial, 'paskahousu');
-    const removed = flights.filter((f) => f.to.k === 'pile' && f.to.id === 'removed');
     const dealt = flights.filter((f) => f.to.k === 'seat');
-    expect(removed).toHaveLength(5);
+    const staged = flights.filter((f) => f.from.k === 'deck' && f.to.k === 'pile' && f.to.id === 'pile');
+    const slid = flights.filter((f) => f.from.k === 'pile' && f.to.k === 'offTable');
+    expect(staged).toHaveLength(5);
+    expect(slid).toHaveLength(5);
     expect(dealt).toHaveLength(15);
-    expect(Math.min(...dealt.map((f) => f.delay))).toBeGreaterThan(Math.max(...removed.map((f) => f.delay + CARD_FLIGHT_MS)));
+    // Mikään lento ei mene suoraan pakasta pois pöydältä / poistopinoon.
+    expect(flights.some((f) => f.from.k === 'deck' && (f.to.k === 'offTable' || (f.to.k === 'pile' && f.to.id === 'removed')))).toBe(false);
+    // Nippu on koossa (kaikki saapuneet, ja pysyvät näkyvissä) ennen liukua; liuku päättyy ennen ensimmäistä jakolentoa.
+    const slideStart = Math.min(...slid.map((f) => f.delay));
+    for (const f of staged) expect(f.delay + (f.duration ?? CARD_FLIGHT_MS) + (f.linger ?? 0)).toBe(slideStart);
+    expect(slideStart).toBeGreaterThan(Math.max(...staged.map((f) => f.delay + (f.duration ?? CARD_FLIGHT_MS))) - 1);
+    expect(slid.every((f) => f.latent === true)).toBe(true);
+    expect(Math.min(...dealt.map((f) => f.delay))).toBeGreaterThanOrEqual(Math.max(...slid.map((f) => f.delay + (f.duration ?? CARD_FLIGHT_MS))));
+  });
+
+  it('käsien jako lentää pakasta paikalle yksi kerrallaan kierroksittain', () => {
+    const initial = view([3, 3, 3], [{ id: 'deck', label: '', cards: [], count: 32 }, { id: 'removed', label: '', cards: [], count: 0 }]);
+    initial.game = 'paskahousu';
+    const dealt = initialDealFlights(initial, 'paskahousu').filter((f) => f.to.k === 'seat');
+    expect(dealt).toHaveLength(9);
+    expect(dealt.every((f) => f.from.k === 'deck')).toBe(true);
+    const delays = dealt.map((f) => f.delay);
+    expect(new Set(delays).size).toBe(9); // ei kahta samalla hetkellä
+    expect(delays).toEqual([...delays].sort((a, b) => a - b));
+    expect(dealt.slice(0, 3).map((f) => (f.to.k === 'seat' ? f.to.seat : -1))).toEqual([0, 1, 2]);
   });
 });
 
