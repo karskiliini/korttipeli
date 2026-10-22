@@ -559,6 +559,30 @@ final class LiveUITests: XCTestCase {
         try? app.debugDescription.write(toFile: "/tmp/kp-rk-tree1.txt", atomically: true, encoding: .utf8)
     }
 
+    /// Animaatiotarkistus: käynnistää demon ja odottaa KP_WATCH_SECONDS (oletus 60) s; oma paikka pelaa autopilotilla
+    /// (`TEST_RUNNER_KP_TURN_TIMEOUT=1`). Kuvasarja otetaan rinnalla `simctl io booted recordVideo` + ffmpeg. KP_DEMO, KP_LANG.
+    func testAnimCapture() {
+        let env = ProcessInfo.processInfo.environment
+        launch(env["KP_DEMO"] ?? "ristikontra::4", lang: env["KP_LANG"] ?? "fi")
+        let secs = Double(env["KP_WATCH_SECONDS"] ?? "") ?? 60
+        let dir = env["KP_SHOTS"] ?? "/tmp"
+        let prefix = env["KP_SHOT_PREFIX"] ?? "seq"
+        let g = DispatchGroup(); g.enter()
+        nonisolated(unsafe) let grp = g
+        // Tiheä kuvasarja taustasäikeestä (simctl recordVideo voi olla varattu): kp-<prefix>-<n>-<ms>.png.
+        Thread.detachNewThread {
+            let t0 = Date(); var n = 0
+            while Date().timeIntervalSince(t0) < secs {
+                let data = XCUIScreen.main.screenshot().pngRepresentation
+                let ms = Int(Date().timeIntervalSince(t0) * 1000)
+                try? data.write(to: URL(fileURLWithPath: String(format: "%@/kp-%@-%04d-%06d.png", dir, prefix, n, ms)))
+                n += 1
+            }
+            grp.leave()
+        }
+        g.wait()
+    }
+
     /// Katselu: odottaa pelin loppuun (autopilot: KP_TURN_TIMEOUT=1), kuvaa tulosikkunan, painaa "Uusi peli" ja kuvaa uuden jaon.
     /// Kuvat: kp-watch-<tag>-*.png; KP_DEMO, KP_WATCH_SECONDS. Kaadon ja käsiviuhkan kuvasarjat otetaan rinnalla `simctl io recordVideo`lla.
     func testWatchToEnd() {
