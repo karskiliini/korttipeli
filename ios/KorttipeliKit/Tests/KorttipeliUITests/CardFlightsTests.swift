@@ -187,9 +187,9 @@ struct CardFlightPlanTests {
         #expect(faceDown.count == 4 && faceDown.allSatisfy { $0.card == nil } && faceDown.prefix(2).allSatisfy { $0.from == .seat(1) })
         let pick = plan([ev(["type": "pickUp", "player": 1, "count": 4])], c)
         #expect(pick.count == 4 && pick.allSatisfy { $0.from == .pile("pile") && $0.to == .seat(1) && $0.card == nil })
-        // Poistopakka on piilossa: kaato lentää pinosta poistoon selkäpuoli ylöspäin.
-        let burn = plan([ev(["type": "burn", "player": 0, "count": 5])], c)
-        #expect(burn.count == 5 && burn.allSatisfy { $0.card == nil && $0.from == .pile("pile") && $0.to == .pile("removed") })
+        // Poistopakkaa ei ole: kaato ei ole korttilento vaan kaatosarja (BurnPlan, selkäpuolet = tuntemattomat kortit).
+        let burn = FlightPlanner.plan(events: [ev(["type": "burn", "player": 0, "count": 5])], context: c, reduceMotion: false)
+        #expect(burn.flights.isEmpty && burn.burns.count == 1 && burn.burns[0].count == 5 && burn.burns[0].cards.allSatisfy { $0 == nil })
         #expect(plan([ev(["type": "starter", "player": 1, "card": "2H"])], c).isEmpty)
         let swap = plan([ev(["type": "swap", "player": 0, "cards": cards("2S", "KH")])], c)
         #expect(swap.map(\.to) == [.pile("table-0"), .seat(0)])
@@ -199,16 +199,16 @@ struct CardFlightPlanTests {
 
     @Test func burnAndFollowingPlayRunInEventOrder() {
         let c = ctx("paskahousu", piles: ["deck", "pile", "removed"])
-        let f = plan([
+        let r = FlightPlanner.plan(events: [
             ev(["type": "play", "player": 0, "cards": cards("TH")]),
             ev(["type": "burn", "player": 0, "count": 2]),
             ev(["type": "play", "player": 0, "cards": cards("4H")]),
-        ], c)
-        let first = f.first { $0.card == Card("TH")! }!
-        let burn = f.first { $0.to == .pile("removed") }!
-        let after = f.first { $0.card == Card("4H")! }!
-        #expect(burn.delay >= first.delay + FlightPlanner.flightTime)
-        #expect(after.delay >= burn.delay + FlightPlanner.flightTime)
+        ], context: c, reduceMotion: false)
+        let first = r.flights.first { $0.card == Card("TH")! }!
+        let after = r.flights.first { $0.card == Card("4H")! }!
+        let burn = r.burns[0]
+        #expect(burn.showAt >= first.delay + first.duration + first.linger - 1e-9)
+        #expect(after.delay >= burn.endAt - 1e-9)
     }
 
     @Test func initialDealMovesFiveBacksBeforeHands() {
@@ -218,10 +218,11 @@ struct CardFlightPlanTests {
             piles: [PileView(id: "deck", label: "", cards: [], count: 37), PileView(id: "removed", label: "", cards: [], count: 5)], status: ""
         )
         let b = FlightPlanner.initialDealBatch(id: 1, view: view, game: "paskahousu", reduceMotion: false)!
-        let removed = b.flights.filter { $0.to == .pile("removed") }
+        let removed = b.flights.filter { $0.to == .offTable }
         let dealt = b.flights.filter { if case .seat = $0.to { true } else { false } }
         #expect(removed.count == 5 && dealt.count == 10)
-        #expect(dealt.map(\.delay).min()! > removed.map { $0.delay + FlightPlanner.flightTime }.max()!)
+        #expect(!b.flights.contains { $0.to == .pile("removed") })
+        #expect(dealt.map(\.delay).min()! >= removed.map { $0.delay + $0.duration }.max()!)
     }
 
     @Test func drawPublicAndPrivateAreNotDoubled() {
@@ -328,7 +329,7 @@ struct CardFlightPlanTests {
         #expect(FlightPlanner.batch(id: 1, events: e, context: kasino, reduceMotion: true) != nil)
         // Lyöty kortti näytetään silti hetken suurena (ei lentoa, pitoaika säilyy).
         let trail = FlightPlanner.flights(for: [ev(["type": "trail", "player": 1, "card": "7H"])], context: kasino, reduceMotion: true)
-        #expect(!trail.isEmpty && trail.allSatisfy { $0.duration <= 0.05 })
+        #expect(!trail.isEmpty && trail.allSatisfy { $0.duration <= FlightPlanner.reducedFlightTime + 1e-9 })
         #expect(trail.contains { $0.endScale == FlightPlanner.showcaseScale })
     }
 
@@ -376,14 +377,16 @@ struct DeckRevealFlightTests {
     }
 
     @Test func deckRevealWithBurnKeepsBurn() {
-        let fs = plan([
+        let r = FlightPlanner.plan(events: [
             ev(["type": "reveal", "player": 1, "card": "TH", "fromDeck": true]),
             ev(["type": "play", "player": 1, "cards": cards("TH")]),
             ev(["type": "burn", "player": 1, "count": 3]),
-        ], c)
-        #expect(fs.count == 4)
+        ], context: c, reduceMotion: false)
+        let fs = r.flights
+        #expect(fs.count == 1 && r.burns.count == 1)
         #expect(fs[0].flip && fs[0].from == .pile("deck"))
-        #expect(fs.dropFirst().allSatisfy { !$0.flip })
+        // Kaato alkaa vasta paljastuksen laskeuduttua.
+        #expect(r.burns[0].showAt >= fs[0].delay + fs[0].duration - 1e-9)
     }
 
     @Test func deckRevealThenPickUpIncludesRevealedCardFaceUp() {
@@ -422,7 +425,9 @@ struct DeckRevealFlightTests {
 
     @Test func reduceMotionDisablesRevealFlights() {
         let e = [ev(["type": "reveal", "player": 0, "card": "9H", "fromDeck": true])]
-        #expect(FlightPlanner.flights(for: e, context: c, reduceMotion: true).isEmpty)
+        // Reduce Motion: lento on lyhyt häivytys (järjestys säilyy), ei liikettä eikä käännöstä.
+        let fs = FlightPlanner.flights(for: e, context: c, reduceMotion: true)
+        #expect(!fs.isEmpty && fs.allSatisfy { $0.fade && !$0.flip && $0.duration <= FlightPlanner.reducedFlightTime + 1e-9 })
     }
 
     @Test func pickUpWaitsForRevealToLandOnPile() {
@@ -813,6 +818,6 @@ struct AnimationAuditFlightTests {
         let events = [ev(["type": "trickWon", "player": 1, "team": 1, "cards": cards("2S", "3S")])]
         let batch = FlightPlanner.batch(id: 1, events: events, context: ristikontra, reduceMotion: true)
         #expect(batch != nil)
-        #expect(batch!.flights.allSatisfy { $0.delay >= FlightPlanner.trickPause && $0.duration <= 0.05 && !$0.flipToBack })
+        #expect(batch!.flights.allSatisfy { $0.delay >= FlightPlanner.trickPause && $0.duration <= FlightPlanner.reducedFlightTime + 1e-9 && !$0.flipToBack })
     }
 }

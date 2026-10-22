@@ -30,14 +30,13 @@ struct BurnAfterLandingTests {
 
     private func check(_ code: String, player: Int, me: Int?) {
         let events = [ev(["type": "play", "player": .int(player), "cards": cards(code)]), ev(["type": "burn", "count": 4])]
-        let fs = FlightPlanner.flights(for: events, context: ctx(me: me), reduceMotion: false)
-        let burn = fs.filter { $0.to.pileID == "removed" }
-        let landed = playEnd(fs)
-        #expect(!burn.isEmpty && landed > 0, "\(code) pelaaja \(player)")
-        // Kaatolento (ja siten pidätys + "Kaato!") alkaa vasta lyönnin laskeuduttua + pidätys.
-        #expect(burn.allSatisfy { $0.delay >= landed + BurnLogic.flightDelay - 1e-9 }, "\(code) pelaaja \(player): kaato ennen laskeutumista")
-        // Pidätyksen alku (BurnLogic: delay - flightDelay) on lyönnin laskeutumisen jälkeen.
-        #expect((burn.map(\.delay).min() ?? 0) - BurnLogic.flightDelay >= landed - 1e-9)
+        let r = FlightPlanner.plan(events: events, context: ctx(me: me), reduceMotion: false)
+        let landed = playEnd(r.flights)
+        #expect(landed > 0 && r.burns.count == 1, "\(code) pelaaja \(player)")
+        guard let plan = r.burns.first else { return }
+        // Kaatosarja (B: banneri ja ääni) alkaa vasta, kun lyönti on laskeutunut; C alkaa B:n tauon jälkeen.
+        #expect(plan.showAt >= landed - 1e-9, "\(code) pelaaja \(player): kaato ennen laskeutumista")
+        #expect(plan.gatherAt >= plan.showAt + Double(AnimTiming.Burn.showMs) / 1000 - 1e-9)
     }
 
     @Test func aceAndTenBurnOnlyAfterOwnPlayLanded() {

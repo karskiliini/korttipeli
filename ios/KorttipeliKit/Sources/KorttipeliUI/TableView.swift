@@ -18,6 +18,14 @@ struct TableActions {
     var banSpectator: (_ userId: String) -> Void = { _ in }
     /// Yrittää laitonta siirtoa palvelimella: true = palvelin kertoi estävän säännön (hylkäysanimaatio; popup näytetään ulkopuolella).
     var explain: ([Card]) async -> Bool = { _ in false }
+    /// Animaatiojono: näkymä ilmoittaa, että vaihe `seq` on valmis (jono etenee ja käynnistää seuraavan).
+    var finishStep: (_ seq: Int) -> Void = { _ in }
+    /// Jono on levossa mutta inboxissa on vaiheita (näkymä avattiin myöhemmin): käynnistä seuraava.
+    var startStepIfIdle: () -> Void = {}
+    /// Taustalta paluu: jos inboxissa on yli yksi vaihe, kurotaan kiinni pikakelauksella (3.7).
+    var fastForwardIfBacklogged: () -> Void = {}
+    /// DEBUG: käsi vs. palvelin -tarkistus levossa (3.11).
+    var devCheck: (_ seq: Int, _ hand: [String]) -> Void = { _, _ in }
 }
 
 /// Geneerinen pöytänäkymä kaikille peleille: soikea huopa, paikat kehällä, pinot keskellä,
@@ -60,8 +68,13 @@ struct TableView: View {
     @Namespace private var cardNS
     /// Aktiiviset lentoerät (kortit lentävät lähteestä kohteeseen) ja juokseva erätunniste.
     @State private var flightBatches: [FlightBatch] = []
-    @State private var flightCounter = 0
-    @State private var flightQueueEnd = Date.distantPast
+    /// Käynnissä olevan vaiheen aikajana, alkuhetki ja kehyksen aika (sekunteja vaiheen alusta; päivittyy aikajanan rajoilla).
+    @State private var timeline: StepTimeline?
+    @State private var stepStart = Date()
+    @State private var frameT = 0.0
+    @State private var stepTask: Task<Void, Never>?
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var resultReactionPending = false
     /// Valittu (esikatseltava) ottokombinaatio.
     @State private var previewIndex: Int?
     /// Lennot, jotka ovat jo laskeutuneet (kohdekortit piilotetaan laskeutumiseen asti).
@@ -72,12 +85,6 @@ struct TableView: View {
     @State private var swipeStart: Int?
     @State private var swipeSel: Set<Int> = []
     @State private var hoverClearTask: Task<Void, Never>?
-    /// Paskahousun kaato: kaatokortit näkyvissä pinon päällä `BurnLogic.holdTime` ajan.
-    @State private var burnHold: BurnHold?
-    /// "Kaato!"-teksti näkyy vasta, kun lyöty kortti on laskeutunut (kaatokortit ovat pinossa jo lyönnin lennon ajan).
-    @State private var burnBanner: BurnHold?
-    @State private var burnCounter = 0
-    @State private var burnTask: Task<Void, Never>?
     /// Kasino/laisto: pöydän tyhjennyksen näkyvä Mökki!-maininta.
     @State private var sweepToken: Int?
     @State private var sweepCounter = 0
@@ -88,19 +95,9 @@ struct TableView: View {
     /// Kasino/laisto: mökkien merkkikortit ottopakoissa ja jaon mökit (oletusotto).
     @State private var mokkiMarks = MokkiMarks()
     @State private var mokkiTask: Task<Void, Never>?
-    /// Poistoon vielä saapumattomat kaatokortit (poistopakan näytetty määrä = nykyinen - tämä).
-    @State private var removedBefore: Int?
-    @State private var removedHeldCount = 0
-    @State private var removedTask: Task<Void, Never>?
-    /// Viimeksi nähty ei-tyhjä ottopino (kaadettavien korttien selvitykseen).
-    @State private var knownPile: [Card] = []
     /// Paskahousun pakasta/piilosta paljastettu kortti, joka ei käynyt: edellinen pino pysyy näkyvissä nostolennon alkuun.
     @State private var revealHold: RevealHold?
     @State private var revealHoldTask: Task<Void, Never>?
-    /// Pinojen sisältö ennen tapahtumia (näkymä tulee tapahtumien perässä) ja edellinen näkymä käden kasvun johtamiseen.
-    @State private var pileMemory = PileMemory()
-    @State private var prevView: BaseView?
-    @State private var viewEventCount = 0
     /// Tikin/oton lähtöpinot: edellinen sisältö pysyy näkyvissä, kunnes kunkin kortin lento alkaa (`TrickHold`).
     @State private var heldPiles: [String: [Card]] = [:]
     @State private var heldTokens: [String: Set<Int>] = [:]
@@ -109,8 +106,6 @@ struct TableView: View {
     /// Lyöjätieto heitettyjen korttien asetteluun ja joukkueiden ottopinojen kiinteät omistajat (ensimmäisen oton ottaja).
     @State private var playLedger = PlayLedger()
     @State private var pileOwners = TeamPileOwners()
-    /// Aloitusjako on käynnistetty (onAppear tai ensimmäinen näkymä): ennen sitä kädet pidetään piilossa (jakoportti).
-    @State private var initialDealStarted = false
     /// Risti-seiska: käden maaryhmien järjestys (pelkkä näkymäasetus) ja meneillään oleva ryhmän veto.
     @State private var handSuitOrder = HandGroups.defaultSuitOrder
     @State private var groupDrag: GroupDrag?
@@ -118,8 +113,15 @@ struct TableView: View {
     @State private var inspect: (pileID: String, open: Bool)?
     @State private var inspectTask: Task<Void, Never>?
 
-    private var base: BaseView? { session.view?.base }
-    private var moves: [LabeledMove] { session.view?.legalMoves ?? [] }
+    /// Näytetty näkymä: käynnissä olevan vaiheen näkymä (kun sen aikajana on valmis), muuten viimeisin valmis vaihe (animaatiojono.md 3.3).
+    private var shown: ClientView? {
+        if let cur = session.queue.current, timeline?.token == session.queue.startToken { return cur.view }
+        return session.shownView
+    }
+    private var base: BaseView? { shown?.base }
+    private var moves: [LabeledMove] { shown?.legalMoves ?? [] }
+    /// Aikajanan kehyksen aika (0, jos vaihetta ei ole käynnissä).
+    private var activeTimeline: StepTimeline? { session.queue.current != nil ? timeline : nil }
     private var isSpectator: Bool { session.spectating || base?.viewer == .spectator || (session.mySeat == nil && base != nil) }
     private var mySeat: Int? {
         if let v = base?.viewer, case .seat(let i) = v { return i }
@@ -127,10 +129,13 @@ struct TableView: View {
     }
     private var hand: [Card] {
         guard let base, let s = mySeat, s < base.players.count else { return [] }
+        // Lähtemättömät kortit pysyvät kädessä lentoonsa asti (kortit eivät katoa kädestä ennen lentoa).
+        let departing = activeTimeline.map { FrameComposer.handDeparting(timeline: $0, mySeat: mySeat, t: frameT) } ?? []
+        let cards = base.players[s].handCards + departing.filter { c in !base.players[s].handCards.contains(c) }
         if gameType == "ristiseiska" {
-            return HandGroups.sorted(base.players[s].handCards, suitOrder: groupDrag?.tentative ?? handSuitOrder, aceHigh: base.aceEnd == "high")
+            return HandGroups.sorted(cards, suitOrder: groupDrag?.tentative ?? handSuitOrder, aceHigh: base.aceEnd == "high")
         }
-        return HandOrder.sorted(base.players[s].handCards, game: gameType, config: session.table?.variantConfig ?? [:])
+        return HandOrder.sorted(cards, game: gameType, config: session.table?.variantConfig ?? [:])
     }
     private var pileInspectEnabled: Bool { session.table?.pileInspect ?? pileInspectDefault }
     private var pileInspectControl: PileInspectControl {
@@ -199,10 +204,11 @@ struct TableView: View {
                          mySeat: mySeat, playing: base?.phase != "finished" && session.table?.status != .waiting)
         // Vastustajan viuhka kasvaa vasta, kun kortit ovat laskeutuneet (F17).
         let pending = arrivals.pendingSeats
+        let departing = activeTimeline.map { FrameComposer.seatDeparting(timeline: $0, mySeat: mySeat, t: frameT) } ?? [:]
         return all.map {
             var d = $0
             if hasSeatPiles { d.infoLines = [] }
-            d.handCount = max(0, d.handCount - (pending[d.index] ?? 0))
+            d.handCount = max(0, d.handCount - (pending[d.index] ?? 0) + (departing[d.index] ?? 0))
             return d
         }
     }
@@ -229,15 +235,20 @@ struct TableView: View {
         .environment(\.tablePick, tablePick)
         .environment(\.pileTaps, pileTaps)
         .environment(\.pileInspect, pileInspectControl)
-        .onChange(of: mainPileCards) { _, new in if !new.isEmpty { knownPile = new } }
         .onAppear {
-            knownPile = mainPileCards
-            prevView = base
-            viewEventCount = session.eventCount
-            if let base { pileMemory.record(base.piles, eventCount: session.eventCount); playLedger.observe(piles: base.piles) }
-            startInitialDealIfNeeded()
+            if let base { playLedger.observe(piles: base.piles) }
+            if let cur = session.queue.current, timeline == nil { runStep(cur) } else { actions.startStepIfIdle() }
         }
-        .onChange(of: base) { _, new in viewChanged(to: new) }
+        .onChange(of: session.queue.startToken) { _, _ in
+            if let cur = session.queue.current { runStep(cur) }
+        }
+        .onChange(of: session.queue.fastForwardToken) { _, _ in fastForwarded() }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { actions.fastForwardIfBacklogged() } }
+        .onChange(of: session.queue.isIdle) { _, idle in
+            if idle, resultReactionPending, let r = session.result { resultReactionPending = false; react(ReactionMapper.reactions(result: r)) }
+            scheduleResultAfterAnimations()
+        }
+        .onDisappear { stepTask?.cancel() }
         .environment(\.redKingReveal, redKingReveal)
         .onChange(of: session.seq) { _, _ in selected = []; selectedTable = []; previewIndex = nil }
         .onChange(of: selected) { _, _ in previewIndex = nil }
@@ -245,7 +256,10 @@ struct TableView: View {
         .overlayPreferenceValue(FlightAnchorKey.self) { anchors in
             FlightOverlay(batches: flightBatches, anchors: anchors, mySeat: mySeat, finnishIndex: finnishIndex,
                           landingDegrees: { card, pileID in landingDegrees(card, pileID) }) { b, f in
-                landedFlights.insert(HiddenArrivals.landedKey(b, f))
+                // Luovutus: kohde tulee näkyviin ilman animaatiota samalla, kun kopio vielä näkyy (animaatiojono.md 3.4).
+                var tx = Transaction(animation: nil)
+                tx.disablesAnimations = true
+                withTransaction(tx) { _ = landedFlights.insert(HiddenArrivals.landedKey(b, f)) }
             }
         }
         .overlayPreferenceValue(FlightAnchorKey.self) { anchors in
@@ -262,9 +276,19 @@ struct TableView: View {
         .overlayPreferenceValue(FlightAnchorKey.self) { anchors in
             // "Kaato!" piirretään lentokerroksen päälle, ettei lentävä kortti peitä tekstiä.
             GeometryReader { geo in
-                if let hold = burnBanner {
-                    let r = anchors["center"].map { geo[$0] } ?? CGRect(origin: .zero, size: geo.size)
-                    BurnBanner().id(hold.n).position(x: r.midX, y: r.midY)
+                if let tl = activeTimeline {
+                    if let plan = FrameComposer.bannerPlan(timeline: tl, t: frameT) {
+                        let r = anchors["center"].map { geo[$0] } ?? CGRect(origin: .zero, size: geo.size)
+                        BurnBanner(subtitle: plan.claimLabel.flatMap(Int.init).map { CardIndex.rankText(rank: $0, finnish: finnishIndex) })
+                            .id("\(tl.token)-\(plan.showAt)").position(x: r.midX, y: r.midY)
+                    }
+                    if let plan = FrameComposer.spritePlan(timeline: tl, t: frameT),
+                       let pr = anchors["pile:\(plan.pileID)"].map({ geo[$0] }), let c = anchors["center"].map({ geo[$0] }) {
+                        let cw = min(TableLayout.cardWidth(forTable: c.size), 64)
+                        BurnStackView(plan: plan, start: stepStart, pile: pr, cardWidth: cw,
+                                      exit: FlightAnchors.offTable(center: c, canvas: geo.size, cardWidth: cw), finnishIndex: finnishIndex)
+                            .id("\(tl.token)-\(plan.showAt)-sprite")
+                    }
                 }
                 if let notice = aceNotice {
                     let r = anchors["center"].map { geo[$0] } ?? CGRect(origin: .zero, size: geo.size)
@@ -283,46 +307,20 @@ struct TableView: View {
             }
             .allowsHitTesting(false)
         }
-        .onChange(of: session.eventCount) { old, new in
-            let n = min(max(new - old, 0), session.events.count)
-            let fresh = Array(session.events.suffix(n))
-            if let r = RedKingRejection.latest(in: fresh) { showRejection(r) }
-            let pileBefore = knownPile
-            let evCtx = FlightContext(game: gameType, mySeat: mySeat, numPlayers: base?.numPlayers ?? seats.count,
-                                      pileIDs: Set(base?.piles.map(\.id) ?? []))
-            playLedger.record(events: fresh, context: evCtx)
-            pileOwners.record(events: fresh, context: evCtx)
-            let burnDelay = startFlights(fresh, pileBefore: pileBefore, eventsBefore: old)
-            // Avatar reagoi vasta, kun lyöty kortti on laskeutunut (F22): reaktio viivästetään lentojonon loppuun.
-            react(ReactionMapper.reactions(game: session.table?.gameType ?? "", events: fresh),
-                  delay: reduceMotion ? 0 : max(0, flightQueueEnd.timeIntervalSinceNow - FlightPlanner.eventGap))
-            startBurnHold(fresh, delay: burnDelay, eventsBefore: old)
-            if CaptureChoice.supports(game: gameType) { applyMokki(fresh) }
-            if let t = SevensLogic.aceNoticeText(fresh, name: seatName) { showAceNotice(t, delay: max(0, flightQueueEnd.timeIntervalSinceNow - FlightPlanner.eventGap)) }
-            if SweepLogic.hasSweep(fresh) {
-                let sweepDelay = max(0, flightQueueEnd.timeIntervalSinceNow - FlightPlanner.eventGap)
-                showSweep(delay: sweepDelay)
-            }
-            if CaptureChoice.supports(game: gameType) {
-                let r = DealSummaryLogic.apply(events: fresh, to: dealHistory, showing: showDealSummary, mySeat: mySeat)
-                dealHistory = r.history
-                showDealSummaryAfterFlights(r.show)
-            }
-        }
         .onChange(of: session.result) { _, r in
             if let r {
                 dealSummaryTask?.cancel()
                 showDealSummary = false
-                react(ReactionMapper.reactions(result: r))
+                if session.queue.isIdle { react(ReactionMapper.reactions(result: r)) } else { resultReactionPending = true }
                 resultHeld = true
                 Task { await Task.yield(); scheduleResultAfterAnimations() }
             } else {
                 resultDelayTask?.cancel()
                 resultHeld = false
+                resultReactionPending = false
             }
         }
         .onChange(of: flightBatches.isEmpty) { _, _ in scheduleResultAfterAnimations() }
-        .onChange(of: burnHold == nil) { _, _ in scheduleResultAfterAnimations() }
         .onChange(of: revealHold == nil) { _, _ in scheduleResultAfterAnimations() }
         .overlay { if let r = session.result, showResult, !resultHeld { resultOverlay(r) } }
         .overlay {
@@ -350,12 +348,12 @@ struct TableView: View {
         .environment(\.hiddenArrivals, arrivals)
         .environment(\.throwContext, throwContext)
         .environment(\.captureHighlight, highlightOption.map { CaptureHighlight(preview: $0) })
+        .environment(\.burnHighlight, activeTimeline.flatMap { FrameComposer.highlight(timeline: $0, t: frameT) })
     }
 
     /// Mökin merkkikortti kääntyy näkyviin vasta, kun oton lento on perillä.
-    private func applyMokki(_ events: [JSONValue]) {
+    private func applyMokki(_ events: [JSONValue], delay: Double) {
         let partnership = session.table?.variantConfig["partnership"]?.boolValue ?? false
-        let delay = max(0, flightQueueEnd.timeIntervalSinceNow - FlightPlanner.eventGap)
         mokkiTask?.cancel()
         if delay <= 0.05 || reduceMotion { mokkiMarks.apply(events: events, partnership: partnership); return }
         mokkiTask = Task {
@@ -412,76 +410,127 @@ struct TableView: View {
         return taps
     }
 
-    /// Kaato: kaatokortit (edellinen pino + lyödyt) pysyvät pinossa heti tapahtumasta kaatoon asti, jotta pino ei katoa ennen kuin
-    /// lyöty kortti on laskeutunut. Lyönnin laskeuduttua (`delay`) soi ääni ja näytetään "Kaato!"; kaatolento alkaa pidätyksen jälkeen.
-    private func startBurnHold(_ fresh: [JSONValue], delay: Double, eventsBefore: Int) {
-        guard gameType == "paskahousu" else { return }
-        let types = fresh.compactMap { $0["type"]?.stringValue }
-        defer { if types.contains("burn") || types.contains("pickUp") { knownPile = [] } }
-        burnCounter += 1
-        guard let hold = BurnLogic.hold(events: fresh, knownPile: knownPile, n: burnCounter) else { return }
-        burnTask?.cancel()
-        // Pino ja poistopakka pidetään kaatoa edeltävässä tilassa heti (uusi näkymä on tai tulee tapahtumien perässä).
-        burnHold = hold
-        if removedBefore == nil {
-            removedBefore = pileMemory.count(of: "removed", before: eventsBefore) ?? base?.piles.first { $0.id == "removed" }?.count ?? 0
+    /// Käynnistää jonosta vuorossa olevan vaiheen (animaatiojono.md 3.3): johtaa aikajanan, käynnistää sivuvaikutukset (reaktiot,
+    /// ilmoitukset) aikajanan mukaan ja ajaa vaiheen loppuun asti. Seuraava vaihe alkaa vasta kun tämä on kokonaan valmis.
+    private func runStep(_ step: Step) {
+        stepTask?.cancel()
+        let prev = session.queue.displayed?.view.base
+        let next = step.view.base
+        var seat: Int?
+        if case .seat(let i) = next.viewer { seat = i } else if !isSpectator { seat = session.mySeat }
+        var known: [String: [Card]] = [:]
+        for p in prev?.piles ?? [] { known[p.id] = p.visibleCards }
+        let newGame = step.kind == .initialDeal || prev.map { FlightPlanner.startsNewGame(prev: $0, next: next) } == true
+        if newGame {
+            pileOwners.reset()
+            playLedger = PlayLedger()
+            mokkiMarks.reset()
         }
-        removedHeldCount += hold.count
-        let held = removedHeldCount
-        removedTask?.cancel()
-        removedTask = Task {
-            try? await Task.sleep(for: .seconds(max(0, delay) + BurnLogic.removedHoldTime(count: held, reduceMotion: reduceMotion)))
-            if !Task.isCancelled { removedBefore = nil; removedHeldCount = 0 }
-        }
-        burnTask = Task {
-            if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
-            guard !Task.isCancelled else { return }
-            burnBanner = hold
-            BurnSound.play()
-            try? await Task.sleep(for: .seconds(BurnLogic.holdTime))
-            if !Task.isCancelled { withAnimation(.easeOut(duration: 0.2).unless(reduceMotion)) { burnHold = nil; burnBanner = nil } }
-        }
-    }
+        let fresh = step.events
+        let evCtx = FlightContext(game: next.game, mySeat: seat, numPlayers: next.numPlayers, pileIDs: Set(next.piles.map(\.id)))
+        if let r = RedKingRejection.latest(in: fresh) { showRejection(r) }
+        playLedger.record(events: fresh, context: evCtx)
+        pileOwners.record(events: fresh, context: evCtx)
+        playLedger.observe(piles: next.piles)
+        pileOwners.prune(piles: next.piles)
 
-    /// Käynnistää tapahtumista johdetun lentoerän; poistaa sen kun animaatio on päättynyt. Reduce Motion: ei liikettä.
-    @discardableResult
-    private func startFlights(_ events: [JSONValue], pileBefore: [Card], eventsBefore: Int) -> Double {
-        let known = pileMemory.before(eventCount: eventsBefore)
-        let ctx = FlightContext(game: gameType, mySeat: mySeat, numPlayers: base?.numPlayers ?? seats.count,
-                                pileIDs: Set(base?.piles.map(\.id) ?? []), knownPiles: known, aceHigh: base?.aceEnd == "high")
-        flightCounter += 1
-        guard let (batch, queued) = enqueue(FlightPlanner.batch(id: flightCounter, events: events, context: ctx, reduceMotion: reduceMotion)) else { return 0 }
-        startPileHolds(TrickHold.holds(batch: batch, known: known))
-        let burnStart = batch.flights.filter { $0.to == .pile("removed") }
-            .map { max(0, $0.delay - BurnLogic.flightDelay) }.min() ?? queued
-        if gameType == "paskahousu", let hold = RevealHold.make(events: events, knownPile: pileBefore, batch: batch) {
-            revealHold = hold
-            revealHoldTask?.cancel()
-            revealHoldTask = Task {
-                try? await Task.sleep(for: .seconds(hold.release + 0.03))
-                if !Task.isCancelled { revealHold = nil }
+        var tl = StepTimeline.make(step: step, prev: prev, mySeat: seat, reduceMotion: reduceMotion, speed: session.queue.speed, known: known)
+        tl.token = session.queue.startToken
+        timeline = tl
+        frameT = 0
+        stepStart = Date()
+        landedFlights = []
+        heldPiles = [:]
+        heldTokens = [:]
+        revealHold = nil
+        let batch = tl.flights.isEmpty ? nil : FlightBatch(id: tl.token, flights: tl.flights)
+        flightBatches = batch.map { [$0] } ?? []
+        if let batch {
+            startPileHolds(TrickHold.holds(batch: batch, known: known))
+            if next.game == "paskahousu", let hold = RevealHold.make(events: fresh, knownPile: known["pile"] ?? [], batch: batch) {
+                revealHold = hold
+                revealHoldTask?.cancel()
+                revealHoldTask = Task {
+                    try? await Task.sleep(for: .seconds(hold.release + 0.03))
+                    if !Task.isCancelled { revealHold = nil }
+                }
             }
         }
-        return burnStart
+
+        // Sivuvaikutukset ajoitetaan vaiheen aikajanaan: avatar reagoi vasta, kun lyöty kortti on laskeutunut (F22).
+        let landed = tl.contentEnd
+        react(ReactionMapper.reactions(game: session.table?.gameType ?? next.game, events: fresh), delay: reduceMotion ? 0 : landed)
+        if CaptureChoice.supports(game: next.game) { applyMokki(fresh, delay: reduceMotion ? 0 : landed) }
+        if let t = SevensLogic.aceNoticeText(fresh, name: seatName) { showAceNotice(t, delay: landed) }
+        if SweepLogic.hasSweep(fresh) { showSweep(delay: landed) }
+        if CaptureChoice.supports(game: next.game) {
+            let r = DealSummaryLogic.apply(events: fresh, to: dealHistory, showing: showDealSummary, mySeat: seat)
+            dealHistory = r.history
+            showDealSummaryAfterFlights(r.show, queueRemaining: tl.duration)
+        }
+
+        let start = stepStart
+        let seq = step.seq
+        stepTask = Task {
+            for b in tl.boundaries {
+                try? await Task.sleep(for: .seconds(max(0, b - Date().timeIntervalSince(start))))
+                guard !Task.isCancelled else { return }
+                frameT = b
+                if tl.burns.contains(where: { $0.showAt == b }) { BurnSound.play() }
+            }
+            try? await Task.sleep(for: .seconds(max(0, tl.duration - Date().timeIntervalSince(start))))
+            guard !Task.isCancelled else { return }
+            finishStep(seq, timeline: tl)
+        }
     }
 
-    /// Lisää lentoerän jonoon (alkaa edellisten jälkeen) ja poistaa sen animaation päätyttyä. Palauttaa erän ja jonotusajan.
-    private func enqueue(_ planned: FlightBatch?) -> (FlightBatch, Double)? {
-        guard var batch = planned else { return nil }
-        let queued = max(0, flightQueueEnd.timeIntervalSinceNow)
-        if queued > 0 {
-            for i in batch.flights.indices { batch.flights[i].delay += queued }
-        }
-        flightQueueEnd = Date().addingTimeInterval(batch.duration + FlightPlanner.eventGap)
-        flightBatches.append(batch)
-        let id = batch.id
-        Task {
-            try? await Task.sleep(for: .seconds(batch.duration + 0.2))
-            flightBatches.removeAll { $0.id == id }
-            landedFlights = landedFlights.filter { !$0.hasPrefix("\(id)-") }
-        }
-        return (batch, queued)
+    /// Vaihe on valmis: näytetty tila etenee ja jono käynnistää seuraavan (vuoro vaihtuu vasta nyt).
+    private func finishStep(_ seq: Int, timeline tl: StepTimeline) {
+        #if DEBUG
+        devCheckAtEnd(seq: seq)
+        #endif
+        actions.finishStep(seq)
+        flightBatches = []
+        landedFlights = []
+        heldPiles = [:]
+        heldTokens = [:]
+        revealHold = nil
+        // Ellei seuraava vaihe ole jo alkanut, aikajana nollataan (alkaneen vaiheen aikajana on jo asetettu `runStep`issä).
+        if timeline?.token == tl.token { timeline = nil; frameT = 0 }
     }
+
+    /// Pikakelaus (3.7): jono, aikajana ja pidätykset tyhjennetään; näytetty tila on uusin.
+    private func fastForwarded() {
+        if timeline?.token != session.queue.startToken || session.queue.current == nil {
+            stepTask?.cancel()
+            timeline = nil
+            frameT = 0
+            flightBatches = []
+            landedFlights = []
+            heldPiles = [:]
+            heldTokens = [:]
+            revealHold = nil
+        }
+        if let b = session.queue.displayed?.view.base {
+            playLedger.observe(piles: b.piles)
+            pileOwners.prune(piles: b.piles)
+        }
+    }
+
+    #if DEBUG
+    /// DEBUG-tarkistus (3.11): vaiheen lopussa renderöity käsi vastaa näytetyn vaiheen kättä; levossa käsi lähetetään palvelimelle.
+    private func devCheckAtEnd(seq: Int) {
+        guard let cur = session.queue.current, cur.seq == seq, let s = mySeat, s < cur.view.base.players.count else { return }
+        let expected = cur.view.base.players[s].handCards
+        let rendered = hand.filter { !hiddenHand.contains($0) }
+        if Set(rendered.map(\.code)) != Set(expected.map(\.code)) || rendered.count != expected.count {
+            DevCheck.log.warning("[KP-DEV] hand mismatch seq=\(seq) rendered=\(rendered.map(\.code).joined(separator: ",")) expected=\(expected.map(\.code).joined(separator: ","))")
+        }
+        if session.queue.inbox.isEmpty, session.queue.latest?.seq == seq {
+            actions.devCheck(seq, expected.map(\.code))
+        }
+    }
+    #endif
 
     /// Lähtöpinon pidätys: edellinen sisältö näkyy, kunnes kunkin kortin lento alkaa; sen jälkeen pino palaa näkymän tilaan.
     private func startPileHolds(_ holds: [TrickHold]) {
@@ -507,55 +556,14 @@ struct TableView: View {
         }
     }
 
-    /// Uusi näkymä: tallentaa pinot, uusinnassa (seq nollautuu) jakaa pelin alusta, muuten lennättää selittämättömän
-    /// käden kasvun (yksityinen jako/nosto, jota vastustajat eivät näe tapahtumana) pakasta paikalle.
-    private func viewChanged(to new: BaseView?) {
-        let previous = prevView
-        let eventsSince = max(0, session.eventCount - viewEventCount)
-        viewEventCount = session.eventCount
-        prevView = new
-        guard let new else { return }
-        pileMemory.record(new.piles, eventCount: session.eventCount)
-        playLedger.observe(piles: new.piles)
-        pileOwners.prune(piles: new.piles)
-        guard let previous else {
-            // Ensimmäinen näkymä (pöytä avattu ennen pelin alkua): pelin aloitusjako pakasta.
-            if !initialDealStarted, session.seq == 0 { startInitialDealIfNeeded(view: new) }
-            initialDealStarted = true
-            return
-        }
-        let ctx = FlightContext(game: gameType, mySeat: mySeat, numPlayers: new.numPlayers, pileIDs: Set(new.piles.map(\.id)))
-        let events = Array(session.events.suffix(min(eventsSince, session.events.count)))
-        flightCounter += 1
-        if FlightPlanner.startsNewGame(prev: previous, next: new) {
-            pileMemory.reset(to: new.piles, eventCount: session.eventCount)
-            pileOwners.reset()
-            playLedger = PlayLedger()
-            mokkiMarks.reset()
-            _ = enqueue(FlightPlanner.initialDealBatch(id: flightCounter, view: new, game: gameType, reduceMotion: reduceMotion))
-            return
-        }
-        guard !reduceMotion else { return }
-        let explained = FlightPlanner.seatDelta(events: events, context: ctx)
-        _ = enqueue(FlightPlanner.handGrowthBatch(id: flightCounter, prev: previous, next: new, mySeat: mySeat,
-                                                  explained: explained, context: ctx))
-    }
-
-    private func startInitialDealIfNeeded(view: BaseView? = nil) {
-        defer { if base != nil || view != nil { initialDealStarted = true } }
-        guard flightBatches.isEmpty, session.seq == 0, let base = view ?? base else { return }
-        flightCounter += 1
-        _ = enqueue(FlightPlanner.initialDealBatch(id: flightCounter, view: base, game: gameType, reduceMotion: reduceMotion))
-    }
-
     /// Jaon yhteenveto avautuu vasta, kun jonossa olevat animaatiot ovat valmiit + hetki (S8); sulkeminen on heti.
-    private func showDealSummaryAfterFlights(_ show: Bool) {
+    private func showDealSummaryAfterFlights(_ show: Bool, queueRemaining: Double) {
         dealSummaryTask?.cancel()
         guard show, !showDealSummary else {
             withAnimation(.easeInOut(duration: 0.2).unless(reduceMotion)) { showDealSummary = show }
             return
         }
-        let delay = FlightPlanner.dealSummaryDelay(queueRemaining: flightQueueEnd.timeIntervalSinceNow, reduceMotion: reduceMotion)
+        let delay = FlightPlanner.dealSummaryDelay(queueRemaining: queueRemaining, reduceMotion: reduceMotion)
         dealSummaryTask = Task {
             try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled else { return }
@@ -565,10 +573,10 @@ struct TableView: View {
 
     private func scheduleResultAfterAnimations() {
         resultDelayTask?.cancel()
-        guard session.result != nil, flightBatches.isEmpty, burnHold == nil, revealHold == nil else { return }
+        guard session.result != nil, session.queue.isIdle, flightBatches.isEmpty, revealHold == nil else { return }
         resultDelayTask = Task {
             try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled, flightBatches.isEmpty, burnHold == nil, revealHold == nil else { return }
+            guard !Task.isCancelled, session.queue.isIdle, flightBatches.isEmpty, revealHold == nil else { return }
             withAnimation(.easeInOut(duration: 0.3).unless(reduceMotion)) { resultHeld = false }
         }
     }
@@ -794,9 +802,7 @@ struct TableView: View {
             VStack(spacing: 6) {
                 FlowLayout(spacing: 12) {
                     ForEach(others) { rawPile in
-                        let pile = TrickHold.displayed(
-                            RevealHold.displayed(BurnLogic.displayed(playLedger.resolved(rawPile), hold: burnHold, removedBefore: removedBefore), hold: revealHold),
-                            held: heldPiles[rawPile.id])
+                        let pile = displayedPile(rawPile)
                         PileStackView(pile: pile, cardWidth: rows.isEmpty ? regularCW : rowCW,
                                       maxWidth: size.width, finnishIndex: finnishIndex, namespace: cardNS,
                                       showsCount: TableLayout.showsPileCount(game: gameType, pileID: pile.id),
@@ -864,7 +870,7 @@ struct TableView: View {
         // Paskahousu, neljä samaa: kaksi selkeää nappia (Kaada / Älä kaada) muiden siirtojen sijaan.
         // Napit näytetään vasta kun lyöntilento on perillä (Reduce Motion: ei lentoeriä -> heti); siirtoja ei silti listata yleisinä nappeina.
         let fourAll = myTurn ? MoveSelection.fourChoice(in: moves) : nil
-        let four = MoveSelection.fourChoiceReady(fourAll, flightsActive: !flightBatches.isEmpty)
+        let four = MoveSelection.fourChoiceReady(fourAll, flightsActive: !session.queue.isIdle || !flightBatches.isEmpty)
         if fourAll != nil { shown = MoveSelection.withoutFourChoice(shown) }
         return VStack(spacing: 4) {
             if let four {
@@ -983,28 +989,26 @@ struct TableView: View {
 
     private var hiddenHand: Set<Card> { arrivals.cards["hand"] ?? [] }
 
-    /// Vielä saapumattomat kortit: lentoerien mukaan + jakoportti (uusi näkymä ennen kuin sen lentoerä on jonossa).
+    /// Vielä saapumattomat kortit: lentoerien mukaan (kohdepinot ja -käsi piilottavat ne kunnes lento laskeutuu).
     private var arrivals: HiddenArrivals {
-        HiddenArrivals.make(batches: flightBatches, landed: landedFlights, mySeat: mySeat).merged(with: dealGate)
+        HiddenArrivals.make(batches: flightBatches, landed: landedFlights, mySeat: mySeat)
     }
 
-    private var dealGate: HiddenArrivals {
-        guard !reduceMotion, let base else { return HiddenArrivals() }
-        if prevView == nil {
-            // Aloitusjako ennen kuin se on käynnistetty (ensimmäinen näkymä, pelin alku).
-            return !initialDealStarted && session.seq == 0 ? DealGate.hidden(prev: nil, next: base, mySeat: mySeat, initial: true) : HiddenArrivals()
-        }
-        guard let prev = prevView, prev != base else { return HiddenArrivals() }
-        return DealGate.hidden(prev: prev, next: base, mySeat: mySeat, initial: FlightPlanner.startsNewGame(prev: prev, next: base))
+    /// Pino sellaisena kuin se näytetään tällä hetkellä: kirjanpidon lyöjätiedot, kaatosarja, paljastus ja lähtöpidätys.
+    private func displayedPile(_ raw: PileView) -> PileView {
+        var pile = playLedger.resolved(raw)
+        if let tl = activeTimeline { pile = FrameComposer.pile(pile, timeline: tl, t: frameT) }
+        return TrickHold.displayed(RevealHold.displayed(pile, hold: revealHold), held: heldPiles[raw.id])
     }
 
-    /// Heitetyn kortin lopullinen kiertymä pinossa (näkymän mukaan; 0, jos korttia ei vielä ole pinossa).
+    /// Heitetyn kortin lopullinen kiertymä pinossa (näytetyn pinon mukaan; 0, jos korttia ei vielä ole pinossa). Sama kiertymä kuin
+    /// pinon kortilla, jotta lentokopion luovutus on saumaton.
     private func landingDegrees(_ card: Card, _ pileID: String) -> Double {
         guard let raw = base?.piles.first(where: { $0.id == pileID }) else { return 0 }
-        let pile = playLedger.resolved(raw)
+        let pile = displayedPile(raw)
         guard let i = pile.visibleCards.lastIndex(of: card) else { return 0 }
         // Sama järjestysnumero kuin PileStackView:n kasassa: pinon viimeinen kortti on numero `count - 1`.
-        let move = max(0, pile.count - (pile.visibleCards.count - i))
+        let move = PileHeap.moveIndex(pileCount: pile.count, visibleCount: pile.visibleCards.count, index: i)
         return throwContext.heapPose(pileID: pileID, card: card, index: move, cardWidth: 60)?.degrees ?? 0
     }
 

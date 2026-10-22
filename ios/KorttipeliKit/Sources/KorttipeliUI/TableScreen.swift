@@ -54,7 +54,15 @@ struct TableScreen: View {
                     block: { u in Task { await model.block(user: u) } },
                     muteSpectator: { u, muted in Task { await model.muteSpectator(u, muted: muted, tableId: tableId) } },
                     banSpectator: { u in Task { await model.banSpectator(u, tableId: tableId) } },
-                    explain: { cards in await explainIllegal(cards) }))
+                    explain: { cards in await explainIllegal(cards) },
+                    finishStep: { seq in model.finishStep(tableId, seq: seq) },
+                    startStepIfIdle: { model.startStepIfIdle(tableId) },
+                    fastForwardIfBacklogged: { model.fastForwardIfBacklogged(tableId) },
+                    devCheck: { seq, hand in
+                        #if DEBUG
+                        model.sendDevCheck(tableId, seq: seq, hand: hand)
+                        #endif
+                    }))
             } else {
                 ProgressView { Text("Avataan pöytää…", bundle: .module) }.frame(maxHeight: .infinity)
             }

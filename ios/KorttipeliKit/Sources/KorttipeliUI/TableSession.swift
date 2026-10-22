@@ -9,10 +9,13 @@ public struct TableSession: Equatable, Sendable {
     public var spectating = false
     /// Pöydän katsojat (hiljennystila oman näkymän mukaan).
     public var spectators: [SpectatorInfo] = []
+    /// Uusin vastaanotettu näkymä (vain siirron lähetykseen ja vertailuun). Pöytä renderöidään `shownView`stä.
     public var view: ClientView?
     /// Viimeisimmän game.view'n seq; seuraava game.move lähetetään tällä.
     public var seq = 0
     public var turn = TurnInfo()
+    /// Animaatiojono (docs/animaatiojono.md 3): vaiheet, joita ei ole vielä näytetty. Inbox asuu tilasäiliössä, ei näkymässä.
+    var queue = StepQueue()
     /// Hetki, jolloin `turn.autoMoveAt` saapui (pakkosiirron laskuri ankkuroidaan siihen, ei asiakkaan ja palvelimen kellojen eroon).
     public var autoMoveArrival: Date?
     public var result: GameResult?
@@ -29,16 +32,30 @@ public struct TableSession: Equatable, Sendable {
     /// Pöydässä istuva pelaaja (ei katsoja) saa bannata katsojia.
     public var canBanSpectators: Bool { mySeat != nil && !spectating }
 
-    /// Oma vuoro (vuoropaikka): korostus, "Sinun vuorosi", korttien himmennys.
-    public var isMyTurn: Bool {
-        guard let mySeat else { return false }
-        return turn.effectiveTurnSeats.contains(mySeat)
+    /// Näytetty näkymä: viimeisin valmiiksi animoitu vaihe (jono levossa = uusin). Ilman jonoa (esikatselut, testit) `view`.
+    var shownView: ClientView? {
+        if queue.latest == nil { return view }
+        return queue.displayed?.view ?? (queue.isIdle ? view : nil)
     }
 
-    /// Voiko tehdä siirron nyt: oma vuoro tai vuoron ulkopuolinen epäily (valepaska, Valetta!).
+    /// Näytetty vuoro- ja ajastintieto: vuoro vaihtuu vasta vaiheen lopussa (3.3).
+    var shownTurn: TurnInfo {
+        if queue.latest == nil { return turn }
+        return queue.displayed?.turn ?? (queue.isIdle ? turn : TurnInfo())
+    }
+
+    /// Oma vuoro (vuoropaikka): korostus, "Sinun vuorosi", korttien himmennys. Näytetystä vaiheesta.
+    public var isMyTurn: Bool {
+        guard let mySeat else { return false }
+        return shownTurn.effectiveTurnSeats.contains(mySeat)
+    }
+
+    /// Voiko tehdä siirron nyt: oma vuoro tai vuoron ulkopuolinen epäily (valepaska, Valetta!). Syöteportti (3.5):
+    /// jonon on oltava levossa ja näytetyn tilan uusin, jotta pelaaja ei lyö tilaan, jota hän ei ole vielä nähnyt.
     public var canAct: Bool {
         guard let mySeat else { return false }
-        return turn.activeSeats.contains(mySeat)
+        if queue.latest != nil, !queue.seesLatest { return false }
+        return shownTurn.activeSeats.contains(mySeat)
     }
 }
 
