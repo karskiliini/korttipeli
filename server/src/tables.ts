@@ -9,6 +9,7 @@ import {
   resolveConfig,
   summarizeConfig,
   type BaseMove,
+  type GameEvent,
   type GameModule,
 } from '@korttipeli/engine';
 import { pickBotAvatar, pileInspectDefault, srv } from '@korttipeli/protocol';
@@ -20,6 +21,7 @@ import type { Lobby } from './lobby.ts';
 import type { GameRow, SeatRow, Store, TableRow, UserRow } from './store.ts';
 import { Serial, ServerError, srvFields, type Logger } from './errors.ts';
 import { ENGINE_VERSION, GameSession, newSeed, type SessionHooks } from './session.ts';
+import { estimateAnimationMs, FORCED_MOVE_DELAY_MS } from './forcedmove.ts';
 import { createBotPicker, type BotPicker } from './bots.ts';
 import { buildScenario, checkScenario, scenarioGameType } from './devscenarios.ts';
 import { toSummary } from './auth.ts';
@@ -99,6 +101,10 @@ interface TableRec {
   /** Moduulin autoMove-vihjeen ajastin (esim. valepaskan kaadon automaattinen accept) ja tila, jolle se on asetettu. */
   autoTimer: TimerHandle | null;
   autoSeq: number;
+  /** Pakkosiirron (nosto) ajastin, tila (seq) jolle se on asetettu ja suoritushetki (ms). */
+  forcedTimer: TimerHandle | null;
+  forcedSeq: number;
+  forcedAt: number | null;
   removed: boolean;
   /** Paikat, joilta ihminen poistui kesken pelin (botti jatkaa); vapautuvat uudelle pelaajalle uudessa pelissä (`table.rematch`). */
   vacated: Set<number>;
@@ -371,7 +377,7 @@ export class TableManager {
     return {
       row, module, slots, seatOrder: slots.flatMap((s) => (s.user ? [s.user.id] : [])), spectators: new Set(), spectatorUsers: new Map(), mutes: new Map(), bans: new Set(), session: null, lock: new Serial(),
       botTimers: new Set(), botPending: new Set(), number: this.nextNumber++, botAvatars: new Map(),
-      turns: new Map(), timeouts: new Map(), autopilot: new Set(), removeTimer: null, idleTimer: null, autoTimer: null, autoSeq: -1, removed: false, vacated: new Set(), hidden: false,
+      turns: new Map(), timeouts: new Map(), autopilot: new Set(), removeTimer: null, idleTimer: null, autoTimer: null, autoSeq: -1, forcedTimer: null, forcedSeq: -1, forcedAt: null, removed: false, vacated: new Set(), hidden: false,
     };
   }
 
@@ -688,8 +694,9 @@ export class TableManager {
           if (uid) this.o.hub.sendToUser(uid, msg);
         }
       },
-      onTurnChanged: (_turn, lastMover) => this.onTurn(rec, lastMover, true),
+      onTurnChanged: (_turn, lastMover, events) => this.onTurn(rec, lastMover, true, events),
       currentDeadline: () => this.currentDeadline(rec),
+      currentAutoMoveAt: () => (rec.forcedAt === null ? null : new Date(rec.forcedAt).toISOString()),
       onOver: () => {
         void this.finishTable(rec).catch((e) => this.o.logger.error('finishTable epäonnistui', e));
       },
@@ -747,6 +754,7 @@ export class TableManager {
   private async finishTable(rec: TableRec): Promise<void> {
     rec.row.status = 'finished';
     for (const seat of [...rec.turns.keys()]) this.clearTurn(rec, seat);
+    this.clearForced(rec);
     await this.o.store.updateTableStatus(rec.row.id, 'finished');
     this.changed(rec);
     this.scheduleRemoval(rec);
@@ -850,7 +858,7 @@ export class TableManager {
    * Vuoro vaihtui (siirron jälkeen, pelin alussa tai restoren jälkeen): päivittää vuoroajat,
    * lähettää vuoroilmoituksen ja ajoittaa botit. `notify` = false restoressa (ei pushia uudelleenkäynnistyksessä).
    */
-  private onTurn(rec: TableRec, lastMover: number | null, notify: boolean): void {
+  private onTurn(rec: TableRec, lastMover: number | null, notify: boolean, events: GameEvent[] = []): void {
     if (this.closed || !rec.session) return;
     // Vuoroajat, muistutukset, push ja aikakatkaisu koskevat vain vuoropaikkoja (turnSeats); vuoron
     // ulkopuolinen epäilijä (valepaska) ei saa ajastinta eikä häntä pakoteta siirtoon.
@@ -872,6 +880,7 @@ export class TableManager {
     }
     this.scheduleBots(rec);
     this.scheduleAutoMove(rec);
+    this.scheduleForcedMove(rec, events);
   }
 
   /**
@@ -897,6 +906,41 @@ export class TableManager {
         if (!this.closed) this.o.logger.error('Automaattinen siirto epäonnistui', e);
       });
     }, this.o.autoMoveDelayMs ?? hint.delayMs);
+  }
+
+  private clearForced(rec: TableRec): void {
+    if (rec.forcedTimer !== null) this.o.clock.clearTimeout(rec.forcedTimer);
+    rec.forcedTimer = null;
+    rec.forcedAt = null;
+    rec.forcedSeq = -1;
+  }
+
+  /**
+   * Pakkosiirto (SPEC §10): jos vuorossa olevan IHMISpaikan ainoa laillinen siirto on nosto, palvelin pelaa sen
+   * FORCED_MOVE_DELAY_MS + arvioitu animaatiokesto (estimateAnimationMs, tapahtumista) kuluttua. Uusi tila (seq)
+   * peruuttaa ajastimen; saman tilan uudelleenarviointi (uudelleenyhdistys) säilyttää sen. Botit/autopilot
+   * pelaavat omalla ajastimellaan eikä niille ajasteta tätä (ei tuplasiirtoa).
+   */
+  private scheduleForcedMove(rec: TableRec, events: GameEvent[]): void {
+    const session = rec.session;
+    if (!session || this.closed) return this.clearForced(rec);
+    const forced = session.forcedMoveHint();
+    const human = forced !== null && !!rec.slots[forced.seat]?.user && !this.botPlays(rec, forced.seat);
+    if (!human) return this.clearForced(rec);
+    if (rec.forcedTimer !== null && rec.forcedSeq === session.seq) return;
+    this.clearForced(rec);
+    const seq = session.seq;
+    const ms = estimateAnimationMs(events) + FORCED_MOVE_DELAY_MS;
+    rec.forcedSeq = seq;
+    rec.forcedAt = this.o.clock.now() + ms;
+    rec.forcedTimer = this.o.clock.setTimeout(() => {
+      rec.forcedTimer = null;
+      rec.forcedAt = null;
+      if (this.closed || rec.session !== session || session.seq !== seq) return;
+      session.forcedMove(seq).catch((e) => {
+        if (!this.closed) this.o.logger.error('Pakkosiirto epäonnistui', e);
+      });
+    }, ms);
   }
 
   private startTurn(rec: TableRec, seat: number, seq: number, notify: boolean): void {
@@ -1185,6 +1229,7 @@ export class TableManager {
       if (rec.removeTimer) clearTimeout(rec.removeTimer);
       if (rec.autoTimer !== null) this.o.clock.clearTimeout(rec.autoTimer);
       rec.autoTimer = null;
+      this.clearForced(rec);
       this.clearIdle(rec);
       rec.botTimers.clear();
     }

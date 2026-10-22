@@ -19,6 +19,7 @@ import { srv, type Msg, type ServerMessage, type TurnInfo } from '@korttipeli/pr
 import type { GameRow, Store } from './store.ts';
 import { Serial, ServerError, type Logger } from './errors.ts';
 import type { BotPicker } from './bots.ts';
+import { forcedMoveOf } from './forcedmove.ts';
 
 /** Kasvata kun sääntömoottorin käyttäytyminen muuttuu replay-yhteensopimattomasti. */
 export const ENGINE_VERSION = '1';
@@ -35,9 +36,11 @@ export interface SessionHooks {
    * (ENNEN kuin uusi näkymä lähetetään, jotta TurnInfo.deadline on ajan tasalla). `lastMover` =
    * juuri siirtänyt paikka (null pelin alussa/restoren jälkeen).
    */
-  onTurnChanged(turnSeats: number[], lastMover: number | null): void;
+  onTurnChanged(turnSeats: number[], lastMover: number | null, events?: GameEvent[]): void;
   /** Pelaajien näkymissä näytettävä määräaika (ISO) nykyiselle vuorolle; null = ei rajaa. */
   currentDeadline(): string | null;
+  /** Pakkosiirron automaattinen suoritusaika (ISO) nykytilassa; null = ei ajastinta. */
+  currentAutoMoveAt?(): string | null;
   /** Kutsutaan kun peli on päättynyt ja Game.result on tallennettu. */
   onOver(result: GameResult): void;
 }
@@ -132,7 +135,12 @@ export class GameSession {
   }
 
   turnInfo(): TurnInfo {
-    return { activeSeats: this.activeSeats(), turnSeats: this.turnSeats(), deadline: this.hooks.currentDeadline() };
+    return { activeSeats: this.activeSeats(), turnSeats: this.turnSeats(), deadline: this.hooks.currentDeadline(), ...this.autoMoveAtField() };
+  }
+
+  private autoMoveAtField(): { autoMoveAt?: string } {
+    const at = this.hooks.currentAutoMoveAt?.() ?? null;
+    return at ? { autoMoveAt: at } : {};
   }
 
   /** Paikat, jotka voivat tehdä siirron nyt (siirtojen valtuutus; valepaskassa myös epäilijät). */
@@ -204,6 +212,20 @@ export class GameSession {
   autoMoveHint(): { move: BaseMove; seat: number; delayMs: number } | null {
     if (this.finished || !this.module.autoMove) return null;
     return this.module.autoMove(this.state);
+  }
+
+  /** Pakkosiirto (ainoa laillinen siirto on nosto) nykytilassa, ks. forcedmove.ts. */
+  forcedMoveHint(): { seat: number; move: BaseMove } | null {
+    return this.finished ? null : forcedMoveOf(this.module, this.state);
+  }
+
+  /** Pelaa pakkosiirron jonon kautta (event log, sama validointi), vain jos tila on yhä `atSeq` ja siirto yhä pakko. */
+  forcedMove(atSeq: number): Promise<void> {
+    return this.queue.run(async () => {
+      if (this.seq !== atSeq) return;
+      const hint = this.forcedMoveHint();
+      if (hint) await this.commit(hint.seat, hint.move, this.seq);
+    });
   }
 
   /**
@@ -279,7 +301,7 @@ export class GameSession {
     this.hist.push({ seq: this.seq, state: next.state, events: next.events });
     if (this.hist.length > this.delay + 1) this.hist.shift();
     // Vuoroaika/botit ensin, jotta game.view'n TurnInfo.deadline on tuore.
-    if (!this.finished) this.hooks.onTurnChanged(this.turnSeats(), seat);
+    if (!this.finished) this.hooks.onTurnChanged(this.turnSeats(), seat, next.events);
     this.deliver(next.events);
 
     if (this.finished) {

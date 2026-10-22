@@ -155,6 +155,13 @@ export interface TurnInfo {
    * palvelin pelaa siirron pelaajan puolesta bottilogiikalla.
    */
   deadline: string | null;
+  /**
+   * Valinnainen, taaksepäin yhteensopiva: ISO-aikaleima, jolloin palvelin tekee pelaajan puolesta pakkosiirron
+   * (esim. paskahousun pakkonosto) ellei tämä ehdi siirtää itse. Asetettu vain kun vuorossa olevan ihmispaikan
+   * ainoa laillinen siirto on pakkosiirto; puuttuu / null = ei ajastinta. Sama arvo kaikille pelaajille, ei katsojille.
+   * Peruuntuu (kenttä pois seuraavasta game.view'stä) kun tila muuttuu. Laskuri = autoMoveAt - nyt.
+   */
+  autoMoveAt?: string | null;
 }
 
 // ---------- Asiakas → palvelin ----------
