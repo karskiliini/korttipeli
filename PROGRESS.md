@@ -1995,6 +1995,10 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- **UUSI BUGI (käyttäjä 22.10. klo 14:03): tikkipinot.** Joukkueen tikit pitää olla selkeästi yhden joukkueen pelaajan luona,
+  pinot eivät saa liikkua pöydän korttien määrän mukaan, niiden pitää olla syrjässä eikä haitata peliä, ja ne näytetään
+  pienempinä kortteina. Korjaa kaikissa tikkipeleissä (Ristikontra, Marjapussi ym.) web + iOS, lisää asettelutesti
+  (pinon paikka ei muutu pöydän korttimäärän mukaan) ja tarkista kuvasarjalla 390 px:llä. Ks. SPEC.md §10 "Tikkipinot".
 - **UUSI BUGI (käyttäjä 22.10. klo 14:02): jakoanimaatio.** Kortit näkyvät kädessä heti, ja vasta sen jälkeen ne lentävät pakasta.
   Oikein: kortti ilmestyy käteen vasta kun sen lento pakasta saapuu, yksi kerrallaan (myös vastustajien selät ja pöytään jaettavat).
   Korjaa kaikissa peleissä web + iOS, lisää testi ja tarkista kuvasarjalla. Ks. SPEC.md §10 "Jakoanimaatio". Kuuluu animaatiotarkastukseen.

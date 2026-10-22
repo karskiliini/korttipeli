@@ -174,3 +174,10 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
 - Jaossa kortit ilmestyvät pelaajan käteen **vasta kun jaettu kortti saapuu** pakasta käteen, yksi kerrallaan sitä mukaa kuin
   jaetaan. Kättä ei saa näyttää valmiiksi täynnä ennen jakoanimaatiota (virhe 22.10.: kortit näkyivät heti kädessä ja lensivät
   pakasta vasta sen jälkeen). Sama koskee vastustajien kortteja/kortinselkiä ja pöytään jaettavia kortteja.
+
+### Tikkipinot (käyttäjä 22.10., tikkipelit, erityisesti joukkuepelit)
+- Joukkueen tikit ovat selkeästi **yhden joukkueen pelaajan luona** (yksi pino per joukkue, ei jaettuna tai keskellä).
+- Tikkipinojen paikka on **kiinteä**: ne eivät saa siirtyä sen mukaan, kuinka paljon kortteja pöydällä on tai miten pöydän
+  asettelu muuttuu.
+- Pinot ovat **syrjässä** niin, etteivät ne peitä pöydän kortteja, käsiä tai painikkeita eivätkä muuten haittaa peliä.
+- Tikkipinot näytetään **pienempinä kortteina** kuin pelikortit, koska ne eivät ole pelin kannalta merkitseviä.
