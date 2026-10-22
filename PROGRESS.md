@@ -2035,16 +2035,19 @@ Päivitetty: 2026-10-22 12:50
 - **UUSI TEHTÄVÄ (käyttäjä 22.10. klo 14:12): Risti-seiskan pöytäasettelu.** TARKENNUS 14:23: ei sarakkeita, vaan seiskan yläpuolella yksi pino (8–K) ja alapuolella yksi pino (A–6), joista näkyy vain viimeisin lyöty kortti. Seiskat vaakarivissä, saman maan 8+ seiskan
   yläpuolelle ja 6- alapuolelle (sarake per maa). Web + iOS, kortin lento menee oikeaan kohtaan saraketta, kaikki kortit
   näkyvissä 390 px:llä, testi + kuvasarja. Ks. rules/risti-seiska.md "Pöydän asettelu".
-- **22.10. klo 14:30 tila:** VALMIS palvelin/protokolla `pileInspect` + rules-oletukset (176d7d3; server+shared 287 ok).
+- **22.10. klo 14:40 tila:** VALMIS palvelin/protokolla `pileInspect` + rules-oletukset (176d7d3; server+shared 287 ok).
   VALMIS engine: Ristikontran täydennys heti oman lyönnin jälkeen (79e5fef; play → draw/drawCount → … → trickWon; muut pelit
   tarkistettu, eivät vaadi muutosta; ristikontra+server 366 ok).
-  KÄYNNISSÄ (sonnet): web ja iOS: jakoanimaatio + tikkipinot (+F23 ottopinon paikka) + heitetyt kortit + oma lyönti kahdesti
-  + F22 + Reduce Motion + täydennysanimaatio heti drawCountista (kuvasarjat /tmp/kpweb2, /tmp/kpios2); iOS lisää
-  String Catalogiin `srv.table.badPileInspect` (iosEngineMsgCatalog-testi punainen siihen asti).
+  VALMIS iOS (d6cfb20): jakoportti (kortti käteen vasta saapuessaan), pienet kiinteät tikkipinot + F23, heitetyt kortit,
+  F22, Reduce Motion, täydennysanimaatio, `srv.table.badPileInspect` katalogiin; Swift 268+31+37 ok, kuvat /tmp/kpios2.
+  Oma lyönti tehtiin vanhan ohjeen mukaan (kopio muille) → korjataan tarkennuksen 14:10 mukaan (ei kopiota lainkaan).
+  KÄYNNISSÄ (sonnet): web: jako + tikkipinot + heitetyt + oma lyönti (tarkennus 14:10) + F22/F23 + Reduce Motion + täydennys.
+  KÄYNNISSÄ 14:40 (sonnet): iOS: viuhkan UI + Risti-seiskan pöytäasettelu, käden järjestys, maaryhmän veto + oma lyönti 14:10.
   KÄYNNISSÄ 14:35 (sonnet): engine+server Risti-seiskan säännöt (sulkeutuminen, otto/anto, viitosen ehto, ässän arvo);
-  engine Casino/Laisto tuplaklikkauksen oletusotto (puhdas funktio + JSON-testivektorit Swiftille).
-  JONOSSA näiden jälkeen (web+iOS): viuhkan UI, Risti-seiskan pöytäasettelu + käden järjestys + maaryhmän veto + uusien
-  sääntöjen UI/animaatiot, Casinon tuplaklikkaus.
+  engine Casino: ENSIN faceCardsNumeric-oletus true (A ei voi ottaa K+A) + mökin merkintä/purkautuminen, sitten
+  tuplaklikkauksen oletusotto (puhdas funktio + JSON-testivektorit Swiftille).
+  JONOSSA: web viuhkan UI + Risti-seiskan asettelu/järjestys/veto; web+iOS uusien Risti-seiskan sääntöjen UI/animaatiot,
+  Casinon tuplaklikkaus + mökkimerkki, Säännöt-nappi pelipöytään.
 - **UUSI BUGI (käyttäjä 22.10. klo 14:09): oma lyönti näkyy kahdesti.** TARKENNUS 14:10: sama bugi näkyy KAIKKIEN pelaajien lyönneissä; lyöty kortti pöydällä vain kerran, muiden korostus vain hetken lyöjän paikalla. Kun pelaaja lyö itse, hän näkee lyötävän kortin ja KORVATTU 14:10: ei erillistä kopiota lainkaan; muun pelaajan kortti lähtee hänen paikaltaan, kääntyy näkyviin ja kasvaa isoksi, pysähtyy hetkeksi, jatkaa pakkaan ja pienenee normaalikokoon (yksi ja sama kortti).
   sen alla isomman version samasta kortista. Oikein: omassa lyönnissä vain yksi kortti. Suurennettu kopio lyöjän paikan
   päällä vain muiden pelaajien lyönneissä. Korjaa kaikissa peleissä web + iOS, testi. Ks. SPEC.md §10 (tarkennus 14:09).
