@@ -557,7 +557,7 @@ export const marjapussi: GameModule<MarjapussiConfig, MarjapussiState, Marjapuss
         s.taken[team].push(...s.plays.map((p) => p.card));
         s.tricksWon[team] += 1;
         s.lastTrickTeam = team;
-        events.push({ type: 'trick', winner: win.player, cards: s.plays.map((p) => p.card) });
+        events.push({ type: 'trick', winner: win.player, team, cards: s.plays.map((p) => p.card) });
         s.plays = [];
         if (s.hands.every((h) => h.length === 0)) {
           endDeal(s, events);

@@ -190,6 +190,9 @@ describe('vaihto', () => {
     expect(res.state.discards.length).toBe(s.discards.length + 2);
     const draw = res.events.find((e) => e.type === 'draw');
     expect(draw?.visibleTo).toEqual([1]);
+    const dc = res.events.find((e) => e.type === 'drawCount')!;
+    expect(dc).toEqual({ type: 'drawCount', player: 1, count: 2 });
+    expect(JSON.stringify(dc)).not.toContain('cards');
     expect(res.state.turn).toBe(2);
     expect(res.state.stock).toHaveLength(s.stock.length - 2);
     checkInvariants(ramina, res.state);
@@ -503,5 +506,20 @@ describe('tikkijärjestys', () => {
     expect(ramina.activePlayers(s)).toEqual([0]);
     s = act(s, 0, play('3C'));
     expect(ramina.activePlayers(s)).toEqual([1]);
+  });
+});
+
+describe('uudet julkiset tapahtumakentät', () => {
+  it('trickWon sisältää kaikki tikin kortit ja säilyttää voittokortin', () => {
+    let s = tricks([['AH', '5C'], ['KH', '6C'], ['QH', '7C']], '2S');
+    let last: ReturnType<typeof ramina.apply> | undefined;
+    for (const [p, c] of [[1, 'KH'], [2, 'QH'], [0, 'AH']] as const) {
+      last = ramina.apply(s, p, play(c));
+      s = last.state;
+    }
+    const ev = last!.events.find((e) => e.type === 'trickWon')!;
+    expect(ev.player).toBe(0);
+    expect(ev.card).toBe('AH');
+    expect(ev.cards).toEqual(['KH', 'QH', 'AH']);
   });
 });

@@ -38,6 +38,31 @@ const ok = (s: MarjapussiState, p: number, m: MarjapussiMove) => marjapussi.appl
 const bad = (s: MarjapussiState, p: number, m: MarjapussiMove) =>
   expect(() => marjapussi.apply(s, p, m)).toThrow(IllegalMoveError);
 
+describe('tikkitapahtuma', () => {
+  it('trick-tapahtuma sisältää voittajan, tiimin ja kortit (4 ja 3 pelaajaa)', () => {
+    let s = mk({ hands: [['AD'], ['6D'], ['7D'], ['8D']] });
+    let last: ReturnType<typeof marjapussi.apply> | undefined;
+    for (const [p, c] of [[0, 'AD'], [1, '6D'], [2, '7D'], [3, '8D']] as const) {
+      last = marjapussi.apply(s, p, play(c));
+      s = last.state;
+    }
+    const ev = last!.events.find((e) => e.type === 'trick')!;
+    expect(ev.winner).toBe(0);
+    expect(ev.team).toBe(0);
+    expect(ev.cards).toEqual(['AD', '6D', '7D', '8D']);
+
+    let s3 = mk({ n: 3, hands: [['6D'], ['7D'], ['AD']] });
+    let last3: ReturnType<typeof marjapussi.apply> | undefined;
+    for (const [p, c] of [[0, '6D'], [1, '7D'], [2, 'AD']] as const) {
+      last3 = marjapussi.apply(s3, p, play(c));
+      s3 = last3.state;
+    }
+    const ev3 = last3!.events.find((e) => e.type === 'trick')!;
+    expect(ev3.winner).toBe(2);
+    expect(ev3.team).toBe(2);
+  });
+});
+
 describe('satunnaispelit', () => {
   it('oletusasetukset 3 ja 4 pelaajaa', () => {
     runStandardPlayouts(marjapussi, cfg({ maxDeals: 6 }), [3, 4], 8);

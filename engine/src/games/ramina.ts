@@ -484,7 +484,11 @@ function applyMove(state: RaminaState, player: PlayerIndex, move: RaminaMove): A
     if (s.stock.length === 0) s.trumpInStock = false;
     s.hands[player] = sortCards([...hand, ...drawn]);
     events.push({ type: 'exchange', player, count: cards.length });
-    if (drawn.length > 0) events.push({ type: 'draw', player, cards: drawn, visibleTo: [player] });
+    if (drawn.length > 0) {
+      events.push({ type: 'draw', player, cards: drawn, visibleTo: [player] });
+      // Julkinen määrätapahtuma (ei kortteja), jotta muut näkevät korvaavan noston.
+      events.push({ type: 'drawCount', player, count: drawn.length });
+    }
     const nxt = nextIn(participants(s), player);
     if (nxt === null) startTricks(s);
     else s.turn = nxt;
@@ -500,11 +504,12 @@ function applyMove(state: RaminaState, player: PlayerIndex, move: RaminaMove): A
       const trump = trumpSuit(s);
       const best = currentBest(s.trick, trump);
       const winner = s.trick.find((t) => t.card === best)!.player;
-      s.won.push(...s.trick.map((t) => t.card));
+      const trickCards = s.trick.map((t) => t.card);
+      s.won.push(...trickCards);
       s.trick = [];
       s.tricksWon[winner] += 1;
       s.scores[winner] += 1;
-      events.push({ type: 'trickWon', player: winner, card: best, score: s.scores[winner] });
+      events.push({ type: 'trickWon', player: winner, card: best, cards: trickCards, score: s.scores[winner] });
       if (s.scores[winner] >= WIN_SCORE) winByScore(s, winner, events);
       else if (s.hands[winner].length === 0) endDeal(s, events);
       else s.turn = winner;
