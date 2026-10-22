@@ -216,3 +216,5 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
   ja skaalautuu suuremmaksi (korostuskoko), **pysähtyy hetkeksi** (tässä on viive, jotta kaikki näkevät mitä lyötiin), jatkaa
   sitten matkaa pelipakkaan ja skaalautuu samalla normaaliin pöytäkokoon, ja asettuu "heitetyksi" lyöjän puolelle.
   Oma lyönti: sama yksi kortti liukuu kädestä pakkaan (ei tarvetta kääntöön; ei kopiota).
+- Risti-seiska (käyttäjä 22.10.): pöytä on seiskojen vaakarivi, 8 ja suuremmat seiskan yläpuolelle ja 6 ja pienemmät alapuolelle.
+  Tarkemmin rules/risti-seiska.md "Pöydän asettelu".

@@ -6,3 +6,13 @@
 - **Loppu:** Ensimmäisenä kortit pois voittaa. Pisteversio: muilta käsikorttien arvot (A=1) + pantti.
 ## Muunnelmat
 `sixBeforeEight` bool · `aceEnd` chooseFirst|low|high · `cannotPlay` pass|pledge25|takeFromPrev|prevGives · `scoring` bool · `kingOrAceFlipsAndContinue` bool.
+
+## Lyöntipakan tutkiminen (pöytäasetus `pileInspect`, SPEC §10)
+- **Oletus: POIS.** Ei lyöntipakkaa: pelatut kortit ovat avoimina riveinä pöydällä.
+- Pelikohtainen oletus: `PILE_INSPECT_DEFAULTS` (shared/protocol); pöydän luoja voi ohittaa sen `table.create`-viestin kentällä `pileInspect`.
+
+## Pöydän asettelu (käyttäjä 22.10. klo 14:12)
+- Seiskat ovat pöydällä **vaakarivissä** (yksi sarake per maa).
+- Kunkin seiskan **yläpuolelle** pelataan saman maan 8 ja suuremmat (8, 9, 10, J, Q, K, A ylöspäin pinoutuen/jonona).
+- Kunkin seiskan **alapuolelle** pelataan saman maan 6 ja pienemmät (6, 5, 4, ... alaspäin).
+- Kaikki pöydän kortit näkyvät (yleinen sääntö), sarakkeet skaalautuvat tarvittaessa, eikä mitään piiloteta.

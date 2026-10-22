@@ -1995,6 +1995,9 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- **UUSI TEHTÄVÄ (käyttäjä 22.10. klo 14:12): Risti-seiskan pöytäasettelu.** Seiskat vaakarivissä, saman maan 8+ seiskan
+  yläpuolelle ja 6- alapuolelle (sarake per maa). Web + iOS, kortin lento menee oikeaan kohtaan saraketta, kaikki kortit
+  näkyvissä 390 px:llä, testi + kuvasarja. Ks. rules/risti-seiska.md "Pöydän asettelu".
 - **22.10. klo 14:14 käynnissä (sonnet-aliagentit rinnakkain):** web ja iOS: jakoanimaatio + tikkipinot + heitetyt kortit +
   oma lyönti kahdesti (testit + kuvasarjat /tmp/kpweb2, /tmp/kpios2); palvelin/protokolla: viuhkan pöytäasetus `pileInspect`
   + rules-oletukset; engine: käden täydennys heti lyönnin jälkeen. Viuhkan ja täydennysanimaation web/iOS-osuus näiden jälkeen.
