@@ -36,3 +36,11 @@ Huom: rakennuskasino piilotettu käyttäjän päätöksellä 14.10., koodi säil
   4. eniten kortteja.
 - Yksi klikkaus toimii kuten ennenkin (korostus + ottovalikko). Tuplaklikkaus on pikavalinta. Siirto kulkee saman
   moottorin ja validoinnin läpi.
+
+## BUGI / SÄÄNTÖMUUTOS (käyttäjä 22.10. klo 14:29, KORKEIN PRIORITEETTI): kuvakortit summissa oletuksena
+- Havainto: pöytä 10♣, 10♥, J♦, K♠, A♠ ja kädessä A♥ (=14). Pelaaja ei voinut ottaa K♠+A♠ (13+1=14), vaikka se on käyttäjän
+  mukaan oikea otto. Lisäksi A♥ ottaa A♠:n yksittäin samanarvoisena? EI: pöydän A=1 ja käsi-A=14, joten A♠ kuuluu summaan K+A.
+  Maksimaalinen otto: K♠+A♠.
+- Syy: `faceCardsNumeric` oletus oli false (kuvat eivät kuulu summiin). Käyttäjän sääntö: pöydän kuvakortit J=11, Q=12,
+  K=13 kuuluvat summiin Casinossa kuten Laistossa. **Uusi oletus `faceCardsNumeric: true`** (asetus säilyy pöytäasetuksena).
+- Korjaa oletus, sääntöopas, botti (sama rajapinta), korostus ja ottovalikko. Regressiotesti tälle tilanteelle.

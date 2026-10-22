@@ -1995,6 +1995,10 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- **KIIREELLISIN BUGI (käyttäjä 22.10. klo 14:29, Casino): A ei voi ottaa K+A.** Pöytä 10♣ 10♥ J♦ K♠ A♠, kädessä A♥ (14):
+  K♠+A♠ = 14 pitää olla otettavissa. Syy: `faceCardsNumeric` oletus false engine/src/games/kasino.ts. Muuta oletukseksi true
+  (kuvat summissa, kuten Laistossa), päivitä sääntöopas ja pöydän luonnin oletus, regressiotesti tästä tilanteesta, web + iOS.
+  Tee tämä ENNEN muita tehtäviä. Ks. rules/casino.md.
 - **UUSI TEHTÄVÄ (käyttäjä 22.10. klo 14:27): tuplaklikkauksen oletusotto Casinossa ja Laistossa.** Casino: 1) eniten pisteitä,
   2) eniten patoja, 3) ei jätä mökkimahdollisuutta, 4) eniten kortteja. Laisto: päinvastoin (vähiten pisteitä, vähiten patoja,
   yhdistelmä joka jättää mahdollisuuden tehdä mökin (vahvistettu 14:28), vähiten kortteja). Web (tuplaklikkaus) + iOS (tuplanapautus), testit
