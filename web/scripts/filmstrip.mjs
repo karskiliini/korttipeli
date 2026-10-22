@@ -89,8 +89,8 @@ while (Date.now() < end) {
     if (!s?.view) return;
     const q = s.queue;
     if (q.current === null && q.inbox.length === 0 && s.view.legalMoves.length && s.turn?.activeSeats?.includes(s.mySeat) && !document.querySelector('.flying-card, .burn-stack')) {
-      const m = (!window.__sentWanted && want && s.view.legalMoves.find((x) => JSON.stringify(x) === want)) || s.view.legalMoves[0];
-      if (want && JSON.stringify(m) === want) window.__sentWanted = true;
+      const m = (!window.__sentWanted && want && s.view.legalMoves.find((x) => JSON.stringify(x.move ?? x) === want)) || s.view.legalMoves[0];
+      if (want && JSON.stringify(m.move ?? m) === want) window.__sentWanted = true;
       window.__kp.sendMove(m, id);
     }
   }, wanted).catch(() => {});
