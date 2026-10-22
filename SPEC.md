@@ -198,3 +198,10 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
   pelaajia tasapuolisesti, ja palvelin kertoo sen asiakkaille. Oletusarvo määritellään pelikohtaisesti rules/<peli>.md:ssä
   sen mukaan, saako pelin säännöissä pakkaa tutkia (jos epäselvää, kysy käyttäjältä ja käytä siihen asti oletusta pois).
 - Kun asetus on pois, hover/pitkä painallus ei tee mitään.
+
+### Käden täydennys heti oman lyönnin jälkeen (käyttäjä 22.10., yleinen sääntö)
+- Peleissä, joissa pelaajan kädessä pitää olla tietty määrä kortteja ja pakasta täydennetään (esim. Ristikontra), jokainen
+  pelaaja ottaa pakasta seuraavan korttinsa **heti oman lyöntinsä jälkeen**, ei vasta kun koko tikki on pelattu.
+  Järjestys: pelaaja lyö kortin, sitten nostaa pakasta, ja vasta sitten seuraava pelaaja lyö.
+- Tämä on sekä pelilogiikkaa (moottorin tila ja nostojärjestys) että animaatiota: kortti liukuu pakasta juuri sen pelaajan
+  käteen heti hänen lyöntinsä jälkeen ja näkyy kädessä vasta saapuessaan (ks. "Jakoanimaatio").

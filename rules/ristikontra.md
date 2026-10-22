@@ -9,3 +9,7 @@
 - **Tulos ja tappiotyypit (vahvistettu käyttäjältä 13.10.2026):** Enemmän pisteitä saanut voittaa. **Kusi:** puolue sai akan, mutta ei saanut punaista kurkoa kahdella viimeisellä tikillä (1 kusi, vaikka akkoja olisi useita). **Lappi:** puolue jäi alle 11 pisteen; lappi vastaa 52 kusta. **Kusilappi** (pahin): puolue jäi alle 11 pisteen ja joutui samalla kuseen; arvo on 52 kusta kuten lapissa, mutta tuloksessa näytetään erityismaininta "kusilappi".
 ## Muunnelmat
 `tieBreak` cards|draw · `maxSameRankLeads` 3 · `forbidFourthKingBeforeDeckEmpty` bool · `lappiThreshold` 11 · `lappiValueInKusi` 52 · `cleanseTricks` 2.
+
+## Käden täydennys (käyttäjä 22.10.)
+- Pelaaja nostaa pakasta kortin **heti oman lyöntinsä jälkeen**, ennen kuin seuraava pelaaja lyö. Ei vasta tikin lopussa.
+  (Virhe 22.10.: muut pelaajat nostivat vasta, kun koko tikki oli pelattu.)

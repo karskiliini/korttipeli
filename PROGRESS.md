@@ -1995,6 +1995,10 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- **UUSI BUGI (käyttäjä 22.10. klo 14:08): käden täydennys heti lyönnin jälkeen.** Ristikontrassa muut pelaajat nostavat
+  pakasta vasta tikin lopussa, mikä on väärin. Yleinen sääntö: pelaaja nostaa heti oman lyöntinsä jälkeen, ennen seuraavan
+  lyöntiä. Tarkista ja korjaa moottori (nostojärjestys) JA animaatio (kortti pakasta oikean pelaajan käteen heti) kaikissa
+  peleissä, joissa käsi täydennetään pakasta. Testit moottoriin ja web + iOS -kuvasarja. Ks. SPEC.md §10 ja rules/ristikontra.md.
 - **UUSI TEHTÄVÄ (käyttäjä 22.10. klo 14:07): lyöntipakan viuhka.** Hover (web/Mac/PC) tai pitkä painallus (iOS) lyöntipakan
   päällä näyttää koko pakan animoituna siistinä viuhkana lyöntijärjestyksessä. Pöytäasetus päälle/pois (joissain peleissä
   pakkaa ei saa tutkia); oletus pelikohtaisesti rules/<peli>.md:ssä. Jos pelin oletus on epäselvä, lisää kysymys kohtaan
