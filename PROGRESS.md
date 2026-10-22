@@ -1996,6 +1996,10 @@ Päivitetty: 2026-10-22 12:50
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
 
+- **22.10. klo 15:55 KÄYNNISSÄ (sonnet, web + iOS rinnakkain):** alla olevat viisi 15:49–15:51 kirjausta (poistopino pois
+  pelaajan päältä, kaato vasta lyönnin laskeuduttua, hajonta, Seiskanvaihdon pino, näkyvyys selausasetuksen mukaan) +
+  `vitest.setup.ts` kytkentä `setupFiles`-listaan (f7813ec lisäsi tiedoston, mutta ei kytkenyt sitä).
+
 - [ ] **KAIKKIEN KAATOANIMAATIOIDEN SUUNNITTELU JA KORJAUS, Opus (käyttäjä 22.10. 15:51).** Laukaisija: Paskahousussa pelaaja kaatoi 4 jätkää ja animaatio oli "aivan hujan hajan". Tee ensin suunnitelma tiedostoon docs/kaatoanimaatiot.md ja toteuta se sitten. Kaatotapaukset ovat 10, ässä (jos kaataa), neljä samanarvoista (myös neljä ensimmäistä lyönnillä, joka täydentää neljän sarjan), useamman kortin yhtäaikainen lyönti ja vastaavat kaadot muissa peleissä. Jokaiselle tapaukselle suunnitellaan:
   1. Lyöty kortti tai kortit lentävät yksi kerrallaan (pieni porrastus), ja jokainen laskeutuu heitettynä.
   2. Pieni tauko, jotta kaatava yhdistelmä ehditään nähdä (esim. neljä jätkää hetken rinnakkain tai korostettuna).
