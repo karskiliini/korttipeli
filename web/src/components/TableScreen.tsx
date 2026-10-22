@@ -26,7 +26,7 @@ import { isInspectablePile, pileInspectEnabled } from '../game/pileFan.ts';
 import { TakeOptions } from './TakeOptions.tsx';
 import { AutoMoveBar, BurnBanner, CapturedPileStack, DeckStack, OpponentHand, SweepBanner, isCapturedPile } from './TableExtras.tsx';
 import { isDeckPile } from '../game/deck.ts';
-import { useDevCheck, useStepPlayer } from '../game/useStepPlayer.ts';
+import { useDevCheck, useDevFrameCheck, useStepPlayer } from '../game/useStepPlayer.ts';
 import { BurnStack } from './BurnStack.tsx';
 import { playBurnSound } from '../game/sound.ts';
 import { parseRedKingRejected, prefersReducedMotion, useRedKingAnim } from '../game/redking.ts';
@@ -527,6 +527,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const { flights, done: flightDone, land: flightLand, pulses, hidden, pending, burn, reveal, sweep, settleIn, busy } = useFlights({ root: rootRef, game: base?.game ?? table?.gameType ?? '', events, view: base, mySeat, seq: session?.seq, epoch: live?.queue.epoch ?? 0, catchUp: live?.queue.catchUp ?? false, quiet: !live?.queue.current });
   const burnHi = useMemo(() => new Set(burn?.plan.highlight ?? []), [burn?.plan]);
   useStepPlayer({ app, tableId, queue: live?.queue, busy });
+  useDevFrameCheck({ tableId, root: rootRef });
   useDevCheck({ app, tableId, root: rootRef, view: base, mySeat, seq: shown?.seq ?? 0, idle: (shown?.idle ?? false) && table?.status !== 'waiting' && !spectator, busy });
 
   const epochSeen = useRef(live?.queue.epoch ?? 0);

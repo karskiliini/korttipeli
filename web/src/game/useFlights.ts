@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { RefObject } from 'react';
 import type { BaseView, GameEvent } from '@korttipeli/engine';
 import { lookup, measurePileCards, snapshotRects } from './flightDom.ts';
+import { devCheck, outOfViewport, reportDev } from './devCheck.ts';
 import type { Rect, RectMap } from './flightDom.ts';
 import { pickUpHoldFrom } from './burn.ts';
 import type { BurnPileCard, BurnPlan } from './burnSequence.ts';
@@ -316,7 +317,12 @@ export function useFlights(args: {
         o ? { ...r, cx: r.cx + o.x, cy: r.cy + o.y } : r;
       const from = fromBase ? shifted(fromBase, f.fromOffset) : null;
       const to = toBase ? shifted(toBase, f.toOffset) : null;
-      if (!from || !to) continue;
+      if (!from || !to) {
+        // Lennolle ei löydy lähdettä tai kohdetta DOMista: lento putoaa pois ja kortti ilmestyy ilman animaatiota (DEV-varoitus).
+        if (devCheck.enabled()) reportMissingEnd(game, f, from ? 'to' : 'from');
+        continue;
+      }
+      if (devCheck.enabled()) checkFlightBounds(f, from, to, cardRef);
       const viaBase = f.via ? lookup(f.via.at, mySeat, before, live) : null;
       const via = f.via && viaBase ? { rect: shifted(viaBase, f.via.offset), scale: f.via.scale, inMs: f.via.inMs, holdMs: f.via.holdMs } : null;
       const target: Anchor = f.to.k === 'card' ? f.to.fallback : f.to;
@@ -432,6 +438,24 @@ export function frameHidden(zones: ZoneMap, flights: readonly Pick<ActiveFlight,
   const out: Record<string, ReadonlySet<string>> = {};
   for (const [z, v] of Object.entries(frame)) if (v.hidden.size > 0) out[z] = v.hidden;
   return out;
+}
+
+/** DEV: lennon päätepisteen pitää olla ruudulla, paitsi tarkoituksellisessa liu'ussa pöydän ulkopuolelle (offTable / poistopino). */
+export function reportMissingEnd(game: string, f: Pick<Flight, 'card' | 'from' | 'to'>, missing: 'from' | 'to'): void {
+  reportDev('missing-target', { game, card: f.card, from: f.from, to: f.to, missing });
+}
+
+export function checkFlightBounds(f: Flight, from: Rect, to: Rect, cardRef: number | undefined): void {
+  if (typeof window === 'undefined') return;
+  const exits = (a: Anchor): boolean => a.k === 'offTable' || (a.k === 'pile' && a.id === 'removed');
+  if (exits(f.to) || exits(f.from)) return;
+  const vp = { w: window.innerWidth, h: window.innerHeight };
+  if (vp.w <= 0 || vp.h <= 0) return;
+  if (!cardRef) return; // ei asettelua (testiympäristö): rajoja ei voi arvioida
+  const margin = cardRef / 2;
+  for (const [end, r] of [['from', from], ['to', to]] as const) {
+    if (outOfViewport(r, vp, margin)) reportDev('out-of-bounds', { where: 'flight', card: f.card, end, rect: { cx: Math.round(r.cx), cy: Math.round(r.cy) }, viewport: vp });
+  }
 }
 
 /** Pinon kortit uid-tunnuksin (`koodi#n`); null-kortti (tuntematon) saa tunnuksen `back#i`. */
