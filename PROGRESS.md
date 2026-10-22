@@ -2010,6 +2010,11 @@ Päivitetty: 2026-10-22 12:50
 - **22.10. klo 16:08 KÄYNNISSÄ:** (1) Opus suunnittelee animaatiojonon + bottitahdin (docs/animaatiojono.md) ja kaatoanimaatiot
   (docs/kaatoanimaatiot.md) toteutusjakoineen; toteutus sonnet-aliagenteille suunnitelman jälkeen. (2) Sonnet tarkistaa ja
   viimeistelee f0c336c:n (edellisen ajon automaattinen commit, alla olevat 15:49–15:51 kohdat). JS-sarja f0c336c:ssä: 1901 ok.
+  **(2) VALMIS 16:16, commit 305106d:** poistopino ei enää näy pöydällä (web: `pile:removed`-kohde pöydän oikean reunan
+  ulkopuolella; iOS: `FlightAnchors.removedExit`), pelin jälkeen "Tarkastele poistopakkaa" -nappi; heitetyt kortit ja
+  Seiskanvaihdon koko pino olivat jo f0c336c:ssä; pinon kortit avaimella absoluuttisen indeksin mukaan (ei uudelleenmounttia);
+  vitest.setup.ts oli jo kytketty. Testit: JS 1903 ok, typecheck ok, Swift 331+31+39 ok, iOS-simulaattoribuildi ok.
+  **Ei todennettu visuaalisesti** (liukuma pois, välähdyksen puuttuminen, viuhkaeleet) — tehdään animaatiojonon kuvasarjan yhteydessä.
 
 - **22.10. klo 15:55 (keskeytyi, työ automaattisesti f0c336c:ssä):** alla olevat viisi 15:49–15:51 kirjausta (poistopino pois
   pelaajan päältä, kaato vasta lyönnin laskeuduttua, hajonta, Seiskanvaihdon pino, näkyvyys selausasetuksen mukaan) +
