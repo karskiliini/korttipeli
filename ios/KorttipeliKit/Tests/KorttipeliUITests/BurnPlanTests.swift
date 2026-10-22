@@ -150,8 +150,8 @@ struct BurnPlanTests {
 
     @Test func demoScenarioNamesCoverTheBurnChapter() {
         #if DEBUG
-        #expect(DemoLaunch.burnScenarios.count == 11)
-        #expect(Set(DemoLaunch.burnScenarios).count == 11)
+        #expect(DemoLaunch.burnScenarios.count == 12)
+        #expect(Set(DemoLaunch.burnScenarios).count == 12)
         #expect(DemoLaunch.burnScenarios.contains("paskahousu-burnace") && DemoLaunch.burnScenarios.contains("seiskanvaihto-reshuffle"))
         #expect(DemoLaunch.scenario(arguments: ["-demoScenario", "paskahousu-bot-burn"]) == "paskahousu-bot-burn")
         #endif
