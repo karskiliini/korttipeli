@@ -47,7 +47,7 @@ const scenario = mode.startsWith('sc:') ? mode.slice(3) : null;
 // Skenaarion asetukset ja haluttu (kaatava) ensimmäinen siirto lasketaan palvelimen skenaariokoodilla samoin kuin palvelimen testeissä.
 const NEL = { fourOfKindBurns: true, fourOfKindChoice: true };
 const CONFIGS = {
-  'paskahousu-four': NEL, 'paskahousu-four-multi': NEL, 'paskahousu-out-four': NEL, 'paskahousu-four-all': { ...NEL, multiCardMaxRank: 15 },
+  'paskahousu-four': NEL, 'paskahousu-four-multi': NEL, 'paskahousu-four-draw': { ...NEL, refillAfterFourChoice: true }, 'paskahousu-out-four': NEL, 'paskahousu-four-all': { ...NEL, multiCardMaxRank: 15 },
   'paskahousu-trydeck-burn': { tryDeckAlways: true }, 'paskahousu-hidden-burn': { faceDownTableCards: true }, 'paskahousu-valepaska-burn': { bluffMode: 'valepaska' },
 };
 let config = {};

@@ -27,7 +27,7 @@ enum DemoLaunch {
 
     /// Kaatoanimaatioiden kuvasarjojen DEV-skenaariot (docs/kaatoanimaatiot.md luku 6; palvelimen `server/src/devscenarios.ts`).
     static let burnScenarios: [String] = [
-        "paskahousu-burn10", "paskahousu-burnace", "paskahousu-four", "paskahousu-four-multi", "paskahousu-four-all",
+        "paskahousu-burn10", "paskahousu-burnace", "paskahousu-four", "paskahousu-four-multi", "paskahousu-four-draw", "paskahousu-four-all",
         "paskahousu-bot-burn", "paskahousu-trydeck-burn", "paskahousu-hidden-burn", "paskahousu-valepaska-burn",
         "paskahousu-out-four", "seiskanvaihto-reshuffle",
     ]

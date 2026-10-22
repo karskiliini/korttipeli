@@ -120,6 +120,13 @@ function kaatoScenarios(): Record<string, ScenarioDef> {
       goal: (st) => { const s = pk(st); const t = topVal(s); return ready(s) && s.deck.length >= 1 && t !== null && s.pile.length >= 3 && runOf(s.pile, t) === 3 && s.hands[0].some((c) => val(c) === t); },
       wanted: (st, legal, module) => plays(legal).find((m) => cardsOf(m).length === 1 && leavesFourPending(module, st, m)),
     },
+    // Neljän kaato + täydennysnosto: pakassa on kortteja ja täydennys tehdään vasta valinnan jälkeen (refillAfterFourChoice), joten kaadon (tai Älä kaada -valinnan) jälkeen nostetaan.
+    'paskahousu-four-draw': {
+      gameType: 'paskahousu', baseSeed: base('f5f5'), tries: 200,
+      check: (c, n) => (c.refillAfterFourChoice !== true ? 'Skenaario paskahousu-four-draw vaatii asetuksen refillAfterFourChoice' : needFour(c) ?? needSeats(n, 2, 8)),
+      goal: (st) => { const s = pk(st); const t = topVal(s); return ready(s) && s.deck.length >= 2 && t !== null && s.pile.length >= 3 && runOf(s.pile, t) === 3 && s.hands[0].some((c) => val(c) === t); },
+      wanted: (st, legal, module) => plays(legal).find((m) => cardsOf(m).length === 1 && leavesFourPending(module, st, m)),
+    },
     // Monikorttilyönti täydentää neljän: pinon 2 päällimmäistä samanarvoisia, lyödään 2 samaa.
     'paskahousu-four-multi': {
       gameType: 'paskahousu', baseSeed: base('f2f2'),

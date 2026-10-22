@@ -124,6 +124,7 @@ const KAATO: KaatoCase[] = [
   { name: 'paskahousu-burn10', config: {}, seats: 2, events: ['play', 'burn'] },
   { name: 'paskahousu-burnace', config: {}, seats: 2, events: ['play', 'burn'] },
   { name: 'paskahousu-four', config: NEL, seats: 2, events: ['play', 'burn'] },
+  { name: 'paskahousu-four-draw', config: { ...NEL, refillAfterFourChoice: true }, seats: 2, events: ['play', 'burn', 'draw'] },
   { name: 'paskahousu-four-multi', config: NEL, seats: 2, events: ['play', 'burn'] },
   { name: 'paskahousu-four-all', config: { ...NEL, multiCardMaxRank: 15 }, seats: 2, events: ['play', 'burn'] },
   { name: 'paskahousu-bot-burn', config: {}, seats: 2, events: ['play'] },
