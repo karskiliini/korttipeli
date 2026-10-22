@@ -11,7 +11,7 @@ struct BurnStackView: View {
     /// Pinon ankkuri lentokerroksen koordinaateissa.
     let pile: CGRect
     let cardWidth: CGFloat
-    /// Liu'un päätepiste (`offTable`).
+    /// Liu'un päätepiste: kaatopakan ankkuri (`FlightAnchors.discardPile`).
     let exit: CGPoint
     var finnishIndex = false
     @Environment(\.throwContext) private var throwContext
@@ -32,7 +32,9 @@ struct BurnStackView: View {
         let first = max(0, plan.count - shown.count)
         let slide = plan.reducedMotion ? 0 : Self.ease(plan.slideProgress(at: t))
         let flip = plan.flipProgress(at: t)
-        let dx = (exit.x - pile.midX) * slide
+        let v = BurnPlan.slideVector(pile: pile, discard: exit)
+        let dx = v.dx * slide
+        let dy = v.dy * slide
         let underCount = min(max(0, plan.count - shown.count), BurnPlan.maxAnimated - shown.count)
         return ZStack {
             // Pinon pohjalla olevat kortit: siisti nippu (ei poseeraa).
@@ -52,7 +54,7 @@ struct BurnStackView: View {
             }
         }
         .frame(width: cardWidth, height: cardWidth * 1.4)
-        .offset(x: dx)
+        .offset(x: dx, y: dy)
         .opacity(plan.opacity(at: t))
         .position(x: pile.midX, y: pile.midY)
     }

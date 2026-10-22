@@ -25,6 +25,11 @@ struct BurnPlan: Equatable, Sendable {
     var claimLabel: String?
     var reducedMotion: Bool
 
+    /// Liuku pinon keskikohdasta kaatopakan ankkuriin (vektori pino -> ankkuri). Ei riipu kaatajasta.
+    static func slideVector(pile: CGRect, discard: CGPoint) -> CGVector {
+        CGVector(dx: discard.x - pile.midX, dy: discard.y - pile.midY)
+    }
+
     /// Nostolennot alkavat aikaisintaan tästä.
     var drawNotBefore: Double { endAt }
     var count: Int { cards.count }

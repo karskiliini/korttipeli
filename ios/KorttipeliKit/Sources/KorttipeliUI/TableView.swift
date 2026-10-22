@@ -281,7 +281,7 @@ struct TableView: View {
                        let pr = anchors["pile:\(plan.pileID)"].map({ geo[$0] }), let c = anchors["center"].map({ geo[$0] }) {
                         let cw = min(TableLayout.cardWidth(forTable: c.size), 64)
                         BurnStackView(plan: plan, start: stepStart, pile: pr, cardWidth: cw,
-                                      exit: FlightAnchors.offTable(center: c, canvas: geo.size, cardWidth: cw), finnishIndex: finnishIndex)
+                                      exit: FlightAnchors.discardPile(center: c, canvas: geo.size, cardWidth: cw), finnishIndex: finnishIndex)
                             .id("\(tl.token)-\(plan.showAt)-sprite")
                     }
                     if let plan = FrameComposer.bannerPlan(timeline: tl, t: frameT) {

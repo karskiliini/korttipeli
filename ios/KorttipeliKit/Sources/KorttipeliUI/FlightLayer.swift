@@ -29,10 +29,16 @@ enum FlightAnchors {
         }
     }
 
-    /// Pöydän ulkopuolinen ankkuri (`offTable`, kaatoanimaatiot.md 2): keskialueen oikea reuna + 0,6 kortinleveyttä, pinon keskikorkeudella.
+    /// Kaatopakan (discard pile) ainoa nimetty ankkuri (päätös 22.10.): oma sijaintinsa pöydän ulkopuolella, kanvaksen oikean
+    /// reunan takana keskialueen keskikorkeudella. Riippuu vain asettelusta, ei kaatajan paikasta. Kaatonippu (`BurnPlan`,
+    /// `BurnStackView`) liukuu pinosta tähän: suunta on vektori pino -> ankkuri.
+    static func discardPile(center: CGRect?, canvas: CGSize, cardWidth: CGFloat) -> CGPoint {
+        CGPoint(x: canvas.width + cardWidth, y: center?.midY ?? canvas.height / 2)
+    }
+
+    /// `FlightEndpoint.offTable` = kaatopakan ankkuri.
     static func offTable(center: CGRect?, canvas: CGSize, cardWidth: CGFloat) -> CGPoint {
-        guard let center else { return CGPoint(x: canvas.width + cardWidth, y: canvas.height / 2) }
-        return CGPoint(x: center.maxX + 0.6 * cardWidth, y: center.midY)
+        discardPile(center: center, canvas: canvas, cardWidth: cardWidth)
     }
 
     /// Lyöntinäytön paikka: lyöjän paikan ja pöydän keskustan välissä.
