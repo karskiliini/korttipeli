@@ -45,6 +45,8 @@ export interface ActiveFlight {
   latent?: true;
   /** Kortti, jonka lopullinen paikka pinossa mitataan, kun uusi näkymä on piirretty (F16). Null = ei uudelleentähtäystä. */
   retarget: string | null;
+  /** Vertailukortin leveys (px), kun kumpikaan pää ei ole kortti (F25). */
+  cardRef?: number;
   /** Kohdepinon (pile id) tai muun paikan (`seat:N`) näytetty määrä pienenee tämän lennon verran, kunnes lento on perillä (F17). */
   arrival: string | null;
   /** Uusi näkymä on jo saapunut: arrival lasketaan mukaan. */
@@ -249,6 +251,7 @@ export function useFlights(args: {
         }));
       pulseSeats = [];
     }
+    const cardRef = (live.get('cardref') ?? before.get('cardref'))?.w;
     const active: ActiveFlight[] = [];
     for (const f of list) {
       const fromBase = lookup(f.from, mySeat, before, live);
@@ -277,6 +280,7 @@ export function useFlights(args: {
         retarget: f.to.k === 'card' && f.card !== null ? f.to.card : null,
         arrival: arrivalKey(f, mySeat),
         counted: viewChanged,
+        ...(cardRef ? { cardRef } : {}),
         ...(f.flipToBack ? { flipToBack: true as const } : {}),
         ...(f.showcase ? { showcase: true as const } : {}),
         ...(f.fromScale !== undefined ? { fromScale: f.fromScale } : {}),

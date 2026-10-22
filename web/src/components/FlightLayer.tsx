@@ -1,15 +1,17 @@
 import { useEffect, useRef } from 'react';
 import type { ActiveFlight } from '../game/useFlights.ts';
+import { flightSize } from '../game/flightDom.ts';
 import { CardImage } from './CardView.tsx';
 
-const W = 46;
-const H = W * 1.4;
 
 function Flying({ f, finnish, fourColor, onDone }: { f: ActiveFlight; finnish: boolean; fourColor: boolean; onDone: (id: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const flipRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef(onDone);
   const cueRef = useRef<HTMLSpanElement>(null);
+  const size = flightSize(f.from, f.to, f.cardRef);
+  const W = size.w;
+  const H = size.h;
   useEffect(() => {
     doneRef.current = onDone;
   });
@@ -17,8 +19,8 @@ function Flying({ f, finnish, fourColor, onDone }: { f: ActiveFlight; finnish: b
     const el = ref.current;
     const finish = (): void => doneRef.current(f.id);
     const at = (r: { cx: number; cy: number }, s: number): string => `translate(${r.cx - W / 2}px, ${r.cy - H / 2}px) scale(${s})`;
-    const s0 = f.fromScale ?? 1;
-    const s1 = f.toScale ?? 0.85;
+    const s0 = f.fromScale ?? size.fromScale;
+    const s1 = f.toScale ?? size.toScale;
     // Pysähdys (linger) kuuluu samaan animaatioon: kortti pysyy kohteessa näkyvissä, kunnes seuraava vaihe alkaa.
     const total = f.duration + f.linger;
     const arrive = f.duration / total;
@@ -57,7 +59,7 @@ function Flying({ f, finnish, fourColor, onDone }: { f: ActiveFlight; finnish: b
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f.id, f.to.cx, f.to.cy]);
   const cls = `flying-card${f.flip || f.flipToBack ? ' flip' : ''}${f.emphasis ? ' capture-emphasis' : ''}${f.showcase ? ' showcase' : ''}`;
-  const style = { width: W, height: H, transform: `translate(${f.from.cx - W / 2}px, ${f.from.cy - H / 2}px) scale(${f.fromScale ?? 1})`, ...(f.latent ? { opacity: 0 } : {}) };
+  const style = { width: W, height: H, transform: `translate(${f.from.cx - W / 2}px, ${f.from.cy - H / 2}px) scale(${f.fromScale ?? size.fromScale})`, ...(f.latent ? { opacity: 0 } : {}) };
   if (f.flip || f.flipToBack) {
     return (
       <div ref={ref} className={cls} data-testid="flight" data-card={f.card ?? 'back'} data-phase={f.capturePhase} data-duration={f.duration} data-flip={f.flipToBack ? 'back' : 'front'} style={style}>

@@ -196,6 +196,7 @@ describe('käännetyt pelitekstit', () => {
     setLocale('en', false);
     expect(eventLine('paskahousu', { type: 'draw', player: 0, count: 1 }, name)).toBe('Ann drew 1 card');
     expect(eventLine('paskahousu', { type: 'draw', player: 0, count: 4 }, name)).toBe('Ann drew 4 cards');
+    expect(eventLine('ramina', { type: 'drawCount', player: 0, count: 3 }, name)).toBe('Ann drew 3 cards');
     expect(eventLine('paskahousu', { type: 'burn' }, name)).toBe('The pile was burned!');
     expect(eventLine('paskahousu', { type: 'challenge', player: 1, target: 0, outOfTurn: true }, name)).toBe('Bob challenged Ann’s claim out of turn: Bluff!');
     expect(eventLine('paskahousu', { type: 'play', player: 0, faceDown: true, count: 2, claim: 'T' }, name)).toBe('Ann played 2 cards face down: 10');

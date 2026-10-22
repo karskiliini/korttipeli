@@ -16,6 +16,21 @@ function rectOf(el: Element): Rect {
   return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height };
 }
 
+export const DEFAULT_CARD_W = 46;
+
+const cardLike = (r: Rect): boolean => r.w >= 20 && r.w <= 160 && r.h / r.w >= 1.25 && r.h / r.w <= 1.55;
+
+/** Lentokopion koko (F25): kohdekortin todellinen leveys; muuten lähteen; muuten oletus. Skaalat suhteessa tähän. */
+export function flightSize(from: Rect, to: Rect, ref?: number): { w: number; h: number; fromScale: number; toScale: number } {
+  const w = cardLike(to) ? to.w : cardLike(from) ? from.w : ref ?? DEFAULT_CARD_W;
+  return {
+    w,
+    h: w * 1.4,
+    fromScale: cardLike(from) ? from.w / w : 1,
+    toScale: cardLike(to) ? 1 : 0.85,
+  };
+}
+
 /** Pöydän mitattavat kohteet: pinot, paikat, oma käsi, näkyvät kortit ja pöydän keskusta. */
 export function snapshotRects(root: ParentNode): RectMap {
   const m: RectMap = new Map();
@@ -52,6 +67,12 @@ export function snapshotRects(root: ParentNode): RectMap {
     const c = el.getAttribute('data-pcard');
     if (c && !m.has(`card:${c}`)) m.set(`card:${c}`, rectOf(el));
   });
+  // Vertailukortin leveys (pöydän kortti, muuten käden): kortittomien päiden (paikka, keskusta) lennoille.
+  const refEl = root.querySelector('[data-pcard]') ?? root.querySelector('.hand [data-card]');
+  if (refEl) {
+    const r = rectOf(refEl);
+    if (cardLike(r)) m.set('cardref', r);
+  }
   return m;
 }
 

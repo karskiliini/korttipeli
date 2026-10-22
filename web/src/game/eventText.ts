@@ -153,7 +153,7 @@ function ristikontra(type: string, c: Ctx): string | null {
       return c.said('ev.redKingRejected', { card: c.cards ?? '?', revealed: revealed ?? '?' });
     }
     case 'drawCount': return c.count === undefined ? c.said('ev.drewSome') : c.said('ev.drewCards', { count: c.count });
-    case 'draw': return c.said('ev.drewSome');
+    case 'draw': return null; // yksityinen; julkinen drawCount kirjaa noston
     case 'gameOver': return c.text('summary', true) ? t('ev.gameOverSummary', { summary: c.text('summary', true) ?? '' }) : t('ev.gameOver');
     default: return null;
   }
@@ -220,7 +220,8 @@ function ramina(type: string, c: Ctx): string | null {
     case 'decision': return c.said(c.str('decision') === 'rest' ? 'ev.sitsOut' : 'ev.playsRound');
     case 'takeTrump': return c.said('ev.tookTrump', {}, c.card);
     case 'exchange': return c.count === undefined ? c.said('ev.exchangedSome') : c.said('ev.exchanged', { count: c.count });
-    case 'draw': return c.said('ev.drewSome');
+    case 'draw': return null; // yksityinen; julkinen drawCount kirjaa noston
+    case 'drawCount': return c.count === undefined ? c.said('ev.drewSome') : c.said('ev.drewCards', { count: c.count });
     case 'play': return c.said('ev.played', {}, c.card);
     case 'trickWon': {
       const score = c.int('score');

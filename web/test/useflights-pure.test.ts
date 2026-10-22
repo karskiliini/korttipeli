@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_ACTIVE, arrivalKey, dealKind, mergeActive, pendingArrivals, shownCount } from '../src/game/useFlights.ts';
 import type { Flight } from '../src/game/flights.ts';
+import { flightSize } from '../src/game/flightDom.ts';
 
 const fl = (to: Flight['to'], over: Partial<Flight> = {}): Pick<Flight, 'to' | 'card' | 'noArrival' | 'capturePhase'> => ({ card: null, to, ...over });
 
@@ -45,5 +46,22 @@ describe('F6: jaon laukaisu', () => {
     expect(dealKind({ ...base, prior: null, view: { phase: 'playing' }, seenBefore: false, opening: true, seq: 7 })).toBeNull();
     expect(dealKind({ ...base, prior: null, view: { phase: 'playing' }, seenBefore: false, opening: true, eventCount: 3, seq: 0 })).toBeNull();
     expect(dealKind({ ...base, prior: null, view: { phase: 'playing' }, seenBefore: false, opening: true, game: 'paskahousu', seq: 9 })).toBe('initial');
+  });
+});
+
+describe('F25: lentokopion koko', () => {
+  const card = (w: number) => ({ cx: 0, cy: 0, w, h: w * 1.4 });
+  const blob = { cx: 0, cy: 0, w: 120, h: 40 };
+  it('käyttää kohdekortin leveyttä ja skaalaa 1', () => {
+    const s = flightSize(card(50), card(72));
+    expect(s.w).toBe(72);
+    expect(s.toScale).toBe(1);
+    expect(s.fromScale).toBeCloseTo(50 / 72);
+  });
+  it('kohde ei kortti: lähteen leveys, muuten oletus 46', () => {
+    expect(flightSize(card(60), blob).w).toBe(60);
+    expect(flightSize(card(60), blob).toScale).toBe(0.85);
+    expect(flightSize(blob, blob).w).toBe(46);
+    expect(flightSize(blob, blob, 80).w).toBe(80);
   });
 });
