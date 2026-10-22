@@ -2007,6 +2007,12 @@ Päivitetty: 2026-10-22 12:50
   - **Laajennus (käyttäjä 15:59): kortit katoilevat muutenkin merkillisesti pöydässä.** Tee yleinen tarkistus: yksikään pöydällä, pinossa tai kädessä näkyvä kortti ei saa kadota tai välähtää tilapäivityksen, animaation alun tai lopun, uudelleenrenderöinnin tai React-avaimen vaihtumisen takia. Kortin näkyvyys vaihtuu vain, kun peli niin vaatii (kaato, nosto, kääntö). Lisää e2e- tai kuvasarjatesti, joka havaitsee välähdykset (esim. kortin elementti puuttuu framesta, jossa sen pitäisi näkyä).
   - **Laajennus (käyttäjä 15:59): välillä kortteja katoaa myös omasta kädestä eri peleissä.** Selvitä, katoaako kortti vain näkymästä (renderöinti, viuhkan asettelu, raahaus, lajittelu, nostoanimaation välitila) vai myös tilasta (palvelimen state ja asiakkaan state eri mieltä). Vertaa kättä palvelimen tilaan jokaisen siirron jälkeen DEV-tarkistuksella ja lokita poikkeamat. Korjaa juurisyy ja lisää regressiotesti.
 
+- **22.10. klo 17:08: T3+T5 (web) mergetty (ba54343/0e99ff2).** Reducer-jono (vaihe kerrallaan, pikakelaus aukossa / ≥12 vaihetta /
+  taustalta, kiirehtiminen ≥3), useStepPlayer, kaatosarja (laskeutuminen → banneri → kokoaminen → kääntö → liuku pois → nosto),
+  BurnStack, saumaton luovutus (pinon kortit uid-avaimella), DEV `dev.check`, `?devScenario=`. Koko JS-sarja mainissa 1984 ok
+  (ensimmäisellä ajolla 1 epävakaa testi kuormassa, toinen ajo puhdas), typecheck ok. Poikkeamat: renderöity kehys tulee yhä
+  useFlightsin piilotuksista (composeFrame testattu, ei käytössä), aloitusjaon 5 korttia lentävät suoraan pois, DEV-varoitukset
+  orphan-hidden/missing-target ja rajojen tarkistus puuttuvat. KÄYNNISSÄ: kuvasarjat web (Playwright) + iOS-simulaattori.
 - **22.10. klo 16:55: T4+T6 (iOS) mergetty (19321af/e495ac0).** StepQueue + StepTimeline + FrameComposer, saumaton
   lentokopion luovutus, BurnPlan + BurnStackView, DemoLaunch.burnScenarios, DEBUG-käsitarkistus. Swift UI 373 + Net 31 +
   Core 44 ok mainissa, simulaattoribuildi ok (aliagentti). EI vielä nähty simulaattorissa. Poikkeamat: TrickHold/RevealHold
