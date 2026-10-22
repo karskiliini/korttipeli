@@ -123,7 +123,7 @@ struct OwnPlayShowcaseTests {
     @Test func reduceMotionStillShowsOthersCardEnlargedWithHold() {
         let fs = FlightPlanner.flights(for: [ev(["type": "play", "player": 2, "cards": cards("9H")])], context: c, reduceMotion: true)
         #expect(!fs.isEmpty)
-        #expect(fs.allSatisfy { $0.duration <= 0.05 })
+        #expect(fs.allSatisfy { $0.duration <= FlightPlanner.reducedFlightTime + 1e-9 })
         let show = fs.first { $0.to == .seatShow(2) }
         #expect(show != nil && show!.linger >= FlightPlanner.showcaseHold)
         #expect(fs.contains { $0.to.pileID == "trick" })
@@ -132,7 +132,7 @@ struct OwnPlayShowcaseTests {
     @Test func reduceMotionKeepsTrickPause() {
         let e = [ev(["type": "trickWon", "winner": 1, "team": 1, "cards": cards("9H", "8H")])]
         let fs = FlightPlanner.flights(for: e, context: ctx("ristikontra", piles: ["trick", "won0", "won1"]), reduceMotion: true)
-        #expect(!fs.isEmpty && fs.allSatisfy { $0.delay >= FlightPlanner.trickPause && $0.duration <= 0.05 && !$0.flipToBack })
+        #expect(!fs.isEmpty && fs.allSatisfy { $0.delay >= FlightPlanner.trickPause && $0.duration <= FlightPlanner.reducedFlightTime + 1e-9 && !$0.flipToBack })
     }
 }
 

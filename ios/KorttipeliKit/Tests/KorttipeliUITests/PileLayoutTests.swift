@@ -48,10 +48,10 @@ extension PileLayoutTests {
         #expect(TableLayout.centerPiles(piles, game: "seiskanvaihto").count == piles.count)
     }
 
-    /// Kaatolento päättyy pöydän oikean reunan ulkopuolelle keskialueen korkeudelle.
-    @Test func burnFlightExitsOffTable() {
-        let p = FlightAnchors.removedExit(center: CGRect(x: 80, y: 100, width: 200, height: 120), canvas: CGSize(width: 400, height: 300))
-        #expect(p.x > 400)
+    /// Kaatonippu liukuu `offTable`-ankkuriin: keskialueen oikea reuna + 0,6 kortinleveyttä, pinon keskikorkeudella.
+    @Test func burnStackExitsOffTable() {
+        let p = FlightAnchors.offTable(center: CGRect(x: 80, y: 100, width: 200, height: 120), canvas: CGSize(width: 400, height: 300), cardWidth: 50)
+        #expect(p.x == 310)
         #expect(p.y == 160)
     }
 

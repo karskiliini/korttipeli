@@ -94,17 +94,16 @@ struct DrawAfterBurnTests {
                       ev(["type": "burn", "player": 0, "count": .int(3)]),
                       ev(["type": "draw", "player": 0, "count": .int(1)]),
                       ev(["type": "drawn", "player": 0, "cards": arr([.string("4S")]), "visibleTo": arr([.int(0)])])]
-        let fs = FlightPlanner.flights(for: events, context: c, reduceMotion: false)
-        let burn = fs.filter { $0.to == .pile("removed") }
-        let draw = fs.filter { $0.to == .seat(0) }
-        #expect(!burn.isEmpty && draw.count == 1)
-        let burnEnd = burn.map { $0.delay + $0.duration + $0.linger }.max() ?? 0
-        #expect(draw[0].delay >= burnEnd + FlightPlanner.eventGap - 0.0001)
-        #expect(draw[0].delay >= BurnLogic.holdTime)
+        let r = FlightPlanner.plan(events: events, context: c, reduceMotion: false)
+        let draw = r.flights.filter { $0.to == .seat(0) }
+        #expect(r.burns.count == 1 && draw.count == 1)
+        // Nosto alkaa vasta kun koko kaatosarja (B-E) on valmis; kaato ei ole korttilento.
+        #expect(draw[0].delay >= (r.burns.first?.endAt ?? .infinity) - 0.0001)
+        #expect(!r.flights.contains { $0.to == .pile("removed") })
         // Oma nostokortti kääntyy lennon aikana; vastustajan nosto on selkäpuoli ilman käännettä.
         #expect(draw[0].flip && draw[0].card == Card("4S"))
         var other = c; other.mySeat = 1
-        let seen = FlightPlanner.flights(for: [events[0], events[1], events[2]], context: other, reduceMotion: false)
+        let seen = FlightPlanner.plan(events: [events[0], events[1], events[2]], context: other, reduceMotion: false).flights
         let theirs = seen.first { $0.to == .seat(0) }
         #expect(theirs != nil && theirs!.card == nil && !theirs!.flip)
     }

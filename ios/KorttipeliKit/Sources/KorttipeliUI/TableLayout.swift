@@ -208,7 +208,7 @@ extension TableLayout {
     }
 
     /// Keskialueen pinot. Paskahousun poistopinoa (kaadetut kortit) ei näytetä pöydällä lainkaan (käyttäjän päätös 22.10.):
-    /// kaadetut kortit liukuvat pöydän reunan yli pois (`FlightAnchors.removedExit`).
+    /// kaadetut kortit liukuvat keskialueen reunan yli pois (`FlightAnchors.offTable`, `BurnStackView`).
     static func centerPiles(_ piles: [PileView], game: String) -> [PileView] {
         game == "paskahousu" ? piles.filter { $0.id != "removed" } : piles
     }

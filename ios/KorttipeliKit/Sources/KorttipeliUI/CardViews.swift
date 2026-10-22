@@ -127,6 +127,7 @@ struct PileStackView: View {
     @Environment(\.tablePick) private var tablePick
     @Environment(\.redKingReveal) private var redKingReveal
     @Environment(\.captureHighlight) private var captureHighlight
+    @Environment(\.burnHighlight) private var burnHighlight
     @Environment(\.hiddenArrivals) private var hiddenArrivals
     @Environment(\.throwContext) private var throwContext
     @Environment(\.pileTaps) private var pileTaps
@@ -226,13 +227,21 @@ struct PileStackView: View {
             ForEach(Array(zip(ids, cards).enumerated()), id: \.element.0) { i, pair in
                 let pose = throwContext?.heapPose(pileID: pile.id, card: pair.1, index: first + i, cardWidth: cardWidth)
                     ?? PileHeap.pose(card: pair.1, move: first + i, toward: nil, cardWidth: cardWidth)
-                CardFaceView(card: pair.1, width: cardWidth, finnishIndex: finnishIndex)
+                let lit: Bool? = burnHighlight.flatMap { $0.pileID == pile.id ? $0.cards.contains(pair.1) : nil }
+                CardFaceView(card: pair.1, width: cardWidth, finnishIndex: finnishIndex, dimmed: lit == false)
+                    .overlay {
+                        // B: kaatava yhdistelmä korostuu kultaisella kehyksellä, muut himmenevät.
+                        if lit == true {
+                            RoundedRectangle(cornerRadius: cardWidth * 0.1, style: .continuous).strokeBorder(Color(hex: 0xFFD54F), lineWidth: 3)
+                        }
+                    }
                     .rotationEffect(.degrees(pose.degrees))
                     .offset(x: CGFloat(pose.dx), y: CGFloat(pose.dy))
                     .flightAnchor("card:\(pair.1.code)")
                     .opacity(hiddenArrivals.isHidden(pair.1, in: pile.id) ? 0 : 1)
                     .cardMatch(id: pair.0, in: namespace)
-                    .transition(.asymmetric(insertion: .scale(scale: 1.35).combined(with: .opacity), removal: .opacity))
+                    // Ei insertion-transitionia: kortti tulee näkyviin vain lentokopion luovutuksessa (animaatiojono.md 3.4).
+                    .transition(.identity)
                     .zIndex(Double(i))
             }
         }
@@ -265,7 +274,7 @@ struct PileStackView: View {
                     .opacity(hiddenArrivals.isHidden(pair.1, in: pile.id) ? 0 : 1)
                     .cardMatch(id: pair.0, in: namespace)
                     .offset(x: CGFloat(i) * step, y: isSel || mark == .taken ? -cardWidth * 0.25 : 0)
-                    .transition(.asymmetric(insertion: .scale(scale: 1.35).combined(with: .opacity), removal: .opacity))
+                    .transition(.identity)
                     .modifier(TablePickGesture(pick: pick, index: i, card: pair.1))
             }
         }
@@ -291,7 +300,7 @@ struct PileStackView: View {
                     .opacity(hiddenArrivals.isHidden(pair.1, in: pile.id) ? 0 : 1)
                     .cardMatch(id: pair.0, in: namespace)
                     .offset(x: CGFloat(i % cols) * (cw + gap), y: (CGFloat(i / cols) * (cw * 1.4 + gap)) + (mark == .taken ? -cw * 0.2 : 0))
-                    .transition(.asymmetric(insertion: .scale(scale: 1.35).combined(with: .opacity), removal: .opacity))
+                    .transition(.identity)
             }
         }
         .frame(width: cards.isEmpty ? 0 : CGFloat(min(cols, cards.count)) * (cw + gap) - gap,
@@ -364,7 +373,7 @@ struct PileRowView: View {
                         .opacity(hiddenArrivals.isHidden(pair.1, in: pile.id) ? 0 : 1)
                         .cardMatch(id: pair.0, in: namespace)
                         .offset(x: CGFloat(i) * step)
-                        .transition(.asymmetric(insertion: .scale(scale: 1.35).combined(with: .opacity), removal: .opacity))
+                        .transition(.identity)
                 }
             }
             .frame(width: max(cardWidth, cardWidth + step * CGFloat(max(0, cards.count - 1))), height: cardWidth * 1.4, alignment: .leading)

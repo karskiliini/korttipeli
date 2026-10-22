@@ -25,13 +25,14 @@ enum FlightAnchors {
         case .seatAvatar(let i), .seatShow(let i): return ["seat:\(i)", "center"]
         case .pile(let id): return ["pile:\(id)", "center"]
         case .card(let card, let fallback): return ["card:\(card.code)"] + key(fallback, mySeat: mySeat)
-        case .center: return ["center"]
+        case .center, .offTable: return ["center"]
         }
     }
 
-    /// Poistopinon (kaadetut) kohde: pöydällä ei ole poistopinoa, vaan kortit liukuvat pöydän (keskialueen) oikean reunan yli ulos.
-    static func removedExit(center: CGRect?, canvas: CGSize) -> CGPoint {
-        CGPoint(x: canvas.width + 30, y: center?.midY ?? canvas.height / 2)
+    /// Pöydän ulkopuolinen ankkuri (`offTable`, kaatoanimaatiot.md 2): keskialueen oikea reuna + 0,6 kortinleveyttä, pinon keskikorkeudella.
+    static func offTable(center: CGRect?, canvas: CGSize, cardWidth: CGFloat) -> CGPoint {
+        guard let center else { return CGPoint(x: canvas.width + cardWidth, y: canvas.height / 2) }
+        return CGPoint(x: center.maxX + 0.6 * cardWidth, y: center.midY)
     }
 
     /// Lyöntinäytön paikka: lyöjän paikan ja pöydän keskustan välissä.
@@ -96,7 +97,8 @@ struct FlightOverlay: View {
                                 from: shifted(a, flight.fromOffset),
                                 to: shifted(b, flight.toOffset),
                                 finnishIndex: finnishIndex,
-                                endRotation: endRotation(flight.to)
+                                endRotation: endRotation(flight.to),
+                                endWidth: endWidth(flight)
                             ) { onLand(batch.id, flight.id) }
                         }
                     }
@@ -116,13 +118,25 @@ struct FlightOverlay: View {
             let f = FlightAnchors.showFraction
             return CGPoint(x: seat.midX + (mid.midX - seat.midX) * f, y: seat.midY + (mid.midY - seat.midY) * f)
         }
+        if case .offTable = e {
+            return FlightAnchors.offTable(center: rect("center", source: source), canvas: canvas, cardWidth: offTableCardWidth)
+        }
         for k in FlightAnchors.key(e, mySeat: mySeat) {
-            if case .pile("removed") = e, k == "center", !source, let c = rect("center", source: false) {
-                return FlightAnchors.removedExit(center: c, canvas: canvas)
-            }
             if let r = rect(k, source: source) { return CGPoint(x: r.midX, y: r.midY) }
         }
         return nil
+    }
+
+    /// Kortin leveys pöydän ulkopuolisen ankkurin laskentaan.
+    private var offTableCardWidth: CGFloat {
+        guard let c = rects.target("center") else { return 40 }
+        return min(TableLayout.cardWidth(forTable: c.size), 64)
+    }
+
+    /// Lennon loppukoko = kohdekortin todellinen leveys (luovutus pinon korttiin saumattomasti, animaatiojono.md 3.4).
+    private func endWidth(_ f: CardFlight) -> CGFloat? {
+        guard f.endScale == nil, !f.emphasis, case .card(let card, _) = f.to, let r = rects.target("card:\(card.code)") else { return nil }
+        return r.width
     }
 
     private func endRotation(_ e: FlightEndpoint) -> Double {
@@ -137,6 +151,25 @@ struct FlightOverlay: View {
     }
 }
 
+/// Lentokopion luovutus pinon korttiin (animaatiojono.md 3.4): kopio ja kohdekortti ovat lopussa samassa koossa ja kierrossa;
+/// kohde tulee näkyviin ensin ja kopio poistuu vasta sen jälkeen.
+enum Handoff {
+    /// Lentävän kortin perusleveys (pt).
+    static let flightCardWidth: CGFloat = 34
+    /// Kopio pysyy näkyvissä näin kauan laskeutumisen (kohteen näkyviin tulon) jälkeen.
+    static let copyLinger: Double = 0.07
+
+    /// Loppuskaala: kohdekortin todellinen leveys suhteessa lentokorttiin.
+    static func endScale(targetWidth: CGFloat) -> CGFloat { targetWidth / flightCardWidth }
+
+    /// Lennon vaihe (0 odottaa, 1 lähdössä, 2 matkalla/perillä, 3 laskeutunut, 4 valmis): onko kopio näkyvissä.
+    /// Vaiheessa 3 kopio on yhä näkyvissä (opacity 1), vaikka kohde on jo tullut näkyviin. Reduce Motion (`fade`): vain perillä.
+    static func copyVisible(phase: Int, fade: Bool) -> Bool {
+        let arrived = phase == 2 || phase == 3
+        return fade ? arrived : (phase >= 1 && phase <= 3)
+    }
+}
+
 struct FlyingCardView: View {
     let flight: CardFlight
     let from: CGPoint
@@ -144,14 +177,21 @@ struct FlyingCardView: View {
     var finnishIndex = false
     /// Kiertymä asteina lennon lopussa (heitetty kortti).
     var endRotation: Double = 0
+    /// Kohdekortin todellinen leveys: loppuskaala = leveys / 34 (nil = oletusskaala).
+    var endWidth: CGFloat?
     var onLand: () -> Void = {}
-    /// 0 = odottaa, 1 = lähdössä (näkyy lähteellä), 2 = perillä, 3 = valmis.
+    /// 0 = odottaa, 1 = lähdössä (näkyy lähteellä), 2 = matkalla/perillä, 3 = laskeutunut (kopio näkyvissä, kohde tulee näkyviin),
+    /// 4 = valmis (kopio poistuu vasta kohteen näkyviin tulon jälkeen).
     @State private var phase = 0
     /// Lähtöpaikka lukitaan lennon alussa (asettelun muutos ei saa siirtää korttia kesken lennon).
     @State private var frozenFrom: CGPoint?
     /// Käännön kulma: 0 = selkäpuoli, 180 = kasvot (vain `flight.flip`).
     @State private var flipAngle: Double = 0
-    private let width: CGFloat = 34
+    private let width = Handoff.flightCardWidth
+
+    private var arrived: Bool { phase == 2 || phase == 3 }
+    /// Reduce Motion: kortti ei liiku vaan häivytetään kohteeseen (3.9).
+    private var visible: Bool { Handoff.copyVisible(phase: phase, fade: flight.fade) }
 
     var body: some View {
         Group {
@@ -196,10 +236,10 @@ struct FlyingCardView: View {
                 }
             }
         }
-        .scaleEffect(phase == 2 ? (flight.endScale ?? (flight.emphasis ? 1.0 : 0.8)) : flight.startScale)
-        .rotationEffect(.degrees(phase == 2 ? endRotation : 0))
-        .position(phase >= 2 ? to : (frozenFrom ?? from))
-        .opacity(phase == 1 || phase == 2 ? 1 : 0)
+        .scaleEffect(arrived ? (flight.endScale ?? endWidth.map { Handoff.endScale(targetWidth: $0) } ?? (flight.emphasis ? 1.0 : 0.8)) : flight.startScale)
+        .rotationEffect(.degrees(arrived ? endRotation : 0))
+        .position(arrived || flight.fade ? to : (frozenFrom ?? from))
+        .opacity(visible ? 1 : 0)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .task {
@@ -213,8 +253,13 @@ struct FlyingCardView: View {
                 if flight.flip || flight.flipToBack { flipAngle = 180 }
             }
             try? await Task.sleep(for: .seconds(flight.duration + flight.linger))
+            // Luovutus: kopio pysyy näkyvissä (opacity 1), kun kohdekortti tulee näkyviin; vasta sen jälkeen kopio poistuu.
             phase = 3
             onLand()
+            try? await Task.sleep(for: .seconds(Handoff.copyLinger))
+            var t = Transaction(animation: nil)
+            t.disablesAnimations = true
+            withTransaction(t) { phase = 4 }
         }
     }
 }
@@ -262,8 +307,7 @@ struct HiddenArrivals: Equatable, Sendable {
                         d.cards[id, default: []].insert(card)
                         if id.hasPrefix("build-") { d.cards["build-*", default: []].insert(card) }
                     }
-                    // Poistopakan näytetty määrä hoidetaan kaadon omalla logiikalla (`BurnLogic.displayed`).
-                    if id != "removed" { d.pending[id, default: 0] += 1 }
+                    d.pending[id, default: 0] += 1
                 } else if case .seat(let s) = f.to {
                     if s == mySeat {
                         if let card = f.card { d.cards["hand", default: []].insert(card) }

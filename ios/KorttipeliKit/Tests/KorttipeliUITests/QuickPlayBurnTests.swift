@@ -42,21 +42,12 @@ struct QuickPlayBurnTests {
         #expect(MoveSelection.pickUpMove(in: [play(["7S"])]) == nil)
     }
 
-    @Test func burnHoldFromEvents() {
-        let events: [JSONValue] = [.object(["type": "play", "player": 1, "cards": .array([.string("TS")])]), .object(["type": "burn", "count": 3])]
-        let h = BurnLogic.hold(events: events, knownPile: ["4H", "6D"].map { Card($0)! }, n: 1)
-        #expect(h?.cards.map(\.code) == ["4H", "6D", "TS"] && h?.count == 3)
-        // Määrä ei täsmää -> selkäpuolet.
-        let h2 = BurnLogic.hold(events: events, knownPile: [], n: 2)
-        #expect(h2?.cards.isEmpty == true && h2?.count == 3)
-        #expect(BurnLogic.hold(events: [events[0]], knownPile: [], n: 3) == nil)
-    }
-
-    @Test func burnFlightsAreDelayed() {
+    @Test func burnIsNoLongerAFlight() {
+        // Kaato on kaatosarja (BurnPlan), ei korttilento: `.pile("removed")`-lentoja ei enää ole.
         let ctx = FlightContext(game: "paskahousu", mySeat: 0, numPlayers: 2, pileIDs: ["pile", "removed"])
-        let fs = FlightPlanner.flights(for: [.object(["type": "burn", "count": 2])], context: ctx, reduceMotion: false)
-        #expect(!fs.isEmpty && fs.allSatisfy { $0.delay >= BurnLogic.holdTime && $0.delay >= BurnLogic.flightDelay })
-        #expect(BurnLogic.flightDelay > BurnLogic.holdTime)
+        let r = FlightPlanner.plan(events: [.object(["type": "burn", "count": 2])], context: ctx, reduceMotion: false)
+        #expect(r.flights.isEmpty && r.burns.count == 1)
+        #expect(FlightPlanner.flights(for: [.object(["type": "burn", "count": 2])], context: ctx, reduceMotion: false).isEmpty)
     }
 
     @Test func opponentFanWidthGrowsAndCaps() {
@@ -69,31 +60,5 @@ struct QuickPlayBurnTests {
     @Test @MainActor func burnSoundIsValidWav() {
         let d = BurnSound.wav() ?? Data()
         #expect(d.count > 44 && String(data: d.prefix(4), encoding: .ascii) == "RIFF")
-    }
-
-    @Test func removedPileKeepsPreBurnCountWhileHeld() {
-        let removed = PileView(id: "removed", label: "Poistetut", cards: [], count: 4)
-        // Kaato pidossa/lennossa: näkymä on jo päivittynyt (4), mutta näytetään kaatoa edeltävä (0).
-        #expect(BurnLogic.displayed(removed, hold: nil, removedBefore: 0).count == 0)
-        // Edellinen poisto 3 + kaato 4 = 7; näytetään 3.
-        let seven = PileView(id: "removed", label: "Poistetut", count: 7)
-        #expect(BurnLogic.displayed(seven, hold: nil, removedBefore: 3).count == 3)
-        // Näkymä ei ole vielä päivittynyt: ei kasvateta.
-        let old = PileView(id: "removed", label: "Poistetut", count: 3)
-        #expect(BurnLogic.displayed(old, hold: nil, removedBefore: 3).count == 3)
-        // Pidätyksen jälkeen (nil): tosiarvo.
-        #expect(BurnLogic.displayed(removed, hold: nil, removedBefore: nil).count == 4)
-        // Muut pinot eivät muutu.
-        let other = PileView(id: "discard", label: "x", count: 5)
-        #expect(BurnLogic.displayed(other, hold: nil, removedBefore: 0).count == 5)
-        // Pinon pidätys toimii edelleen.
-        let pile = PileView(id: "pile", label: "Pino", cards: [], count: 0)
-        let hold = BurnHold(n: 1, cards: ["7S"].map { Card($0)! }, count: 1)
-        #expect(BurnLogic.displayed(pile, hold: hold, removedBefore: 0).count == 1)
-    }
-
-    @Test func removedHoldOutlastsFlightUnlessReduceMotion() {
-        #expect(BurnLogic.removedHoldTime(count: 4, reduceMotion: true) == BurnLogic.holdTime)
-        #expect(BurnLogic.removedHoldTime(count: 4, reduceMotion: false) > BurnLogic.flightDelay + FlightPlanner.flightTime)
     }
 }

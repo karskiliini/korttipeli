@@ -17,6 +17,8 @@ indirect enum FlightEndpoint: Hashable, Sendable {
     /// Tarkka kortti (ankkuri `card:<koodi>`); jos sitä ei ole näkymässä, käytetään varakohdetta.
     case card(Card, FlightEndpoint)
     case center
+    /// Pöydän ulkopuolinen ankkuri (keskialueen oikean reunan yli): kaadetut kortit liukuvat sinne eivätkä palaa (ei poistopinoa).
+    case offTable
 
     /// Paikka, jonka käden kokoon lento vaikuttaa (kädestä lähtevä / käteen saapuva kortti).
     var seatIndex: Int? {
@@ -70,6 +72,8 @@ struct CardFlight: Hashable, Sendable, Identifiable {
     /// Kortin koko lennon alussa ja lopussa (1 = normaali lentokoko); nil = oletus.
     var startScale = 1.1
     var endScale: Double?
+    /// Reduce Motion: kortti ei liiku vaan häivytetään lähteestä kohteeseen (3.9).
+    var fade = false
 }
 
 /// Yhdestä tapahtumaerästä johdettu lentoerä (näytetään kerralla).
@@ -94,39 +98,47 @@ struct FlightContext: Sendable {
 }
 
 enum FlightPlanner {
+    // Kaikki kestot tulevat yhteisestä kestoarviosta (`AnimTiming`, docs/animaatiojono.md luku 5): palvelin ajastaa botit niiden mukaan.
+    private static func sec(_ ms: Int) -> Double { Double(ms) / 1000 }
+
     /// Yhden kortin lennon kesto sekunteina.
-    static let flightTime = 0.5
-    /// Lyhyen asettumisen aika tapahtumien välissä; seuraava tapahtuma alkaa vasta edellisen lennon loputtua.
-    static let eventGap = 0.08
+    static let flightTime = sec(AnimTiming.flightMs)
+    /// Oman lyönnin lento (suoraan kädestä pinoon).
+    static let ownPlayTime = sec(AnimTiming.ownPlayMs)
+    /// Tapahtumien väli vaiheen sisällä: seuraava tapahtuma alkaa heti edellisen loputtua (vaiheen loppuväli on `stepGap`).
+    static let eventGap = 0.0
+    /// Vaiheen loppuväli ennen seuraavaa vaihetta.
+    static let stepGap = sec(AnimTiming.stepGapMs)
     /// Saman tapahtuman korttien porrastus.
-    static let cardGap = 0.07
+    static let cardGap = sec(AnimTiming.cardGapMs)
+    /// Monikorttilyönnin korttien porrastus.
+    static let multiPlayGap = sec(AnimTiming.multiPlayGapMs)
     /// Yhden tapahtuman korkeintaan näin monta korttia lentää (nosto 20 korttia ei tuki kerrosta).
     static let maxCardsPerEvent = 6
     static let maxCardsPerCapture = 32
     /// Paljastuksen (pakka/piilokortti) lennon laskeuduttua kortti jää näkyviin pinon päälle näin kauan, ennen kuin seuraava
     /// tapahtuma (pinon nosto) alkaa.
-    static let revealPause = 0.25
+    static let revealPause = sec(AnimTiming.revealPauseMs)
     /// Valepaskan epäilyssä paljastetut kortit jäävät näkyviin pinon päälle näin kauan.
-    static let challengeShow = 1.0
-    /// Korkeintaan näin monta tapahtumaa kerralla animoidaan (uusimmat); selvästi suurempi erä (esim. uudelleenyhdistyksen
-    /// tapahtumavyöry) ohitetaan kokonaan.
-    static let maxEvents = 30
-    static let maxEventBatch = 60
+    static let challengeShow = sec(AnimTiming.revealShowMs)
+    /// Vaiheen tapahtumia ei pudoteta: erä on yksi palvelimen siirto (animaatiojono.md 3.10), joten rajat ovat vain suojaa.
+    static let maxEvents = 400
+    static let maxEventBatch = 800
 
     // Lyöntinäyttö (SPEC 22.10.): kortti lentää lyöjän paikan päälle, näkyy siinä suurempana ja liukuu sitten pöytään.
-    static let showcaseTravel = 0.25
-    static let showcaseHold = 0.30
-    static let showcaseScale = 1.5
+    static let showcaseTravel = sec(AnimTiming.showInMs)
+    static let showcaseHold = sec(AnimTiming.showHoldMs)
+    static let showcaseScale = AnimTiming.showScale
     static let showcaseSpread = 22.0
-    static let showcaseOut = 0.35
+    static let showcaseOut = sec(AnimTiming.showOutMs)
     /// Tikin loppu: viimeinen kortti näkyy, tämän tauon jälkeen kortit kääntyvät nurin ja liukuvat voittajalle (SPEC 22.10.).
-    static let trickPause = 0.7
-    static let collectTime = 0.45
+    static let trickPause = sec(AnimTiming.trickPauseMs)
+    static let collectTime = sec(AnimTiming.collectMs)
     /// Risti-seiska: ässän/kuninkaan laskeuduttua pieni viive, sitten sarjan kortit kääntyvät nurin.
     static let closeDelay = 0.35
     static let closeTime = 0.4
     /// Jaon korttiporrastus ja yläraja kierroksille.
-    static let dealGap = 0.05
+    static let dealGap = sec(AnimTiming.dealGapMs)
     static let maxDealRounds = 30
     /// Jaon yhteenveto avautuu animaatioiden jälkeen näin viiveellä.
     static let dealSummaryDelay = 1.5
@@ -138,25 +150,27 @@ enum FlightPlanner {
         "reshuffle", "lappuPenalty", "playFromDeck", "tryDeck", "seven", "close",
     ]
 
-    /// Reduce Motion: lennot jätetään pois, mutta lyöty kortti näytetään hetken suurena ja tikin pysähdys säilyy
-    /// (liike korvataan lähes hetkellisellä siirrolla; viiveet ja pitoajat säilyvät).
-    static let reducedMotionTypes: Set<String> = ["play", "seven", "trail", "trickWon", "trick"]
-    static let reducedFlightTime = 0.02
+    /// Reduce Motion (3.9): järjestys, jono ja vaiheiden rajat säilyvät, vain kestot lyhenevät. Lento on lyhyt häivytys
+    /// lähteestä kohteeseen; showcase-pysähdys ja tikin tauko säilyvät.
+    static let reducedFlightTime = sec(AnimTiming.Reduced.flightMs)
 
     static func reduced(_ f: CardFlight) -> CardFlight {
         var g = f
-        g.duration = reducedFlightTime
+        // Pysähdys (linger) säilyy: lennon lyhennys siirretään pysähdykseen, jotta seuraavan alivaiheen alku ei muutu.
+        if f.linger > 0 { g.linger = f.linger + max(0, f.duration - reducedFlightTime) }
+        g.duration = min(f.duration, reducedFlightTime)
         g.flip = false
         g.flipToBack = false
+        g.fade = true
         return g
     }
 
     /// Tapahtumatyypit, joilla ei ole korttiliikettä (ilmoitukset, pisteet, vuorot) tai jotka animoidaan muualla
-    /// (`deal`/`hand`: jako johdetaan käden koon kasvusta, `handGrowth`).
+    /// (`deal`/`hand`: jako johdetaan käden koon kasvusta, `handGrowth`; `burn`: kaatosarja `BurnPlan`).
     static let staticTypes: Set<String> = [
         "accept", "challenge", "deadPile", "out", "ready", "gameEnd", "gameOver", "dealMore", "dealScore", "roundScore", "mokki", "ask", "answer",
         "declare", "hand", "chip", "decision", "lonePlayer", "voidDeal", "win", "rest", "trump", "card", "continue", "pass", "pledge", "aceEnd",
-        "finish", "lappu", "reverse", "tryRedKing", "redKingRejected", "playTable", "playHidden", "starter", "deal", "deal_end",
+        "finish", "lappu", "reverse", "tryRedKing", "redKingRejected", "playTable", "playHidden", "starter", "deal", "deal_end", "burn",
     ]
 
     // MARK: Julkinen rajapinta
@@ -166,8 +180,14 @@ enum FlightPlanner {
         return flights.isEmpty ? nil : FlightBatch(id: id, flights: flights)
     }
 
-    /// Kaikki erän tapahtumat peräkkäisinä lentoina. Reduce Motion: ei liikettä (tyhjä lista), paitsi kasinon otto.
+    /// Kaikki erän tapahtumat peräkkäisinä lentoina (kaato ei ole lento vaan `BurnPlan`, ks. `plan`).
     static func flights(for events: [JSONValue], context: FlightContext, reduceMotion: Bool) -> [CardFlight] {
+        assemble(events: events, context: context, reduceMotion: reduceMotion, capped: true).flights
+    }
+
+    /// Vaiheen lennot ja kaatosuunnitelmat samalla aikajanalla: kaato odottaa edellisten lentojen laskeutumista, ja sitä
+    /// seuraavat lennot (nosto) alkavat vasta kaatosarjan jälkeen.
+    static func plan(events: [JSONValue], context: FlightContext, reduceMotion: Bool) -> (flights: [CardFlight], burns: [BurnPlan]) {
         assemble(events: events, context: context, reduceMotion: reduceMotion, capped: true)
     }
 
@@ -175,17 +195,19 @@ enum FlightPlanner {
     /// Käden kasvun johtaminen vähentää tämän: vain selittämätön kasvu (yksityinen jako) lennätetään erikseen.
     static func seatDelta(events: [JSONValue], context: FlightContext) -> [Int: Int] {
         var out: [Int: Int] = [:]
-        for f in assemble(events: events, context: context, reduceMotion: false, capped: false) {
+        for f in assemble(events: events, context: context, reduceMotion: false, capped: false).flights {
             if let s = f.to.seatIndex { out[s, default: 0] += 1 }
             if let s = f.from.seatIndex { out[s, default: 0] -= 1 }
         }
         return out
     }
 
-    private static func assemble(events: [JSONValue], context: FlightContext, reduceMotion: Bool, capped: Bool) -> [CardFlight] {
-        guard !capped || events.count <= maxEventBatch else { return [] }
+    private static func assemble(events: [JSONValue], context: FlightContext, reduceMotion: Bool,
+                                 capped: Bool) -> (flights: [CardFlight], burns: [BurnPlan]) {
+        guard !capped || events.count <= maxEventBatch else { return ([], []) }
         let evs = dedupe(capped ? events.suffix(maxEvents) : events[...])
         var out: [CardFlight] = []
+        var burns: [BurnPlan] = []
         var t = 0.0
         /// Pinojen sisältö tapahtumaerän aikana (alkuarvo: edellinen tunnettu näkymä).
         var piles = context.knownPiles
@@ -193,9 +215,26 @@ enum FlightPlanner {
         var revealed: (player: Int, card: Card)?
         /// Paljastuslennon laskeutumishetki + tauko (sekuntia erän alusta): paljastuksen jatkotapahtuma ei saa alkaa sitä ennen.
         var revealEnd = 0.0
-        for e in evs {
+        /// Edellisen kaadon tai noston jälkeen alkava tapahtumajakso (kaatosuunnitelman lyönnit).
+        var sinceBurn = 0
+        for (index, e) in evs.enumerated() {
             let type = e["type"]?.stringValue
-            if reduceMotion, type != "capture", !reducedMotionTypes.contains(type ?? "") { continue }
+            if type == "burn" {
+                // Kaatosarja alkaa vasta, kun kaikki aiemmat lennot (lyönti, paljastus) ovat laskeutuneet.
+                let pileID = firstExisting(["pile", "discard"], in: context)?.pileID ?? "pile"
+                let start = sinceBurn
+                let known = start == 0 ? (context.knownPiles[pileID] ?? []) : []
+                if let plan = BurnPlan.make(events: Array(evs[start...index]), prevPile: known, playEnd: max(t, revealEnd),
+                                            reduceMotion: reduceMotion, game: context.game, pileID: pileID) {
+                    burns.append(plan)
+                    t = plan.endAt
+                    piles[pileID] = []
+                }
+                sinceBurn = index + 1
+                revealed = nil
+                continue
+            }
+            if type == "pickUp" { sinceBurn = index + 1 }
             let revealedNow = revealed
             revealed = nil
             if type == "reveal", let p = e["player"]?.intValue, e["fromDeck"]?.boolValue == true || e["hidden"]?.boolValue == true,
@@ -220,7 +259,7 @@ enum FlightPlanner {
             }
             track(&piles, type: type, flights: fs)
             guard !fs.isEmpty else { continue }
-            if revealed != nil { revealEnd = t + flightTime + revealPause }
+            if revealed != nil { revealEnd = t + (reduceMotion ? reducedFlightTime : flightTime) + revealPause }
             var eventEnd = t
             let staged = fs.contains { $0.staged }
             let limit = !capped ? Int.max : (type == "capture" || staged ? maxCardsPerCapture : maxCardsPerEvent)
@@ -228,13 +267,13 @@ enum FlightPlanner {
                 var g = f
                 g.id = out.count
                 let relative = type == "capture" || f.staged ? f.delay : Double(i) * cardGap
-                g.delay = t + relative + (type == "burn" ? BurnLogic.flightDelay : 0)
+                g.delay = t + relative
                 out.append(g)
                 eventEnd = max(eventEnd, g.delay + g.duration + g.linger)
             }
             t = eventEnd + eventGap
         }
-        return out
+        return (out, burns)
     }
 
     /// Pitää pinojen sisällön ajan tasalla erän sisällä (tikin kortit, nostettava pino, pöytä).
@@ -245,7 +284,7 @@ enum FlightPlanner {
             if let from, from != to { piles[from]?.removeAll { $0 == card } }
             if let to, to != from { piles[to, default: []].append(card) }
         }
-        guard let type, ["pickUp", "burn", "trickWon", "trick"].contains(type) else { return }
+        guard let type, ["pickUp", "trickWon", "trick"].contains(type) else { return }
         for f in flights { if let id = f.from.pileID { piles[id] = [] } }
     }
 
@@ -260,10 +299,14 @@ enum FlightPlanner {
         var flights: [CardFlight] = []
         var t = 0.0
         if game == "paskahousu", (view.piles.first { $0.id == "removed" }?.count ?? 0) == 5 {
+            // Viisi poistettua korttia liukuu pakasta pöydän ulkopuolelle (ei poistopinoa), ja vasta sitten jaetaan kädet.
+            let slide = sec(AnimTiming.Burn.slideMs)
             for i in 0..<5 {
-                flights.append(CardFlight(id: flights.count, from: deck, to: .pile("removed"), card: nil, delay: Double(i) * cardGap))
+                var f = CardFlight(id: flights.count, from: deck, to: .offTable, card: nil, delay: Double(i) * cardGap, duration: slide)
+                f.endScale = 1
+                flights.append(f)
             }
-            t = Double(4) * cardGap + flightTime + eventGap
+            t = Double(4) * cardGap + slide
         }
         for pile in view.piles where pile.id == "table" || pile.id.hasPrefix("hidden-") || pile.id.hasPrefix("table-") {
             let visible = pile.visibleCards
@@ -419,10 +462,8 @@ enum FlightPlanner {
             }
             return f(pile, .seat(p), cs)
         case "burn":
-            guard p != nil || e["count"] != nil else { return [] }
-            let src = firstExisting(["pile", "discard"], in: c) ?? .center
-            // Pino palaa pois: kohde poistettujen pino (tai keskialue).
-            return f(src, firstExisting(["removed", "discard"], in: c) ?? .center, cards())
+            // Kaato ei ole korttilento: kaatosarja (`BurnPlan`) piirretään lentokerroksen kaato-spritenä.
+            return []
         case "reveal":
             guard let p else { return [] }
             if e["hidden"]?.boolValue == true {
@@ -434,7 +475,9 @@ enum FlightPlanner {
             }
             // Valepaskan epäily: paljastetut kortit jäävät hetkeksi näkyviin pinon päälle ennen nostoa/kaatoa.
             let pile = firstExisting(["pile"], in: c) ?? .center
-            return f(pile, pile, cards(["cards", "card"])).map { var g = $0; g.linger = challengeShow; return g }
+            // Kokonaiskesto = `revealShowMs` (yhteinen arvio): lyhyt lento paikallaan + pysähdys.
+            let hop = min(0.15, challengeShow)
+            return f(pile, pile, cards(["cards", "card"])).map { var g = $0; g.duration = hop; g.linger = challengeShow - hop; return g }
         case "swap":
             guard let p, let arr = e["cards"]?.arrayValue, arr.count == 2 else { return [] }
             let tablePile = firstExisting(["table-\(p)"], in: c) ?? .center
