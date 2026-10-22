@@ -235,3 +235,10 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
 - Opas näyttää **tämän pöydän voimassa olevat asetukset** (esim. Risti-seiskan antopeli/ottopeli ja ässän arvo, Casinon
   kuvat summissa, viuhka päällä/pois) korostettuina, ei vain yleisiä sääntöjä.
 - Sisältö tulee samasta sääntöoppaasta kuin muualla sovelluksessa (yksi lähde). Web + iOS + Mac/PC; sulkeutuu napautuksella/Esc.
+
+### Nosto klikkaamalla pakkaa (käyttäjä 22.10. klo 14:37, yleinen sääntö)
+- Kun pelaajan pitää tai saa nostaa kortin pakasta (esim. Seiskanvaihto), nosto tehdään **klikkaamalla/napauttamalla pakkaa**.
+  Pakka korostuu (hehku/kursori) silloin, kun nosto on sallittu. Erillistä "Ota kortti" -nappia ei tarvita (se voi jäädä
+  saavutettavuuden vuoksi vain näppäimistö-/VoiceOver-toiminnoksi, ei näkyväksi pääpainikkeeksi).
+- Nosto kulkee saman moottorin siirron ja validoinnin kautta; kun nosto ei ole sallittu, klikkaus ei tee mitään.
+- Koskee kaikkia pelejä, joissa nostetaan pakasta.

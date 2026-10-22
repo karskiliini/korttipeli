@@ -1995,6 +1995,9 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- **UUSI TEHTÄVÄ (käyttäjä 22.10. klo 14:37): nosto klikkaamalla pakkaa.** Seiskanvaihdossa (ja kaikissa nostopeleissä) pakan
+  klikkaus/napautus nostaa kortin, pakka korostuu kun nosto sallittu, "Ota kortti" -nappi pois näkyvistä (saavutettavuus
+  säilyy). Web + iOS, testi. Ks. SPEC.md §10 "Nosto klikkaamalla pakkaa".
 - **UUSI TEHTÄVÄ (käyttäjä 22.10. klo 14:34): "Säännöt"-nappi pelipöytään kaikissa peleissä.** Avaa pelin sääntöoppaan kesken
   pelin (peli jatkuu), näyttää tämän pöydän voimassa olevat asetukset korostettuina. Sama lähde kuin muu sääntöopas. Web + iOS,
   testi. Ks. SPEC.md §10 "Säännöt-nappi pelipöydässä".
