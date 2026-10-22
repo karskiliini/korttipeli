@@ -1996,6 +1996,12 @@ Päivitetty: 2026-10-22 12:50
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
 
+- [ ] **PÄÄTÖKSET kaatoanimaatioihin (käyttäjä 22.10. 21:34, vastaukset docs/kaatoanimaatiot.md §7 kysymyksiin):**
+  1. **KYLLÄ:** Paskahousun neljän samanarvoisen kaato/pito-valinnassa nosto pakasta siirretään valinnan JÄLKEEN (tehtävä T7). Uusi asetus/versio, vanhat replayt ennallaan.
+  2. **Kaatavan yhdistelmän näkymäaika ennen kokoamista on 2 s** (ei 1,5 s), mikä vastaa 15.10. sääntöä. Reduce Motion saa lyhentää.
+  3. **Kaadettu pino liukuu aina kohti kaatopakkaa.** Kaatopakalla on oma määritelty sijaintinsa, joka voi olla pöydän ulkopuolella (nykyinen päätös: poissa näkyvistä pöydän ulkopuolella). Suunta ei siis riipu kaatajasta eikä ole kiinteästi "oikealle", vaan se lasketaan kaatopakan sijainnista.
+  Poista nämä kolme kysymystä Avoimet kysymykset -osiosta ja päivitä docs/kaatoanimaatiot.md sekä SPEC §10.
+
 - [ ] **BUGI, KORKEA PRIORITEETTI (käyttäjä 22.10. 16:01): kun kaksi bottia pelaa Paskahousua peräkkäin, animaatiot menevät ristiin, kortit lentelevät sinne tänne ja kaikki tapahtuu kerralla ilman viiveitä.** Todennäköinen juurisyy myös katoileville korteille ja kaadon sotkulle. Vaatimukset (kaikki pelit):
   1. **Asiakkaan animaatiojono:** jokainen palvelimelta tuleva tapahtuma tai tilapäivitys animoidaan omana vaiheenaan jonossa. Seuraava vaihe alkaa vasta, kun edellinen on kokonaan valmis (lento, laskeutuminen, kaato, nosto pakasta, vuoron siirto). Uusi tila ei saa hypätä animaation yli. Näytetty tila päivitetään vaihe kerrallaan, ei suoraan uusimpaan.
   2. **Palvelimen bottitahti:** botti tekee siirtonsa vasta, kun edellisen siirron animaatioiden arvioitu kesto on kulunut, plus luonnollinen "miettimisviive" (esim. 0,6–1,4 s, satunnainen mutta deterministinen testeissä). Sama ajoitusmalli kuin automaattisissa pakkosiirroissa (autoMoveAt).

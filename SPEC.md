@@ -256,3 +256,5 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
 ### Animaatiojono ja bottien tahti (käyttäjä 22.10.)
 - Kaikki pelitapahtumat animoidaan jonossa yksi kerrallaan. Seuraava animaatio alkaa vasta, kun edellinen on valmis.
 - Botti siirtää vasta, kun edellinen animaatio on ehtinyt valmistua, ja sen lisäksi pitää luonnollisen miettimistauon. Pelin pitää näyttää oikealta, kun sitä katsoo, eikä kaikki saa tapahtua kerralla.
+
+- (Tarkennus 22.10.) Kaatava yhdistelmä näkyy 2 sekuntia, ennen kuin se kootaan. Sen jälkeen pino liukuu kohti kaatopakan sijaintia, joka voi olla pöydän ulkopuolella. Paskahousussa neljän samanarvoisen kortin kohdalla nosto pakasta tapahtuu vasta, kun pelaaja on valinnut kaatamisen tai pitämisen.
