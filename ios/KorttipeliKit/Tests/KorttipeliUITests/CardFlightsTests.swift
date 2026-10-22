@@ -582,6 +582,36 @@ struct AnimationAuditFlightTests {
         #expect(other.allSatisfy { $0.to == .seatAvatar(2) })
     }
 
+    // F8
+    @Test func playFromOpenTableCardLeavesFromOwnTablePile() {
+        var c = FlightContext(game: "paskahousu", mySeat: 0, numPlayers: 2, pileIDs: ["deck", "pile", "table-0", "table-1"])
+        c.knownPiles = ["table-1": [Card("9H")!], "table-0": [Card("8C")!]]
+        let other = FlightPlanner.flights(for: [ev(["type": "play", "player": 1, "cards": cards("9H")])], context: c, reduceMotion: false)
+        #expect(other.first?.from == pileCard("9H", "table-1"))
+        let mine = FlightPlanner.flights(for: [ev(["type": "play", "player": 0, "cards": cards("8C")])], context: c, reduceMotion: false)
+        #expect(mine.first?.from == pileCard("8C", "table-0"))
+        // Käsikortti (ei pöytäpinossa) lähtee edelleen paikalta.
+        let hand = FlightPlanner.flights(for: [ev(["type": "play", "player": 1, "cards": cards("2D")])], context: c, reduceMotion: false)
+        #expect(hand.first?.from == .seat(1))
+    }
+
+    // F11
+    @Test func buildIncreaseFliesToExistingBuildAndHidesInBothPiles() {
+        let c = FlightContext(game: "kasino", mySeat: 0, numPlayers: 2, pileIDs: ["table", "deck", "build-0", "build-1"])
+        let fs = FlightPlanner.flights(for: [ev(["type": "buildIncrease", "player": 0, "onto": 1, "card": "4S"])], context: c, reduceMotion: false)
+        #expect(fs.last?.to == .pile("build-1"))
+        let b = FlightBatch(id: 1, flights: fs)
+        let h = HiddenArrivals.make(batches: [b], landed: [], mySeat: 0)
+        #expect(h.isHidden(Card("4S")!, in: "build-1") && h.isHidden(Card("4S")!, in: "build-0"))
+    }
+
+    // F16
+    @Test func trailLandsOnExactCardSpotOfTable() {
+        let c = FlightContext(game: "kasino", mySeat: 0, numPlayers: 2, pileIDs: ["table", "deck"])
+        let fs = FlightPlanner.flights(for: [ev(["type": "trail", "player": 1, "card": "6C"])], context: c, reduceMotion: false)
+        #expect(fs.last?.to == pileCard("6C", "table"))
+    }
+
     // F9
     @Test func casinoCardsLeaveFromTheirOwnSpots() {
         let c = FlightContext(game: "kasino", mySeat: 0, numPlayers: 2, pileIDs: ["table", "deck", "taken-0", "build-0"])
