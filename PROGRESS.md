@@ -2007,9 +2007,10 @@ Päivitetty: 2026-10-22 12:50
 - **UUSI TEHTÄVÄ (käyttäjä 22.10. klo 14:12): Risti-seiskan pöytäasettelu.** Seiskat vaakarivissä, saman maan 8+ seiskan
   yläpuolelle ja 6- alapuolelle (sarake per maa). Web + iOS, kortin lento menee oikeaan kohtaan saraketta, kaikki kortit
   näkyvissä 390 px:llä, testi + kuvasarja. Ks. rules/risti-seiska.md "Pöydän asettelu".
-- **22.10. klo 14:14 käynnissä (sonnet-aliagentit rinnakkain):** web ja iOS: jakoanimaatio + tikkipinot + heitetyt kortit +
-  oma lyönti kahdesti (testit + kuvasarjat /tmp/kpweb2, /tmp/kpios2); palvelin/protokolla: viuhkan pöytäasetus `pileInspect`
-  + rules-oletukset; engine: käden täydennys heti lyönnin jälkeen. Viuhkan ja täydennysanimaation web/iOS-osuus näiden jälkeen.
+- **22.10. klo 14:20 tila:** VALMIS palvelin/protokolla `pileInspect` + rules-oletukset (176d7d3; server+shared 287 ok).
+  KÄYNNISSÄ (sonnet): web ja iOS: jakoanimaatio + tikkipinot (+F23 ottopinon paikka) + heitetyt kortit + oma lyönti kahdesti
+  + F22 + Reduce Motion (kuvasarjat /tmp/kpweb2, /tmp/kpios2); engine: käden täydennys heti lyönnin jälkeen.
+  JONOSSA näiden jälkeen: viuhkan web/iOS-UI, täydennysanimaatio web/iOS, Risti-seiskan pöytäasettelu + käden järjestys + maaryhmän veto.
 - **UUSI BUGI (käyttäjä 22.10. klo 14:09): oma lyönti näkyy kahdesti.** TARKENNUS 14:10: sama bugi näkyy KAIKKIEN pelaajien lyönneissä; lyöty kortti pöydällä vain kerran, muiden korostus vain hetken lyöjän paikalla. Kun pelaaja lyö itse, hän näkee lyötävän kortin ja KORVATTU 14:10: ei erillistä kopiota lainkaan; muun pelaajan kortti lähtee hänen paikaltaan, kääntyy näkyviin ja kasvaa isoksi, pysähtyy hetkeksi, jatkaa pakkaan ja pienenee normaalikokoon (yksi ja sama kortti).
   sen alla isomman version samasta kortista. Oikein: omassa lyönnissä vain yksi kortti. Suurennettu kopio lyöjän paikan
   päällä vain muiden pelaajien lyönneissä. Korjaa kaikissa peleissä web + iOS, testi. Ks. SPEC.md §10 (tarkennus 14:09).
