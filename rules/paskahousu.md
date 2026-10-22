@@ -44,3 +44,10 @@
 - Oikein: tapahtumat ovat tiukasti peräkkäin. 1) lyöty 10 laskeutuu, 2) "Kaato!" ja kaatoanimaatio loppuun asti, 3) vasta
   sitten nostettava kortti lähtee pakasta (kuvapuoli alas, kääntyy vasta pelaajan kädessä tai lennon aikana vain pelaajalle) ja
   ilmestyy käteen saapuessaan. Nostokortti ei saa näkyä pakan päällä etukäteen. Koskee kaikkia kaatoja ja nostoja.
+
+## Pakkonosto automaattisesti (käyttäjä 22.10. klo 14:41)
+- Kun pelaajan **ainoa laillinen siirto on nostaa pino** (esim. vastustaja löi tyhjään pöytään A:n, ja pelaajan on pakko nostaa),
+  peli ei jää odottamaan "Nosta pino" -nappia. Jos pelaaja ei itse paina nappia, nosto tehdään automaattisesti **1,5 s**
+  kuluttua siitä, kun edellinen animaatio on valmis.
+- Pelaaja voi painaa nappia aiemmin. Automaattinen siirto kulkee saman moottorin siirron ja validoinnin kautta (palvelin
+  ajastaa, jotta toimii kaikille asiakkaille ja myös vieraille). Ajastin peruuntuu, jos tila muuttuu.

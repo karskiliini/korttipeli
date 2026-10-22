@@ -242,3 +242,7 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
   saavutettavuuden vuoksi vain näppäimistö-/VoiceOver-toiminnoksi, ei näkyväksi pääpainikkeeksi).
 - Nosto kulkee saman moottorin siirron ja validoinnin kautta; kun nosto ei ole sallittu, klikkaus ei tee mitään.
 - Koskee kaikkia pelejä, joissa nostetaan pakasta.
+
+### Pakkosiirrot automaattisesti (käyttäjä 22.10. klo 14:41, yleinen periaate)
+- Kun pelaajan ainoa laillinen siirto on pakkosiirto (esim. Paskahousun pakkonosto), siirto tehdään automaattisesti 1,5 s
+  kuluttua edellisen animaation päättymisestä, ellei pelaaja tee sitä itse. Palvelin ajastaa, sama siirtorajapinta.

@@ -1995,6 +1995,9 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- **UUSI SÄÄNTÖ (käyttäjä 22.10. klo 14:41): pakkonosto automaattisesti 1,5 s jälkeen.** Paskahousussa (ja yleisesti pakkosiirroissa),
+  kun ainoa laillinen siirto on nostaa pino, palvelin tekee sen 1,5 s kuluttua animaation päättymisestä, ellei pelaaja paina
+  nappia. Sama siirtorajapinta, testit (ajastin, peruutus). Ks. rules/paskahousu.md ja SPEC.md §10 "Pakkosiirrot automaattisesti".
 - **BUGI (käyttäjä 22.10. klo 14:39, Paskahousu): nostokortti näkyy ennen kaatoa.** 10:llä kaadettaessa pakasta tuleva kortti
   avautui pakan päälle näkyviin ennen kaatoanimaatiota. Oikein: kaato valmiiksi -> sitten nosto pakasta käteen (ei etukäteen
   näkyvissä). Animaatiojonon järjestys web + iOS, testi. Ks. rules/paskahousu.md ja SPEC.md §10.
