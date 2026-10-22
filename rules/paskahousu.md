@@ -51,3 +51,7 @@
   kuluttua siitä, kun edellinen animaatio on valmis.
 - Pelaaja voi painaa nappia aiemmin. Automaattinen siirto kulkee saman moottorin siirron ja validoinnin kautta (palvelin
   ajastaa, jotta toimii kaikille asiakkaille ja myös vieraille). Ajastin peruuntuu, jos tila muuttuu.
+
+
+## Pelipakan kortit hajallaan (käyttäjä 22.10.)
+- BUGI: lyödyt kortit näkyvät, mutta liian siististi päällekkäin. Ne pitää heittää hieman hajalleen (SPEC §10 "Pelipakkaan heitetyt kortit"), jotta jokaisen näkyvän kortin erottaa toisistaan.

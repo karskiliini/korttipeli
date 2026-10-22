@@ -1996,6 +1996,8 @@ Päivitetty: 2026-10-22 12:50
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
 
+- [ ] **BUGI (käyttäjä 22.10. 15:49): Paskahousun pelipakassa lyödyt kortit ovat liian siististi päällekkäin.** Ne pitää "heittää" selvästi hajalleen (pieni kierto ja siirtymä lyöjän puolelle, SPEC §10 "Pelipakkaan heitetyt kortit"), jotta jokaisen näkyvän kortin erottaa. Tarkista samalla, että hajonta toimii kaikissa peleissä, joissa kortit lyödään pinoon. Ks. rules/paskahousu.md.
+
 - [ ] **BUGI (käyttäjä 22.10. 15:49): Seiskanvaihdon lyöntipakka näyttää vain päällimmäisen kortin.** Aiemmin lyötyjen korttien pitää jäädä näkyviin "heitettyinä" ja hieman päällekkäin (SPEC §10 "Pelipakkaan heitetyt kortit"), jotta lyöntijärjestys näkyy. Viuhkaselaus (PILE_INSPECT_DEFAULTS) on eri asia ja pysyy ennallaan, kunnes käyttäjä vastaa. Ks. rules/seiskanvaihto.md.
 - **UUSI SÄÄNTÖ (käyttäjä 22.10. klo 14:41): pakkonosto automaattisesti 1,5 s jälkeen.** Paskahousussa (ja yleisesti pakkosiirroissa),
   kun ainoa laillinen siirto on nostaa pino, palvelin tekee sen 1,5 s kuluttua animaation päättymisestä, ellei pelaaja paina
