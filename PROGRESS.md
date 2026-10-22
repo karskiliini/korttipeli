@@ -2007,7 +2007,11 @@ Päivitetty: 2026-10-22 12:50
   - **Laajennus (käyttäjä 15:59): kortit katoilevat muutenkin merkillisesti pöydässä.** Tee yleinen tarkistus: yksikään pöydällä, pinossa tai kädessä näkyvä kortti ei saa kadota tai välähtää tilapäivityksen, animaation alun tai lopun, uudelleenrenderöinnin tai React-avaimen vaihtumisen takia. Kortin näkyvyys vaihtuu vain, kun peli niin vaatii (kaato, nosto, kääntö). Lisää e2e- tai kuvasarjatesti, joka havaitsee välähdykset (esim. kortin elementti puuttuu framesta, jossa sen pitäisi näkyä).
   - **Laajennus (käyttäjä 15:59): välillä kortteja katoaa myös omasta kädestä eri peleissä.** Selvitä, katoaako kortti vain näkymästä (renderöinti, viuhkan asettelu, raahaus, lajittelu, nostoanimaation välitila) vai myös tilasta (palvelimen state ja asiakkaan state eri mieltä). Vertaa kättä palvelimen tilaan jokaisen siirron jälkeen DEV-tarkistuksella ja lokita poikkeamat. Korjaa juurisyy ja lisää regressiotesti.
 
-- **22.10. klo 15:55 KÄYNNISSÄ (sonnet, web + iOS rinnakkain):** alla olevat viisi 15:49–15:51 kirjausta (poistopino pois
+- **22.10. klo 16:08 KÄYNNISSÄ:** (1) Opus suunnittelee animaatiojonon + bottitahdin (docs/animaatiojono.md) ja kaatoanimaatiot
+  (docs/kaatoanimaatiot.md) toteutusjakoineen; toteutus sonnet-aliagenteille suunnitelman jälkeen. (2) Sonnet tarkistaa ja
+  viimeistelee f0c336c:n (edellisen ajon automaattinen commit, alla olevat 15:49–15:51 kohdat). JS-sarja f0c336c:ssä: 1901 ok.
+
+- **22.10. klo 15:55 (keskeytyi, työ automaattisesti f0c336c:ssä):** alla olevat viisi 15:49–15:51 kirjausta (poistopino pois
   pelaajan päältä, kaato vasta lyönnin laskeuduttua, hajonta, Seiskanvaihdon pino, näkyvyys selausasetuksen mukaan) +
   `vitest.setup.ts` kytkentä `setupFiles`-listaan (f7813ec lisäsi tiedoston, mutta ei kytkenyt sitä).
 
