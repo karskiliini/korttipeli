@@ -182,3 +182,38 @@ struct EngineTextTests {
         #expect(EngineText.text(nil, fallback: "Varateksti", name: Self.nm, loc: .finnish) == "Varateksti")
     }
 }
+
+@Suite("Siirtopainikkeen lyhyt teksti")
+struct ButtonLabelTests {
+    private func mv(_ key: String, _ params: [String: JSONValue]) -> LabeledMove {
+        LabeledMove(move: .object([:]), label: "FULL", labelMsg: Msg(key: key, params: params))
+    }
+
+    @Test func fourOfAKindIsCompact() {
+        let move = mv("eng.paskahousu.move.play", ["playCards": "KC,KD,KH,KS"])
+        #expect(EngineText.buttonLabel(move, loc: .finnish) == "Lyö 4 × kuningas")
+        #expect(EngineText.buttonLabel(move, loc: .english) == "Play 4 × king")
+        // Täysi teksti säilyy saavutettavuusotsikolle.
+        #expect(EngineText.label(move, loc: .finnish) == "Lyö risti-kuningas, ruutu-kuningas, hertta-kuningas, pata-kuningas")
+    }
+
+    @Test func mixedRanksCountOnly() {
+        let move = mv("eng.paskahousu.move.play", ["playCards": "3C,4D,5H"])
+        #expect(EngineText.buttonLabel(move, loc: .finnish) == "Lyö 3 korttia")
+        #expect(EngineText.buttonLabel(move, loc: .english) == "Play 3 cards")
+    }
+
+    @Test func claimSuffixKept() {
+        let move = mv("eng.paskahousu.move.playClaim", ["playCards": "3C,3D,3H", "claimRank": "K"])
+        #expect(EngineText.buttonLabel(move, loc: .finnish) == "Lyö 3 × 3 kuvapuoli alas, ilmoita kuningas")
+    }
+
+    @Test func shortListsAndNoMsgUnchanged() {
+        let two = mv("eng.paskahousu.move.play", ["playCards": "KC,KD"])
+        #expect(EngineText.buttonLabel(two, loc: .finnish) == EngineText.label(two, loc: .finnish))
+        let none = LabeledMove(move: .object([:]), label: "Lyö risti-kuningas, a, b, c")
+        #expect(EngineText.buttonLabel(none, loc: .finnish) == "Lyö risti-kuningas, a, b, c")
+        let table = mv("eng.paskahousu.move.playTableMany", ["tableCards": "7H,7S,7D"])
+        #expect(EngineText.buttonLabel(table, loc: .finnish) == "Lyö pöytäkortit 3 × 7")
+    }
+}

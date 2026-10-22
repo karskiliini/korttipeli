@@ -397,7 +397,13 @@ struct FlowLayout: Layout {
 
     private func rows(_ proposal: ProposedViewSize, _ subviews: Subviews) -> (rows: [[Int]], sizes: [CGSize], width: CGFloat, height: CGFloat) {
         let maxW = proposal.width ?? .infinity
-        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        // Yksittäinen alkio ei saa leventää asettelua tarjottua leveyttä suuremmaksi (pitkä painiketeksti rivittyy/skaalautuu).
+        let sizes = subviews.map { sv -> CGSize in
+            let ideal = sv.sizeThatFits(.unspecified)
+            guard maxW.isFinite, ideal.width > maxW else { return ideal }
+            let fitted = sv.sizeThatFits(ProposedViewSize(width: maxW, height: nil))
+            return CGSize(width: min(fitted.width, maxW), height: fitted.height)
+        }
         var rows: [[Int]] = [[]]
         var x: CGFloat = 0
         var width: CGFloat = 0

@@ -942,9 +942,10 @@ struct TableView: View {
                 }
             }
             if let chosen {
-                Button(EngineText.label(chosen.move)) { chosenClaim = nil; play(chosen.move) }
+                Button(EngineText.buttonLabel(chosen.move)) { chosenClaim = nil; play(chosen.move) }
                     .buttonStyle(.borderedProminent).tint(Color(hex: 0x1B6B3A))
-                    .lineLimit(2)
+                    .lineLimit(2).minimumScaleFactor(0.8)
+                    .accessibilityLabel(EngineText.label(chosen.move))
                     .accessibilityIdentifier("claim-confirm")
             } else {
                 Button { } label: { Text("Valitse ilmoitettava arvo", bundle: .module) }
@@ -958,9 +959,10 @@ struct TableView: View {
     private func moveButtons(_ shown: [LabeledMove], none: Bool) -> some View {
         FlowLayout(spacing: 8) {
             ForEach(Array(shown.enumerated()), id: \.offset) { _, move in
-                Button(EngineText.label(move)) { play(move) }
+                Button(EngineText.buttonLabel(move)) { play(move) }
                     .buttonStyle(.borderedProminent).tint(Color(hex: 0x1B6B3A))
-                    .lineLimit(2)
+                    .lineLimit(2).minimumScaleFactor(0.8)
+                    .accessibilityLabel(EngineText.label(move))
             }
         }
         .frame(maxWidth: .infinity)

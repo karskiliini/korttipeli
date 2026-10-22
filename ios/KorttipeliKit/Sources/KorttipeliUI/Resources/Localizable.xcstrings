@@ -8948,6 +8948,16 @@
         }
       }
     },
+    "%lld korttia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld cards"
+          }
+        }
+      }
+    },
     "Sinun vuorosi: %@": {
       "localizations": {
         "en": {

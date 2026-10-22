@@ -29,6 +29,29 @@ enum EngineText {
 
     static func label(_ pile: PileView, loc: EventLoc = .current) -> String { text(pile.labelMsg, fallback: pile.label, loc: loc) }
     static func label(_ move: LabeledMove, loc: EventLoc = .current) -> String { text(move.labelMsg, fallback: move.label, loc: loc) }
+    /// Siirtopainikkeen lyhyt teksti: kolmen tai useamman kortin lista (`*Cards`-parametri) tiivistetään
+    /// ("Lyö 4 × kuningas" / "Lyö 3 korttia"), jottei painike levennä pöytää. Täysi teksti kuuluu `label(_:)`:sta
+    /// saavutettavuusotsikkoon.
+    static func buttonLabel(_ move: LabeledMove, loc: EventLoc = .current) -> String {
+        guard let m = move.labelMsg else { return label(move, loc: loc) }
+        let r = renderer(loc)
+        var p = m.params
+        var changed = false
+        for (k, v) in m.params where k.hasSuffix("Cards") {
+            guard let s = v.stringValue else { continue }
+            let codes = s.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
+            guard codes.count >= 3, codes.allSatisfy({ $0.count == 2 }) else { continue }
+            let ranks = Set(codes.map { $0.first! })
+            var short = loc.string("\(codes.count) korttia")
+            if ranks.count == 1, let name = r.render(Msg(key: "eng.rank.\(codes[0].first!)")) {
+                short = "\(codes.count) × \(name)"
+            }
+            p[k] = .string(short)   // ei pilkkua eikä 2-merkkistä koodia -> renderöijä jättää sellaisenaan
+            changed = true
+        }
+        guard changed, let t = r.render(Msg(key: m.key, params: p)) else { return label(move, loc: loc) }
+        return t
+    }
     static func summary(_ result: GameResult, loc: EventLoc = .current) -> String { text(result.summaryMsg, fallback: result.summary, loc: loc) }
 
     /// Tulosviesti pelaajien nimillä (`name` = paikka 0-pohjaisesti nimeksi): jos viestille on `.named`-malli, paikkanumerot
