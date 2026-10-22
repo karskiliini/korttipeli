@@ -3,7 +3,7 @@ import { createServer } from './app.ts';
 import { appleSignInFromEnv } from './apple-signin.ts';
 import { externalVerifiersFromEnv, generateDevSecret, supabaseAdminFromEnv } from './auth.ts';
 import { devSeedsFromEnv } from './devseeds.ts';
-import { devScenariosFromEnv } from './devscenarios.ts';
+import { devChecksFromEnv, devScenariosFromEnv } from './devscenarios.ts';
 import { consoleLogger } from './errors.ts';
 import { pushSenderFromEnv } from './push.ts';
 import { PgStore } from './pgstore.ts';
@@ -33,7 +33,8 @@ const devSeeds = devSeedsFromEnv(process.env);
 if (devSeeds) console.warn(`KEHITYSTILA: kiinteät siemenet käytössä (${Object.keys(devSeeds).join(', ')}) - älä käytä tuotannossa.`);
 const devScenarios = devScenariosFromEnv(process.env);
 if (devScenarios) console.warn('KEHITYSTILA: devScenario-pöydät sallittu (KP_DEV_SCENARIOS) - älä käytä tuotannossa.');
-const server = await createServer({ store, devSeeds, devScenarios, port, host, authSecret, pushSender, exchangeVerifiers, supabaseAdmin: supabaseAdminFromEnv(process.env), appleSignIn: appleSignInFromEnv(process.env, consoleLogger), limits: { trustProxy: /^(1|true)$/i.test(process.env.TRUST_PROXY ?? '') } });
+if (devChecksFromEnv(process.env)) console.warn('KEHITYSTILA: dev.check sallittu (KP_DEV_CHECKS) - älä käytä tuotannossa.');
+const server = await createServer({ store, devSeeds, devScenarios, devChecks: devChecksFromEnv(process.env), port, host, authSecret, pushSender, exchangeVerifiers, supabaseAdmin: supabaseAdminFromEnv(process.env), appleSignIn: appleSignInFromEnv(process.env, consoleLogger), limits: { trustProxy: /^(1|true)$/i.test(process.env.TRUST_PROXY ?? '') } });
 console.log(`Korttipelipalvelin kuuntelee ${server.address.host}:${server.address.port} (DB: ${dbLabel})`);
 
 // Vanhentuneiden sessioiden ja WS-lippujen siivous (kerran tunnissa; ajastin ei pidä prosessia hengissä).

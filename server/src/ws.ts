@@ -116,6 +116,12 @@ export function parseClientMessage(text: string): ClientMessage {
       if (seq < 0) bad('seq ei voi olla negatiivinen');
       return { type, ...base, tableId: str(o, 'tableId', 64), move: o.move as unknown as BaseMove, seq };
     }
+    case 'dev.check': {
+      if (!Array.isArray(o.hand) || o.hand.length > 60 || !o.hand.every((c) => typeof c === 'string' && c.length <= 8)) bad('hand pitää olla korttitaulukko');
+      const seq = int(o, 'seq');
+      if (seq < 0) bad('seq ei voi olla negatiivinen');
+      return { type, ...base, tableId: str(o, 'tableId', 64), seq, hand: o.hand as string[] };
+    }
     case 'chat.send':
       return { type, ...base, tableId: str(o, 'tableId', 64), text: str(o, 'text', 1000) };
     case 'table.mute':
@@ -295,6 +301,9 @@ export function attachWebSocket(opts: WsOptions): WsHandle {
       case 'game.resync':
         opts.tables.resync(client, msg.tableId);
         return msg.tableId;
+      case 'dev.check':
+        opts.tables.devCheck(client, msg.tableId, msg.seq, msg.hand, msg.reqId);
+        return;
       case 'chat.send':
         await opts.tables.chat(client, msg.tableId, msg.text);
         return msg.tableId;

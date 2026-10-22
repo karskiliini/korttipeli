@@ -12,7 +12,7 @@ import {
   type GameEvent,
   type GameModule,
 } from '@korttipeli/engine';
-import { pickBotAvatar, pileInspectDefault, srv } from '@korttipeli/protocol';
+import { estimateStepMs, pickBotAvatar, pileInspectDefault, srv } from '@korttipeli/protocol';
 import type { ServerMessage, SeatInfo, TableSummary, UserSummary, Visibility } from '@korttipeli/protocol';
 import type { Client, Hub } from './hub.ts';
 import type { Clock, TimerHandle } from './clock.ts';
@@ -21,7 +21,7 @@ import type { Lobby } from './lobby.ts';
 import type { GameRow, SeatRow, Store, TableRow, UserRow } from './store.ts';
 import { Serial, ServerError, srvFields, type Logger } from './errors.ts';
 import { ENGINE_VERSION, GameSession, newSeed, type SessionHooks } from './session.ts';
-import { estimateAnimationMs, FORCED_MOVE_DELAY_MS } from './forcedmove.ts';
+import { defaultThinkMs, FORCED_MOVE_DELAY_MS } from './forcedmove.ts';
 import { createBotPicker, type BotPicker } from './bots.ts';
 import { buildScenario, checkScenario, scenarioGameType } from './devscenarios.ts';
 import { toSummary } from './auth.ts';
@@ -42,6 +42,15 @@ export interface TableManagerOptions {
   botDelayMs: number;
   /** Satunnainen lisäviive 0…arvo ms, jotta botin siirto ei tule mekaanisen tasaisesti. */
   botDelayJitterMs?: number;
+  /**
+   * Bottien tahti. 'animated' (tuotanto): botti siirtää, kun edellisen siirron animaatio on valmis (rec.animBusyUntil) + miettimistauko.
+   * 'fixed': botDelayMs + jitter setTimeoutilla (vanha käytös, kaikki testit joissa botDelayMs on annettu).
+   */
+  botPacing?: 'animated' | 'fixed';
+  /** Deterministinen miettimistauko (ms) animoidussa tahdissa; oletus 600–1400 ms hashista. */
+  botThinkMs?: (k: { tableId: string; seq: number; seat: number }) => number;
+  /** VAIN KEHITYS: sallii `dev.check`-viestin (env KP_DEV_CHECKS=1, ei tuotannossa). */
+  devChecks?: boolean;
   /** Ohittaa moduulin autoMove-vihjeen viiveen (ms); testeissä lyhyt/ManualClock. */
   autoMoveDelayMs?: number;
   /** Kuinka kauan valmis pöytä pysyy lobbyssa/muistissa. */
@@ -83,8 +92,11 @@ interface TableRec {
   bans: Set<string>;
   session: GameSession | null;
   lock: Serial;
-  botTimers: Set<ReturnType<typeof setTimeout>>;
-  botPending: Set<number>;
+  botTimers: Set<() => void>;
+  /** Odottavat bottiajastimet: paikka -> tila (seq), jolle ajastin on asetettu, ja peruutus. */
+  botPending: Map<number, { seq: number; cancel: () => void }>;
+  /** Palvelimen malli asiakkaan animaatiojonon loppuhetkestä (ms, this.o.clock). */
+  animBusyUntil: number;
   /** Pöydän järjestysnumero ("pöytä 3"). */
   number: number;
   /** Bottipaikkojen hahmot (vakaat kunnes paikka vapautuu); johdetaan deterministisesti pöydän id:stä + paikasta. */
@@ -376,7 +388,7 @@ export class TableManager {
   private makeRec(row: TableRow, module: GameModule, slots: Slot[]): TableRec {
     return {
       row, module, slots, seatOrder: slots.flatMap((s) => (s.user ? [s.user.id] : [])), spectators: new Set(), spectatorUsers: new Map(), mutes: new Map(), bans: new Set(), session: null, lock: new Serial(),
-      botTimers: new Set(), botPending: new Set(), number: this.nextNumber++, botAvatars: new Map(),
+      botTimers: new Set(), botPending: new Map(), animBusyUntil: this.o.clock.now(), number: this.nextNumber++, botAvatars: new Map(),
       turns: new Map(), timeouts: new Map(), autopilot: new Set(), removeTimer: null, idleTimer: null, autoTimer: null, autoSeq: -1, forcedTimer: null, forcedSeq: -1, forcedAt: null, removed: false, vacated: new Set(), hidden: false,
     };
   }
@@ -682,6 +694,31 @@ export class TableManager {
     }
   }
 
+  /**
+   * VAIN KEHITYS (animaatiojono.md 3.11): vertaa asiakkaan näyttämää kättä palvelimen tilaan. Hylätään, ellei `devChecks`
+   * ole päällä tai NODE_ENV=production. Vanhentunut `seq` (tila ehti edetä) vastataan `stale`-merkinnällä.
+   */
+  devCheck(client: Client, tableId: string, seq: number, hand: string[], reqId?: string): void {
+    if (this.o.devChecks !== true || process.env.NODE_ENV === 'production') {
+      throw new ServerError('bad_request', 'dev.check ei ole käytössä tällä palvelimella');
+    }
+    const rec = this.tables.get(tableId);
+    if (!rec) throw new ServerError('not_found', 'Pöytää ei löydy');
+    const seat = this.seatOf(rec, client.user.id);
+    if (seat < 0) throw new ServerError('not_seated', 'Et istu tässä pöydässä');
+    const session = rec.session;
+    if (!session) throw new ServerError('bad_request', 'Peli ei ole käynnissä');
+    const base = { type: 'dev.checkResult' as const, ...(reqId === undefined ? {} : { reqId }), tableId, seq };
+    if (seq !== session.seq) return client.send({ ...base, match: true, stale: true });
+    const server = session.devHand(seat);
+    if (server === null) return client.send({ ...base, match: true });
+    const a = [...hand].sort().join(',');
+    const b = [...server].sort().join(',');
+    if (a === b) return client.send({ ...base, match: true });
+    this.o.logger.warn('[KP-DEV] hand mismatch', { tableId, seat, seq, client: hand, server });
+    client.send({ ...base, match: false, server });
+  }
+
   // ---------- Peli ----------
 
   private hooksFor(rec: TableRec): SessionHooks {
@@ -694,7 +731,10 @@ export class TableManager {
           if (uid) this.o.hub.sendToUser(uid, msg);
         }
       },
-      onTurnChanged: (_turn, lastMover, events) => this.onTurn(rec, lastMover, true, events),
+      onTurnChanged: (_turn, lastMover, events) => {
+        this.bumpBusy(rec, events ?? []);
+        this.onTurn(rec, lastMover, true, events);
+      },
       currentDeadline: () => this.currentDeadline(rec),
       currentAutoMoveAt: () => (rec.forcedAt === null ? null : new Date(rec.forcedAt).toISOString()),
       onOver: () => {
@@ -740,6 +780,7 @@ export class TableManager {
     rec.nextDealer = undefined;
     this.clearIdle(rec);
     rec.session = session;
+    rec.animBusyUntil = this.o.clock.now();
     this.changed(rec);
     this.onTurn(rec, null, true);
     this.sendAllViews(rec);
@@ -811,26 +852,69 @@ export class TableManager {
    */
   private scheduleBots(rec: TableRec): void {
     if (this.closed || !rec.session) return;
-    const turn = rec.session.turnSeats();
-    const seats = rec.session.activeSeats();
+    const animated = this.animated();
+    const session = rec.session;
+    const turn = session.turnSeats();
+    const seats = session.activeSeats();
     for (const seat of [...seats.filter((x) => !turn.includes(x)), ...seats.filter((x) => turn.includes(x))]) {
-      if (!this.botPlays(rec, seat) || rec.botPending.has(seat)) continue;
+      if (!this.botPlays(rec, seat)) continue;
+      const pending = rec.botPending.get(seat);
+      if (pending) {
+        // Animoitu tahti: ajastin on laskettu tietylle tilalle; uusi tila (seq) laskee sen uudelleen.
+        if (!animated || pending.seq === session.seq) continue;
+        pending.cancel();
+      }
       const onTurn = turn.includes(seat);
-      if (!onTurn && !rec.session.canBotChallenge(seat)) continue;
-      rec.botPending.add(seat);
-      const timer = setTimeout(() => {
-        rec.botTimers.delete(timer);
+      if (!onTurn && !session.canBotChallenge(seat)) continue;
+      const seq = session.seq;
+      const fire = (): void => {
         rec.botPending.delete(seat);
-        if (this.closed || !rec.session || !this.botPlays(rec, seat)) return;
-        // Päätös lähetyshetkellä: vuoro on voinut siirtyä ajastuksen jälkeen.
-        const run = rec.session.turnSeats().includes(seat) ? rec.session.botMove(seat) : rec.session.botChallenge(seat);
+        if (this.closed || rec.session !== session || !this.botPlays(rec, seat)) return;
+        if (animated && session.seq !== seq) return;
+        // Päätös lähetyshetkellä: vuoro on voinut siirtyä ajastuksen jälkeen. Animoidussa tahdissa siirto pudotetaan,
+        // jos jonossa edellä oleva siirto (samalla hetkellä laukeava toinen botti) ehti muuttaa tilaa: uusi ajastus tulee onTurnista.
+        const only = animated ? seq : undefined;
+        const run = session.turnSeats().includes(seat) ? session.botMove(seat, only) : session.botChallenge(seat, only);
         run.catch((e) => {
           if (!this.closed) this.o.logger.error('Botin siirto epäonnistui', e);
         });
-      }, this.o.botDelayMs + Math.floor(Math.random() * (this.o.botDelayJitterMs ?? 0)));
-      timer.unref?.();
-      rec.botTimers.add(timer);
+      };
+      let cancel: () => void;
+      if (animated) {
+        const delay = Math.max(0, rec.animBusyUntil + this.thinkMs(rec, seq, seat) - this.o.clock.now());
+        const handle = this.o.clock.setTimeout(fire, delay);
+        cancel = () => {
+          this.o.clock.clearTimeout(handle);
+          rec.botPending.delete(seat);
+          rec.botTimers.delete(cancel);
+        };
+      } else {
+        const timer = setTimeout(fire, this.o.botDelayMs + Math.floor(Math.random() * (this.o.botDelayJitterMs ?? 0)));
+        timer.unref?.();
+        cancel = () => {
+          clearTimeout(timer);
+          rec.botPending.delete(seat);
+          rec.botTimers.delete(cancel);
+        };
+      }
+      rec.botPending.set(seat, { seq, cancel });
+      rec.botTimers.add(cancel);
     }
+  }
+
+  private animated(): boolean {
+    return (this.o.botPacing ?? 'fixed') === 'animated';
+  }
+
+  private thinkMs(rec: TableRec, seq: number, seat: number): number {
+    const k = { tableId: rec.row.id, seq, seat };
+    return this.o.botThinkMs ? this.o.botThinkMs(k) : defaultThinkMs(k);
+  }
+
+  /** Kasvattaa animaatiomallin loppuhetkeä siirron tapahtumilla (animaatiojono.md 4.1). */
+  private bumpBusy(rec: TableRec, events: readonly GameEvent[]): void {
+    const ms = estimateStepMs(events, { game: rec.row.gameType, numPlayers: rec.row.seats });
+    rec.animBusyUntil = Math.max(rec.animBusyUntil, this.o.clock.now()) + ms;
   }
 
   /** Pelaako botti paikkaa (oikea botti tai autopilot). */
@@ -905,7 +989,7 @@ export class TableManager {
       session.autoMove(seq).catch((e) => {
         if (!this.closed) this.o.logger.error('Automaattinen siirto epäonnistui', e);
       });
-    }, this.o.autoMoveDelayMs ?? hint.delayMs);
+    }, this.animated() ? Math.max(0, rec.animBusyUntil + (this.o.autoMoveDelayMs ?? hint.delayMs) - this.o.clock.now()) : this.o.autoMoveDelayMs ?? hint.delayMs);
   }
 
   private clearForced(rec: TableRec): void {
@@ -917,11 +1001,11 @@ export class TableManager {
 
   /**
    * Pakkosiirto (SPEC §10): jos vuorossa olevan IHMISpaikan ainoa laillinen siirto on nosto, palvelin pelaa sen
-   * FORCED_MOVE_DELAY_MS + arvioitu animaatiokesto (estimateAnimationMs, tapahtumista) kuluttua. Uusi tila (seq)
+   * animBusyUntil + FORCED_MOVE_DELAY_MS kuluttua (estimateStepMs tapahtumista). Uusi tila (seq)
    * peruuttaa ajastimen; saman tilan uudelleenarviointi (uudelleenyhdistys) säilyttää sen. Botit/autopilot
    * pelaavat omalla ajastimellaan eikä niille ajasteta tätä (ei tuplasiirtoa).
    */
-  private scheduleForcedMove(rec: TableRec, events: GameEvent[]): void {
+  private scheduleForcedMove(rec: TableRec, _events: GameEvent[]): void {
     const session = rec.session;
     if (!session || this.closed) return this.clearForced(rec);
     const forced = session.forcedMoveHint();
@@ -930,7 +1014,7 @@ export class TableManager {
     if (rec.forcedTimer !== null && rec.forcedSeq === session.seq) return;
     this.clearForced(rec);
     const seq = session.seq;
-    const ms = estimateAnimationMs(events) + FORCED_MOVE_DELAY_MS;
+    const ms = Math.max(0, rec.animBusyUntil + FORCED_MOVE_DELAY_MS - this.o.clock.now());
     rec.forcedSeq = seq;
     rec.forcedAt = this.o.clock.now() + ms;
     rec.forcedTimer = this.o.clock.setTimeout(() => {
@@ -949,9 +1033,11 @@ export class TableManager {
     const sec = rec.row.turnTimeoutSec;
     if (sec > 0) {
       const ms = sec * 1000;
-      t.deadline = this.o.clock.now() + ms;
-      t.remind = this.o.clock.setTimeout(() => this.onRemind(rec, seat, t), Math.floor(ms / 2));
-      t.expire = this.o.clock.setTimeout(() => this.onExpire(rec, seat, t), ms);
+      // Animoitu tahti: määräaika alkaa vasta animaation päätyttyä, ettei animaatio syö pelaajan aikaa.
+      const lead = this.animated() ? Math.max(0, rec.animBusyUntil - this.o.clock.now()) : 0;
+      t.deadline = this.o.clock.now() + lead + ms;
+      t.remind = this.o.clock.setTimeout(() => this.onRemind(rec, seat, t), lead + Math.floor(ms / 2));
+      t.expire = this.o.clock.setTimeout(() => this.onExpire(rec, seat, t), lead + ms);
     }
     if (notify) this.pushTurn(rec, seat, t, 'turn');
   }
@@ -1217,6 +1303,7 @@ export class TableManager {
     }
     for (const rec of this.tables.values()) {
       this.updateIdle(rec);
+      rec.animBusyUntil = this.o.clock.now();
       if (rec.session && !rec.session.finished) this.onTurn(rec, null, false);
     }
   }
@@ -1224,7 +1311,7 @@ export class TableManager {
   async close(): Promise<void> {
     this.closed = true;
     for (const rec of this.tables.values()) {
-      for (const t of rec.botTimers) clearTimeout(t);
+      for (const cancel of [...rec.botTimers]) cancel();
       for (const seat of [...rec.turns.keys()]) this.clearTurn(rec, seat);
       if (rec.removeTimer) clearTimeout(rec.removeTimer);
       if (rec.autoTimer !== null) this.o.clock.clearTimeout(rec.autoTimer);
