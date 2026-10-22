@@ -1995,6 +1995,9 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- **UUSI TEHTÄVÄ (käyttäjä 22.10. klo 14:17): Risti-seiskan maaryhmän vetosiirto kädessä.** Alalaidasta vetämällä koko maa
+  siirtyy toiseen kohtaan viuhkaa, ja käsi animoituu livenä vedon aikana. Vain asiakkaan näkymä, ei pelitilaa. Ei saa
+  sekoittua kortin pelaamiseen. Web + iOS, testit + kuvasarja. Ks. rules/risti-seiska.md "Käden järjestys".
 - **UUSI TEHTÄVÄ (käyttäjä 22.10. klo 14:16): Risti-seiskan käden järjestys.** Käsi järjestetään maan mukaan ja maan sisällä
   suuruuden mukaan. Web + iOS, testi. Ks. rules/risti-seiska.md "Käden järjestys".
 - **VASTATTU (käyttäjä 22.10. klo 14:15), animaatiotarkastuksen kysymykset:** F22 kyllä: avatar reagoi vasta kun kortti on

@@ -20,3 +20,9 @@
 ## Käden järjestys (käyttäjä 22.10. klo 14:16)
 - Pelaajan kädessä kortit järjestetään ensin **maan mukaan** (maat ryhmiksi) ja kunkin maan sisällä **suuruuden mukaan**.
   Järjestys päivittyy automaattisesti, kun kortteja pelataan tai nostetaan.
+- **Maaryhmän siirto vetämällä (käyttäjä 22.10. klo 14:17):** pelaaja voi tarttua maaryhmään käden korttiviuhkan alalaidasta
+  ja vetää (drag) koko maan toiseen kohtaan kättä. Vedon aikana käsi animoituu livenä: muut maaryhmät siirtyvät sulavasti
+  tilaa tehden, niin että näkyy koko ajan, miltä käsi näyttää pudotuksen jälkeen. Pudotus vahvistaa uuden maajärjestyksen,
+  ja maan sisäinen suuruusjärjestys säilyy. Valittu maajärjestys pysyy voimassa jaon ajan (uudet kortit asettuvat oman
+  maansa ryhmään). Pelkkä näkymäasetus: ei vaikuta pelitilaan eikä näy muille. Web/Mac/PC hiirellä, iOS kosketusvedolla.
+  Vetäminen ei saa vahingossa pelata korttia (kortin valinta/pelaaminen = napautus kortin yläosaan, veto = alalaidasta).
