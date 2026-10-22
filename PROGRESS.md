@@ -2007,6 +2007,9 @@ Päivitetty: 2026-10-22 12:50
   - **Laajennus (käyttäjä 15:59): kortit katoilevat muutenkin merkillisesti pöydässä.** Tee yleinen tarkistus: yksikään pöydällä, pinossa tai kädessä näkyvä kortti ei saa kadota tai välähtää tilapäivityksen, animaation alun tai lopun, uudelleenrenderöinnin tai React-avaimen vaihtumisen takia. Kortin näkyvyys vaihtuu vain, kun peli niin vaatii (kaato, nosto, kääntö). Lisää e2e- tai kuvasarjatesti, joka havaitsee välähdykset (esim. kortin elementti puuttuu framesta, jossa sen pitäisi näkyä).
   - **Laajennus (käyttäjä 15:59): välillä kortteja katoaa myös omasta kädestä eri peleissä.** Selvitä, katoaako kortti vain näkymästä (renderöinti, viuhkan asettelu, raahaus, lajittelu, nostoanimaation välitila) vai myös tilasta (palvelimen state ja asiakkaan state eri mieltä). Vertaa kättä palvelimen tilaan jokaisen siirron jälkeen DEV-tarkistuksella ja lokita poikkeamat. Korjaa juurisyy ja lisää regressiotesti.
 
+- **22.10. klo 16:40:** edellisen ajon T2–T6-aliagentit pysähtyivät kesken (työ commitoimatta worktreissä
+  agent-aceb8f… = T2, agent-a0935a… = T3+T5, agent-a62f86… = T4+T6). Uudet sonnet-aliagentit jatkavat samoista
+  worktreeistä keskeneräisestä tilasta. Orkestroija yhdistää ne mainiin, ajaa koko sarjan ja tekee kuvasarjat.
 - **22.10. klo 16:27:** T1 valmis (5ddb1f7: `ANIM`, `estimateStepMs` TS:ssä, `AnimTiming` Swiftissä, yhteiset vektorit,
   `dev.check`-viestit; JS 1910 ok, Swift 31+44+331 ok). Käynnissä rinnakkain omissa worktreeissä (sonnet): T2 palvelin,
   T3+T5 web, T4+T6 iOS. Orkestroija yhdistää haarat mainiin ja ajaa koko sarjan + kuvasarjat.
