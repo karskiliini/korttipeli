@@ -2007,7 +2007,10 @@ Päivitetty: 2026-10-22 12:50
   - **Laajennus (käyttäjä 15:59): kortit katoilevat muutenkin merkillisesti pöydässä.** Tee yleinen tarkistus: yksikään pöydällä, pinossa tai kädessä näkyvä kortti ei saa kadota tai välähtää tilapäivityksen, animaation alun tai lopun, uudelleenrenderöinnin tai React-avaimen vaihtumisen takia. Kortin näkyvyys vaihtuu vain, kun peli niin vaatii (kaato, nosto, kääntö). Lisää e2e- tai kuvasarjatesti, joka havaitsee välähdykset (esim. kortin elementti puuttuu framesta, jossa sen pitäisi näkyä).
   - **Laajennus (käyttäjä 15:59): välillä kortteja katoaa myös omasta kädestä eri peleissä.** Selvitä, katoaako kortti vain näkymästä (renderöinti, viuhkan asettelu, raahaus, lajittelu, nostoanimaation välitila) vai myös tilasta (palvelimen state ja asiakkaan state eri mieltä). Vertaa kättä palvelimen tilaan jokaisen siirron jälkeen DEV-tarkistuksella ja lokita poikkeamat. Korjaa juurisyy ja lisää regressiotesti.
 
-- **22.10. klo 16:08 KÄYNNISSÄ:** (1) Opus suunnittelee animaatiojonon + bottitahdin (docs/animaatiojono.md) ja kaatoanimaatiot
+- **22.10. klo 16:20:** suunnitelmat valmiit (0a318c3: docs/animaatiojono.md, docs/kaatoanimaatiot.md). T1 (yhteinen kestoarvio
+  TS + Swift) käynnissä (sonnet); sen jälkeen T2 palvelimen tahti + DEV-skenaariot, T3/T4 web/iOS-jono, T5/T6 kaatosarja
+  rinnakkain. T7 (neljän sarjan valinta ennen nostoa) odottaa käyttäjän päätöstä, ks. Avoimet kysymykset.
+- **22.10. klo 16:08:** (1) Opus suunnittelee animaatiojonon + bottitahdin (docs/animaatiojono.md) ja kaatoanimaatiot
   (docs/kaatoanimaatiot.md) toteutusjakoineen; toteutus sonnet-aliagenteille suunnitelman jälkeen. (2) Sonnet tarkistaa ja
   viimeistelee f0c336c:n (edellisen ajon automaattinen commit, alla olevat 15:49–15:51 kohdat). JS-sarja f0c336c:ssä: 1901 ok.
   **(2) VALMIS 16:16, commit 305106d:** poistopino ei enää näy pöydällä (web: `pile:removed`-kohde pöydän oikean reunan
@@ -2205,6 +2208,10 @@ Päivitetty: 2026-10-22 12:50
 - Kasino: rakennuskasino toteutettu mutta piilotettu (`hidden`), koska säännöt ovat muistinvaraisia.
 
 ## Avoimet kysymykset
+- Kaatoanimaatiot (22.10., docs/kaatoanimaatiot.md §7): (1) T7: neljän sarjan kaato/pidä-valinnassa moottori nostaa pakasta
+  ennen valintaa — siirretäänkö nosto valinnan jälkeen (uusi asetus, vanhat uusinnat ennallaan)? Nyt asiakas noudattaa
+  palvelimen järjestystä. (2) Kaatavan yhdistelmän tauko: oletus ~1,5 s (vanha 15.10. sääntö sanoi 2 s) — kumpi?
+  (3) Kaadettu pino liukuu aina oikealle pois — vai poispäin kaatajasta?
 - Risti-seiska (22.10., ad67b43): (1) Antopelissä on erillinen `ask`-vaihe ennen kuin edeltäjä antaa kortin — riittääkö, vai
   siirtyykö antovalinta suoraan edeltäjälle? (2) Ottopelissä myös edeltäjä näkee otetun kortin (hän näkee kätensä muuttuvan) —
   ok? (3) Viitosen ehto on aina päällä, myös kun "kutonen ennen kasia" on pois — ok?
