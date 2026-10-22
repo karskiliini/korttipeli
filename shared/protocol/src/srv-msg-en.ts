@@ -49,6 +49,7 @@ export const SRV_EN: Readonly<Record<string, string>> = {
   'srv.table.badVisibility': 'Invalid visibility',
   'srv.table.badTimeout': 'Invalid turn time limit',
   'srv.table.badDelay': 'Invalid spectator delay',
+  'srv.table.badPileInspect': 'Invalid pileInspect setting',
   'srv.table.tooManyOwn': 'Too many open tables',
   'srv.table.serverFull': 'The server has too many tables, try again later',
   'srv.table.badSeat': 'Invalid seat',

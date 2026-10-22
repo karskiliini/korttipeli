@@ -7,3 +7,7 @@
 - **Loppu:** ensimmäisenä kortit pois voittaa. Nostopakan loputtua poistopino sekoitetaan.
 ## Muunnelmat
 `maxDraws` 3|5|untilPlayable · `aceEffect` none|allDraw1|nextDraws1|nextDraws3 · `lappuPenalty` 3|5 · `mustEndWithSingle` · `canEndWithSeven` · `queenReverses` · `twoDecks`.
+
+## Lyöntipakan tutkiminen (pöytäasetus `pileInspect`, SPEC §10)
+- **Oletus: POIS.** Poistopinosta näkyy säännöissä vain päällimmäinen kortti ja pino sekoitetaan nostopakaksi; selaamisen sallittavuus epäselvä -> pois (avoin kysymys käyttäjälle).
+- Pelikohtainen oletus: `PILE_INSPECT_DEFAULTS` (shared/protocol); pöydän luoja voi ohittaa sen `table.create`-viestin kentällä `pileInspect`.

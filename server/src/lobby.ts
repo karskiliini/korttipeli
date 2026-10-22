@@ -39,6 +39,7 @@ export class Lobby {
 }
 
 import { GAMES } from '@korttipeli/engine';
+import { pileInspectDefault } from '@korttipeli/protocol';
 import type { GameInfo } from '@korttipeli/protocol';
 
 export function gameInfos(): GameInfo[] {
@@ -49,6 +50,7 @@ export function gameInfos(): GameInfo[] {
     minPlayers: g.minPlayers,
     maxPlayers: g.maxPlayers,
     ...(g.defaultPlayers !== undefined ? { defaultPlayers: g.defaultPlayers } : {}),
+    pileInspectDefault: pileInspectDefault(g.id),
     configSchema: g.configSchema,
     presets: g.presets as GameInfo['presets'],
   }));

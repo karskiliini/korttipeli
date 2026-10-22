@@ -40,6 +40,26 @@ function hashString(s: string): number {
  * sitten edetään listassa ohittaen `taken`-joukon hahmot (pöydän ihmiset ja muut botit) niin kauan
  * kuin vapaita riittää; muuten sallitaan toisto.
  */
+/**
+ * Pelikohtainen oletus pöytäasetukselle `pileInspect` (lyöntipakan tutkiminen viuhkana), perusteluineen
+ * rules/<peli>.md:ssä. Tikkipeleissä tikin kortit ovat julkisia, joten viuhka ei paljasta mitään; kerätyt
+ * tikit/ottopakat ovat silti aina nurin. Epäselvissä peleissä pois päältä. Tuntematon peli -> false.
+ */
+export const PILE_INSPECT_DEFAULTS: Readonly<Record<string, boolean>> = {
+  kasino: false,
+  laistokasino: false,
+  marjapussi: true,
+  paskahousu: false,
+  ramina: true,
+  ristikontra: true,
+  ristiseiska: false,
+  seiskanvaihto: false,
+};
+
+export function pileInspectDefault(gameType: string): boolean {
+  return PILE_INSPECT_DEFAULTS[gameType] ?? false;
+}
+
 export function pickBotAvatar(tableId: string, seatIndex: number, taken: ReadonlySet<string>): string {
   const n = AVATAR_IDS.length;
   const start = (hashString(tableId) + seatIndex) % n;
@@ -83,6 +103,13 @@ export interface TableSummary {
   turnTimeoutSec: number;
   /** (2.4, valinnainen; puuttuu = 0) Katsojien viive siirtoina. */
   spectatorDelayMoves?: number;
+  /**
+   * (valinnainen; puuttuu = vanha palvelin, käsittele pelin oletuksena `pileInspectDefault`/false) Pöytäasetus:
+   * saako lyöntipakan tutkia viuhkana (SPEC §10). true = hover/pitkä painallus levittää pakan viuhkaksi; false =
+   * ei tee mitään. Koskee kaikkia pöydän pelaajia ja katsojia tasapuolisesti; ei muutu pöydän elinaikana
+   * (säilyy uusintapelissä ja palvelimen uudelleenkäynnistyksessä).
+   */
+  pileInspect?: boolean;
   /** (2.5, valinnainen) Pöydän järjestysnumero palvelimen sisällä ("pöytä 3"); ei pysy samana uudelleenkäynnistyksessä. */
   number?: number;
   createdBy: string;
@@ -105,6 +132,8 @@ export interface GameInfo {
   maxPlayers: number;
   /** (valinnainen) Uuden pöydän oletuspaikkamäärä. */
   defaultPlayers?: number;
+  /** (valinnainen) Pelin oletus pöytäasetukselle `pileInspect` (käytetään, kun table.create ei sitä anna). */
+  pileInspectDefault?: boolean;
   configSchema: ConfigSchema;
   presets: ConfigPreset<Record<string, unknown>>[];
 }
@@ -151,6 +180,11 @@ export type ClientMessage =
        * loput tapahtumat ja game.over heti.
        */
       spectatorDelayMoves?: number;
+      /**
+       * (valinnainen) Saako lyöntipakan tutkia viuhkana (pöytäasetus, SPEC §10). Puuttuessa pelin oletus
+       * (`GameInfo.pileInspectDefault`, ks. PILE_INSPECT_DEFAULTS). Muu kuin boolean -> bad_request.
+       */
+      pileInspect?: boolean;
       /** VAIN KEHITYS (valinnainen): palvelimen KP_DEV_SCENARIOS=1 -tilassa aloittaa pelin valmiiksi pelatusta skenaariosta (esim. "paskahousu-hidden"). Muuten virhe. */
       devScenario?: string;
     }

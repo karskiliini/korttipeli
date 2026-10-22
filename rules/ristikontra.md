@@ -13,3 +13,7 @@
 ## Käden täydennys (käyttäjä 22.10.)
 - Pelaaja nostaa pakasta kortin **heti oman lyöntinsä jälkeen**, ennen kuin seuraava pelaaja lyö. Ei vasta tikin lopussa.
   (Virhe 22.10.: muut pelaajat nostivat vasta, kun koko tikki oli pelattu.)
+
+## Lyöntipakan tutkiminen (pöytäasetus `pileInspect`, SPEC §10)
+- **Oletus: PÄÄLLÄ.** Tikin kortit (heitetyt kortit pelipakassa päällekkäin) levitetään lyöntijärjestyksessä; ne ovat julkisia. Kerätyt tikit/ottopakat ja piiloon jäänyt punainen kurko pysyvät nurin.
+- Pelikohtainen oletus: `PILE_INSPECT_DEFAULTS` (shared/protocol); pöydän luoja voi ohittaa sen `table.create`-viestin kentällä `pileInspect`.

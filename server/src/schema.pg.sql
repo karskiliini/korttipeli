@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS tables (
   created_by       TEXT NOT NULL REFERENCES users(id),
   turn_timeout_sec INTEGER NOT NULL DEFAULT 0,
   spectator_delay_moves INTEGER NOT NULL DEFAULT 0,
+  pile_inspect     BOOLEAN,                        -- NULL = pelin oletus
   created_at       TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS tables_status ON tables(status);

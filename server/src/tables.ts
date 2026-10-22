@@ -11,7 +11,7 @@ import {
   type BaseMove,
   type GameModule,
 } from '@korttipeli/engine';
-import { pickBotAvatar, srv } from '@korttipeli/protocol';
+import { pickBotAvatar, pileInspectDefault, srv } from '@korttipeli/protocol';
 import type { ServerMessage, SeatInfo, TableSummary, UserSummary, Visibility } from '@korttipeli/protocol';
 import type { Client, Hub } from './hub.ts';
 import type { Clock, TimerHandle } from './clock.ts';
@@ -134,6 +134,8 @@ export interface CreateTableRequest {
   turnTimeoutSec: number;
   fillWithBots: boolean;
   spectatorDelayMoves?: number;
+  /** Lyöntipakan tutkiminen viuhkana; puuttuessa pelin oletus. */
+  pileInspect?: boolean;
   /** VAIN KEHITYS: skenaario (vaatii KP_DEV_SCENARIOS=1, ei tuotannossa). */
   devScenario?: string;
 }
@@ -214,6 +216,7 @@ export class TableManager {
       spectatorCount: rec.spectators.size,
       turnTimeoutSec: rec.row.turnTimeoutSec,
       spectatorDelayMoves: rec.row.spectatorDelayMoves ?? 0,
+      pileInspect: rec.row.pileInspect ?? pileInspectDefault(rec.row.gameType),
       number: rec.number,
       createdBy: rec.row.createdBy,
       createdAt: rec.row.createdAt,
@@ -285,6 +288,9 @@ export class TableManager {
     if (!Number.isInteger(delay) || delay < 0 || delay > MAX_SPECTATOR_DELAY) {
       throw new ServerError('bad_request', srv('table.badDelay'));
     }
+    if (req.pileInspect !== undefined && typeof req.pileInspect !== 'boolean') {
+      throw new ServerError('bad_request', srv('table.badPileInspect'));
+    }
     if (req.devScenario !== undefined && !(this.o.devScenarios === true && process.env.NODE_ENV !== 'production')) {
       throw new ServerError('bad_request', 'devScenario ei ole käytössä tällä palvelimella');
     }
@@ -333,6 +339,7 @@ export class TableManager {
       createdBy: client.user.id,
       turnTimeoutSec: req.turnTimeoutSec,
       spectatorDelayMoves: delay,
+      pileInspect: req.pileInspect ?? pileInspectDefault(module.id),
       createdAt: new Date(this.o.now()).toISOString(),
     };
     const slots: Slot[] = Array.from({ length: req.seats }, () => ({ user: null, isBot: false }));

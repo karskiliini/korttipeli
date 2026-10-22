@@ -49,6 +49,7 @@ export const SRV_FI: Readonly<Record<string, string>> = {
   'srv.table.badVisibility': 'Virheellinen näkyvyys',
   'srv.table.badTimeout': 'Virheellinen vuoroaikaraja',
   'srv.table.badDelay': 'Virheellinen katsojaviive',
+  'srv.table.badPileInspect': 'Virheellinen pileInspect-asetus',
   'srv.table.tooManyOwn': 'Liian monta avointa pöytää',
   'srv.table.serverFull': 'Palvelimella on liikaa pöytiä, yritä myöhemmin',
   'srv.table.badSeat': 'Virheellinen paikka',

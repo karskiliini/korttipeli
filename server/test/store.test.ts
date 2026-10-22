@@ -120,6 +120,12 @@ for (const backend of backends) describe.skipIf(!backend.enabled)(backend.name, 
     expect((await s.listTables(['waiting'])).map((t) => t.id)).toEqual(['tc', 'ta', 'tb']);
     expect(await s.getTable('ta')).toEqual({ ...table('ta', 'u1'), createdAt: '2026-01-02', spectatorDelayMoves: 7, variantConfig: { n: [1, { x: null }], s: 'ä' } });
     expect((await s.getTable('tc'))?.spectatorDelayMoves).toBe(0);
+    // pileInspect: puuttuva säilyy puuttuvana (pelin oletus), eksplisiittinen true/false säilyy.
+    expect((await s.getTable('tc'))?.pileInspect).toBeUndefined();
+    await s.insertTable({ ...table('tp', 'u1'), pileInspect: false }, []);
+    await s.insertTable({ ...table('tq', 'u1'), pileInspect: true }, []);
+    expect((await s.getTable('tp'))?.pileInspect).toBe(false);
+    expect((await s.getTable('tq'))?.pileInspect).toBe(true);
     expect(await s.getUsers([])).toEqual([]);
     expect((await s.getUsers(['u2', 'u1'])).map((u) => u.id).sort()).toEqual(['u1', 'u2']);
     expect(await s.listTables([])).toEqual([]);

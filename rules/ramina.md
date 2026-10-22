@@ -8,3 +8,7 @@
 - **Huom:** Sovelluksessa vain pelimerkit/pisteet, ei oikeaa rahaa (arpajaislaki).
 ## Muunnelmat
 `maxExchange` 4|5 · `noRestAt9` · `maxConsecutiveRests` 2 · `mustOvertake` bool · `dealerKeepsTrumpCard` · `chipsMode`.
+
+## Lyöntipakan tutkiminen (pöytäasetus `pileInspect`, SPEC §10)
+- **Oletus: PÄÄLLÄ.** Vain käynnissä olevan tikin kortit lyöntijärjestyksessä; ne ovat julkisia, kerätyt tikit eivät näy.
+- Pelikohtainen oletus: `PILE_INSPECT_DEFAULTS` (shared/protocol); pöydän luoja voi ohittaa sen `table.create`-viestin kentällä `pileInspect`.

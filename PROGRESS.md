@@ -2100,6 +2100,9 @@ Päivitetty: 2026-10-22 12:50
 - Kasino: rakennuskasino toteutettu mutta piilotettu (`hidden`), koska säännöt ovat muistinvaraisia.
 
 ## Avoimet kysymykset
+- Lyöntipakan viuhka (22.10.), oletukset `PILE_INSPECT_DEFAULTS`: (1) Paskahousu: saako pelipinoa selata, vai näkyykö vain
+  päällimmäinen? Nyt oletus POIS. (2) Seiskanvaihto: saako poistopinoa selata? Nyt POIS. (3) Marjapussi/Ramina/Ristikontra:
+  oletus PÄÄLLÄ, viuhka näyttää vain käynnissä olevan tikin — riittääkö, vai pitäisikö näyttää myös edellinen tikki?
 - Paskahousu: strictBurners poistettu (15.10.), käytös ennallaan — jääkö "ässä vain kuvien päälle / 10 kaataa 2–9" perussäännöksi ilman asetusta?
 - Kasino: pakollinen otto — varmistettava käyttäjältä.
 - Tietosuojaselosteen paikkamerkit (jätetään auki julkaisuun asti, päätös 18.10): rekisterinpitäjä, tukisähköposti, URL, hosting/tietokannan sijainti (EU-siirrot), ikäraja.

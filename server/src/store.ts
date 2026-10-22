@@ -33,6 +33,8 @@ export interface TableRow {
   turnTimeoutSec: number;
   /** Katsojaviive siirtoina (puuttuu = 0). */
   spectatorDelayMoves?: number;
+  /** Lyöntipakan tutkiminen viuhkana (puuttuu/null = pelin oletus). */
+  pileInspect?: boolean;
   createdAt: string;
 }
 
@@ -191,6 +193,10 @@ export class SqliteStore implements Store {
     if (!cols.some((c) => c.name === 'spectator_delay_moves')) {
       this.db.exec('ALTER TABLE tables ADD COLUMN spectator_delay_moves INTEGER NOT NULL DEFAULT 0');
     }
+    // Lyöntipakan viuhka (pöytäasetus): NULL = pelin oletus (vanhat pöydät).
+    if (!cols.some((c) => c.name === 'pile_inspect')) {
+      this.db.exec('ALTER TABLE tables ADD COLUMN pile_inspect INTEGER');
+    }
     // Bottipaikan pysyvä hahmo (lisätty tiliposton yhteydessä).
     const seatCols = this.db.prepare('PRAGMA table_info(seats)').all() as { name: string }[];
     if (!seatCols.some((c) => c.name === 'bot_avatar')) {
@@ -305,7 +311,8 @@ export class SqliteStore implements Store {
     return {
       id: r.id, gameType: r.game_type, variantConfig: JSON.parse(r.variant_config), seats: r.seats,
       visibility: r.visibility, status: r.status, createdBy: r.created_by,
-      turnTimeoutSec: r.turn_timeout_sec, spectatorDelayMoves: r.spectator_delay_moves ?? 0, createdAt: r.created_at,
+      turnTimeoutSec: r.turn_timeout_sec, spectatorDelayMoves: r.spectator_delay_moves ?? 0,
+      ...(r.pile_inspect === null || r.pile_inspect === undefined ? {} : { pileInspect: !!r.pile_inspect }), createdAt: r.created_at,
     };
   }
   private transaction(fn: () => void): void {
@@ -321,8 +328,8 @@ export class SqliteStore implements Store {
   async insertTable(t: TableRow, seats: SeatRow[]): Promise<void> {
     this.transaction(() => {
       this.run(
-        'INSERT INTO tables (id, game_type, variant_config, seats, visibility, status, created_by, turn_timeout_sec, spectator_delay_moves, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
-        t.id, t.gameType, JSON.stringify(t.variantConfig), t.seats, t.visibility, t.status, t.createdBy, t.turnTimeoutSec, t.spectatorDelayMoves ?? 0, t.createdAt,
+        'INSERT INTO tables (id, game_type, variant_config, seats, visibility, status, created_by, turn_timeout_sec, spectator_delay_moves, pile_inspect, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+        t.id, t.gameType, JSON.stringify(t.variantConfig), t.seats, t.visibility, t.status, t.createdBy, t.turnTimeoutSec, t.spectatorDelayMoves ?? 0, t.pileInspect === undefined ? null : t.pileInspect ? 1 : 0, t.createdAt,
       );
       for (const s of seats) {
         this.run('INSERT INTO seats (table_id, idx, user_id, is_bot, bot_avatar) VALUES (?,?,?,?,?)', s.tableId, s.index, s.userId, s.isBot ? 1 : 0, s.botAvatarId ?? null);

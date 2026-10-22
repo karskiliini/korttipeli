@@ -81,6 +81,7 @@ export class PgStore implements Store {
       if (this.schema) await client.query(`CREATE SCHEMA IF NOT EXISTS ${this.schema}`);
       await client.query(sql);
       // Migraatiot (vanhoille kannoille): ALTER TABLE ... ADD COLUMN IF NOT EXISTS.
+      await client.query('ALTER TABLE tables ADD COLUMN IF NOT EXISTS pile_inspect BOOLEAN');
       await client.query('ALTER TABLE seats ADD COLUMN IF NOT EXISTS bot_avatar TEXT');
       await client.query('ALTER TABLE seats ADD COLUMN IF NOT EXISTS vacated BOOLEAN NOT NULL DEFAULT FALSE');
       await client.query('ALTER TABLE push_tokens ADD COLUMN IF NOT EXISTS lang TEXT');
@@ -191,7 +192,8 @@ export class PgStore implements Store {
     return {
       id: r.id, gameType: r.game_type, variantConfig: r.variant_config, seats: r.seats,
       visibility: r.visibility, status: r.status, createdBy: r.created_by,
-      turnTimeoutSec: r.turn_timeout_sec, spectatorDelayMoves: r.spectator_delay_moves ?? 0, createdAt: r.created_at,
+      turnTimeoutSec: r.turn_timeout_sec, spectatorDelayMoves: r.spectator_delay_moves ?? 0,
+      ...(r.pile_inspect === null || r.pile_inspect === undefined ? {} : { pileInspect: !!r.pile_inspect }), createdAt: r.created_at,
     };
   }
   async insertTable(t: TableRow, seats: SeatRow[]): Promise<void> {
@@ -199,8 +201,8 @@ export class PgStore implements Store {
     try {
       await client.query('BEGIN');
       await client.query(
-        'INSERT INTO tables (id, game_type, variant_config, seats, visibility, status, created_by, turn_timeout_sec, spectator_delay_moves, created_at) VALUES ($1,$2,$3::jsonb,$4,$5,$6,$7,$8,$9,$10)',
-        [t.id, t.gameType, JSON.stringify(t.variantConfig), t.seats, t.visibility, t.status, t.createdBy, t.turnTimeoutSec, t.spectatorDelayMoves ?? 0, t.createdAt],
+        'INSERT INTO tables (id, game_type, variant_config, seats, visibility, status, created_by, turn_timeout_sec, spectator_delay_moves, pile_inspect, created_at) VALUES ($1,$2,$3::jsonb,$4,$5,$6,$7,$8,$9,$10,$11)',
+        [t.id, t.gameType, JSON.stringify(t.variantConfig), t.seats, t.visibility, t.status, t.createdBy, t.turnTimeoutSec, t.spectatorDelayMoves ?? 0, t.pileInspect ?? null, t.createdAt],
       );
       for (const s of seats) {
         await client.query('INSERT INTO seats (table_id, idx, user_id, is_bot, bot_avatar) VALUES ($1,$2,$3,$4,$5)', [s.tableId, s.index, s.userId, s.isBot, s.botAvatarId ?? null]);

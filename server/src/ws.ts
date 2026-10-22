@@ -87,6 +87,7 @@ export function parseClientMessage(text: string): ClientMessage {
       if (!isObj(o.variantConfig)) bad('variantConfig pitää olla olio');
       if (o.visibility !== 'public' && o.visibility !== 'private') bad('visibility pitää olla public tai private');
       if (o.fillWithBots !== undefined && typeof o.fillWithBots !== 'boolean') bad('fillWithBots pitää olla boolean');
+      if (o.pileInspect !== undefined && typeof o.pileInspect !== 'boolean') bad('pileInspect pitää olla boolean');
       return {
         type, ...base,
         gameType: str(o, 'gameType', 64),
@@ -96,6 +97,7 @@ export function parseClientMessage(text: string): ClientMessage {
         turnTimeoutSec: int(o, 'turnTimeoutSec'),
         fillWithBots: o.fillWithBots as boolean | undefined,
         spectatorDelayMoves: optInt(o, 'spectatorDelayMoves'),
+        pileInspect: o.pileInspect as boolean | undefined,
         devScenario: o.devScenario === undefined ? undefined : str(o, 'devScenario', 64),
       };
     }
@@ -268,7 +270,7 @@ export function attachWebSocket(opts: WsOptions): WsHandle {
         opts.lobby.unsubscribe(client.id);
         return;
       case 'table.create':
-        return opts.tables.create(client, { ...msg, fillWithBots: msg.fillWithBots === true, spectatorDelayMoves: msg.spectatorDelayMoves, devScenario: msg.devScenario });
+        return opts.tables.create(client, { ...msg, fillWithBots: msg.fillWithBots === true, spectatorDelayMoves: msg.spectatorDelayMoves, pileInspect: msg.pileInspect, devScenario: msg.devScenario });
       case 'table.join':
         await opts.tables.join(client, msg.tableId, msg.seat);
         return msg.tableId;

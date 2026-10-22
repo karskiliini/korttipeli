@@ -8,3 +8,7 @@
 - **Peli:** tasan 12 p voittaa; yli → putoaa 7:ään; ilman tikkejä → Porvooseen (0). Laistokierros vaihtoehtona 12:ssa.
 ## Muunnelmat
 `deck` 36|32 · `strongLeadForTrump` · `mustLeadTrump` · `strongAceRule` · `askingBreaksPairs` · `winBy` mats|eyes|matsAsPoints · `laistoAt12` · `players` 2|3|4 · `huutopussi` (huutovaihe, erillinen peli myöhemmin).
+
+## Lyöntipakan tutkiminen (pöytäasetus `pileInspect`, SPEC §10)
+- **Oletus: PÄÄLLÄ.** Vain käynnissä olevan tikin kortit levitetään lyöntijärjestyksessä; ne ovat kaikille näkyvissä muutenkin, joten viuhka ei paljasta mitään. Kerätyt tikit ja pirunpakka pysyvät nurin.
+- Pelikohtainen oletus: `PILE_INSPECT_DEFAULTS` (shared/protocol); pöydän luoja voi ohittaa sen `table.create`-viestin kentällä `pileInspect`.
