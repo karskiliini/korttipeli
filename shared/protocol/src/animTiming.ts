@@ -11,7 +11,7 @@ export const ANIM = {
   trickPauseMs: 650, collectMs: 450, revealShowMs: 900, revealPauseMs: 250,
   /** Seiskanvaihdon pakan sekoitus (kolme 80 ms:n heilahdusta) kokoamisen jälkeen. */
   shuffleMs: 300,
-  burn: { showMs: 900, gatherMs: 350, gatherGapMs: 25, flipMs: 250, slideMs: 450 },
+  burn: { showMs: 1400, gatherMs: 350, gatherGapMs: 25, flipMs: 250, slideMs: 450 },
   dealGapMs: 40, catchUpFactor: 0.5, catchUpMinFlightMs: 120, maxBacklogSteps: 12,
   reduced: { flightMs: 120, showHoldMs: 450, burnShowMs: 700, burnFadeMs: 200 },
   maxStepMs: 9000,

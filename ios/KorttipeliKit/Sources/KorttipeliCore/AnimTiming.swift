@@ -26,7 +26,7 @@ public enum AnimTiming {
     public static let maxStepMs = 9000
 
     public enum Burn {
-        public static let showMs = 900
+        public static let showMs = 1400
         public static let gatherMs = 350
         public static let gatherGapMs = 25
         public static let flipMs = 250

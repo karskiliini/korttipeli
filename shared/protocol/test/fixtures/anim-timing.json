@@ -15,7 +15,7 @@
     "revealPauseMs": 250,
     "shuffleMs": 300,
     "burn": {
-      "showMs": 900,
+      "showMs": 1400,
       "gatherMs": 350,
       "gatherGapMs": 25,
       "flipMs": 250,
@@ -99,7 +99,7 @@
           ]
         }
       ],
-      "expectedMs": 3720
+      "expectedMs": 4220
     },
     {
       "id": "burn-ace-draw2",
@@ -124,7 +124,7 @@
           "count": 2
         }
       ],
-      "expectedMs": 3790
+      "expectedMs": 4290
     },
     {
       "id": "four-of-kind-two-cards",
@@ -150,7 +150,7 @@
           "count": 1
         }
       ],
-      "expectedMs": 3840
+      "expectedMs": 4340
     },
     {
       "id": "valepaska-accept-burn",
@@ -167,7 +167,7 @@
           "count": 3
         }
       ],
-      "expectedMs": 1820
+      "expectedMs": 2320
     },
     {
       "id": "out-with-four",
@@ -191,7 +191,7 @@
           "count": 4
         }
       ],
-      "expectedMs": 3600
+      "expectedMs": 4100
     },
     {
       "id": "dead-pile-burn",
@@ -215,7 +215,7 @@
           "count": 3
         }
       ],
-      "expectedMs": 3900
+      "expectedMs": 4400
     },
     {
       "id": "pickup-5",
@@ -272,7 +272,7 @@
           "count": 1
         }
       ],
-      "expectedMs": 3360
+      "expectedMs": 3860
     },
     {
       "id": "valepaska-challenge-pickup",
