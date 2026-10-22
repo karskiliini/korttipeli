@@ -83,8 +83,16 @@ struct DevCheckMessageTests {
         #expect(m.withReqId("x").reqId == "x")
     }
 
-    @Test func serverResultIsIgnoredAsUnknown() throws {
-        let json = #"{"type":"dev.checkResult","tableId":"t1","seq":7,"match":true}"#
-        #expect(try JSONDecoder().decode(ServerMessage.self, from: Data(json.utf8)) == .unknown(type: "dev.checkResult"))
+    @Test func serverResultDecodes() throws {
+        let ok = #"{"type":"dev.checkResult","tableId":"t1","seq":7,"match":true}"#
+        #expect(try JSONDecoder().decode(ServerMessage.self, from: Data(ok.utf8))
+                == .devCheckResult(tableId: "t1", seq: 7, match: true, stale: false, server: nil))
+        let bad = #"{"type":"dev.checkResult","tableId":"t1","seq":8,"match":false,"server":["5H","TD"]}"#
+        let m = try JSONDecoder().decode(ServerMessage.self, from: Data(bad.utf8))
+        #expect(m == .devCheckResult(tableId: "t1", seq: 8, match: false, stale: false, server: ["5H", "TD"]))
+        #expect(try JSONDecoder().decode(ServerMessage.self, from: JSONEncoder().encode(m)) == m)
+        let stale = #"{"type":"dev.checkResult","tableId":"t1","seq":3,"match":true,"stale":true}"#
+        #expect(try JSONDecoder().decode(ServerMessage.self, from: Data(stale.utf8))
+                == .devCheckResult(tableId: "t1", seq: 3, match: true, stale: true, server: nil))
     }
 }

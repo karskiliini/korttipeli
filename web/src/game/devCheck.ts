@@ -19,6 +19,50 @@ export function reportDev(kind: string, payload: unknown): void {
 
 const codeOf = (id: string): string => id.replace(/#\d+$/, '');
 
+// Peräkkäiset samat poikkeamat (sama tarkistus joka renderöinnillä) kirjataan vain kerran, kunnes tarkistus on taas puhdas.
+const lastKeys = new Map<string, string>();
+function reportOnce(kind: string, payload: unknown): void {
+  const key = JSON.stringify(payload);
+  if (lastKeys.get(kind) === key) return;
+  reportDev(kind, payload); // strict-tilassa heittää: avainta ei merkitä, joten sama poikkeama raportoidaan uudelleen
+  lastKeys.set(kind, key);
+}
+const clearKind = (kind: string): void => void lastKeys.delete(kind);
+
+/** Näkyvä ruutu: lennon tai pinon kortin keskipiste saa olla enintään `margin` pikseliä ruudun ulkopuolella. */
+export function outOfViewport(r: { cx: number; cy: number }, vp: { w: number; h: number }, margin: number): boolean {
+  return r.cx < -margin || r.cy < -margin || r.cx > vp.w + margin || r.cy > vp.h + margin;
+}
+
+/**
+ * Orpopiilotus (3.11 kohta 4): piilotettu pinon/käden kortti, jolle ei ole DOMissa lentokopiota (`.flying-card[data-card]`).
+ * Piilotus kuuluu vain saapuvan lennon ajaksi; ilman kopiota kortti on näkymättömissä eikä sitä korvaa mikään (välähdys).
+ */
+export function checkOrphanHidden(root: ParentNode, tableId: string): void {
+  const flying = new Set([...root.querySelectorAll<HTMLElement>('.flying-card')].map((el) => el.getAttribute('data-card') ?? ''));
+  const orphans: string[] = [];
+  root.querySelectorAll<HTMLElement>('[data-pcard], .hand-card[data-card-id]').forEach((el) => {
+    if (el.style.visibility !== 'hidden') return;
+    const code = el.getAttribute('data-pcard') ?? codeOf(el.getAttribute('data-card-id') ?? '');
+    if (!flying.has(code)) orphans.push(el.getAttribute('data-uid') ?? el.getAttribute('data-card-id') ?? code);
+  });
+  if (orphans.length > 0) reportOnce('orphan-hidden', { tableId, cards: orphans.sort() });
+  else clearKind('orphan-hidden');
+}
+
+/** Rajojen tarkistus levossa: pinon kortit ovat ruudulla (pöydän ulkopuolelle liukuva kaatonippu ei ole `[data-pcard]`). */
+export function checkPileBounds(root: ParentNode, vp: { w: number; h: number }, tableId: string): void {
+  if (vp.w <= 0 || vp.h <= 0) return;
+  const out: string[] = [];
+  root.querySelectorAll<HTMLElement>('[data-pcard]').forEach((el) => {
+    const b = el.getBoundingClientRect();
+    if (b.width === 0 && b.height === 0) return; // ei asettelua (testiympäristö)
+    if (outOfViewport({ cx: b.left + b.width / 2, cy: b.top + b.height / 2 }, vp, b.width / 2)) out.push(el.getAttribute('data-uid') ?? el.getAttribute('data-pcard') ?? '?');
+  });
+  if (out.length > 0) reportOnce('out-of-bounds', { tableId, where: 'pile', cards: out.sort() });
+  else clearKind('out-of-bounds');
+}
+
 /** Renderöidyn käden (näkyvät kortit) ja näytetyn vaiheen käden vertailu monijoukkona. Palauttaa eron tai null. */
 export function compareHand(rendered: readonly string[], expected: readonly string[]): { rendered: string[]; expected: string[] } | null {
   const a = [...rendered].map(codeOf).sort();

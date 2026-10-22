@@ -12,7 +12,8 @@ import { EMPTY_OWNERS, advanceOwners, pileSeat } from '../game/trickPiles.ts';
 import type { OwnerState } from '../game/trickPiles.ts';
 import { THROW_AREA_EXTRA_H, THROW_AREA_W, THROW_VISIBLE, isThrowPile, pileThrows, playersOfCards, seatDirection } from '../game/throw.ts';
 import type { PlacedThrow } from '../game/throw.ts';
-import { DEAL_SUMMARY_DELAY_MS, shownCount, useFlights } from '../game/useFlights.ts';
+import { DEAL_SUMMARY_DELAY_MS, frameHidden, shownCount, useFlights } from '../game/useFlights.ts';
+import type { ZoneMap } from '../game/frame.ts';
 import { FlightLayer } from './FlightLayer.tsx';
 import { AceBanner, SevensBoard, useTimedBanner } from './SevensBoard.tsx';
 import { DEFAULT_SUIT_ORDER, aceChoiceOf, sevensViewOf, sortHandBySuit } from '../game/sevens.ts';
@@ -25,7 +26,7 @@ import { isInspectablePile, pileInspectEnabled } from '../game/pileFan.ts';
 import { TakeOptions } from './TakeOptions.tsx';
 import { AutoMoveBar, BurnBanner, CapturedPileStack, DeckStack, OpponentHand, SweepBanner, isCapturedPile } from './TableExtras.tsx';
 import { isDeckPile } from '../game/deck.ts';
-import { useDevCheck, useStepPlayer } from '../game/useStepPlayer.ts';
+import { useDevCheck, useDevFrameCheck, useStepPlayer } from '../game/useStepPlayer.ts';
 import { BurnStack } from './BurnStack.tsx';
 import { playBurnSound } from '../game/sound.ts';
 import { parseRedKingRejected, prefersReducedMotion, useRedKingAnim } from '../game/redking.ts';
@@ -523,9 +524,10 @@ export function TableScreen({ tableId }: { tableId: string }) {
     return () => clearTimeout(id);
   }, [reactions]);
 
-  const { flights, done: flightDone, land: flightLand, pulses, hidden, hiddenUid, pending, burn, reveal, sweep, settleIn, busy } = useFlights({ root: rootRef, game: base?.game ?? table?.gameType ?? '', events, view: base, mySeat, seq: session?.seq, epoch: live?.queue.epoch ?? 0, catchUp: live?.queue.catchUp ?? false, quiet: !live?.queue.current });
+  const { flights, done: flightDone, land: flightLand, pulses, hidden, pending, burn, reveal, sweep, settleIn, busy } = useFlights({ root: rootRef, game: base?.game ?? table?.gameType ?? '', events, view: base, mySeat, seq: session?.seq, epoch: live?.queue.epoch ?? 0, catchUp: live?.queue.catchUp ?? false, quiet: !live?.queue.current });
   const burnHi = useMemo(() => new Set(burn?.plan.highlight ?? []), [burn?.plan]);
   useStepPlayer({ app, tableId, queue: live?.queue, busy });
+  useDevFrameCheck({ tableId, root: rootRef });
   useDevCheck({ app, tableId, root: rootRef, view: base, mySeat, seq: shown?.seq ?? 0, idle: (shown?.idle ?? false) && table?.status !== 'waiting' && !spectator, busy });
 
   const epochSeen = useRef(live?.queue.epoch ?? 0);
@@ -753,6 +755,14 @@ export function TableScreen({ tableId }: { tableId: string }) {
     // Kohdepino kasvaa vasta, kun kortit ovat laskeutuneet.
     return pending.has(rawPile.id) ? { ...rawPile, count: shownCount(rawPile.count, pending, rawPile.id) } : rawPile;
   };
+  // Piilotettavat saapuvat kortit (uid) näytetyistä vyöhykkeistä: yksi totuuden lähde composeFrame (frame.ts).
+  const frameZones: ZoneMap = {};
+  for (const rawPile of base?.piles ?? []) {
+    const dp = displayPile(rawPile);
+    frameZones[rawPile.id] = { cards: dp.cards.filter((c): c is string => typeof c === 'string'), count: dp.count };
+  }
+  frameZones.hand = { cards: hand, count: hand.length };
+  const hiddenUid = frameHidden(frameZones, flights);
   const capturedBySeat = new Map<number, PileView>();
   // Otto-/tikkipino on sen pelaajan luona, joka otti yksikölle ensimmäisen oton/tikin (pysyy jaon ajan); ennen sitä oletuspaikalla.
   for (const pile of base?.piles ?? []) {
@@ -823,7 +833,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                         rk={rk && ((rk.revealedTeam !== null && p.id === `won${rk.revealedTeam}`) || (rk.revealedTeam === null && p.id === 'trick')) ? { anim: rk, flip: rk.revealedTeam !== null } : undefined}
                         pick={myTurn && p.id === myTablePile?.id ? { playable: playableTableCards(moves), selected: selectedTable, toggle: toggleTable } : undefined}
                         take={p.id === 'table' || p.id.startsWith('build-') ? takeHighlight : undefined}
-                        hidden={hiddenUid.get(p.id)}
+                        hidden={hiddenUid[p.id]}
                         burnMark={burn && burn.phase === 'show' && p.id === 'pile' ? burnHi : undefined}
                         throws={base && isThrowPile(base.game, p.id) ? (shown, first) => pileThrows(shown, first, (c) => throwSeats.get(c) ?? null, (seat) => seatDirection(seat, count, mySeat)) : undefined}
                         inspect={inspectOn && isInspectablePile(base?.game ?? '', p.id, p.cards.length)}
@@ -902,7 +912,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                   }}
                 >
                   {hand.map((c, i) => (
-                    <div data-hand-idx={i} key={`${ids[i]}${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? `-rk${rk.n}` : ''}${help.rejected?.card === c ? `-rl${help.rejected.n}` : ''}`} data-suit={suitOf(c)} data-card-id={ids[i]} className={`hand-card${suitDrag.suit === suitOf(c) ? ' dragging' : ''}${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? ' rk-try' : ''}${help.rejected?.card === c ? ' rule-try' : ''}`} style={{ transform: sevens ? `translateX(var(--drag-x, 0px)) rotate(${angles[i] ?? 0}deg)` : `rotate(${angles[i] ?? 0}deg)`, ...(hiddenUid.get('hand')?.has(ids[i]) ? { visibility: 'hidden' as const } : {}) }} onMouseEnter={() => hoverOn(i)} onMouseLeave={hoverOff} onFocus={() => hoverOn(i)} onBlur={hoverOff}>
+                    <div data-hand-idx={i} key={`${ids[i]}${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? `-rk${rk.n}` : ''}${help.rejected?.card === c ? `-rl${help.rejected.n}` : ''}`} data-suit={suitOf(c)} data-card-id={ids[i]} className={`hand-card${suitDrag.suit === suitOf(c) ? ' dragging' : ''}${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? ' rk-try' : ''}${help.rejected?.card === c ? ' rule-try' : ''}`} style={{ transform: sevens ? `translateX(var(--drag-x, 0px)) rotate(${angles[i] ?? 0}deg)` : `rotate(${angles[i] ?? 0}deg)`, ...(hiddenUid.hand?.has(ids[i]) ? { visibility: 'hidden' as const } : {}) }} onMouseEnter={() => hoverOn(i)} onMouseLeave={hoverOff} onFocus={() => hoverOn(i)} onBlur={hoverOff}>
                       <CardView
                         card={c}
                         finnish={finnish}

@@ -434,6 +434,22 @@ struct AppModelTests {
         #expect(s.statusView?.base.status == "alku")
     }
 
+    #if DEBUG
+    /// dev.checkResult (3.11): eroava käsi kirjataan poikkeamaksi, täsmäävä tai vanhentunut ei.
+    @Test func devCheckResultRecordsOnlyRealMismatches() {
+        let h = Harness()
+        h.connect()
+        DevCheck.recorded = []
+        h.model.handle(.message(.devCheckResult(tableId: "T", seq: 3, match: true, stale: false, server: nil)))
+        h.model.handle(.message(.devCheckResult(tableId: "T", seq: 3, match: true, stale: true, server: nil)))
+        #expect(DevCheck.recorded.isEmpty)
+        h.model.handle(.message(.devCheckResult(tableId: "T", seq: 4, match: false, stale: false, server: ["TD", "5H"])))
+        #expect(DevCheck.recorded.count == 1)
+        #expect(DevCheck.recorded[0].contains("seq=4") && DevCheck.recorded[0].contains("5H,TD"))
+        DevCheck.recorded = []
+    }
+    #endif
+
     @Test func staleMoveTriggersResync() async throws {
         let h = Harness(token: "saved")
         h.model.restoreSession()

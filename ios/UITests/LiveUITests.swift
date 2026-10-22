@@ -941,7 +941,7 @@ final class LiveUITests: XCTestCase {
 
     /// Animaatiojonon kuvasarja DEV-skenaariosta (docs/animaatiojono.md, kaatoanimaatiot.md): odottaa oman vuoron, lyö
     /// KP_PLAY_COUNT (oletus 1) korttia arvoa KP_PLAY_RANK (tai ensimmäisen laillisen), ja kuvaa tiheästi KP_WATCH_SECONDS
-    /// (oletus 12) sekuntia taustasäikeestä: kp-<KP_SHOT_PREFIX>-<n>-<ms>.png. KP_PLAY_RANK=none: ei lyöntiä (pelkkä katselu).
+    /// (oletus 12) sekuntia taustasäikeestä: kp-<KP_SHOT_PREFIX>-<n>-<ms>.png. KP_PLAY_RANK=none: ei lyöntiä (pelkkä katselu); KP_PLAY_RANK=hidden: käännetään oma piilokortti.
     /// Palvelin: `KP_DEV_SCENARIOS=1 KP_DEV_CHECKS=1`; testi: `TEST_RUNNER_KP_DEV_SCENARIO=paskahousu-burn10`.
     func testQueueScenario() {
         let env = ProcessInfo.processInfo.environment
@@ -969,8 +969,15 @@ final class LiveUITests: XCTestCase {
             grp.leave()
         }
         if rank != "none" {
-            let cards = rank.isEmpty ? handCards() : handCards(rank: rank)
-            if count > 1, !rank.isEmpty {
+            let cards = rank.isEmpty || rank == "hidden" ? handCards() : handCards(rank: rank)
+            if rank == "hidden" {
+                // KP_PLAY_RANK=hidden: käännetään oma piilokortti (paikka 1) ja kuvataan seuraukset.
+                let hidden = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Piilo · paikka 1,'")).element(boundBy: 0)
+                if hidden.waitForExistence(timeout: 5) {
+                    hidden.tap(); wait(0.2)
+                    if let b = moveButtons(maxY: 0.95).first(where: { $0.label.hasPrefix("Käännä piilokortti") || $0.label.hasPrefix("Flip hidden card") }) { b.tap() }
+                }
+            } else if count > 1, !rank.isEmpty {
                 // Tiheässä kädessä korttien keskipisteet osuvat naapuriin: napautetaan kunkin kortin vasenta (näkyvää) reunaa.
                 var edges: [XCUICoordinate] = []
                 if let root = try? app.snapshot() {
@@ -987,7 +994,7 @@ final class LiveUITests: XCTestCase {
             } else {
                 for c in cards.prefix(count) { c.tap(); wait(0.3) }
             }
-            if let b = moveButtons().first(where: { $0.label.hasPrefix("Lyö") || $0.label.hasPrefix("Play") }) ?? moveButtons().first { b.tap() }
+            if rank != "hidden", let b = moveButtons().first(where: { $0.label.hasPrefix("Lyö") || $0.label.hasPrefix("Play") }) ?? moveButtons().first { b.tap() }
             print(String(format: "KP_OUT play tapped t=%.2f", Date().timeIntervalSince(t0)))
             // KP_FOLLOW=Kaada: napauttaa neljän valinnan nappia, kun se ilmestyy.
             if let follow = env["KP_FOLLOW"], !follow.isEmpty {

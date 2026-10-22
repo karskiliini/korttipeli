@@ -11,6 +11,8 @@ const controller = new AppController({
   enablePush: (token, opts) => enableWebPush(token, opts, browserPushEnv()),
   disablePush: () => disableWebPush(browserPushEnv()),
 });
+// VAIN KEHITYS: kuvasarja-/e2e-ajurit käyttävät ohjainta suoraan (window.__kp).
+if (import.meta.env.DEV) (window as unknown as { __kp?: AppController }).__kp = controller;
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App controller={controller} />

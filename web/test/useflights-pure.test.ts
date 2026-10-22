@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_ACTIVE, arrivalKey, dealKind, mergeActive, pendingArrivals, shownCount } from '../src/game/useFlights.ts';
+import { MAX_ACTIVE, arrivalKey, dealKind, frameHidden, mergeActive, pendingArrivals, shownCount } from '../src/game/useFlights.ts';
 import type { Flight } from '../src/game/flights.ts';
 import { flightSize } from '../src/game/flightDom.ts';
 
@@ -63,5 +63,29 @@ describe('F25: lentokopion koko', () => {
     expect(flightSize(card(60), blob).toScale).toBe(0.85);
     expect(flightSize(blob, blob).w).toBe(46);
     expect(flightSize(blob, blob, 80).w).toBe(80);
+  });
+});
+
+describe('frameHidden (composeFrame yhteisenä totuuden lähteenä)', () => {
+  const z = (cards: string[]) => ({ cards, count: cards.length });
+  it('piilottaa saapuvan kortin uid:llä pinossa ja kädessä, kunnes lento on laskeutunut', () => {
+    const zones = { pile: z(['9S', '5H']), hand: z(['3C', '4D', '4D']) };
+    const flying = [
+      { card: '5H', hideAt: 'pile', landed: undefined },
+      { card: '4D', hideAt: 'hand', landed: undefined },
+    ];
+    const h = frameHidden(zones, flying);
+    expect([...(h.pile ?? [])]).toEqual(['5H#0']);
+    expect([...(h.hand ?? [])]).toEqual(['4D#1']); // kahdella samalla kortilla vain uusin esiintymä
+    // Laskeutunut lento ei enää piilota mitään (kohde näkyy samassa kuvassa kuin kopio).
+    expect(frameHidden(zones, [{ ...flying[0], landed: true as const }, { ...flying[1], landed: true as const }])).toEqual({});
+    // Kortti, jota vyöhykkeessä ei (vielä) ole, ei piilota mitään.
+    expect(frameHidden({ pile: z(['9S']) }, [flying[0]])).toEqual({});
+    // Lento ilman kohdekorttia (selkäpuoli) ei piilota.
+    expect(frameHidden(zones, [{ card: null, hideAt: null, landed: undefined }])).toEqual({});
+  });
+  it('kaksi samaa korttia lentää: molemmat esiintymät piilossa', () => {
+    const h = frameHidden({ hand: z(['4D', '4D']) }, [{ card: '4D', hideAt: 'hand', landed: undefined }, { card: '4D', hideAt: 'hand', landed: undefined }]);
+    expect([...(h.hand ?? [])].sort()).toEqual(['4D#0', '4D#1']);
   });
 });

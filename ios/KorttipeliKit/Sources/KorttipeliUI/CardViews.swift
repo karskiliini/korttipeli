@@ -169,9 +169,12 @@ struct PileStackView: View {
                         .zIndex(redKingReveal?.pileID == pile.id ? 1 : 0)
                 }
                 if visible.isEmpty && hiddenCount == 0 && !isDeck {
+                    // Heitetyn pinon tyhjä paikka on yhtä leveä kuin kasa: asettelu ei hypi kaadon (tai pinon tyhjenemisen) hetkellä.
+                    let slot = CardThrow.isThrownPile(pile.id) ? PileHeap.size(cardWidth: cardWidth) : CGSize(width: cardWidth, height: cardWidth * 1.4)
                     RoundedRectangle(cornerRadius: cardWidth * 0.1)
                         .strokeBorder(Color.white.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [3]))
                         .frame(width: cardWidth, height: cardWidth * 1.4)
+                        .frame(width: slot.width, height: slot.height)
                 }
                 visibleCards(visible)
             }
@@ -236,8 +239,9 @@ struct PileStackView: View {
                             RoundedRectangle(cornerRadius: cardWidth * 0.1, style: .continuous).strokeBorder(Color(hex: 0xFFD54F), lineWidth: 3)
                         }
                     }
+                    .scaleEffect(lit == true ? CGFloat(burnHighlight?.scale ?? 1) : 1)
                     .rotationEffect(.degrees(pose.degrees))
-                    .offset(x: CGFloat(pose.dx), y: CGFloat(pose.dy))
+                    .offset(x: CGFloat(pose.dx) + (lit == true ? (burnHighlight?.spreadOffset(of: pair.1, cardWidth: cardWidth) ?? 0) : 0), y: CGFloat(pose.dy))
                     .flightAnchor("card:\(pair.1.code)")
                     .opacity(hiddenArrivals.isHidden(pair.1, in: pile.id) ? 0 : 1)
                     .cardMatch(id: pair.0, in: namespace)

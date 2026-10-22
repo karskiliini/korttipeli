@@ -7,7 +7,7 @@ import { ANIM } from '@korttipeli/protocol';
 import type { ClientView } from '@korttipeli/engine';
 import type { AppController } from '../state/controller.ts';
 import type { QueueState } from './stepQueue.ts';
-import { devCheck, checkShownFrame } from './devCheck.ts';
+import { devCheck, checkShownFrame, checkOrphanHidden, checkPileBounds } from './devCheck.ts';
 
 export function useStepPlayer(args: { app: AppController; tableId: string; queue: QueueState | undefined; busy: boolean }): void {
   const { app, tableId, queue, busy } = args;
@@ -51,4 +51,14 @@ export function useDevCheck(args: { app: AppController; tableId: string; root: {
     const hand = checkShownFrame(root.current, view, mySeat, tableId);
     if (hand && mySeat !== null) app.devCheck(tableId, seq, hand);
   }, [app, tableId, root, view, mySeat, seq, idle, busy]);
+}
+
+/** DEV-tarkistus jokaisen renderöinnin jälkeen (3.11 kohta 4): orpopiilotus ja pinon korttien rajat. Ei riippuvuuksia: ajetaan joka commitilla. */
+export function useDevFrameCheck(args: { tableId: string; root: { current: HTMLElement | null } }): void {
+  const { tableId, root } = args;
+  useEffect(() => {
+    if (!devCheck.enabled() || !root.current) return;
+    checkOrphanHidden(root.current, tableId);
+    if (typeof window !== 'undefined') checkPileBounds(root.current, { w: window.innerWidth, h: window.innerHeight }, tableId);
+  });
 }

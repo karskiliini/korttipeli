@@ -106,6 +106,16 @@ struct FrameComposerTests {
         #expect(FrameComposer.spritePlan(timeline: tl, t: burn.endAt) == nil)
     }
 
+    @Test func highlightCarriesPulseDuringTheFirstPartOfTheShowPhase() throws {
+        let (s, prev) = Self.opponentBurn()
+        let tl = StepTimeline.make(step: s, prev: prev, mySeat: 0, reduceMotion: false, known: ["pile": [Card("4H")!, Card("6D")!]])
+        let burn = try #require(tl.burns.first)
+        let mid = try #require(FrameComposer.highlight(timeline: tl, t: burn.showAt + BurnPlan.pulseSeconds / 2))
+        #expect(mid.scale > 1.07 && mid.spread == 0)
+        #expect(try #require(FrameComposer.highlight(timeline: tl, t: burn.showAt + 0.5)).scale == 1)
+        #expect(tl.boundaries.contains { $0 > burn.showAt && $0 < burn.showAt + BurnPlan.pulseSeconds }, "pulssi saa välikehyksiä")
+    }
+
     @Test func boundariesCoverEveryFrameChange() throws {
         let (s, prev) = Self.opponentBurn()
         let tl = StepTimeline.make(step: s, prev: prev, mySeat: 0, reduceMotion: false)

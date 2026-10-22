@@ -92,7 +92,7 @@ function Flying({ f, finnish, fourColor, onDone, onLand }: { f: ActiveFlight; fi
   const style = { width: W, height: H, transform: `translate(${f.from.cx - W / 2}px, ${f.from.cy - H / 2}px) scale(${f.fromScale ?? size.fromScale})${f.from.rot ? ` rotate(${f.from.rot}deg)` : ''}`, ...(f.latent ? { opacity: 0 } : {}) };
   if (f.flip || f.flipToBack) {
     return (
-      <div ref={ref} className={cls} data-testid="flight" data-step={f.step} data-delay={f.delay} data-card={f.card ?? 'back'} data-phase={f.capturePhase} data-duration={f.duration} data-flip={f.flipToBack ? 'back' : 'front'} style={style}>
+      <div ref={ref} className={cls} data-testid="flight" data-step={f.step} data-delay={f.delay} data-card={f.card ?? 'back'} data-phase={f.capturePhase} data-landed={f.landed ? '1' : undefined} data-duration={f.duration} data-flip={f.flipToBack ? 'back' : 'front'} style={style}>
         <div ref={flipRef} className="flip-inner" style={{ transform: f.flipToBack ? 'rotateY(0deg)' : 'rotateY(180deg)' }}>
           <div className="flip-face flip-front"><CardImage card={f.card} finnish={finnish} fourColor={fourColor} /></div>
           <div className="flip-face flip-back"><CardImage card={null} finnish={finnish} fourColor={fourColor} /></div>
@@ -101,7 +101,7 @@ function Flying({ f, finnish, fourColor, onDone, onLand }: { f: ActiveFlight; fi
     );
   }
   return (
-    <div ref={ref} className={cls} data-testid="flight" data-step={f.step} data-delay={f.delay} data-card={f.card ?? 'back'} data-phase={f.capturePhase} data-duration={f.duration} style={style}>
+    <div ref={ref} className={cls} data-testid="flight" data-step={f.step} data-delay={f.delay} data-card={f.card ?? 'back'} data-phase={f.capturePhase} data-landed={f.landed ? '1' : undefined} data-duration={f.duration} style={style}>
       <CardImage card={f.card} finnish={finnish} fourColor={fourColor} />
       {f.cue && <span ref={cueRef} className="capture-sum">{f.cue}</span>}
     </div>

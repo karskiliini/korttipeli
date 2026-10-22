@@ -5,6 +5,7 @@
 
 import type { BaseView, GameEvent } from '@korttipeli/engine';
 import { REVEAL_PICKUP_DEFER_MS } from './reveal.ts';
+import { ANIM } from '@korttipeli/protocol';
 import { isCard } from './cards.ts';
 
 export type Anchor =
@@ -102,6 +103,9 @@ export const REVEAL_SHOW_MS = 900;
 /** Aloitusjaossa animoitavien korttien enimmäismäärä paikkaa (ja pinoa) kohti; sitä suuremmat kädet ovat poikkeuksia. */
 const MAX_DEAL = 13;
 const INITIAL_GAP = 40;
+/** Aloitusjaon viisi poistettua korttia: sisääntulon ja nipun pysähdyksen kesto (ms). */
+const BURN_FIVE_IN_MS = 380;
+const BURN_FIVE_HOLD_MS = 220;
 
 const int = (v: unknown): number | undefined => (typeof v === 'number' && Number.isInteger(v) ? v : undefined);
 const isCardStr = (v: unknown): v is string => typeof v === 'string' && isCard(v);
@@ -686,11 +690,19 @@ function paskahousuDeal(view: BaseView, mySeat: number | null): Flight[] {
   const out: Flight[] = [];
   let cursor = 0;
   const removed = Math.min(view.piles.find((p) => p.id === 'removed')?.count ?? 0, MAX_BACKS * 2);
-  for (let i = 0; i < removed; i++) {
-    out.push({ card: null, from: { k: 'deck' }, to: pileAt('removed'), delay: cursor });
-    cursor += CARD_GAP;
+  if (removed > 0) {
+    // kaatoanimaatiot.md 3.7: viisi selkää liukuu pakasta pinon paikalle nipuksi (porrastus INITIAL_GAP), nippu pysähtyy hetkeksi
+    // ja liukuu yhtenä pöydän ulkopuolelle häipyen. Vasta sen jälkeen alkaa käsien jako (ei suoraan pois lentäviä kortteja).
+    const slideAt = (removed - 1) * INITIAL_GAP + BURN_FIVE_IN_MS + BURN_FIVE_HOLD_MS;
+    for (let i = 0; i < removed; i++) {
+      const at = cursor + i * INITIAL_GAP;
+      out.push({ card: null, from: { k: 'deck' }, to: pileAt('pile'), delay: at, duration: BURN_FIVE_IN_MS, linger: cursor + slideAt - (at + BURN_FIVE_IN_MS) });
+    }
+    for (let i = 0; i < removed; i++) {
+      out.push({ card: null, from: pileAt('pile'), to: { k: 'offTable' }, delay: cursor + slideAt, duration: ANIM.burn.slideMs, latent: true });
+    }
+    cursor += slideAt + ANIM.burn.slideMs + EVENT_SETTLE_MS;
   }
-  if (removed > 0) cursor += CARD_FLIGHT_MS + EVENT_SETTLE_MS - CARD_GAP;
   const n = view.players.length;
   const hiddenOf = (s: number): number => view.piles.find((p) => p.id === `hidden-${s}`)?.count ?? 0;
   const tableOf = (s: number): string[] => view.piles.find((p) => p.id === `table-${s}`)?.cards ?? [];
