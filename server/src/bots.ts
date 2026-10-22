@@ -192,6 +192,50 @@ export function choosePaskahousuMove(allMoves: BaseMove[], pileSize: number, ran
   return pool[Math.floor(random() * pool.length)];
 }
 
+interface RistiseiskaBotState {
+  hands: string[][];
+  rows: Record<string, { lo: number; hi: number }>;
+  aceEnd: 'low' | 'high' | null;
+}
+
+const RANK_VALUE = 'A23456789TJQK';
+
+/** Montako askelta kortti on rivin pelattavasta rajasta (0 = pelattavissa nyt; ässän arvo 1 tai 14 ässäpään mukaan). */
+function ristiseiskaDistance(s: RistiseiskaBotState, card: string, aceEnd: 'low' | 'high' | null = s.aceEnd): number {
+  let r = RANK_VALUE.indexOf(card[0]) + 1;
+  if (r === 1 && aceEnd === 'high') r = 14;
+  const row = s.rows[card[1]];
+  if (r === 7) return row.lo === 0 ? 0 : 99;
+  if (row.lo === 0) return Math.abs(r - 7) + 1;
+  return r < 7 ? row.lo - r : r - row.hi;
+}
+
+/**
+ * Risti-seiskan botti: antopelissä annetaan kortti, joka on kauimpana pelattavasta rajasta (vastaanottaja
+ * hyötyy siitä vähiten); ässän arvon valinnassa (siirron kenttä ace) valitaan se pää, jossa botin omat
+ * ässät pääsevät pelattaviksi nopeimmin. Muuten satunnainen aktiivinen siirto.
+ */
+function chooseRistiseiskaMove(state: RistiseiskaBotState, seat: number, moves: BaseMove[], random: () => number): BaseMove {
+  const gives = moves.filter((m) => m.type === 'give');
+  if (gives.length > 0) {
+    const dist = (m: BaseMove): number => ristiseiskaDistance(state, m.cards![0]);
+    const best = Math.max(...gives.map(dist));
+    const pool = gives.filter((m) => dist(m) === best);
+    return pool[Math.floor(random() * pool.length)];
+  }
+  const active = moves.filter((m) => !PASSIVE_TYPES.has(m.type));
+  const pool = active.length > 0 ? active : moves;
+  const pick = pool[Math.floor(random() * pool.length)];
+  const ace = (pick as BaseMove & { ace?: 'low' | 'high' }).ace;
+  if (!ace) return pick;
+  const played = pick.cards![0];
+  const aces = state.hands[seat].filter((c) => c[0] === 'A' && c !== played);
+  const cost = (end: 'low' | 'high'): number => aces.reduce((sum, c) => sum + ristiseiskaDistance(state, c, end), 0);
+  const [lowCost, highCost] = [cost('low'), cost('high')];
+  const end = lowCost === highCost ? (random() < 0.5 ? 'low' : 'high') : lowCost < highCost ? 'low' : 'high';
+  return moves.find((m) => m.cards?.[0] === played && (m as BaseMove & { ace?: string }).ace === end) ?? pick;
+}
+
 /** Palauttaa null vain vuoron ulkopuoliselle botille, joka päättää olla epäilemättä. */
 export type BotPicker = (module: GameModule, state: BaseState<any>, seat: number) => BaseMove | null;
 
@@ -246,6 +290,7 @@ export function createBotPicker(random: () => number = createBotRandom()): BotPi
       if (moves.some((m) => m.type === 'challenge')) return chooseValepaskaMove(moves, random, info);
       return choosePaskahousuMove(moves, pile.length, random, info);
     }
+    if (module.id === 'ristiseiska') return chooseRistiseiskaMove(state as unknown as RistiseiskaBotState, seat, moves, random);
     return pool[Math.floor(random() * pool.length)];
   };
 }

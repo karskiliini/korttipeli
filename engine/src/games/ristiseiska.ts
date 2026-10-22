@@ -7,6 +7,13 @@
 // - Pelaaja on aina pakotettu pelaamaan, jos hänellä on pelattava kortti (kaikilla muunnelmilla).
 //   Muut seiskat voi pelata milloin tahansa (ne avaavat oman maansa rivin).
 // - sixBeforeEight: seiskan jälkeen saman maan 8 voi pelata vasta, kun saman maan 6 on pelattu.
+// - Viitosen ehto (aina): maan 5 on laillinen vasta, kun saman maan 6 ja 8 on molemmat pelattu.
+// - Sarjan sulkeutuminen: kun maan alapää päättyy (A=1: ässä; A=14: kakkonen) alapuolen kortit
+//   6…päätykortti käännetään nurin, ja kun yläpää päättyy (A=1: kuningas; A=14: ässä) yläpuolen kortit
+//   8…päätykortti käännetään nurin. Siitä kertoo tapahtuma `close`. Suljetulle puolelle ei voi enää pelata
+//   (päätykortti on viimeinen kortti, joten sääntö toteutuu rivin päiden kautta).
+// - Ässän arvo = pöytäasetus aceEnd: low = A on 1 (OLETUS), high = A on 14, chooseFirst = ensimmäinen
+//   2:n tai K:n pelaaja valitsee siirron kentällä ace (low = 1, high = 14); ennen valintaa ässää ei voi pelata.
 // - Ässän pää: "low" = ässä menee kakkosen alle, "high" = kuninkaan päälle. "chooseFirst":
 //   kun ensimmäinen kuningas (ylärivin pää) tai kakkonen (alarivin pää) pelataan, pelaaja
 //   valitsee siirron mukana (kenttä ace), kummalle puolelle ässä tulee; valinta lukitaan koko
@@ -86,12 +93,34 @@ export interface RistiseiskaState extends BaseState<RistiseiskaConfig> {
 export interface RistiseiskaMove extends BaseMove {
   type: 'play' | 'pass' | 'pledge' | 'take' | 'ask' | 'give';
   cards?: Card[];
-  /** Vain chooseFirst: ässän pää, jonka tämä siirto lukitsee. */
+  /** Vain chooseFirst: ässän pää, jonka tämä siirto lukitsee (low = A on 1, high = A on 14). */
   ace?: AceEnd;
 }
 
+export interface RistiseiskaRowView {
+  /** Onko maan seiska pöydällä. */
+  open: boolean;
+  seven: Card | null;
+  /** Seiskan alapuolen pino pelijärjestyksessä (6, 5, … ; ässä A=1:llä); viimeinen on päällimmäinen. */
+  lowCards: Card[];
+  /** Seiskan yläpuolen pino pelijärjestyksessä (8, 9, … ; ässä A=14:llä); viimeinen on päällimmäinen. */
+  highCards: Card[];
+  /** Puoli on suljettu: sen kortit ovat nurin eikä sille voi enää pelata. */
+  lowClosed: boolean;
+  highClosed: boolean;
+}
+
 export interface RistiseiskaView extends BaseView {
+  /** Ässän pää: low = A on 1, high = A on 14, null = ei vielä valittu. */
   aceEnd: AceEnd | null;
+  /** Ässän arvo (1 | 14) tai null, jos sitä ei ole vielä valittu. */
+  aceValue: 1 | 14 | null;
+  /** Ässän arvo valitaan pelin aikana (aceEnd=chooseFirst) ja valinta on vielä tekemättä. */
+  aceChoicePending: boolean;
+  /** Maittain seiskan ala- ja yläpuolen pinot. */
+  rows: Record<Suit, RistiseiskaRowView>;
+  /** Antopeli: paikka, joka odottaa korttia (edeltäjä on aktiivinen). */
+  pendingFor: PlayerIndex | null;
   pledges: number[];
 }
 
@@ -108,21 +137,23 @@ export const configSchema: ConfigSchema = {
     },
     aceEnd: {
       type: 'string',
-      title: 'Ässän paikka',
-      titleEn: 'Ace placement',
-      default: 'chooseFirst',
-      enum: ['chooseFirst', 'low', 'high'],
-      enumTitles: ['Ensimmäinen päättäjä valitsee', 'Alin (kakkosen alle)', 'Ylin (kuninkaan päälle)'],
-      enumTitlesEn: ['First to decide chooses', 'Low (below the two)', 'High (above the king)'],
+      title: 'Ässän arvo',
+      titleEn: 'Ace value',
+      description: 'A = 1: ässä on alapään viimeinen (sulkee A–6, K sulkee 8–K). A = 14: ässä on yläpään viimeinen (sulkee 8–A, 2 sulkee 2–6). Tai ensimmäinen 2:n/K:n pelaaja valitsee.',
+      descriptionEn: 'A = 1: the ace ends the low side (closes A-6, K closes 8-K). A = 14: the ace ends the high side (closes 8-A, 2 closes 2-6). Or the first player of a 2/K chooses.',
+      default: 'low',
+      enum: ['low', 'high', 'chooseFirst'],
+      enumTitles: ['A = 1', 'A = 14', 'Valitaan pelin aikana'],
+      enumTitlesEn: ['A = 1', 'A = 14', 'Chosen during the game'],
     },
     cannotPlay: {
       type: 'string',
       title: 'Kun ei voi pelata',
       titleEn: 'When unable to play',
-      default: 'pass',
-      enum: ['pass', 'pledge25', 'takeFromPrev', 'prevGives'],
-      enumTitles: ['Ohitus', 'Pantti (25 p)', 'Ota kortti edeltäjältä', 'Edeltäjä antaa kortin'],
-      enumTitlesEn: ['Pass', 'Pledge (25 pts)', 'Take a card from the previous player', 'Previous player gives a card'],
+      default: 'prevGives',
+      enum: ['prevGives', 'takeFromPrev', 'pass', 'pledge25'],
+      enumTitles: ['Antopeli: edeltäjä antaa kortin', 'Ottopeli: otetaan edeltäjän kädestä summittainen kortti', 'Ohitus', 'Pantti (25 p)'],
+      enumTitlesEn: ['Give game: previous player gives a card', 'Take game: take a random card from the previous player', 'Pass', 'Pledge (25 pts)'],
     },
     scoring: {
       type: 'boolean',
@@ -164,11 +195,33 @@ function prevOf(state: RistiseiskaState, p: PlayerIndex): PlayerIndex {
   return (p + state.numPlayers - 1) % state.numPlayers;
 }
 
-/** Seuraava alaspäin pelattava arvo (1 = ässä) tai null. */
+/** Seuraava alaspäin pelattava arvo (1 = ässä) tai null. Viitonen vaatii saman maan 6:n ja 8:n. */
 function nextLo(row: Row, aceEnd: AceEnd | null): number | null {
   if (row.lo === 0 || row.lo === 1) return null;
+  if (row.lo === 6 && row.hi < 8) return null;
   if (row.lo > 2) return row.lo - 1;
   return aceEnd === 'low' ? 1 : null;
+}
+
+/** Suljetut puolet: alapää päättyy ässään (A=1) tai kakkoseen (A=14); yläpää kuninkaaseen (A=1) tai ässään (A=14). */
+export function closedSides(row: Row, aceEnd: AceEnd | null): { low: boolean; high: boolean } {
+  return {
+    low: row.lo === 1 || (aceEnd === 'high' && row.lo === 2),
+    high: row.hi === 14 || (aceEnd === 'low' && row.hi === 13),
+  };
+}
+
+/** Rivin seiskan ala- ja yläpuolen kortit pelijärjestyksessä (viimeisin lopussa). Ässä kuuluu A=1:llä alapäähän, A=14:llä yläpäähän. */
+export function sideCards(row: Row, aceEnd: AceEnd | null): { low: Card[]; high: Card[] } {
+  const low: Card[] = [];
+  const high: Card[] = [];
+  for (const c of row.cards) {
+    const r = rankOf(c);
+    if (r === 7) continue;
+    if (r < 7 && !(r === 1 && aceEnd !== 'low')) low.push(c);
+    else high.push(c);
+  }
+  return { low, high };
 }
 
 /** Seuraava ylöspäin pelattava arvo (14 = ässä) tai null. */
@@ -282,7 +335,7 @@ function applyPlay(state: RistiseiskaState, player: PlayerIndex, move: Ristiseis
   let aceEnd = state.aceEnd;
   if (move.ace) {
     aceEnd = move.ace;
-    events.push({ type: 'aceEnd', player, end: move.ace });
+    events.push({ type: 'aceEnd', player, end: move.ace, value: move.ace === 'low' ? 1 : 14 });
   }
   const old = state.rows[suit];
   const row: Row = { cards: [...old.cards, c], lo: old.lo, hi: old.hi };
@@ -306,6 +359,11 @@ function applyPlay(state: RistiseiskaState, player: PlayerIndex, move: Ristiseis
     started: true,
   };
   events.push({ type: 'play', player, card: c });
+  const before = closedSides(old, state.aceEnd);
+  const after = closedSides(row, aceEnd);
+  const sides = sideCards(row, aceEnd);
+  if (after.low && !before.low) events.push({ type: 'close', player, suit, side: 'low', cards: sides.low });
+  if (after.high && !before.high) events.push({ type: 'close', player, suit, side: 'high', cards: sides.high });
   if (hands[player].length === 0) {
     events.push({ type: 'win', player });
     return { state: finishGame(next, player), events };
@@ -393,10 +451,11 @@ function explainIllegal(state: RistiseiskaState, player: PlayerIndex, move: Rist
     if (r === 7) return row.lo !== 0 ? { code: 'ristiseiska.sevenAlreadyOpen', params: { rowSuit } } : null;
     if (row.lo === 0) return { code: 'ristiseiska.openWithSeven', params: { rowSuit } };
     if (state.config.sixBeforeEight && r === 8 && row.lo === 7) return { code: 'ristiseiska.sixBeforeEight', params: { rowSuit } };
+    if (r === 5 && row.lo === 6 && row.hi < 8) return { code: 'ristiseiska.fiveNeedsSixAndEight', params: { rowSuit } };
     const lo = nextLo(row, state.aceEnd);
     const hi = nextHi(row, state.aceEnd);
     const ch = (v: number): string => (v === 14 || v === 1 ? 'A' : 'A23456789TJQK'[v - 1]);
-    if (r === 1) return { code: 'ristiseiska.aceNotReady' };
+    if (r === 1) return { code: state.aceEnd === null ? 'ristiseiska.aceNotChosen' : 'ristiseiska.aceNotReady' };
     if (lo !== null && hi !== null) return { code: 'ristiseiska.nextBoth', params: { rowSuit, lowRank: ch(lo), highRank: ch(hi) } };
     if (lo !== null) return { code: 'ristiseiska.nextLow', params: { rowSuit, lowRank: ch(lo) } };
     if (hi !== null) return { code: 'ristiseiska.nextHigh', params: { rowSuit, highRank: ch(hi) } };
@@ -497,6 +556,20 @@ export const ristiseiska: GameModule<RistiseiskaConfig, RistiseiskaState, Ristis
       const cards = [...state.rows[s].cards].sort((a, b) => pos(a) - pos(b));
       return { id: `row-${s}`, ...labelOf(`eng.ristiseiska.pile.row.${s}`), cards, count: cards.length };
     });
+    const rows = {} as Record<Suit, RistiseiskaRowView>;
+    for (const su of SUITS) {
+      const row = state.rows[su];
+      const sides = sideCards(row, state.aceEnd);
+      const closed = closedSides(row, state.aceEnd);
+      rows[su] = {
+        open: row.lo !== 0,
+        seven: row.lo !== 0 ? (`7${su}` as Card) : null,
+        lowCards: sides.low,
+        highCards: sides.high,
+        lowClosed: closed.low,
+        highClosed: closed.high,
+      };
+    }
     // Ässän paikka lisätään tilariviin lopuksi (avaimen .ace-muoto + aceKey-parametri).
     const ace: MsgParams = state.aceEnd ? { aceKey: `eng.ristiseiska.ace.${state.aceEnd}` } : {};
     const suffix = state.aceEnd ? '.ace' : '';
@@ -524,6 +597,10 @@ export const ristiseiska: GameModule<RistiseiskaConfig, RistiseiskaState, Ristis
       piles,
       ...status,
       aceEnd: state.aceEnd,
+      aceValue: state.aceEnd === null ? null : state.aceEnd === 'low' ? 1 : 14,
+      aceChoicePending: state.config.aceEnd === 'chooseFirst' && state.aceEnd === null,
+      rows,
+      pendingFor: state.pendingFor,
       pledges: state.pledges.map((n) => n * PLEDGE),
     };
   },

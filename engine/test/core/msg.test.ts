@@ -56,7 +56,7 @@ describe('Msg: katalogit', () => {
       'Seat 1’s turn: 10 claimed (1 card face down, anyone else may call bluff)',
     );
     expect(renderMsg({ key: 'eng.ristiseiska.status.turn.ace', params: { seat: 3, aceKey: 'eng.ristiseiska.ace.low' } }, 'fi')).toBe(
-      'Vuorossa paikka 3. Ässä: alimmaisena',
+      'Vuorossa paikka 3. Ässä: A = 1',
     );
     expect(renderMsg({ key: 'eng.seiskanvaihto.result.stalled', params: { winnerSeats: '1,3', fewest: 2 } }, 'en')).toBe(
       'The game stalled: seat 1, seat 3 won with the fewest cards (2)',

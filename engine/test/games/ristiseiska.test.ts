@@ -7,7 +7,9 @@ import { IllegalMoveError, ConfigError } from '../../src/core/types.ts';
 import type { Card } from '../../src/core/cards.ts';
 import type { Suit } from '../../src/core/cards.ts';
 
-const base = defaultConfig<RistiseiskaConfig>(G.configSchema);
+const defaults = defaultConfig<RistiseiskaConfig>(G.configSchema);
+/** Vanhat testit olettavat entiset oletukset; uudet oletukset testataan erikseen. */
+const base: RistiseiskaConfig = { ...defaults, aceEnd: 'chooseFirst', cannotPlay: 'pass' };
 const cfg = (o: Partial<RistiseiskaConfig> = {}): RistiseiskaConfig => ({ ...base, ...o });
 
 /** Rivi, jossa on avattu seiska ja pelattu alaspäin arvoon lo ja ylöspäin arvoon hi. */
@@ -117,7 +119,8 @@ describe('ristiseiska: rivit', () => {
     expect(() => G.apply(s, 0, play('8D'))).toThrow(IllegalMoveError);
     const s2 = G.apply(s, 0, play('6D')).state;
     const s3 = { ...s2, turn: 0 };
-    expect(plays(s3, 0).sort()).toEqual(['5D', '8D']);
+    // viitonen vaatii myös kasin
+    expect(plays(s3, 0).sort()).toEqual(['8D']);
   });
   it('ilman sixBeforeEight 8 käy heti seiskan jälkeen', () => {
     const s = mk({ config: { sixBeforeEight: false }, hands: [['6D', '8D', '5D'], ['2C']], rows: { D: row('D', 7, 7) } });
@@ -419,7 +422,7 @@ describe('ristiseiska: config ja tekstit', () => {
   });
   it('moveLabel on suomeksi', () => {
     expect(G.moveLabel(play('7C'))).toBe('Pelaa risti-7');
-    expect(G.moveLabel(play('KD', 'high'))).toContain('ylimmäiseksi');
+    expect(G.moveLabel(play('KD', 'high'))).toContain('ässä = 14');
     expect(G.moveLabel({ type: 'pass' })).toBe('Ohita');
   });
 });

@@ -52,7 +52,9 @@ export const ENG_RULES_FI = {
   'eng.rule.ristiseiska.sevenAlreadyOpen': 'Tämän maan ({rowSuit}) seiska on jo pelattu.',
   'eng.rule.ristiseiska.openWithSeven': 'Maan ({rowSuit}) rivi aukeaa vasta seiskalla.',
   'eng.rule.ristiseiska.sixBeforeEight': 'Kasin ({rowSuit}) saa pelata vasta, kun saman maan kutonen on pelattu.',
-  'eng.rule.ristiseiska.aceNotReady': 'Ässä pelataan vasta, kun rivi on edennyt kakkoseen (alapää) tai kuninkaaseen (yläpää) ja ässän pää on sen puolella.',
+  'eng.rule.ristiseiska.aceNotReady': 'Ässä pelataan vasta, kun rivi on edennyt kakkoseen (A = 1, alapää) tai kuninkaaseen (A = 14, yläpää).',
+  'eng.rule.ristiseiska.aceNotChosen': 'Ässää ei voi pelata ennen kuin ässän arvo on valittu: ensimmäinen 2:n tai kuninkaan pelaaja valitsee sen.',
+  'eng.rule.ristiseiska.fiveNeedsSixAndEight': 'Maan ({rowSuit}) viitosen saa pelata vasta, kun saman maan kutonen ja kasi on pelattu.',
   'eng.rule.ristiseiska.nextBoth': 'Maan ({rowSuit}) riviä jatketaan vain viereisellä kortilla: alas {lowRank} tai ylös {highRank}.',
   'eng.rule.ristiseiska.nextLow': 'Maan ({rowSuit}) riviä jatketaan alaspäin kortilla {lowRank}.',
   'eng.rule.ristiseiska.nextHigh': 'Maan ({rowSuit}) riviä jatketaan ylöspäin kortilla {highRank}.',
@@ -134,9 +136,10 @@ export const ENG_RULES_FI = {
   'eng.guide.ristiseiska':
     'Tavoite: päästä ensimmäisenä korteista eroon.\n' +
     'Kaikki kortit jaetaan. Ristiseiskan haltija aloittaa, ja ensimmäinen kortti on ristiseiska.\n' +
-    'Seiska avaa maansa rivin; riviä jatketaan alas (6, 5 … 2) ja ylös (8, 9 … K). Muut seiskat voi pelata milloin vain.\n' +
-    'Jos voit pelata, sinun on pelattava. Jos et voi, toimit asetuksen mukaan (ohitus, pantti, kortin otto tai antaminen).\n' +
-    'Ässän paikka (alin, ylin tai ensimmäisen päättäjän valinta) sekä kutosen ja kasin järjestys määräytyvät asetuksista.',
+    'Seiska avaa maansa: sen alapuolelle pelataan 6, 5 … 2 ja yläpuolelle 8, 9 … K. Muut seiskat voi pelata milloin vain.\n' +
+    'Seiskan jälkeen ensin saman maan kutonen, sitten kasi; viitonen käy vasta, kun saman maan kutonen ja kasi on pelattu.\n' +
+    'Ässän arvo on asetuksen mukaan 1 (oletus), 14 tai ensimmäisen 2:n/kuninkaan pelaajan valinta. A = 1: ässä päättää alapään, ja kun se on lyöty, A–6 käännetään nurin; kuningas päättää yläpään ja 8–K käännetään nurin. A = 14: ässä päättää yläpään (8–A nurin) ja kakkonen alapään (2–6 nurin).\n' +
+    'Jos voit pelata, sinun on pelattava. Jos et voi: antopelissä (oletus) edellinen pelaaja valitsee ja antaa sinulle kortin, ottopelissä otat edellisen kädestä summittaisen kortin (muita vaihtoehtoja: ohitus, pantti).',
   'eng.guide.seiskanvaihto':
     'Tavoite: päästä ensimmäisenä korteista eroon.\n' +
     'Lyödään samaa maata tai samaa numeroa kuin päällimmäinen kortti; samanumeroisia kortteja saa lyödä useita kerralla.\n' +

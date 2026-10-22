@@ -51,7 +51,9 @@ export const ENG_RULES_EN: Readonly<Record<string, string>> = {
   'eng.rule.ristiseiska.sevenAlreadyOpen': 'The seven of this suit ({rowSuit}) has already been played.',
   'eng.rule.ristiseiska.openWithSeven': 'The row of {rowSuit} opens only with the seven.',
   'eng.rule.ristiseiska.sixBeforeEight': 'The eight of {rowSuit} can be played only after the six of the same suit.',
-  'eng.rule.ristiseiska.aceNotReady': 'The ace is played only once the row has reached the two (low end) or the king (high end) and the ace end is on that side.',
+  'eng.rule.ristiseiska.aceNotReady': 'The ace is played only once the row has reached the two (A = 1, low end) or the king (A = 14, high end).',
+  'eng.rule.ristiseiska.aceNotChosen': 'The ace cannot be played before its value is chosen: the first player to play a 2 or a king chooses it.',
+  'eng.rule.ristiseiska.fiveNeedsSixAndEight': 'The five of {rowSuit} can be played only after both the six and the eight of the same suit.',
   'eng.rule.ristiseiska.nextBoth': 'The row of {rowSuit} continues only with an adjacent card: {lowRank} downwards or {highRank} upwards.',
   'eng.rule.ristiseiska.nextLow': 'The row of {rowSuit} continues downwards with {lowRank}.',
   'eng.rule.ristiseiska.nextHigh': 'The row of {rowSuit} continues upwards with {highRank}.',
@@ -134,9 +136,10 @@ export const ENG_RULES_EN: Readonly<Record<string, string>> = {
   'eng.guide.ristiseiska':
     'Goal: be the first to get rid of all your cards.\n' +
     'All cards are dealt. The holder of the seven of clubs starts, and the first card is the seven of clubs.\n' +
-    'A seven opens the row of its suit; rows continue downwards (6, 5 … 2) and upwards (8, 9 … K). Other sevens can be played at any time.\n' +
-    'If you can play, you must. If you cannot, you act per the settings (pass, pledge, take or be given a card).\n' +
-    'The ace position (low, high or chosen by the first to decide) and the six-before-eight rule come from the settings.',
+    'A seven opens its suit: 6, 5 … 2 go below it and 8, 9 … K above it. Other sevens can be played at any time.\n' +
+    'After a seven, the six of the same suit goes first, then the eight; the five can be played only once both the six and the eight of that suit are down.\n' +
+    'The ace is 1 (default), 14, or chosen by the first player to play a 2 or a king, per the settings. A = 1: the ace ends the low side and once it is played A-6 are turned face down; the king ends the high side and 8-K are turned face down. A = 14: the ace ends the high side (8-A face down) and the two ends the low side (2-6 face down).\n' +
+    'If you can play, you must. If you cannot: in the give game (default) the previous player chooses and gives you a card, in the take game you take a random card from the previous player\'s hand (other options: pass, pledge).',
   'eng.guide.seiskanvaihto':
     'Goal: be the first to get rid of all your cards.\n' +
     'Play the same suit or the same number as the top card; several cards of the same number may be played together.\n' +
