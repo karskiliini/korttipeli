@@ -364,6 +364,10 @@ public final class AppModel {
         case .error(_, _, let text, let srvMsg):
             let shown = EngineText.text(srvMsg, fallback: text)
             errorMessage = shown.isEmpty ? String(localized: "Palvelinvirhe.", bundle: .module) : shown
+        case .devCheckResult(let id, let seq, let match, let stale, let server):
+            #if DEBUG
+            if let text = DevCheck.mismatchText(tableId: id, seq: seq, match: match, stale: stale, server: server) { DevCheck.record(text) }
+            #endif
         case .ok, .pong, .unknown:
             break
         }

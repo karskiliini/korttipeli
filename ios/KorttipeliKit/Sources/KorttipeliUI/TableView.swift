@@ -524,7 +524,7 @@ struct TableView: View {
         let expected = cur.view.base.players[s].handCards
         let rendered = hand.filter { !hiddenHand.contains($0) }
         if Set(rendered.map(\.code)) != Set(expected.map(\.code)) || rendered.count != expected.count {
-            DevCheck.log.warning("[KP-DEV] hand mismatch seq=\(seq) rendered=\(rendered.map(\.code).joined(separator: ",")) expected=\(expected.map(\.code).joined(separator: ","))")
+            DevCheck.record("[KP-DEV] hand mismatch seq=\(seq) rendered=\(rendered.map(\.code).joined(separator: ",")) expected=\(expected.map(\.code).joined(separator: ","))")
         }
         if session.queue.inbox.isEmpty, session.queue.latest?.seq == seq {
             actions.devCheck(seq, expected.map(\.code))

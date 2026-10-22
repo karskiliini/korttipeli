@@ -285,6 +285,9 @@ public enum ServerMessage: Hashable, Sendable {
     /// Sinut on bannattu pöydästä: poistu lobbyyn ilmoituksella.
     case tableBanned(tableId: String, message: String, msg: Msg? = nil)
     case pong
+    /// VAIN KEHITYS: vastaus `dev.check`iin. `match` = asiakkaan käsi vastaa palvelimen kättä (tai `stale`: seq oli vanhentunut);
+    /// `server` = palvelimen käsi eron sattuessa.
+    case devCheckResult(tableId: String, seq: Int, match: Bool, stale: Bool, server: [String]?)
     /// Tuntematon viestityyppi (uusi palvelinversio): ohitetaan.
     case unknown(type: String)
 
@@ -339,6 +342,10 @@ extension ServerMessage: Codable {
             self = .tableBanned(tableId: try get("tableId"), message: (try? get("message")) ?? "",
                                 msg: try? c.decodeIfPresent(Msg.self, forKey: DynKey("msg")))
         case "pong": self = .pong
+        case "dev.checkResult":
+            self = .devCheckResult(tableId: try get("tableId"), seq: try get("seq"), match: try get("match"),
+                                   stale: (try? c.decodeIfPresent(Bool.self, forKey: DynKey("stale"))) ?? false,
+                                   server: try? c.decodeIfPresent([String].self, forKey: DynKey("server")))
         default: self = .unknown(type: type)
         }
     }
@@ -379,6 +386,10 @@ extension ServerMessage: Codable {
             try put("type", "table.banned"); try put("tableId", t); try put("message", m)
             try c.encodeIfPresent(msg, forKey: DynKey("msg"))
         case .pong: try put("type", "pong")
+        case .devCheckResult(let t, let q, let m, let st, let sv):
+            try put("type", "dev.checkResult"); try put("tableId", t); try put("seq", q); try put("match", m)
+            if st { try put("stale", true) }
+            try c.encodeIfPresent(sv, forKey: DynKey("server"))
         case .unknown(let t): try put("type", t)
         }
     }
