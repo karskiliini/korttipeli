@@ -39,3 +39,8 @@
   - **Ottopeli:** pelaaja vetää edellisen pelaajan kädestä summittaisen kortin (kortit kuvapuoli alaspäin, satunnainen valinta).
 - Siirto animoidaan antajan kädestä saajan käteen. Kortti näkyy vain saajalle (ja antopelissä antajalle). Botit noudattavat
   samaa rajapintaa ja validointia: botti valitsee annettavan kortin antopelissä samalla siirtotyypillä kuin ihminen.
+
+## Viitosen ehto (käyttäjä 22.10. klo 14:21)
+- Maan **5** saa lyödä vasta, kun saman maan **6 ja 8** on molemmat pelattu. Sen jälkeen molemmat suunnat ovat vapaat:
+  alapäätä (5, 4, ... A) ja yläpäätä (9, ... K) voi jatkaa toisistaan riippumatta.
+- Ennen ehdon täyttymistä 5 ei ole laillinen siirto (moottori hylkää sen ja käyttöliittymä ei korosta sitä pelattavaksi).
