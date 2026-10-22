@@ -66,7 +66,11 @@ describe('legacyConfigDefaults restoressa', () => {
       const view = await ca2.waitFor((m) => m.type === 'game.view' && m.tableId === tableId);
       expect(view.seq).toBe(before.seq);
       expect(view.view).toEqual(before.view);
-      expect(view.turn).toEqual(before.turn);
+      // Pakkosiirron ajastin käynnistyy uudelleen palautuksessa, joten autoMoveAt saa uuden ajan.
+      const { autoMoveAt: _a, ...turnAfter } = view.turn ?? {};
+      const { autoMoveAt: _b, ...turnBefore } = before.turn ?? {};
+      expect(turnAfter).toEqual(turnBefore);
+      expect(Boolean(view.turn?.autoMoveAt)).toBe(Boolean(before.turn?.autoMoveAt));
 
       // peli jatkuu loppuun
       const cb2 = await TestClient.connect(server, b.token);
