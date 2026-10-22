@@ -2007,9 +2007,16 @@ Päivitetty: 2026-10-22 12:50
   - **Laajennus (käyttäjä 15:59): kortit katoilevat muutenkin merkillisesti pöydässä.** Tee yleinen tarkistus: yksikään pöydällä, pinossa tai kädessä näkyvä kortti ei saa kadota tai välähtää tilapäivityksen, animaation alun tai lopun, uudelleenrenderöinnin tai React-avaimen vaihtumisen takia. Kortin näkyvyys vaihtuu vain, kun peli niin vaatii (kaato, nosto, kääntö). Lisää e2e- tai kuvasarjatesti, joka havaitsee välähdykset (esim. kortin elementti puuttuu framesta, jossa sen pitäisi näkyä).
   - **Laajennus (käyttäjä 15:59): välillä kortteja katoaa myös omasta kädestä eri peleissä.** Selvitä, katoaako kortti vain näkymästä (renderöinti, viuhkan asettelu, raahaus, lajittelu, nostoanimaation välitila) vai myös tilasta (palvelimen state ja asiakkaan state eri mieltä). Vertaa kättä palvelimen tilaan jokaisen siirron jälkeen DEV-tarkistuksella ja lokita poikkeamat. Korjaa juurisyy ja lisää regressiotesti.
 
-- [ ] **22.10. klo 22:15: seuraavaksi (sonnet):** kuvasarjat uudella T7-järjestyksellä (web filmstrip.mjs + iOS-simulaattori:
-  four-multi, four-all, out-four, burn10, 2 bottia); iOS-bugi: four-all-skenaariossa pitkä Lyö-napin teksti ("Lyö risti-kuningas,
-  ruutu-kuningas, …") levittää pöytänäkymän ruutua leveämmäksi → pöytä rajautuu ja lento lähtee väärästä kohdasta.
+- [ ] **22.10. klo 23:55: käynnissä (sonnet):** uusi DEV-skenaario `paskahousu-four-draw` (käsi < 3 kaadon jälkeen, pakassa
+  kortteja), jotta järjestys "kaato → liuku kaatopakkaan → nosto pakasta" (T7) nähdään; web- ja iOS-kuvasarja siitä.
+- **22.10. klo 23:50: kuvasarjat T7-järjestyksellä, mergetty.** Web (/tmp/kpweb-2215): kaikki 11 kaatoskenaariota + 2 bottia
+  1280/390 px OK automaattisilla väittämillä (c9a316d: filmstrip-tarkistin ei laske laskeutuneita lentokopioita välähdyksiksi;
+  four-skenaariot vaativat pakan ≥ 1). iOS (/tmp/kpios-2218): four-all, four-multi, burn10, 3 paikkaa/2 bottia silmämääräisesti OK
+  (Kaato! ~2 s, kokoaminen, kääntö, liuku oikealle, ei päällekkäisiä lentoja). iOS 37c6518: monikorttinapit lyhyiksi ("Lyö 4 ×
+  kuningas", saavutettavuusnimessä koko teksti), FlowLayout ei enää levennä pöytää. Epävakaa `rematch.test.ts` korjattu (65fc429).
+  Mainissa: typecheck ok, JS 2006 ok (26 skip), Swift 386+31+44 ok. **Todentamatta:** nosto pakasta kaadon jälkeen (yksikään
+  skenaario ei nostanut: käsi ≥ 3); iOS Reduce Motion, iPhone SE, englanti. Huom: web-aliagentti tappoi vahingossa portin 8791
+  palvelimen (`pkill -f "node src/main.ts"`), ei käynnistetty uudelleen.
 - **22.10. klo 22:15: kaatopäätökset (21:34) TOTEUTETTU ja mergetty:** T7 `refillAfterFourChoice` (9b338a6; legacy false),
   `burn.showMs` 1400 (TS+Swift+vektorit), docs/kaatoanimaatiot.md §7 → päätetyt, SPEC §10; web kaatopakka-ankkuri
   `web/src/game/tableLayout.ts` (1f80a13), iOS `FlightAnchors.discardPile` + `BurnPlan.slideVector` (04e0484); web-testien
