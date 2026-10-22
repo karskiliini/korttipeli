@@ -211,3 +211,8 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
 - Tarkennus (käyttäjä 22.10. klo 14:10): sama tuplakorttibugi (lyöty kortti + sen alla isompi kopio samasta kortista) näkyy
   **kaikkien pelaajien** lyönneissä. Lyöty kortti näkyy pöydällä aina vain kerran. Muiden pelaajien lyöntien suurennettu
   korostus saa näkyä vain hetken lyöjän paikan kohdalla, ei pelipakassa lyödyn kortin alla tai päällä.
+- **KORVAA edelliset tarkennukset suurennetusta kopiosta (käyttäjä 22.10. klo 14:10):** erillistä suurennettua kopiota ei ole
+  lainkaan. Muun pelaajan lyönti animoidaan **yhdellä ja samalla kortilla**: kortti lähtee lyöjän paikalta, kääntyy näkyviin
+  ja skaalautuu suuremmaksi (korostuskoko), **pysähtyy hetkeksi** (tässä on viive, jotta kaikki näkevät mitä lyötiin), jatkaa
+  sitten matkaa pelipakkaan ja skaalautuu samalla normaaliin pöytäkokoon, ja asettuu "heitetyksi" lyöjän puolelle.
+  Oma lyönti: sama yksi kortti liukuu kädestä pakkaan (ei tarvetta kääntöön; ei kopiota).
