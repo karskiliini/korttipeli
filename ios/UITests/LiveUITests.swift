@@ -427,6 +427,7 @@ final class LiveUITests: XCTestCase {
         wait(4); shot("sum-\(tag)-start")
         let end = Date().addingTimeInterval(Double(ProcessInfo.processInfo.environment["KP_TOUR_SECONDS"] ?? "") ?? 300)
         var shots = 0
+        var lastHandCount = -1, stalledRounds = 0
         while Date() < end {
             if app.staticTexts[en ? "Total" : "Yhteensä"].exists {
                 shots += 1; wait(0.8); shot("sum-\(tag)-\(shots)")
@@ -441,10 +442,21 @@ final class LiveUITests: XCTestCase {
             wait(0.8)
             let hand = handCards()
             if hand.isEmpty { wait(0.5); continue }
+            // Katkaisu: jos käden koko ei muutu kolmella peräkkäisellä kierroksella, mikään kortti ei etene.
+            if hand.count != lastHandCount { lastHandCount = hand.count; stalledRounds = 0 } else { stalledRounds += 1 }
+            if stalledRounds >= 3 {
+                XCTFail("testKasinoSummary: kortit eivät etene 3 peräkkäisellä kierroksella (käsi \(hand.count) korttia, demo \(demo)); ajuri katkaistu")
+                break
+            }
             for c in hand {
                 c.tap(); wait(0.3)
                 let opt = app.descendants(matching: .any)["capture-option-0"]
-                if opt.exists { opt.tap(); wait(0.2) }
+                if opt.exists {
+                    // Oton valinta: ensimmäinen napautus on esikatselu, toinen vahvistaa.
+                    opt.tap(); wait(0.2)
+                    if opt.exists { opt.tap(); wait(0.2) }
+                    break // otto pelattu, kortti poistui kädestä
+                }
                 if let b = moveButtons().first { b.tap(); break }
                 c.tap()
             }
