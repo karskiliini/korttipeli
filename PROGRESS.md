@@ -2007,6 +2007,11 @@ Päivitetty: 2026-10-22 12:50
   - **Laajennus (käyttäjä 15:59): kortit katoilevat muutenkin merkillisesti pöydässä.** Tee yleinen tarkistus: yksikään pöydällä, pinossa tai kädessä näkyvä kortti ei saa kadota tai välähtää tilapäivityksen, animaation alun tai lopun, uudelleenrenderöinnin tai React-avaimen vaihtumisen takia. Kortin näkyvyys vaihtuu vain, kun peli niin vaatii (kaato, nosto, kääntö). Lisää e2e- tai kuvasarjatesti, joka havaitsee välähdykset (esim. kortin elementti puuttuu framesta, jossa sen pitäisi näkyä).
   - **Laajennus (käyttäjä 15:59): välillä kortteja katoaa myös omasta kädestä eri peleissä.** Selvitä, katoaako kortti vain näkymästä (renderöinti, viuhkan asettelu, raahaus, lajittelu, nostoanimaation välitila) vai myös tilasta (palvelimen state ja asiakkaan state eri mieltä). Vertaa kättä palvelimen tilaan jokaisen siirron jälkeen DEV-tarkistuksella ja lokita poikkeamat. Korjaa juurisyy ja lisää regressiotesti.
 
+- **22.10. klo 21:20: web- ja iOS-haarat mergetty (253dfe9).** Web a42743 (aloitusjaon nippu, piilotukset composeFramen
+  kautta, DEV-tarkistukset orpopiilotus/puuttuva kohde/rajat, filmstrip.mjs, lennon clamp, Valepaskan kaatonippu) ja iOS ad8e4f
+  (dev.checkResult, kympin pulssi, neljän liu'utus, pinon paikka + kaatobanneri, UITests KP_PLAY_RANK). Mainissa: typecheck ok,
+  JS 1998 ok (26 skip), Swift 380+31+44 ok, simulaattoribuildi ok. **Kuvasarjat (web Playwright + iOS-simulaattori) yhä
+  ajamatta/todentamatta** — seuraava tehtävä: aja `web/scripts/filmstrip.mjs` kaatoskenaarioille ja 2 botin pelille, iOS UITests-kuvasarja.
 - **22.10. klo 18:06:** edellisen ajon web- ja iOS-aliagentit pysähtyivät; työ commitoitu haaroihin
   (web worktree-agent-a42743…: e09a8b4 aloitusjaon nippu, 7e298d0 piilotukset composeFramen kautta, c5f0b68 DEV-tarkistukset,
   ef14444 filmstrip.mjs; iOS worktree-agent-ad8e4f…: 6596b77 dev.checkResult, 4fd0512 kympin pulssi + neljän liu'utus,
