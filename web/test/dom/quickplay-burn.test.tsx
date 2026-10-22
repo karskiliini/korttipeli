@@ -364,7 +364,8 @@ describe('Paskahousun kaato: kaatokortti jää näkyviin 2 s', () => {
     h.push({ type: 'game.view', tableId: 't1', seq: 5, view: post(), turn: { activeSeats: [2], deadline: null } });
     expect(screen.getByTestId('burn-banner')).toBeInTheDocument();
     expect(document.querySelectorAll('[data-pile="pile"] [data-pcard]')).toHaveLength(3);
-    expect(document.querySelectorAll('[data-testid="flight"]')).toHaveLength(0);
+    // Reduce Motion: ei laskeutumislentoja; mahdollinen lyöjän paikan suurennus (pysähdys säilyy) on ainoa lento.
+    expect([...document.querySelectorAll('[data-testid="flight"]')].every((f) => f.classList.contains('showcase'))).toBe(true);
     act(() => void vi.advanceTimersByTime(2100));
     expect(screen.queryByTestId('burn-banner')).toBeNull();
     expect(document.querySelectorAll('[data-pile="pile"] [data-pcard]')).toHaveLength(0);

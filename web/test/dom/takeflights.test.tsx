@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TableScreen } from '../../src/components/TableScreen.tsx';
 import { setLocale } from '../../src/i18n/index.ts';
@@ -272,7 +272,7 @@ describe('Lentävät kortit', () => {
       const h = makeHarness();
       await open(h);
       h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'trail', player: 1, card: '2C' }] } as never);
-      expect(flights()).toHaveLength(2); // näyttö lyöjän paikalla + lento pöytään
+      expect(flights()).toHaveLength(1); // yksi ja sama kortti: paikalta suurena pöytään
       expect(flights()[0].closest('.flight-layer')).toHaveAttribute('aria-hidden', 'true');
       expect(css).toMatch(/\.flight-layer \{[^}]*pointer-events: none/);
       expect(css).not.toMatch(/prefers-reduced-motion: reduce\) \{[^@]*\.flight-layer[^{]*\{ display: none/);
@@ -359,7 +359,7 @@ describe('Lentävät kortit', () => {
         await open(h, kasinoView({ legalMoves: FOUR }));
         expect(fourGroup()).not.toBeNull();
         h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'trail', player: 1, card: '2C' }] } as never);
-        expect(flights()).toHaveLength(2);
+        expect(flights()).toHaveLength(1);
         expect(fourGroup()).toBeNull();
         expect(screen.queryByRole('button', { name: 'Kaada' })).toBeNull();
         act(() => void vi.advanceTimersByTime(1500));
@@ -370,12 +370,16 @@ describe('Lentävät kortit', () => {
       }
     });
 
-    it('prefers-reduced-motion: napit heti', async () => {
+    it('prefers-reduced-motion: ei lentoja, mutta lyöty kortti näkyy hetken suurena ja napit tulevat sen jälkeen', async () => {
       vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
       const h = makeHarness();
       await open(h, kasinoView({ legalMoves: FOUR }));
       h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'trail', player: 1, card: '2C' }] } as never);
-      expect(fourGroup()).not.toBeNull();
+      // Vain lyöjän paikan päällä näytettävä suurennus (ei laskeutumislentoa); pysähdyksen jälkeen napit.
+      const live = [...document.querySelectorAll('[data-testid="flight"]')];
+      expect(live).toHaveLength(1);
+      expect(live[0]).toHaveClass('showcase');
+      await waitFor(() => expect(fourGroup()).not.toBeNull(), { timeout: 2000 });
     });
   });
 });

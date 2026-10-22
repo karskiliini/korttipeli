@@ -127,6 +127,7 @@ fieldset { border: 1px solid #3c5d4a; border-radius: 8px; margin: 10px 0; }
 .captured-pile { position: absolute; top: 16px; width: calc(var(--card-mini) + 14px); height: calc(var(--card-mini) * 1.4 + 14px); pointer-events: none; }
 .captured-pile.left { right: calc(50% + 38px); }
 .captured-pile.right { left: calc(50% + 38px); }
+.captured-pile.above { top: auto; bottom: calc(100% - 6px); left: calc(50% - (var(--card-mini) + 14px) / 2); }
 .captured-cards { width: 100%; height: 100%; }
 .captured-cards > .captured-card { position: absolute; transform-origin: 50% 50%; filter: drop-shadow(0 1px 1px #0008); }
 @media (prefers-reduced-motion: reduce) {

@@ -188,7 +188,10 @@ describe('TableScreen', () => {
       expect(flights).toHaveLength(1);
       expect(flights[0]).toHaveClass('flip');
       expect(flights[0]).toHaveAttribute('data-card', '4S');
-      expect(flights[0].style.transform).toBe('translate(40px, 200px) scale(1)');
+      // Heitetyn (kierretyn) kortin mitattu rajaruutu palautetaan kortin omaan kokoon, joten keskipiste (70, 242) pysyy: ±1 px.
+      const m = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(flights[0].style.transform);
+      expect(Number(m?.[1])).toBeCloseTo(40, -0.5);
+      expect(Number(m?.[2])).toBeCloseTo(200, -0.5);
       expect([...flights[0].querySelectorAll('img')].map((img) => img.getAttribute('src'))).toEqual([
         '/cards/standard/4S.svg', '/cards/standard/back.svg',
       ]);

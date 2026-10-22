@@ -46,8 +46,13 @@ export interface Flight {
   capturePhase?: 'played' | 'group' | 'collect';
   /** Alkaa kuvapuoli ylöspäin ja kääntyy selkäpuolelle lennon alussa (tikin keräys kääntöpakkaan). */
   flipToBack?: true;
-  /** Lyöjän paikan päällä näytettävä suurennettu vaihe. */
-  showcase?: true;
+  /**
+   * Väliasema (muun pelaajan lyönti, SPEC 22.10.): sama kortti lentää lähteestä (kääntyy näkyviin) lyöjän paikan päälle,
+   * kasvaa isoksi, pysähtyy hetkeksi ja jatkaa kohteeseen pienentyen. Ei erillistä suurennettua kopiota.
+   */
+  /** Reduce Motion: kortti näytetään vain väliasemassa (useFlights asettaa). */
+  still?: true;
+  via?: { at: Anchor; offset: { x: number; y: number }; scale: number; inMs: number; holdMs: number };
   /** Mittakaava lennon alussa ja lopussa (oletus 1 ja 0,85). */
   fromScale?: number;
   toScale?: number;
@@ -84,13 +89,15 @@ export const TRICK_PAUSE_MS = 650;
 /** Lyöjän paikan päällä näytettävä suurennus: sisäänlento, pysähdys (oma / muu) ja mittakaava. */
 export const SHOW_IN_MS = 260;
 export const SHOW_HOLD_MS = 450;
-export const SHOW_HOLD_OWN_MS = 220;
+/** Oma lyönti: suora lento kädestä pinoon. */
+export const OWN_PLAY_MS = 480;
 export const SHOW_SCALE = 1.4;
 const SHOW_OUT_MS = 420;
 const SHOW_SPREAD = 26;
 /** Valepaskan epäilyssä paljastettujen korttien näkymisaika. */
 export const REVEAL_SHOW_MS = 900;
-const INITIAL_PER_SEAT = 8;
+/** Aloitusjaossa animoitavien korttien enimmäismäärä paikkaa (ja pinoa) kohti; sitä suuremmat kädet ovat poikkeuksia. */
+const MAX_DEAL = 13;
 const INITIAL_GAP = 40;
 
 const int = (v: unknown): number | undefined => (typeof v === 'number' && Number.isInteger(v) ? v : undefined);
@@ -167,19 +174,29 @@ class Builder {
     return { k: 'card', card, fallback: pileAt(pile), slot };
   }
   /**
-   * Lyönti: lähde -> lyöjän paikan päälle (suurempana, pysähdys) -> pino. `items` = kortit (null = selkäpuoli).
-   * Oma lyönti pysähtyy lyhyemmin.
+   * Lyönti: muun pelaajan kortti lentää yhtenä lentona lähteestä lyöjän paikan päälle (suurena, pysähdys) ja pinoon. `items` = kortit (null = selkäpuoli).
+   * Oma lyönti lentää suoraan pinoon ilman suurennettua välikopiota.
    */
   play(p: number, items: { card: string | null; from: Anchor }[], pile: string): void {
     const own = p === this.ctx.mySeat;
-    const hold = own ? SHOW_HOLD_OWN_MS : SHOW_HOLD_MS;
+    if (own) {
+      // Oma lyönti: vain yksi kortti kerrallaan näkyviin, suoraan kädestä pinoon (ei suurennettua kopiota paikan päälle; SPEC 22.10.).
+      items.forEach((it, i) => {
+        this.addAt(it.card, it.from, this.land(it.card, pile), i * CARD_GAP, { duration: OWN_PLAY_MS });
+      });
+      this.inEvent += items.length;
+      return;
+    }
     const n = items.length;
     const show: Anchor = { k: 'seatShow', seat: p };
     items.forEach((it, i) => {
       const off = { x: (i - (n - 1) / 2) * SHOW_SPREAD, y: 0 };
-      const at = i * CARD_GAP;
-      this.addAt(it.card, it.from, show, at, { duration: SHOW_IN_MS, linger: hold, toOffset: off, toScale: SHOW_SCALE, showcase: true, noArrival: true });
-      this.addAt(it.card, show, this.land(it.card, pile), at + SHOW_IN_MS + hold, { duration: SHOW_OUT_MS, fromOffset: off, fromScale: SHOW_SCALE });
+      const via = { at: show, offset: off, scale: SHOW_SCALE, inMs: SHOW_IN_MS, holdMs: SHOW_HOLD_MS };
+      this.addAt(it.card, it.from, this.land(it.card, pile), i * CARD_GAP, {
+        duration: SHOW_IN_MS + SHOW_HOLD_MS + SHOW_OUT_MS,
+        via,
+        ...(it.card ? { flip: true as const } : {}),
+      });
     });
     this.inEvent += n;
   }
@@ -195,7 +212,7 @@ class Builder {
     });
     // Tikkiin juuri laskeutunut kortti pysyy näkyvissä siihen asti, kun sen oma keräyskopio lähtee liikkeelle.
     for (const f of this.flights.slice(0, earlier)) {
-      if (f.to.k === 'card' && f.to.fallback.k === 'pile' && f.to.fallback.id === pile && f.card !== null && !f.showcase) {
+      if (f.to.k === 'card' && f.to.fallback.k === 'pile' && f.to.fallback.id === pile && f.card !== null) {
         const start = startOf.get(f.card);
         if (start === undefined) continue;
         const end = f.delay + (f.defer ?? 0) + (f.duration ?? CARD_FLIGHT_MS) + (f.linger ?? 0);
@@ -618,22 +635,74 @@ export function deriveFlights(events: readonly GameEvent[], ctx: FlightCtx): Der
   return { flights: b.flights, pulses: [...pulses], intoSeat: b.intoSeat };
 }
 
-/** Paskahousun aloitusjako: viisi selkäkorttia poistoon, sitten kädet paikoille. */
-function paskahousuDeal(view: BaseView): Flight[] {
-  const removed = view.piles.find((p) => p.id === 'removed')?.count ?? 0;
-  if (removed !== 5) return [];
+/** Oma käsi näkymästä (`players[mySeat].hand`; varalla ylätason `hand`). Muiden korttien identiteettiä ei tiedetä. */
+function ownHand(view: BaseView, mySeat: number | null): string[] {
+  const fromPlayer = mySeat !== null ? (view.players[mySeat] as { hand?: unknown } | undefined)?.hand : undefined;
+  const raw = Array.isArray(fromPlayer) ? fromPlayer : (view as { hand?: unknown }).hand;
+  return Array.isArray(raw) ? raw.filter(isCardStr) : [];
+}
+
+/** Käsien jako kierroksittain (yksi kortti kerrallaan jokaiselle paikalle). Oma käsi kuvapuoli ylöspäin, muut selkäpuolina. */
+function dealHands(view: BaseView, mySeat: number | null, start: number): { flights: Flight[]; end: number } {
   const out: Flight[] = [];
-  for (let i = 0; i < 5; i++) out.push({ card: null, from: { k: 'deck' }, to: pileAt('removed'), delay: i * CARD_GAP });
-  let cursor = (5 - 1) * CARD_GAP + CARD_FLIGHT_MS + EVENT_SETTLE_MS;
-  const maxHand = Math.max(0, ...view.players.map((p) => p.handCount));
-  for (let round = 0; round < Math.min(maxHand, MAX_BACKS); round++) {
+  let cursor = start;
+  const mine = ownHand(view, mySeat);
+  const rounds = Math.min(MAX_DEAL, Math.max(0, ...view.players.map((p) => p.handCount)));
+  for (let round = 0; round < rounds; round++) {
     for (let seat = 0; seat < view.players.length; seat++) {
-      if (view.players[seat].handCount > round) {
-        out.push({ card: null, from: { k: 'deck' }, to: seatAt(seat), delay: cursor });
-        cursor += CARD_GAP;
+      if (view.players[seat].handCount <= round) continue;
+      const card = seat === mySeat ? (mine[round] ?? null) : null;
+      out.push({ card, from: { k: 'deck' }, to: seatAt(seat), delay: cursor, ...(card ? { flip: true as const } : {}) });
+      cursor += INITIAL_GAP;
+    }
+  }
+  return { flights: out, end: cursor };
+}
+
+/** Paskahousun alkutilanne: pino tyhjä, poistopakassa vain ennen jakoa poistetut (0 tai 5) ja kaikilla yhtä monta korttia. Kesken pelin avattu pöytä ei jaa uudelleen. */
+function paskahousuPristine(view: BaseView): boolean {
+  const removed = view.piles.find((p) => p.id === 'removed')?.count ?? 0;
+  const pile = view.piles.find((p) => p.id === 'pile')?.count ?? 0;
+  const first = view.players[0]?.handCount ?? 0;
+  return pile === 0 && (removed === 0 || removed === 5) && view.players.every((p) => p.handCount === first);
+}
+
+/**
+ * Paskahousun aloitusjako: poistoon menevät kortit, piilokortit, avoimet pöytäkortit ja lopuksi kädet paikoille.
+ * Jokainen kortti ilmestyy kohteeseensa vasta kun sen lento saapuu.
+ */
+function paskahousuDeal(view: BaseView, mySeat: number | null): Flight[] {
+  const out: Flight[] = [];
+  let cursor = 0;
+  const removed = Math.min(view.piles.find((p) => p.id === 'removed')?.count ?? 0, MAX_BACKS * 2);
+  for (let i = 0; i < removed; i++) {
+    out.push({ card: null, from: { k: 'deck' }, to: pileAt('removed'), delay: cursor });
+    cursor += CARD_GAP;
+  }
+  if (removed > 0) cursor += CARD_FLIGHT_MS + EVENT_SETTLE_MS - CARD_GAP;
+  const n = view.players.length;
+  const hiddenOf = (s: number): number => view.piles.find((p) => p.id === `hidden-${s}`)?.count ?? 0;
+  const tableOf = (s: number): string[] => view.piles.find((p) => p.id === `table-${s}`)?.cards ?? [];
+  const hiddenRounds = Math.min(MAX_DEAL, Math.max(0, ...Array.from({ length: n }, (_, s) => hiddenOf(s))));
+  for (let r = 0; r < hiddenRounds; r++) {
+    for (let s = 0; s < n; s++) {
+      if (hiddenOf(s) > r) {
+        out.push({ card: null, from: { k: 'deck' }, to: pileAt(`hidden-${s}`), delay: cursor });
+        cursor += INITIAL_GAP;
       }
     }
   }
+  const tableRounds = Math.min(MAX_DEAL, Math.max(0, ...Array.from({ length: n }, (_, s) => tableOf(s).length)));
+  for (let r = 0; r < tableRounds; r++) {
+    for (let s = 0; s < n; s++) {
+      const c = tableOf(s)[r];
+      if (c !== undefined) {
+        out.push({ card: c, from: { k: 'deck' }, to: { k: 'card', card: c, fallback: pileAt(`table-${s}`) }, delay: cursor, flip: true });
+        cursor += INITIAL_GAP;
+      }
+    }
+  }
+  out.push(...dealHands(view, mySeat, cursor).flights);
   return out;
 }
 
@@ -644,7 +713,7 @@ function paskahousuDeal(view: BaseView): Flight[] {
  */
 export function initialDealFlights(view: BaseView, game: string, mySeat: number | null = null): Flight[] {
   if (view.phase === 'finished') return [];
-  if (game === 'paskahousu') return paskahousuDeal(view);
+  if (game === 'paskahousu') return paskahousuPristine(view) ? paskahousuDeal(view, mySeat) : [];
   const out: Flight[] = [];
   let cursor = 0;
   const table = view.piles.find((p) => p.id === 'table');
@@ -653,17 +722,7 @@ export function initialDealFlights(view: BaseView, game: string, mySeat: number 
     cursor += INITIAL_GAP;
   }
   if (out.length > 0) cursor += CARD_FLIGHT_MS / 2;
-  const own = (view as { hand?: unknown }).hand;
-  const myCards = Array.isArray(own) ? own.filter(isCardStr) : [];
-  const rounds = Math.min(INITIAL_PER_SEAT, Math.max(0, ...view.players.map((p) => p.handCount)));
-  for (let round = 0; round < rounds; round++) {
-    for (let seat = 0; seat < view.players.length; seat++) {
-      if (view.players[seat].handCount <= round) continue;
-      const card = seat === mySeat ? (myCards[round] ?? null) : null;
-      out.push({ card, from: { k: 'deck' }, to: seatAt(seat), delay: cursor, ...(card ? { flip: true as const } : {}) });
-      cursor += INITIAL_GAP;
-    }
-  }
+  out.push(...dealHands(view, mySeat, cursor).flights);
   return out;
 }
 
@@ -679,12 +738,12 @@ export function handGrowthFlights(prev: BaseView | null, next: BaseView, mySeat:
     const before = prev.players[seat]?.handCount;
     if (before === undefined) return;
     const grown = pv.handCount - before - (explained[seat] ?? 0);
-    if (grown <= 0 || grown > 12) return;
-    grownBy.set(seat, Math.min(grown, MAX_BACKS));
+    if (grown <= 0 || grown > MAX_DEAL) return;
+    grownBy.set(seat, grown);
   });
   // Kierroksittain: yksi kortti kerrallaan jokaiselle paikalle (kuten oikea jako).
   const out: Flight[] = [];
-  for (let round = 0; round < MAX_BACKS; round++) {
+  for (let round = 0; round < MAX_DEAL; round++) {
     for (const [seat, n] of grownBy) {
       if (n > round) out.push({ card: null, from: { k: 'deck' }, to: seatAt(seat), delay: out.length * CARD_GAP });
     }

@@ -3,10 +3,14 @@ import type { KeyboardEvent } from 'react';
 import type { LabeledMove, PileView } from '@korttipeli/engine';
 import type { ChatLine, TableSession } from '../state/reducer.ts';
 import { eventLines } from '../game/eventText.ts';
-import { autoAcceptHint, showAutoAcceptHint, displayOrder, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, spreadScale, statusLine, timerProgress, timerText } from '../game/layout.ts';
+import { autoAcceptHint, showAutoAcceptHint, capturedSide, displayOrder, trickPileSeat, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, spreadScale, statusLine, timerProgress, timerText } from '../game/layout.ts';
 import type { SeatDisplay } from '../game/layout.ts';
 import { swipeAdd, swipeEnabled, swipeFinish } from '../game/swipe.ts';
 import { toggleHandSelection, automaticCapture, casinoQuickMove, deckMove, fourChoice, hasCardMoves, isDimmed, isFourChoiceMove, moveButtons, pickUpMove, sortHandRedTwos, playableTableCards, quickPlayMove, takeOptions, tryRedKingMove, uniqueIds } from '../game/moves.ts';
+import { EMPTY_OWNERS, advanceOwners, pileSeat } from '../game/trickPiles.ts';
+import type { OwnerState } from '../game/trickPiles.ts';
+import { isThrowPile, pileThrows, playersOfCards, seatDirection } from '../game/throw.ts';
+import type { PlacedThrow } from '../game/throw.ts';
 import { DEAL_SUMMARY_DELAY_MS, shownCount, useFlights } from '../game/useFlights.ts';
 import { FlightLayer } from './FlightLayer.tsx';
 import { TakeOptions } from './TakeOptions.tsx';
@@ -93,8 +97,8 @@ function ReactionProp({ avatarId, kind }: { avatarId: string | null | undefined;
   return <span className={`react-prop${cr.motion === 'rise' ? ' rise' : ''}`} aria-hidden="true">{content}</span>;
 }
 
-function Seat(props: { seat: SeatDisplay; slot: number; deadline: string | null; totalMs: number; now: number; left: number; top: number; scale: number; fourColor: boolean; captured?: PileView; reaction?: { kind: ReactionKind; n: number }; rejection?: RedKingAnim; pulse?: number }) {
-  const { seat, slot, deadline, totalMs, now, left, top, scale, fourColor, captured, reaction, rejection, pulse } = props;
+function Seat(props: { seat: SeatDisplay; slot: number; deadline: string | null; totalMs: number; now: number; left: number; top: number; scale: number; fourColor: boolean; captured?: PileView; capturedRk?: RedKingAnim; finnish?: boolean; reaction?: { kind: ReactionKind; n: number }; rejection?: RedKingAnim; pulse?: number }) {
+  const { seat, slot, deadline, totalMs, now, left, top, scale, fourColor, captured, capturedRk, finnish, reaction, rejection, pulse } = props;
   const { t } = useI18n();
   const rem = seat.isActive ? remainingMs(deadline, now) : null;
   const progress = rem !== null ? timerProgress(rem, totalMs) : 1;
@@ -133,7 +137,7 @@ function Seat(props: { seat: SeatDisplay; slot: number; deadline: string | null;
           ))}
         </div>
       )}
-      {captured && <CapturedPileStack pile={captured} fourColor={fourColor} side={left > 50 || (left === 50 && slot === 0) ? 'left' : 'right'} />}
+      {captured && <CapturedPileStack pile={captured} fourColor={fourColor} finnish={finnish} rk={capturedRk} side={capturedSide(left, slot)} />}
     </div>
   );
 }
@@ -141,7 +145,7 @@ function Seat(props: { seat: SeatDisplay; slot: number; deadline: string | null;
 /** Pinon näkyvä korttimäärä pelinaikaisessa pino-näkymässä (päällimmäiset); `all` näyttää kaikki. */
 const PILE_VIEW_LIMIT = 8;
 
-function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all, spread, hideCount, onPickUp, onDeck }: { pile: PileView; finnish: boolean; fourColor: boolean; rk?: { anim: RedKingAnim; flip: boolean }; pick?: { playable: Set<string>; selected: number[]; toggle: (i: number) => void }; take?: Set<string>; hidden?: ReadonlySet<string>; all?: boolean; spread?: boolean; hideCount?: boolean; onPickUp?: () => void; onDeck?: () => void }) {
+function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all, spread, hideCount, throws, onPickUp, onDeck }: { pile: PileView; finnish: boolean; fourColor: boolean; rk?: { anim: RedKingAnim; flip: boolean }; pick?: { playable: Set<string>; selected: number[]; toggle: (i: number) => void }; take?: Set<string>; hidden?: ReadonlySet<string>; all?: boolean; spread?: boolean; hideCount?: boolean; throws?: (shown: readonly string[], first: number) => PlacedThrow[]; onPickUp?: () => void; onDeck?: () => void }) {
   const { t } = useI18n();
   // Ottopakka (selkäpuoli ylös): kerrospino ilman korttimäärää. Näkyvät kortit (ramina: valttikortti) piirretään kuten ennen.
   if (isDeckPile(pile.id) && pile.cards.length === 0) {
@@ -155,6 +159,7 @@ function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all, spread, h
   const shown = all ? pile.cards : pile.cards.slice(-PILE_VIEW_LIMIT);
   // Yli 8 kortin pino tiivistyy samaan leveyteen kuin 8 kortin pino, jotta kaikki kortit mahtuvat.
   const compact = !spread && shown.length > PILE_VIEW_LIMIT;
+  const placed = throws && !spread ? throws(shown, pile.cards.length - shown.length) : null;
   const stepVar = compact ? `calc(var(--pile-step) * ${PILE_VIEW_LIMIT - 1} / ${shown.length - 1})` : undefined;
   return (
     <div className={`pile${rk && !rk.flip ? ' rk-glow' : ''}`} data-pile={pile.id}>
@@ -165,7 +170,7 @@ function Pile({ pile, finnish, fourColor, pick, rk, take, hidden, all, spread, h
         {shown.length === 0 && pile.count === 0 && <div className="pile-empty" />}
         {shown.length === 0 && pile.count > 0 && <CardView card={null} fourColor={fourColor} size="pile" />}
         {shown.map((c, i) => (
-          <span key={`${c}#${i}`} data-pcard={c} className={take ? (take.has(c) ? 'take-hi' : 'take-dim') : undefined} style={{ left: `calc(${i} * var(--pile-step))`, ...(hidden?.has(c) ? { visibility: 'hidden' as const } : {}) }}>
+          <span key={`${c}#${i}`} data-pcard={c} className={take ? (take.has(c) ? 'take-hi' : 'take-dim') : undefined} {...(placed?.[i] ? { 'data-rot': placed[i].rot.toFixed(2) } : {})} style={{ left: `calc(${i} * var(--pile-step))`, ...(placed?.[i] ? { transform: `translate(calc(var(--card-pile) * ${placed[i].dx.toFixed(3)}), calc(var(--card-pile) * ${placed[i].dy.toFixed(3)})) rotate(${placed[i].rot.toFixed(2)}deg)` } : {}), ...(hidden?.has(c) ? { visibility: 'hidden' as const } : {}) }}>
             {pick && pick.playable.has(c) ? (
               <CardView card={c} finnish={finnish} fourColor={fourColor} size="pile" selected={pick.selected.includes(i)} onClick={() => pick.toggle(i)} />
             ) : (
@@ -458,6 +463,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
   let latestDealNo: number | null = null;
   for (let i = (events?.length ?? 0) - 1; i >= 0 && latestDealNo === null; i--) latestDealNo = summaryOfEvent(events![i])?.dealNo ?? null;
   const result = session?.result ?? null;
+  const reactionTimers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
   const fire = (list: Reaction[]): void => {
     if (list.length === 0) return;
     setReactions((cur) => {
@@ -467,20 +473,6 @@ export function TableScreen({ tableId }: { tableId: string }) {
     });
   };
   useEffect(() => {
-    if (!events) return;
-    if (lastEvent.current === undefined) {
-      lastEvent.current = events[events.length - 1] ?? null; // pöydän avautuessa ei toisteta historiaa
-      return;
-    }
-    const prev = lastEvent.current;
-    lastEvent.current = events[events.length - 1] ?? null;
-    const fresh = eventsAfter(events, prev ?? null);
-    fire(reactionsForEvents(fresh));
-    const rejected = fresh.flatMap((e) => parseRedKingRejected(e) ?? []);
-    if (rejected.length > 0) startRk(rejected[rejected.length - 1]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events]);
-  useEffect(() => {
     if (result) fire(reactionsForResult(result));
   }, [result]);
   useEffect(() => {
@@ -489,7 +481,37 @@ export function TableScreen({ tableId }: { tableId: string }) {
     return () => clearTimeout(id);
   }, [reactions]);
 
-  const { flights, done: flightDone, pulses, hidden, pending, burn, reveal, removedBefore, sweep } = useFlights({ root: rootRef, game: base?.game ?? table?.gameType ?? '', events, view: base, mySeat, seq: session?.seq });
+  const { flights, done: flightDone, pulses, hidden, pending, burn, reveal, removedBefore, sweep, settleIn } = useFlights({ root: rootRef, game: base?.game ?? table?.gameType ?? '', events, view: base, mySeat, seq: session?.seq });
+
+  useEffect(() => {
+    if (!events) return;
+    if (lastEvent.current === undefined) {
+      lastEvent.current = events[events.length - 1] ?? null; // pöydän avautuessa ei toisteta historiaa
+      return;
+    }
+    const prev = lastEvent.current;
+    lastEvent.current = events[events.length - 1] ?? null;
+    const fresh = eventsAfter(events, prev ?? null);
+    // Avatar reagoi vasta kun lyöty kortti on laskeutunut (jonossa olevat lennot valmiit; SPEC 22.10., F22).
+    const reactions = reactionsForEvents(fresh);
+    const wait = settleIn();
+    if (wait > 0 && reactions.length > 0) {
+      const id = setTimeout(() => { reactionTimers.current.delete(id); fire(reactions); }, wait);
+      reactionTimers.current.add(id);
+    } else fire(reactions);
+    const rejected = fresh.flatMap((e) => parseRedKingRejected(e) ?? []);
+    if (rejected.length > 0) startRk(rejected[rejected.length - 1]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events]);
+  useEffect(() => {
+    const timers = reactionTimers.current;
+    return () => { for (const id of timers) clearTimeout(id); };
+  }, []);
+
+  const [ownerState, setOwnerState] = useState<OwnerState>(EMPTY_OWNERS);
+  const ownerNext = advanceOwners(ownerState, { game: base?.game ?? '', events, view: base });
+  if (ownerNext !== ownerState) setOwnerState(ownerNext);
+  const pileOwners = ownerNext.owners;
 
   // Vastustajan viuhka kasvaa vasta, kun lentävät kortit ovat perillä.
   const seats = pending.size === 0 ? seatsRaw : seatsRaw.map((x) => (pending.has(`seat:${x.index}`) ? { ...x, handCount: shownCount(x.handCount, pending, `seat:${x.index}`) } : x));
@@ -649,6 +671,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
     myTurn,
   };
 
+  const throwSeats = playersOfCards(events);
   const displayPile = (rawPile: PileView): PileView => burn && rawPile.id === 'pile'
     ? { ...rawPile, cards: burn.cards, count: burn.count }
     : reveal && rawPile.id === 'pile'
@@ -661,12 +684,14 @@ export function TableScreen({ tableId }: { tableId: string }) {
           : rawPile;
   const removedPile = base?.game === 'paskahousu' ? base.piles.find((pile) => pile.id === 'removed') : undefined;
   const capturedBySeat = new Map<number, PileView>();
-  if (isKasino && !finished) {
-    for (const pile of base?.piles ?? []) {
-      const match = /^taken-(\d+)$/.exec(pile.id);
-      if (match) capturedBySeat.set(Number(match[1]), displayPile(pile));
-    }
+  // Otto-/tikkipino on sen pelaajan luona, joka otti yksikölle ensimmäisen oton/tikin (pysyy jaon ajan); ennen sitä oletuspaikalla.
+  for (const pile of base?.piles ?? []) {
+    if (!base) break;
+    if (isCapturedPile(pile.id) && (!isKasino || finished)) continue;
+    const seat = pileSeat(base.game, pile.id, base.numPlayers, mySeat, pileOwners);
+    if (seat !== null) capturedBySeat.set(seat, displayPile(pile));
   }
+  const trickSeatOf = (pileId: string): number | null => (base ? trickPileSeat(base.game, pileId, base.numPlayers, mySeat) : null);
   const burnHistory = finished && base?.game === 'paskahousu' ? burnHistoryOf(session.result?.details) : null;
 
   return (
@@ -701,7 +726,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                     </div>
                   )}
                   <div className="piles">
-                    {base?.piles.filter((rawPile) => !(base.game === 'paskahousu' && rawPile.id === 'removed') && (finished || !isKasino || !isCapturedPile(rawPile.id))).map((rawPile) => {
+                    {base?.piles.filter((rawPile) => !(base.game === 'paskahousu' && rawPile.id === 'removed') && (finished || !isKasino || !isCapturedPile(rawPile.id)) && trickSeatOf(rawPile.id) === null).map((rawPile) => {
                       // Kaato: kaatokortit pidetään pinon päällä näkyvissä BURN_HOLD_MS ajan.
                       const p = displayPile(rawPile);
                       return (
@@ -716,6 +741,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                         pick={myTurn && p.id === myTablePile?.id ? { playable: playableTableCards(moves), selected: selectedTable, toggle: toggleTable } : undefined}
                         take={p.id === 'table' || p.id.startsWith('build-') ? takeHighlight : undefined}
                         hidden={hidden.get(p.id)}
+                        throws={base && isThrowPile(base.game, p.id) ? (shown, first) => pileThrows(shown, first, (c) => throwSeats.get(c) ?? null, (seat) => seatDirection(seat, count, mySeat)) : undefined}
                         spread={isKasino && p.id === 'table'}
                         all={finished || p.id === myTablePile?.id || (isKasino && (p.id === 'table' || p.id.startsWith('build-')))}
                       />
@@ -742,7 +768,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
             {seats.map((s) => {
               const slot = order.indexOf(s.index);
               const pos = seatPosition(slot < 0 ? 0 : slot, count);
-              return <Seat key={s.index} seat={s} slot={slot} deadline={deadline} totalMs={totalMs} now={now} left={pos.left} top={pos.top} scale={scale} fourColor={fourColor} captured={capturedBySeat.get(s.index)} reaction={reactions[s.index]} rejection={rk?.player === s.index ? rk : undefined} pulse={pulses[s.index]} />;
+              return <Seat key={s.index} seat={s} slot={slot} deadline={deadline} totalMs={totalMs} now={now} left={pos.left} top={pos.top} scale={scale} fourColor={fourColor} captured={capturedBySeat.get(s.index)} capturedRk={rk && rk.revealedTeam !== null && capturedBySeat.get(s.index)?.id === `won${rk.revealedTeam}` ? rk : undefined} finnish={finnish} reaction={reactions[s.index]} rejection={rk?.player === s.index ? rk : undefined} pulse={pulses[s.index]} />;
             })}
             {takeChoices && <TakeOptions choices={takeChoices} finnish={finnish} fourColor={fourColor} onPreview={setPreviewTake} onPlay={play} onEnter={() => hoverCard !== null && hoverOn(hoverCard)} onLeave={hoverOff} />}
           </div>

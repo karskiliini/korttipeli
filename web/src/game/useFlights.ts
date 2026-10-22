@@ -39,7 +39,10 @@ export interface ActiveFlight {
   cue?: string;
   capturePhase?: 'played' | 'group' | 'collect';
   flipToBack?: true;
-  showcase?: true;
+  /** Väliasema (lyöjän paikan päällä suurena): sijainti, mittakaava, sisäänlennon ja pysähdyksen kesto. */
+  via?: { rect: Rect; scale: number; inMs: number; holdMs: number };
+  /** Reduce Motion: ei lentoa, kortti näytetään vain väliasemassa suurena pysähdyksen ajan. */
+  still?: true;
   fromScale?: number;
   toScale?: number;
   latent?: true;
@@ -117,6 +120,8 @@ export interface FlightsApi {
   removedBefore: number | null;
   /** Kasino/laisto: näkyvä Mökki!-animaation tunniste. */
   sweep: number | null;
+  /** Millisekunteja, kunnes jonossa olevat lennot (ml. lyödyn kortin laskeutuminen) ovat valmiit; 0 = ei lentoja. */
+  settleIn: () => number;
 }
 
 export function useFlights(args: {
@@ -241,13 +246,15 @@ export function useFlights(args: {
     }
     const reducedMotion = prefersReducedMotion();
     if (reducedMotion) {
+      // Reduce Motion: lennot pois, mutta lyöty kortti näytetään silti hetken suurena (pysähdys säilyy; SPEC 22.10.).
       list = list
-        .filter((f) => f.capturePhase !== undefined)
+        .filter((f) => f.capturePhase !== undefined || f.via !== undefined)
         .map((f) => ({
           ...f,
           delay: Math.round(f.delay * 0.22),
           duration: Math.min(120, Math.round((f.duration ?? FLIGHT_MS) * 0.3)),
-          linger: Math.round((f.linger ?? 0) * 0.22),
+          linger: f.via ? f.via.holdMs : Math.round((f.linger ?? 0) * 0.22),
+          ...(f.via ? { still: true as const, flip: undefined } : {}),
         }));
       pulseSeats = [];
     }
@@ -261,6 +268,8 @@ export function useFlights(args: {
       const from = fromBase ? shifted(fromBase, f.fromOffset) : null;
       const to = toBase ? shifted(toBase, f.toOffset) : null;
       if (!from || !to) continue;
+      const viaBase = f.via ? lookup(f.via.at, mySeat, before, live) : null;
+      const via = f.via && viaBase ? { rect: shifted(viaBase, f.via.offset), scale: f.via.scale, inMs: f.via.inMs, holdMs: f.via.holdMs } : null;
       const target: Anchor = f.to.k === 'card' ? f.to.fallback : f.to;
       active.push({
         id: ++counter.current,
@@ -282,9 +291,10 @@ export function useFlights(args: {
         counted: viewChanged,
         ...(cardRef ? { cardRef } : {}),
         ...(f.flipToBack ? { flipToBack: true as const } : {}),
-        ...(f.showcase ? { showcase: true as const } : {}),
         ...(f.fromScale !== undefined ? { fromScale: f.fromScale } : {}),
         ...(f.toScale !== undefined ? { toScale: f.toScale } : {}),
+        ...(via ? { via } : {}),
+        ...(via && f.still ? { still: true as const } : {}),
         ...(f.latent ? { latent: true as const } : {}),
         ...(f.flip ? { flip: true as const } : {}),
         ...(f.emphasis ? { emphasis: true as const } : {}),
@@ -347,5 +357,6 @@ export function useFlights(args: {
     return byTarget;
   }, [flights]);
   const pending = useMemo(() => pendingArrivals(flights), [flights]);
-  return { flights, done, pulses, hidden, pending, burn, reveal, removedBefore, sweep };
+  const settleIn = useCallback((): number => Math.max(0, queueUntil.current - Date.now()), []);
+  return { flights, done, pulses, hidden, pending, burn, reveal, removedBefore, sweep, settleIn };
 }

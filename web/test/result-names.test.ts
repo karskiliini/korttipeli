@@ -15,7 +15,7 @@ describe('namedResultMsg: tulosotsikko pelaajien nimillä', () => {
     ['ramina', 'eng.ramina.result.win', { seat: 1, score: 100 }, 'Minä sai 100 pistettä ja voitti pelin', 'Minä reached 100 points and won the game'],
     ['ramina potti', 'eng.ramina.result.winPot', { seat: 3, score: 100, pot: 8 }, 'Liisa sai 100 pistettä ja voitti pelin (potti 8)', 'Liisa reached 100 points and won the game (pot 8)'],
     ['ristiseiska', 'eng.ristiseiska.result.win', { seat: 4 }, 'Botti 1 pääsi korteistaan eroon ensimmäisenä', 'Botti 1 got rid of their cards first'],
-    ['ristiseiska pisteet+ässä', 'eng.ristiseiska.result.winScored.ace', { seat: 2, totals: '1, 2', aceKey: 'eng.ristiseiska.ace.low' }, 'Pekka pääsi korteistaan eroon ensimmäisenä. Pisteet: 1, 2. Ässä: alimmaisena', 'Pekka got rid of their cards first. Scores: 1, 2. Ace: low'],
+    ['ristiseiska pisteet+ässä', 'eng.ristiseiska.result.winScored.ace', { seat: 2, totals: '1, 2', aceKey: 'eng.ristiseiska.ace.low' }, 'Pekka pääsi korteistaan eroon ensimmäisenä. Pisteet: 1, 2. Ässä: A = 1', 'Pekka got rid of their cards first. Scores: 1, 2. Ace: A = 1'],
     ['seiskanvaihto', 'eng.seiskanvaihto.result.win', { seat: 2 }, 'Pekka voitti', 'Pekka won'],
     ['seiskanvaihto pysähtyi yksi', 'eng.seiskanvaihto.result.stalled', { winnerSeats: '2', fewest: 3 }, 'Peli pysähtyi: vähiten kortteja (3) oli pelaajalla Pekka', 'The game stalled: Pekka had the fewest cards (3)'],
     ['seiskanvaihto pysähtyi monta', 'eng.seiskanvaihto.result.stalled', { winnerSeats: '1,3', fewest: 3 }, 'Peli pysähtyi: vähiten kortteja (3) oli pelaajalla Minä, Liisa', 'The game stalled: Minä, Liisa had the fewest cards (3)'],

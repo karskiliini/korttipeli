@@ -18,7 +18,7 @@ function Flying({ f, finnish, fourColor, onDone }: { f: ActiveFlight; finnish: b
   useEffect(() => {
     const el = ref.current;
     const finish = (): void => doneRef.current(f.id);
-    const at = (r: { cx: number; cy: number }, s: number): string => `translate(${r.cx - W / 2}px, ${r.cy - H / 2}px) scale(${s})`;
+    const at = (r: { cx: number; cy: number; rot?: number }, s: number): string => `translate(${r.cx - W / 2}px, ${r.cy - H / 2}px) scale(${s})${r.rot ? ` rotate(${r.rot}deg)` : ''}`;
     const s0 = f.fromScale ?? size.fromScale;
     const s1 = f.toScale ?? size.toScale;
     // Pysähdys (linger) kuuluu samaan animaatioon: kortti pysyy kohteessa näkyvissä, kunnes seuraava vaihe alkaa.
@@ -28,17 +28,34 @@ function Flying({ f, finnish, fourColor, onDone }: { f: ActiveFlight; finnish: b
     let flipAnim: Animation | undefined;
     if (el && typeof el.animate === 'function') {
       const frames: Keyframe[] = f.latent ? [{ transform: at(f.from, s0), opacity: 0, offset: 0 }, { transform: at(f.from, s0), opacity: 0.95, offset: 0.001 }] : [{ transform: at(f.from, s0), opacity: 0.95, offset: 0 }];
-      frames.push({ transform: at(f.to, s1), opacity: 1, offset: arrive * 0.9 });
-      if (f.linger > 0) frames.push({ transform: at(f.to, s1), opacity: 1, offset: 1 });
-      else frames.push({ transform: at(f.to, s1), opacity: 0, offset: 1 });
+      if (f.via && f.still) {
+        // Reduce Motion: ei lentoa; kortti on suurena lyöjän paikalla koko pysähdyksen ajan.
+        frames.length = 0;
+        const v = at(f.via.rect, f.via.scale);
+        frames.push({ transform: v, opacity: 0.95, offset: 0 }, { transform: v, opacity: 1, offset: 1 });
+      } else if (f.via) {
+        // Sama kortti: lähde -> väliasema (kasvaa, kääntyy näkyviin) -> pysähdys -> kohde (pienenee).
+        const tIn = f.via.inMs / total;
+        const tHold = (f.via.inMs + f.via.holdMs) / total;
+        const v = at(f.via.rect, f.via.scale);
+        frames.push({ transform: v, opacity: 1, offset: Math.min(tIn, 0.9) }, { transform: v, opacity: 1, offset: Math.min(tHold, 0.95) });
+      }
+      if (f.via && !f.still) {
+        frames.push({ transform: at(f.to, s1), opacity: 1, offset: 0.97 }, { transform: at(f.to, s1), opacity: f.linger > 0 ? 1 : 0, offset: 1 });
+      } else if (!f.via) {
+        frames.push({ transform: at(f.to, s1), opacity: 1, offset: arrive * 0.9 });
+        if (f.linger > 0) frames.push({ transform: at(f.to, s1), opacity: 1, offset: 1 });
+        else frames.push({ transform: at(f.to, s1), opacity: 0, offset: 1 });
+      }
       anim = el.animate(frames, { duration: total, delay: f.delay, easing: 'cubic-bezier(0.25, 0.8, 0.3, 1)', fill: 'both' });
       anim.onfinish = finish;
       // Käännös: selkäpuoli -> kuvapuoli (tai kuvapuoli -> selkäpuoli) lennon alkupuoliskolla.
       const flipEl = flipRef.current;
       if (flipEl && typeof flipEl.animate === 'function') {
+        const flipEnd = f.via ? f.via.inMs : f.duration * 0.6;
         const [a, b] = f.flipToBack ? ['rotateY(0deg)', 'rotateY(180deg)'] : ['rotateY(180deg)', 'rotateY(0deg)'];
         flipAnim = flipEl.animate(
-          [{ transform: a }, { transform: b, offset: Math.min(1, (f.duration * 0.6) / total) }, { transform: b }],
+          [{ transform: a }, { transform: b, offset: Math.min(1, flipEnd / total) }, { transform: b }],
           { duration: total, delay: f.delay, easing: 'ease-in-out', fill: 'both' },
         );
       }
@@ -57,9 +74,9 @@ function Flying({ f, finnish, fourColor, onDone }: { f: ActiveFlight; finnish: b
     };
     // Lento rakennetaan kerran; vain uudelleentähtäys (kohteen sijainti) käynnistää animaation uudelleen.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [f.id, f.to.cx, f.to.cy]);
-  const cls = `flying-card${f.flip || f.flipToBack ? ' flip' : ''}${f.emphasis ? ' capture-emphasis' : ''}${f.showcase ? ' showcase' : ''}`;
-  const style = { width: W, height: H, transform: `translate(${f.from.cx - W / 2}px, ${f.from.cy - H / 2}px) scale(${f.fromScale ?? size.fromScale})`, ...(f.latent ? { opacity: 0 } : {}) };
+  }, [f.id, f.to.cx, f.to.cy, f.to.rot]);
+  const cls = `flying-card${f.flip || f.flipToBack ? ' flip' : ''}${f.emphasis ? ' capture-emphasis' : ''}${f.via ? ' showcase' : ''}`;
+  const style = { width: W, height: H, transform: `translate(${f.from.cx - W / 2}px, ${f.from.cy - H / 2}px) scale(${f.fromScale ?? size.fromScale})${f.from.rot ? ` rotate(${f.from.rot}deg)` : ''}`, ...(f.latent ? { opacity: 0 } : {}) };
   if (f.flip || f.flipToBack) {
     return (
       <div ref={ref} className={cls} data-testid="flight" data-card={f.card ?? 'back'} data-phase={f.capturePhase} data-duration={f.duration} data-flip={f.flipToBack ? 'back' : 'front'} style={style}>

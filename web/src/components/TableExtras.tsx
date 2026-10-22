@@ -9,6 +9,8 @@ import { useSoundEnabled } from '../game/sound.ts';
 import { tMsg } from '../i18n/index.ts';
 import { useI18n } from '../i18n/react.ts';
 import { CardView } from './CardView.tsx';
+import { symbolLabel } from '../game/cards.ts';
+import type { RedKingAnim } from '../game/redking.ts';
 
 /** Kasinon/laiston pelaajakohtainen kääntöpakka. */
 export function isCapturedPile(id: string): boolean {
@@ -34,7 +36,8 @@ function scatter(seed: string, index: number): { x: number; y: number; degrees: 
  * Pelaajan vieressä oleva hieman hajanainen kääntöpakka. Myös tyhjä pino säilyttää lentoankkurin,
  * jotta ensimmäinen otto lentää oikean pelaajan luo.
  */
-export function CapturedPileStack({ pile, fourColor, side }: { pile: PileView; fourColor: boolean; side: 'left' | 'right' }) {
+export function CapturedPileStack({ pile, fourColor, side, finnish = false, rk }: { pile: PileView; fourColor: boolean; side: 'left' | 'right' | 'above'; finnish?: boolean; rk?: RedKingAnim }) {
+  const { t } = useI18n();
   const layers = capturedLayers(pile.count);
   return (
     <div className={`captured-pile ${side}`} data-pile={pile.id} aria-label={tMsg(pile.labelMsg, pile.label)}>
@@ -47,6 +50,11 @@ export function CapturedPileStack({ pile, fourColor, side }: { pile: PileView; f
             </span>
           );
         })}
+        {rk?.revealedCard && rk.phase !== 'reject' && (
+          <div className={`rk-flip rk-${rk.phase}`} key={`flip-${rk.n}`} data-testid="rk-revealed" aria-label={t('rk.revealedAria', { card: symbolLabel(rk.revealedCard) })}>
+            <CardView card={rk.revealedCard} finnish={finnish} fourColor={fourColor} size="pile" />
+          </div>
+        )}
       </div>
     </div>
   );

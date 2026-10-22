@@ -17,6 +17,34 @@ export function slotOf(seat: number, count: number, mySeat: number | null): numb
   return i < 0 ? 0 : i;
 }
 
+/**
+ * Tikkipelien tikkipino (Ristikontra won0/won1, Marjapussi taken0/1/2, Ramina won): paikka, jonka luona pino on.
+ * Paikka on kiinteä: riippuu vain pelistä, pinosta, pelaajamäärästä ja omasta paikasta, ei pöydän korttimäärästä
+ * eikä asettelusta (SPEC §10 Tikkipinot). Joukkueen pino on oman joukkueen jäsenen (itse) tai muuten joukkueen
+ * pienimmän paikan luona; null = pino ei ole tikkipino.
+ */
+export function trickPileSeat(game: string, pileId: string, numPlayers: number, mySeat: number | null): number | null {
+  const me = mySeat !== null && mySeat >= 0 && mySeat < numPlayers ? mySeat : null;
+  if (game === 'ramina') return pileId === 'won' ? (me ?? 0) : null;
+  const m = /^(won|taken)(\d+)$/.exec(pileId);
+  if (!m) return null;
+  if ((game === 'ristikontra' && m[1] !== 'won') || (game === 'marjapussi' && m[1] !== 'taken') || (game !== 'ristikontra' && game !== 'marjapussi')) return null;
+  const team = Number(m[2]);
+  const teams = game === 'marjapussi' && numPlayers !== 4 ? numPlayers : 2;
+  if (team >= teams) return null;
+  if (me !== null && me % teams === team) return me;
+  return team < numPlayers ? team : null;
+}
+
+/**
+ * Kääntö-/tikkipinon paikka paikan avatariin nähden. Ylä- ja alapaikalla (vaakasuunnassa keskellä) pino on avatarin
+ * vieressä; sivupaikoilla se on avatarin yläpuolella, jottei se mene kapealla näytöllä pöydän keskialueen päälle.
+ */
+export function capturedSide(left: number, slot: number): 'left' | 'right' | 'above' {
+  if (Math.abs(left - 50) > 15) return 'above';
+  return left > 50 || (left === 50 && slot === 0) ? 'left' : 'right';
+}
+
 /** Kulma radiaaneina: 0 = alhaalla, kasvaa myötäpäivään (alhaalta vasemmalle, ylös, oikealle). */
 export function angle(slot: number, count: number): number {
   return count > 0 ? (2 * Math.PI * slot) / count : 0;

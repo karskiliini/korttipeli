@@ -7,13 +7,25 @@ export interface Rect {
   cy: number;
   w: number;
   h: number;
+  /** Kortin kierto asteina (heitetty kortti pinossa); puuttuu = suora. */
+  rot?: number;
 }
 
 export type RectMap = Map<string, Rect>;
 
 function rectOf(el: Element): Rect {
   const r = el.getBoundingClientRect();
-  return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height };
+  const base = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height };
+  const rot = Number(el.getAttribute('data-rot'));
+  if (!el.hasAttribute('data-rot') || !Number.isFinite(rot) || rot === 0) return base;
+  // Kierretyn kortin rajaruutu on suurempi kuin kortti: palautetaan kortin oma koko (pienillä kulmilla käänteinen 2x2-ratkaisu).
+  const a = Math.abs((rot * Math.PI) / 180);
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const det = c * c - s * s;
+  const w = det > 0.2 ? (r.width * c - r.height * s) / det : r.width;
+  const h = det > 0.2 ? (r.height * c - r.width * s) / det : r.height;
+  return { ...base, w, h, rot };
 }
 
 export const DEFAULT_CARD_W = 46;
