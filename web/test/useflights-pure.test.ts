@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { MAX_ACTIVE, arrivalKey, mergeActive, pendingArrivals, shownCount } from '../src/game/useFlights.ts';
+import type { Flight } from '../src/game/flights.ts';
+
+const fl = (to: Flight['to'], over: Partial<Flight> = {}): Pick<Flight, 'to' | 'card' | 'noArrival' | 'capturePhase'> => ({ card: null, to, ...over });
+
+describe('F17: saapumislaskuri', () => {
+  it('arrivalKey: pino, muu paikka; oma paikka, poisto ja showcase eivät vaikuta määrään', () => {
+    expect(arrivalKey(fl({ k: 'pile', id: 'taken-1' }), 0)).toBe('taken-1');
+    expect(arrivalKey(fl({ k: 'card', card: '2C', fallback: { k: 'pile', id: 'table' } }), 0)).toBe('table');
+    expect(arrivalKey(fl({ k: 'seat', seat: 2 }), 0)).toBe('seat:2');
+    expect(arrivalKey(fl({ k: 'seat', seat: 0 }), 0)).toBeNull();
+    expect(arrivalKey(fl({ k: 'pile', id: 'removed' }), 0)).toBeNull();
+    expect(arrivalKey(fl({ k: 'seatShow', seat: 1 }, { noArrival: true }), 0)).toBeNull();
+    expect(arrivalKey(fl({ k: 'center' }), 0)).toBeNull();
+  });
+  it('pendingArrivals: vain näkymään kirjatut (counted) lennot; näytetty määrä = määrä - saapumatta', () => {
+    const p = pendingArrivals([
+      { arrival: 'taken-1', counted: true }, { arrival: 'taken-1', counted: true }, { arrival: 'taken-1', counted: true },
+      { arrival: 'taken-1', counted: false }, { arrival: null, counted: true },
+    ]);
+    expect(p.get('taken-1')).toBe(3);
+    expect(shownCount(5, p, 'taken-1')).toBe(2);
+    expect(shownCount(2, p, 'taken-1')).toBe(0);
+    expect(shownCount(7, p, 'muu')).toBe(7);
+  });
+});
+
+describe('F20: lentojono', () => {
+  it('rajan sisällä mikään lento ei katoa; ylityksessä pudotetaan vanhimmat', () => {
+    expect(MAX_ACTIVE).toBeGreaterThan(80);
+    const a = Array.from({ length: 100 }, (_, i) => i);
+    expect(mergeActive(a, [100, 101])).toHaveLength(102);
+    expect(mergeActive([1, 2, 3], [4, 5], 4)).toEqual([2, 3, 4, 5]);
+  });
+});

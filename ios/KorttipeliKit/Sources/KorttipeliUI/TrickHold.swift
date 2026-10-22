@@ -74,6 +74,12 @@ final class PileMemory {
         if snapshots.count > 12 { snapshots.removeFirst(snapshots.count - 12) }
     }
 
+    /// Uusi peli: vanhat tilat unohdetaan ja uuden pelin alkunäkymä on ainoa tunnettu tila.
+    func reset(to piles: [PileView], eventCount: Int) {
+        snapshots = []
+        record(piles, eventCount: eventCount)
+    }
+
     /// Viimeisin talletettu tila, jonka tapahtumalaskuri on enintään `eventCount` (= tila ennen sen jälkeisiä tapahtumia).
     func before(eventCount: Int) -> [String: [Card]] {
         snapshots.last { $0.events <= eventCount }?.piles ?? snapshots.first?.piles ?? [:]

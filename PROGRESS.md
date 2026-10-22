@@ -2005,7 +2005,8 @@ Päivitetty: 2026-10-22 12:50
   kuvasarjoilla. Tee tämä piilokortti-DEV-tilan jälkeen tai rinnakkain.
   **22.10. klo 13:05 kartoitus valmis (Opus):** `docs/animation-audit-2026-10-22.md`, 25 löydöstä (korkea 5, keski 7+1 epävarma,
   matala 7+5 epävarmaa). Työpaketit: A engine (ramina tikin kortit + vaihdon nosto, marjapussin tiimi tikkitapahtumaan) → web B+C
-  ja iOS D+E rinnakkain → kuvasarjatarkistus. Tila: A käynnissä.
+  ja iOS D+E rinnakkain → kuvasarjatarkistus. Tila: A valmis (1321b3f). B–E osittain tehty ja automaattisesti commitoitu
+  (9096e64, edellisen ajon keskeneräinen työ, tarkistamatta); 22.10. klo 13:20 jatkettu: web B+C ja iOS D+E aliagenteille (sonnet).
 - Codexin hiekkalaatikko (workspace-write) estää porttien avauksen, Chromiumin ja git-commitin → livetarkistukset Claude-aliagentille, commitit orkestroija.
 - iOS `testSwipeSelect` ajettu 15.10. klo 18:56 (iPhone 17 Pro): läpi, kaksi 7:ää korostuu liukuman aikana ja lyödään pinoon (/tmp/kps/sw).
 - **Paskahousu: kuvakortit vasta 7:n päälle + lyönti pakasta aina (15.10. klo 16:40, ed823b6):** `minRankForFaceCards` oletus 7

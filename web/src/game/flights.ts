@@ -185,14 +185,19 @@ class Builder {
   }
   /** Tikin keräys: tauko, kortit kääntyvät nurin ja liukuvat kohteeseen. Tämän erän tikkiin lyödyt kortit pysyvät näkyvissä keräykseen asti. */
   collect(cards: readonly string[], pile: string, to: Anchor): void {
-    const start = this.eventStart + TRICK_PAUSE_MS;
     const earlier = this.flights.length;
+    const startOf = new Map<string, number>();
     cards.forEach((c, i) => {
       const lands = this.landed.get(pile)?.has(c) === true;
-      this.addAt(c, this.at(c, pile), to, TRICK_PAUSE_MS + i * CARD_GAP, { flipToBack: true, ...(lands ? { latent: true as const } : {}) });
+      const at = TRICK_PAUSE_MS + i * CARD_GAP;
+      startOf.set(c, this.eventStart + at);
+      this.addAt(c, this.at(c, pile), to, at, { flipToBack: true, ...(lands ? { latent: true as const } : {}) });
     });
+    // Tikkiin juuri laskeutunut kortti pysyy näkyvissä siihen asti, kun sen oma keräyskopio lähtee liikkeelle.
     for (const f of this.flights.slice(0, earlier)) {
-      if (f.to.k === 'card' && f.to.fallback.k === 'pile' && f.to.fallback.id === pile && f.card !== null && cards.includes(f.card) && !f.showcase) {
+      if (f.to.k === 'card' && f.to.fallback.k === 'pile' && f.to.fallback.id === pile && f.card !== null && !f.showcase) {
+        const start = startOf.get(f.card);
+        if (start === undefined) continue;
         const end = f.delay + (f.defer ?? 0) + (f.duration ?? CARD_FLIGHT_MS) + (f.linger ?? 0);
         if (start > end) f.linger = (f.linger ?? 0) + (start - end);
       }

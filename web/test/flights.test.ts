@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BaseView, GameEvent } from '@korttipeli/engine';
-import { CARD_FLIGHT_MS, deriveFlights, handGrowthFlights, initialDealFlights } from '../src/game/flights.ts';
+import { CARD_FLIGHT_MS, SHOW_HOLD_MS, SHOW_HOLD_OWN_MS, TRICK_PAUSE_MS, deriveFlights, handGrowthFlights, initialDealFlights } from '../src/game/flights.ts';
 import type { Flight, FlightCtx } from '../src/game/flights.ts';
 import { lookup } from '../src/game/flightDom.ts';
 import { automaticCapture, takeOf, takeOptions } from '../src/game/moves.ts';
@@ -190,6 +190,204 @@ describe('deriveFlights: muut pelit', () => {
   });
 });
 
+const endOf = (f: Flight): number => f.delay + (f.defer ?? 0) + (f.duration ?? CARD_FLIGHT_MS) + (f.linger ?? 0);
+
+/** Viimeisen lyöntilennon luonnollinen loppu (ilman keräystä odottavaa lisälingeriä). */
+const lastLanding = (fs: Flight[]): number => Math.max(...fs.filter((f) => !f.flipToBack).map((f) => f.delay + (f.duration ?? CARD_FLIGHT_MS) + (f.showcase ? (f.linger ?? 0) : 0)));
+
+describe('F1: tikin keräys (tauko + käännös nurin)', () => {
+  const piles = ['deck', 'trick', 'won0', 'won1'];
+  const events: GameEvent[] = [
+    { type: 'play', player: 3, card: 'KS' },
+    { type: 'trickWon', player: 3, team: 1, cards: ['QS', 'JS', 'TS', 'KS'], points: 5 },
+  ];
+  it('ristikontra: keräyslennot alkavat vasta viimeisen lyönnin lopun + TRICK_PAUSE_MS jälkeen, kääntyvät nurin ja menevät won1:een', () => {
+    const d = derive('ristikontra', events, { pileIds: piles });
+    const collect = d.flights.filter((f) => f.flipToBack);
+    expect(collect).toHaveLength(4);
+    const playEnd = lastLanding(d.flights);
+    expect(collect.every((f) => f.delay >= playEnd + TRICK_PAUSE_MS)).toBe(true);
+    expect(collect.every((f) => f.to.k === 'pile' && f.to.id === 'won1')).toBe(true);
+  });
+  it('tämän erän tikkiin lyödyt kortit pysyvät näkyvissä keräykseen asti ja keräyskopio on latent', () => {
+    const d = derive('ristikontra', events, { pileIds: piles });
+    const land = d.flights.find((f) => f.card === 'KS' && !f.showcase && !f.flipToBack)!;
+    const col = d.flights.find((f) => f.card === 'KS' && f.flipToBack)!;
+    expect(endOf(land)).toBeGreaterThanOrEqual(col.delay);
+    expect(col.latent).toBe(true);
+  });
+  it('vanha edellisen näkymän tikin kortti (ei lyöty tässä erässä) ei ole latent', () => {
+    const d = derive('ristikontra', [{ type: 'trickWon', player: 1, team: 0, cards: ['QS'] }], { pileIds: piles });
+    expect(d.flights[0]).toMatchObject({ flipToBack: true, to: { k: 'pile', id: 'won0' }, delay: TRICK_PAUSE_MS });
+    expect(d.flights[0].latent).toBeUndefined();
+  });
+  it('marjapussi: tikki 4p -> taken{w%2}, 3p -> taken{w}, team-kenttä ensisijainen; tauko ja käännös', () => {
+    const four = derive('marjapussi', [{ type: 'trick', winner: 3, cards: ['AH', '9H'] }], { numPlayers: 4, pileIds: ['trick', 'taken0', 'taken1'] });
+    expect(four.flights.every((f) => f.flipToBack === true && f.delay >= TRICK_PAUSE_MS && f.to.k === 'pile' && f.to.id === 'taken1')).toBe(true);
+    const three = derive('marjapussi', [{ type: 'trick', winner: 2, cards: ['AH', '9H'] }], { numPlayers: 3, pileIds: ['trick', 'taken0', 'taken1', 'taken2'] });
+    expect(three.flights.map((f) => f.to)).toEqual([{ k: 'pile', id: 'taken2' }, { k: 'pile', id: 'taken2' }]);
+    const withTeam = derive('marjapussi', [{ type: 'trick', winner: 2, team: 1, cards: ['AH'] }], { numPlayers: 4, pileIds: ['trick', 'taken0', 'taken1'] });
+    expect(withTeam.flights[0].to).toEqual({ k: 'pile', id: 'taken1' });
+  });
+});
+
+describe('F2: lyöjän paikan suurennusvaihe', () => {
+  it('muun pelaajan lyönti: paikka -> seatShow (linger) -> pino', () => {
+    const d = derive('ristikontra', [{ type: 'play', player: 1, card: 'QS' }]);
+    expect(d.flights).toHaveLength(2);
+    const [a, b] = d.flights;
+    expect(a).toMatchObject({ from: { k: 'seat', seat: 1 }, to: { k: 'seatShow', seat: 1 }, showcase: true, noArrival: true });
+    expect(a.linger).toBe(SHOW_HOLD_MS);
+    expect(a.toScale).toBeGreaterThan(1);
+    expect(b).toMatchObject({ from: { k: 'seatShow', seat: 1 }, to: cardAt('QS', 'trick', 0) });
+    expect(b.fromScale).toBe(a.toScale);
+    expect(b.delay).toBe(endOf(a));
+  });
+  it('oma lyönti: lähde on käsikortti ja pysähdys lyhyempi', () => {
+    const d = derive('ristikontra', [{ type: 'play', player: 0, card: 'QS' }]);
+    expect(d.flights[0].from).toMatchObject({ k: 'card', card: 'QS' });
+    expect(d.flights[0].linger).toBe(SHOW_HOLD_OWN_MS);
+    expect(SHOW_HOLD_OWN_MS).toBeLessThan(SHOW_HOLD_MS);
+  });
+  it('seuraava tapahtuma alkaa vasta edellisen suurennuksen ja pinolennon jälkeen', () => {
+    const d = derive('ristikontra', [{ type: 'play', player: 1, card: 'QS' }, { type: 'play', player: 2, card: 'KS' }]);
+    const first = d.flights.filter((f) => f.card === 'QS');
+    const second = d.flights.filter((f) => f.card === 'KS');
+    expect(second[0].delay).toBeGreaterThanOrEqual(Math.max(...first.map(endOf)));
+  });
+  it('paskahousu: useampi kortti saman lyöjän paikalla rinnakkain, porrastettuna', () => {
+    const d = derive('paskahousu', [{ type: 'play', player: 1, cards: ['7H', '7S'] }]);
+    const shows = d.flights.filter((f) => f.showcase);
+    expect(shows).toHaveLength(2);
+    expect(shows[0].toOffset!.x).toBeLessThan(shows[1].toOffset!.x);
+    expect(shows[1].delay).toBeGreaterThan(shows[0].delay);
+  });
+});
+
+describe('F5: Ramina tikin keräys', () => {
+  const trick = ['AS', '9S', 'KS', '2S'];
+  it('trickWon.cards: kaikki 4 korttia voittajan paikalle, flipToBack', () => {
+    const d = derive('ramina', [{ type: 'play', player: 2, cards: ['2S'] }, { type: 'trickWon', player: 0, card: 'AS', cards: trick }], { mySeat: 1 });
+    const col = d.flights.filter((f) => f.flipToBack);
+    expect(col.map((f) => f.card)).toEqual(trick);
+    expect(col.every((f) => f.to.k === 'seat' && f.to.seat === 0)).toBe(true);
+    expect(Math.min(...col.map((f) => f.delay))).toBeGreaterThanOrEqual(lastLanding(d.flights) + TRICK_PAUSE_MS);
+  });
+  it('oma voitto: oma voittopino jos näkymässä, muuten oma paikka', () => {
+    const ev: GameEvent[] = [{ type: 'trickWon', player: 0, card: 'AS', cards: trick }];
+    expect(derive('ramina', ev, { mySeat: 0, pileIds: ['trick', 'won'] }).flights.every((f) => f.to.k === 'pile' && f.to.id === 'won')).toBe(true);
+    expect(derive('ramina', ev, { mySeat: 0, pileIds: ['trick'] }).flights.every((f) => f.to.k === 'seat' && f.to.seat === 0)).toBe(true);
+  });
+  it('vanha loki ilman cards-kenttää: edellisen näkymän tikki + tämän erän lyönti, ei kaksoiskappaleita', () => {
+    const prev = view([3, 3, 3], [{ id: 'trick', label: '', cards: ['AS', '9S', 'KS'], count: 3 }]);
+    const d = derive('ramina', [{ type: 'play', player: 2, cards: ['2S'] }, { type: 'trickWon', player: 0, card: 'AS' }], { prev, mySeat: 1 });
+    expect(d.flights.filter((f) => f.flipToBack).map((f) => f.card)).toEqual(['AS', '9S', 'KS', '2S']);
+  });
+});
+
+describe('F8: paskahousu, lyönti avoimesta pöytäkortista', () => {
+  const prev = view([3, 3, 3], [{ id: 'table-1', label: '', cards: ['9H', '4C'], count: 2 }]);
+  it('vastustajan lyönti lähtee hänen table-pinostaan, ei avatarista', () => {
+    const d = derive('paskahousu', [{ type: 'play', player: 1, cards: ['9H'] }], { prev, mySeat: 0 });
+    expect(d.flights[0].from).toEqual(cardAt('9H', 'table-1'));
+    expect(d.flights[1].to).toEqual(cardAt('9H', 'pile', 0));
+  });
+  it('korttia, joka ei ole pöytäpinossa, ei oteta pinosta (avatar)', () => {
+    const d = derive('paskahousu', [{ type: 'play', player: 1, cards: ['2D'] }], { prev, mySeat: 0 });
+    expect(d.flights[0].from).toEqual({ k: 'seat', seat: 1 });
+  });
+});
+
+describe('F11: kasino buildIncrease', () => {
+  it('korotettavaan rakennelmaan (onto), vaikka lyöjän omaa build-pinoa ei ole', () => {
+    const d = derive('kasino', [{ type: 'buildIncrease', player: 0, card: '5H', onto: 1 }], { pileIds: ['table', 'build-1'] });
+    expect(d.flights).toHaveLength(1);
+    expect(d.flights[0].to).toEqual({ k: 'pile', id: 'build-1' });
+  });
+  it('ilman onto-kenttää käytetään lyöjän rakennelmaa', () => {
+    const d = derive('kasino', [{ type: 'buildIncrease', player: 0, card: '5H' }], { pileIds: ['table', 'build-0'] });
+    expect(d.flights[0].to).toEqual({ k: 'pile', id: 'build-0' });
+  });
+});
+
+describe('F12: Ramina vaihto + julkinen drawCount', () => {
+  it('vaihto: n korttia seat -> discards ja n selkäkorttia pakasta vaihtajalle, ei omaa nostoa muille', () => {
+    const d = derive('ramina', [{ type: 'exchange', player: 1, count: 3 }, { type: 'drawCount', player: 1, count: 3 }], { mySeat: 0 });
+    const out = d.flights.filter((f) => f.to.k === 'pile' && f.to.id === 'discards');
+    const inn = d.flights.filter((f) => f.to.k === 'seat' && f.to.seat === 1);
+    expect(out).toHaveLength(3);
+    expect(out.every((f) => f.from.k === 'seat' && f.from.seat === 1 && f.card === null)).toBe(true);
+    expect(inn).toHaveLength(3);
+    expect(inn.every((f) => f.from.k === 'deck' && f.card === null)).toBe(true);
+    expect(Math.min(...inn.map((f) => f.delay))).toBeGreaterThanOrEqual(Math.max(...out.map(endOf)));
+    expect(d.intoSeat).toEqual({ 1: 3 });
+  });
+  it('oma vaihto: oma drawCount ei tuota lentoa (yksityinen draw tuo kuvat)', () => {
+    const d = derive('ramina', [{ type: 'exchange', player: 0, count: 2 }, { type: 'drawCount', player: 0, count: 2 }, { type: 'draw', player: 0, cards: ['5H', '6H'], visibleTo: [0] }], { mySeat: 0 });
+    expect(d.flights.filter((f) => f.to.k === 'seat').map((f) => f.card)).toEqual(['5H', '6H']);
+  });
+  it('vanha loki ilman drawCount-tapahtumaa: ei nostolentoja muille (ei kaatumista)', () => {
+    const d = derive('ramina', [{ type: 'exchange', player: 1, count: 2 }], { mySeat: 0 });
+    expect(d.flights).toHaveLength(2);
+  });
+});
+
+describe('F13: paskahousu, suuri nosto', () => {
+  it('pickUp count 20: intoSeat kattaa koko määrän, handGrowth ei täydennä', () => {
+    const pile = Array.from({ length: 20 }, (_, i) => `${'23456789'[i % 8]}${'CDHS'[Math.floor(i / 8) % 4]}`);
+    const prev = view([3, 3, 3], [{ id: 'pile', label: '', cards: pile, count: 20 }]);
+    const d = derive('paskahousu', [{ type: 'pickUp', player: 2, count: 20 }], { prev });
+    expect(d.intoSeat[2]).toBe(20);
+    expect(d.flights.length).toBeLessThan(20);
+    const next = view([3, 3, 23], []);
+    expect(handGrowthFlights(prev, next, 0, d.intoSeat)).toEqual([]);
+  });
+});
+
+describe('F14: ristikontra, pakasta lyöty kortti', () => {
+  it('lähtee pakasta ja kääntyy', () => {
+    const d = derive('ristikontra', [{ type: 'play', player: 1, card: 'QS', fromDeck: true }]);
+    expect(d.flights).toHaveLength(1);
+    expect(d.flights[0]).toMatchObject({ card: 'QS', from: { k: 'deck' }, flip: true });
+    expect(d.flights[0].showcase).toBeUndefined();
+  });
+});
+
+describe('F10: valepaskan paljastus', () => {
+  it('kuvalennot pinosta pinoon (linger), nosto/kaato lykkääntyy niiden loppuun', () => {
+    const prev = view([3, 3, 3], [{ id: 'pile', label: '', cards: ['2C'], count: 1 }]);
+    const d = derive('paskahousu', [{ type: 'reveal', player: 1, cards: ['7H', '7S'], claim: '7', lie: true }, { type: 'burn', player: 1, count: 1 }], { prev });
+    const shown = d.flights.filter((f) => f.card === '7H' || f.card === '7S');
+    expect(shown).toHaveLength(2);
+    expect(shown.every((f) => f.from.k === 'pile' && f.to.k === 'pile' && f.flip === true && f.noArrival === true && (f.linger ?? 0) > 0)).toBe(true);
+    const burn = d.flights.find((f) => f.to.k === 'pile' && f.to.id === 'removed')!;
+    expect(burn.delay).toBeGreaterThanOrEqual(Math.max(...shown.map(endOf)));
+  });
+});
+
+describe('F16: kortin lopullinen paikka', () => {
+  it('trail: kohde on kortti-ankkuri pöydän pinossa, indeksi kasvaa kortti kortilta', () => {
+    const d = derive('kasino', [{ type: 'trail', player: 1, cards: ['2C', '3C'] }]);
+    const lands2 = lands(d);
+    expect(lands2.map((f) => f.to)).toEqual([cardAt('2C', 'table', 0), cardAt('3C', 'table', 1)]);
+  });
+  it('lookup: näkymättömän kortin kohde = pinon seuraava paikka + slot * askel', () => {
+    const m = new Map([
+      ['next:table', { cx: 100, cy: 50, w: 10, h: 14 }],
+      ['step:table', { cx: 20, cy: 0, w: 0, h: 0 }],
+      ['pile:table', { cx: 0, cy: 0, w: 1, h: 1 }],
+    ]);
+    expect(lookup({ k: 'card', card: '2C', fallback: { k: 'pile', id: 'table' }, slot: 2 }, 0, m)).toMatchObject({ cx: 140, cy: 50 });
+    expect(lookup({ k: 'card', card: '2C', fallback: { k: 'pile', id: 'table' } }, 0, m)).toMatchObject({ cx: 100, cy: 50 });
+  });
+  it('lookup: seatShow on paikan ja keskustan välissä', () => {
+    const m = new Map([['seat:1', { cx: 0, cy: 0, w: 1, h: 1 }], ['center', { cx: 100, cy: 100, w: 1, h: 1 }]]);
+    const r = lookup({ k: 'seatShow', seat: 1 }, 0, m)!;
+    expect(r.cx).toBeGreaterThan(0);
+    expect(r.cx).toBeLessThan(100);
+  });
+});
+
 describe('handGrowthFlights', () => {
   it('kasvu ilman selittäviä tapahtumia -> selkäkortit pakasta; selitetty kasvu ei tuota lentoa', () => {
     const prev = view([0, 0, 0]);
@@ -215,6 +413,38 @@ describe('initialDealFlights', () => {
     expect(removed).toHaveLength(5);
     expect(dealt).toHaveLength(15);
     expect(Math.min(...dealt.map((f) => f.delay))).toBeGreaterThan(Math.max(...removed.map((f) => f.delay + CARD_FLIGHT_MS)));
+  });
+});
+
+describe('initialDealFlights: yleinen jako (F6/F24)', () => {
+  const casino = (): BaseView => {
+    const v = view([4, 4], [{ id: 'table', label: '', cards: ['2C', '3C', '4C', '5C'], count: 4 }, { id: 'deck', label: '', cards: [], count: 36 }]);
+    (v as unknown as { hand: string[] }).hand = ['AH', 'KH', 'QH', 'JH'];
+    return v;
+  };
+  it('kasino 2p: pöydän 4 korttia pakasta pinoon, sitten 8 korttia kierroksittain paikoille', () => {
+    const f = initialDealFlights(casino(), 'kasino', 0);
+    const table = f.filter((x) => x.to.k === 'card');
+    const seats = f.filter((x) => x.to.k === 'seat');
+    expect(table).toHaveLength(4);
+    expect(table.every((x) => x.from.k === 'deck' && x.flip === true && x.to.k === 'card' && x.to.fallback.k === 'pile' && x.to.fallback.id === 'table')).toBe(true);
+    expect(seats).toHaveLength(8);
+    expect(seats.map((x) => (x.to as { seat: number }).seat)).toEqual([0, 1, 0, 1, 0, 1, 0, 1]);
+    expect(seats.every((x) => x.from.k === 'deck')).toBe(true);
+    // oma käsi kuvapuoli ylöspäin (käännös), vastustajan selkä
+    expect(seats.filter((x) => (x.to as { seat: number }).seat === 0).map((x) => x.card)).toEqual(['AH', 'KH', 'QH', 'JH']);
+    expect(seats.filter((x) => (x.to as { seat: number }).seat === 1).every((x) => x.card === null && !x.flip)).toBe(true);
+    expect(Math.min(...seats.map((x) => x.delay))).toBeGreaterThan(Math.max(...table.map((x) => x.delay)));
+    expect(seats.map((x) => x.delay)).toEqual([...seats.map((x) => x.delay)].sort((a, b) => a - b));
+  });
+  it('pöytää ilman avokortteja (ramina/marjapussi): vain kädet paikoille', () => {
+    const v = view([3, 3, 3], []);
+    const f = initialDealFlights(v, 'ramina', 0);
+    expect(f).toHaveLength(9);
+    expect(f.every((x) => x.to.k === 'seat')).toBe(true);
+  });
+  it('päättynyt peli ei jaa', () => {
+    expect(initialDealFlights({ ...casino(), phase: 'finished' }, 'kasino', 0)).toEqual([]);
   });
 });
 

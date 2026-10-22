@@ -296,6 +296,11 @@ enum FlightPlanner {
         return flights.isEmpty ? nil : FlightBatch(id: id, flights: flights)
     }
 
+    /// Uusi peli samassa pöydässä (`table.rematch`): edellinen näkymä oli päättynyt ja uusi on käynnissä.
+    static func startsNewGame(prev: BaseView, next: BaseView) -> Bool {
+        prev.phase == "finished" && next.phase != "finished"
+    }
+
     /// Jaon yhteenveto avautuu vasta, kun jonossa olevat animaatiot ovat valmiit + hetki (SPEC: lopputilanne näkyy ensin).
     static func dealSummaryDelay(queueRemaining: Double, reduceMotion: Bool) -> Double {
         reduceMotion ? 0.4 : max(0, queueRemaining) + dealSummaryDelay
