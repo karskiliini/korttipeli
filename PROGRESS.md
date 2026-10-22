@@ -1995,6 +1995,9 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- **22.10. klo 14:14 käynnissä (sonnet-aliagentit rinnakkain):** web ja iOS: jakoanimaatio + tikkipinot + heitetyt kortit +
+  oma lyönti kahdesti (testit + kuvasarjat /tmp/kpweb2, /tmp/kpios2); palvelin/protokolla: viuhkan pöytäasetus `pileInspect`
+  + rules-oletukset; engine: käden täydennys heti lyönnin jälkeen. Viuhkan ja täydennysanimaation web/iOS-osuus näiden jälkeen.
 - **UUSI BUGI (käyttäjä 22.10. klo 14:09): oma lyönti näkyy kahdesti.** Kun pelaaja lyö itse, hän näkee lyötävän kortin ja
   sen alla isomman version samasta kortista. Oikein: omassa lyönnissä vain yksi kortti. Suurennettu kopio lyöjän paikan
   päällä vain muiden pelaajien lyönneissä. Korjaa kaikissa peleissä web + iOS, testi. Ks. SPEC.md §10 (tarkennus 14:09).
