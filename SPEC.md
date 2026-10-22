@@ -181,3 +181,11 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
   asettelu muuttuu.
 - Pinot ovat **syrjässä** niin, etteivät ne peitä pöydän kortteja, käsiä tai painikkeita eivätkä muuten haittaa peliä.
 - Tikkipinot näytetään **pienempinä kortteina** kuin pelikortit, koska ne eivät ole pelin kannalta merkitseviä.
+
+### Pelipakkaan heitetyt kortit (käyttäjä 22.10., pelit joissa kortit lyödään keskelle pinoon/tikkiin)
+- Pelipakkaan pelattu kortti "heitetään": se jää pienellä satunnaiselta näyttävällä (deterministisellä, esim. kortin ja
+  siirron mukaan) kiertymällä ja siirtymällä, ei täysin suoraan muun pinon kanssa. Luontevampi vaikutelma.
+- Heitetty kortti jää hieman **lyöjän istumapaikan puolelle** pinon keskipisteestä, jotta yhdellä silmäyksellä näkee, kuka
+  pelasi minkäkin kortin.
+- Kortit ovat aina **hieman päällekkäin** niin, että lyöntijärjestys näkyy (myöhempi kortti aiemman päällä).
+- Tämä koskee pelipakkaa/tikkiä. Casinon/Laistocasinon pöytäkortit noudattavat edelleen sääntöä "kaikki näkyvissä, ei päällekkäin".

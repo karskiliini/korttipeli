@@ -1995,6 +1995,10 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- **UUSI TEHTÄVÄ (käyttäjä 22.10. klo 14:06): heitetyt kortit pelipakkaan.** Pelattu kortti jää pinoon pienellä kiertymällä ja
+  siirtymällä (ei täysin aligned), hieman lyöjän istumapaikan puolelle, ja kortit ovat aina hieman päällekkäin niin että
+  lyöntijärjestys näkyy. Koskee pelipakkaa/tikkiä kaikissa peleissä (ei Casinon pöytäkortteja). Web + iOS, deterministinen
+  siirtymä, testi ja kuvasarja. Ks. SPEC.md §10 "Pelipakkaan heitetyt kortit".
 - **UUSI BUGI (käyttäjä 22.10. klo 14:03): tikkipinot.** Joukkueen tikit pitää olla selkeästi yhden joukkueen pelaajan luona,
   pinot eivät saa liikkua pöydän korttien määrän mukaan, niiden pitää olla syrjässä eikä haitata peliä, ja ne näytetään
   pienempinä kortteina. Korjaa kaikissa tikkipeleissä (Ristikontra, Marjapussi ym.) web + iOS, lisää asettelutesti
