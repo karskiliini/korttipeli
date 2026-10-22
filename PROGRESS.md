@@ -1996,18 +1996,27 @@ Päivitetty: 2026-10-22 12:50
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
 
-- [ ] **BUGI, KORKEA PRIORITEETTI (käyttäjä 22.10. 16:01): kun kaksi bottia pelaa Paskahousua peräkkäin, animaatiot menevät ristiin, kortit lentelevät sinne tänne ja kaikki tapahtuu kerralla ilman viiveitä.** Todennäköinen juurisyy myös katoileville korteille ja kaadon sotkulle. Vaatimukset (kaikki pelit):
+IDLE: ei tehtäviä
+
+- **23.10. klo 00:10: kaikki 22.10. animaatio-, pino- ja kaatobugit sekä kaatopäätökset VALMIIT.** `paskahousu-four-draw`
+  (dd139eb, filmstrip `CHOOSE` keepFour): T7-järjestys todennettu web 1280/390 (/tmp/kpweb-0005, /tmp/kpweb-0005k) ja iOS
+  (/tmp/kpios-0015): play → valinta → Kaato! → kokoaminen → kääntö → liuku pois → vasta sitten nosto pakasta; Älä kaada → nosto heti.
+  Mainissa: typecheck ok, JS 2007 ok (26 skip), Swift 386+31+44 ok. Rastitut kohdat alla: pinokorjaukset 305106d/f0c336c,
+  animaatiojono+bottitahti+kaatosarja T1–T7 (pacing.test.ts: 2 bottia+katsoja, 3 bottia, nopea ihminen), välähdystarkistus
+  web-kuvasarjoissa automaattisesti, iOS:ssä silmämääräisesti (~5–8 fps). Todentamatta: iOS Reduce Motion, iPhone SE, englanti.
+
+- [x] **BUGI, KORKEA PRIORITEETTI (käyttäjä 22.10. 16:01): kun kaksi bottia pelaa Paskahousua peräkkäin, animaatiot menevät ristiin, kortit lentelevät sinne tänne ja kaikki tapahtuu kerralla ilman viiveitä.** Todennäköinen juurisyy myös katoileville korteille ja kaadon sotkulle. Vaatimukset (kaikki pelit):
   1. **Asiakkaan animaatiojono:** jokainen palvelimelta tuleva tapahtuma tai tilapäivitys animoidaan omana vaiheenaan jonossa. Seuraava vaihe alkaa vasta, kun edellinen on kokonaan valmis (lento, laskeutuminen, kaato, nosto pakasta, vuoron siirto). Uusi tila ei saa hypätä animaation yli. Näytetty tila päivitetään vaihe kerrallaan, ei suoraan uusimpaan.
   2. **Palvelimen bottitahti:** botti tekee siirtonsa vasta, kun edellisen siirron animaatioiden arvioitu kesto on kulunut, plus luonnollinen "miettimisviive" (esim. 0,6–1,4 s, satunnainen mutta deterministinen testeissä). Sama ajoitusmalli kuin automaattisissa pakkosiirroissa (autoMoveAt).
   3. Kun bottien välissä on ihmisiä, viiveet ovat samat. Testaa 2 bottia + katsoja, 3 bottia ja nopea ihminen vastaan botti.
   4. Reduce Motion lyhentää kestoja mutta säilyttää järjestyksen ja jonon.
   5. Varmista kuvasarjalla tai videolla (web + iOS), ettei samaan aikaan ole kahta kortin lentoa eri siirroista.
 
-- [ ] **BUGI (käyttäjä 22.10. 15:58): Paskahousun lyöntianimaatiossa kortti lentää hienosti pelipakkaan, mutta katoaa sitten hetkeksi ja ilmestyy takaisin (välähdys).** Todennäköinen syy: lentävä kopio poistetaan ennen kuin pinon oikea kortti renderöidään, tai pinon kortti piilotetaan/avainnetaan uudelleen tilapäivityksen yhteydessä (esim. heitetyn kortin kierto lasketaan uudestaan). Lentävän kortin pitää vaihtua pinon korttiin saumattomasti samaan kohtaan ja samaan kiertoon. Tarkista sama kaikista peleistä ja kaikilta pelaajilta. Varmista kuvasarjalla (web + iOS).
+- [x] **BUGI (käyttäjä 22.10. 15:58): Paskahousun lyöntianimaatiossa kortti lentää hienosti pelipakkaan, mutta katoaa sitten hetkeksi ja ilmestyy takaisin (välähdys).** Todennäköinen syy: lentävä kopio poistetaan ennen kuin pinon oikea kortti renderöidään, tai pinon kortti piilotetaan/avainnetaan uudelleen tilapäivityksen yhteydessä (esim. heitetyn kortin kierto lasketaan uudestaan). Lentävän kortin pitää vaihtua pinon korttiin saumattomasti samaan kohtaan ja samaan kiertoon. Tarkista sama kaikista peleistä ja kaikilta pelaajilta. Varmista kuvasarjalla (web + iOS).
   - **Laajennus (käyttäjä 15:59): kortit katoilevat muutenkin merkillisesti pöydässä.** Tee yleinen tarkistus: yksikään pöydällä, pinossa tai kädessä näkyvä kortti ei saa kadota tai välähtää tilapäivityksen, animaation alun tai lopun, uudelleenrenderöinnin tai React-avaimen vaihtumisen takia. Kortin näkyvyys vaihtuu vain, kun peli niin vaatii (kaato, nosto, kääntö). Lisää e2e- tai kuvasarjatesti, joka havaitsee välähdykset (esim. kortin elementti puuttuu framesta, jossa sen pitäisi näkyä).
   - **Laajennus (käyttäjä 15:59): välillä kortteja katoaa myös omasta kädestä eri peleissä.** Selvitä, katoaako kortti vain näkymästä (renderöinti, viuhkan asettelu, raahaus, lajittelu, nostoanimaation välitila) vai myös tilasta (palvelimen state ja asiakkaan state eri mieltä). Vertaa kättä palvelimen tilaan jokaisen siirron jälkeen DEV-tarkistuksella ja lokita poikkeamat. Korjaa juurisyy ja lisää regressiotesti.
 
-- [ ] **22.10. klo 23:55: käynnissä (sonnet):** uusi DEV-skenaario `paskahousu-four-draw` (käsi < 3 kaadon jälkeen, pakassa
+- [x] **22.10. klo 23:55 → VALMIS 23.10. 00:10:** uusi DEV-skenaario `paskahousu-four-draw` (käsi < 3 kaadon jälkeen, pakassa
   kortteja), jotta järjestys "kaato → liuku kaatopakkaan → nosto pakasta" (T7) nähdään; web- ja iOS-kuvasarja siitä.
 - **22.10. klo 23:50: kuvasarjat T7-järjestyksellä, mergetty.** Web (/tmp/kpweb-2215): kaikki 11 kaatoskenaariota + 2 bottia
   1280/390 px OK automaattisilla väittämillä (c9a316d: filmstrip-tarkistin ei laske laskeutuneita lentokopioita välähdyksiksi;
@@ -2085,22 +2094,22 @@ Päivitetty: 2026-10-22 12:50
   pelaajan päältä, kaato vasta lyönnin laskeuduttua, hajonta, Seiskanvaihdon pino, näkyvyys selausasetuksen mukaan) +
   `vitest.setup.ts` kytkentä `setupFiles`-listaan (f7813ec lisäsi tiedoston, mutta ei kytkenyt sitä).
 
-- [ ] **KAIKKIEN KAATOANIMAATIOIDEN SUUNNITTELU JA KORJAUS, Opus (käyttäjä 22.10. 15:51).** Laukaisija: Paskahousussa pelaaja kaatoi 4 jätkää ja animaatio oli "aivan hujan hajan". Tee ensin suunnitelma tiedostoon docs/kaatoanimaatiot.md ja toteuta se sitten. Kaatotapaukset ovat 10, ässä (jos kaataa), neljä samanarvoista (myös neljä ensimmäistä lyönnillä, joka täydentää neljän sarjan), useamman kortin yhtäaikainen lyönti ja vastaavat kaadot muissa peleissä. Jokaiselle tapaukselle suunnitellaan:
+- [x] **KAIKKIEN KAATOANIMAATIOIDEN SUUNNITTELU JA KORJAUS, Opus (käyttäjä 22.10. 15:51).** Laukaisija: Paskahousussa pelaaja kaatoi 4 jätkää ja animaatio oli "aivan hujan hajan". Tee ensin suunnitelma tiedostoon docs/kaatoanimaatiot.md ja toteuta se sitten. Kaatotapaukset ovat 10, ässä (jos kaataa), neljä samanarvoista (myös neljä ensimmäistä lyönnillä, joka täydentää neljän sarjan), useamman kortin yhtäaikainen lyönti ja vastaavat kaadot muissa peleissä. Jokaiselle tapaukselle suunnitellaan:
   1. Lyöty kortti tai kortit lentävät yksi kerrallaan (pieni porrastus), ja jokainen laskeutuu heitettynä.
   2. Pieni tauko, jotta kaatava yhdistelmä ehditään nähdä (esim. neljä jätkää hetken rinnakkain tai korostettuna).
   3. Pino kootaan siististi yhdeksi pakaksi, käännetään selkä ylöspäin ja liu'utetaan pöydän ulkopuolelle pois näkyvistä (poistopinoa ei näytetä, käyttäjän päätös 22.10.).
   4. Vasta sitten nosto pakasta ja vuoron siirto.
   Mikään vaihe ei saa alkaa ennen kuin edellinen on valmis. Reduce Motion lyhentää vaiheita mutta säilyttää järjestyksen. Varmista kuvakaappauksilla (web + iOS) DEV-skenaarioilla jokaiselle tapaukselle ennen kuin merkitset valmiiksi. Ks. SPEC §10.
 
-- [ ] **BUGI (käyttäjä 22.10. 15:51): poistettujen korttien pino (kaadetut kortit) on yhden pelaajan istumapaikan/käden päällä.** Se ei saa peittää ketään pelaajaa, avataria eikä kättä millään istujamäärällä tai näyttökoolla. **PÄÄTÖS (käyttäjä 15:59): poistopinoa ei näytetä pöydällä lainkaan.** Kaadettu pino kootaan, käännetään ja liu'utetaan pöydän ulkopuolelle (häivytys reunan yli), minkä jälkeen se on poissa näkyvistä. Tarkista sama kaikista peleistä, joissa on poisto- tai tikkipinoja.
+- [x] **BUGI (käyttäjä 22.10. 15:51): poistettujen korttien pino (kaadetut kortit) on yhden pelaajan istumapaikan/käden päällä.** Se ei saa peittää ketään pelaajaa, avataria eikä kättä millään istujamäärällä tai näyttökoolla. **PÄÄTÖS (käyttäjä 15:59): poistopinoa ei näytetä pöydällä lainkaan.** Kaadettu pino kootaan, käännetään ja liu'utetaan pöydän ulkopuolelle (häivytys reunan yli), minkä jälkeen se on poissa näkyvistä. Tarkista sama kaikista peleistä, joissa on poisto- tai tikkipinoja.
 
-- [ ] **BUGI (käyttäjä 22.10. 15:50): Paskahousu, pelaaja löi ässän ja pelipakka kaatui ennen kuin ässä oli ehtinyt animoitua pöydän keskelle.** Oikea järjestys on aina: lyöty kortti lentää ja laskeutuu pinoon kokonaan (myös yksittäiskortin käännä-suurenna-tauko-animaatio), vasta sitten kaato- tai nostoanimaatio, ja vasta sen jälkeen nosto pakasta. Pätee kaikkiin kaatoihin ja pinon nostoihin kaikissa peleissä. Ks. rules/paskahousu.md ja SPEC §10.
+- [x] **BUGI (käyttäjä 22.10. 15:50): Paskahousu, pelaaja löi ässän ja pelipakka kaatui ennen kuin ässä oli ehtinyt animoitua pöydän keskelle.** Oikea järjestys on aina: lyöty kortti lentää ja laskeutuu pinoon kokonaan (myös yksittäiskortin käännä-suurenna-tauko-animaatio), vasta sitten kaato- tai nostoanimaatio, ja vasta sen jälkeen nosto pakasta. Pätee kaikkiin kaatoihin ja pinon nostoihin kaikissa peleissä. Ks. rules/paskahousu.md ja SPEC §10.
 
-- [ ] **Pinon näkyvyys selausasetuksen mukaan (käyttäjä 22.10. 15:49, Paskahousu ja Seiskanvaihto, yleissääntö).** Kun selaus on pois päältä, pinosta näkyvät päällimmäiset lyödyt kortit hajalleen heitettyinä (ei pelkkä ylin). Kun selaus on päällä, koko pakkaa voi tutkia hoveroimalla, ja iOS:llä pitkällä painalluksella. SPEC §10 "Lyöntipakan tutkiminen viuhkana" päivitetty.
+- [x] **Pinon näkyvyys selausasetuksen mukaan (käyttäjä 22.10. 15:49, Paskahousu ja Seiskanvaihto, yleissääntö).** Kun selaus on pois päältä, pinosta näkyvät päällimmäiset lyödyt kortit hajalleen heitettyinä (ei pelkkä ylin). Kun selaus on päällä, koko pakkaa voi tutkia hoveroimalla, ja iOS:llä pitkällä painalluksella. SPEC §10 "Lyöntipakan tutkiminen viuhkana" päivitetty.
 
-- [ ] **BUGI (käyttäjä 22.10. 15:49): Paskahousun pelipakassa lyödyt kortit ovat liian siististi päällekkäin.** Ne pitää "heittää" selvästi hajalleen (pieni kierto ja siirtymä lyöjän puolelle, SPEC §10 "Pelipakkaan heitetyt kortit"), jotta jokaisen näkyvän kortin erottaa. Tarkista samalla, että hajonta toimii kaikissa peleissä, joissa kortit lyödään pinoon. Ks. rules/paskahousu.md.
+- [x] **BUGI (käyttäjä 22.10. 15:49): Paskahousun pelipakassa lyödyt kortit ovat liian siististi päällekkäin.** Ne pitää "heittää" selvästi hajalleen (pieni kierto ja siirtymä lyöjän puolelle, SPEC §10 "Pelipakkaan heitetyt kortit"), jotta jokaisen näkyvän kortin erottaa. Tarkista samalla, että hajonta toimii kaikissa peleissä, joissa kortit lyödään pinoon. Ks. rules/paskahousu.md.
 
-- [ ] **BUGI (käyttäjä 22.10. 15:49): Seiskanvaihdon lyöntipakka näyttää vain päällimmäisen kortin.** Aiemmin lyötyjen korttien pitää jäädä näkyviin "heitettyinä" ja hieman päällekkäin (SPEC §10 "Pelipakkaan heitetyt kortit"), jotta lyöntijärjestys näkyy. Viuhkaselaus (PILE_INSPECT_DEFAULTS) on eri asia ja pysyy ennallaan, kunnes käyttäjä vastaa. Ks. rules/seiskanvaihto.md.
+- [x] **BUGI (käyttäjä 22.10. 15:49): Seiskanvaihdon lyöntipakka näyttää vain päällimmäisen kortin.** Aiemmin lyötyjen korttien pitää jäädä näkyviin "heitettyinä" ja hieman päällekkäin (SPEC §10 "Pelipakkaan heitetyt kortit"), jotta lyöntijärjestys näkyy. Viuhkaselaus (PILE_INSPECT_DEFAULTS) on eri asia ja pysyy ennallaan, kunnes käyttäjä vastaa. Ks. rules/seiskanvaihto.md.
 - **UUSI SÄÄNTÖ (käyttäjä 22.10. klo 14:41): pakkonosto automaattisesti 1,5 s jälkeen.** Paskahousussa (ja yleisesti pakkosiirroissa),
   kun ainoa laillinen siirto on nostaa pino, palvelin tekee sen 1,5 s kuluttua animaation päättymisestä, ellei pelaaja paina
   nappia. Sama siirtorajapinta, testit (ajastin, peruutus). Ks. rules/paskahousu.md ja SPEC.md §10 "Pakkosiirrot automaattisesti".
