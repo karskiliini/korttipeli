@@ -13,8 +13,8 @@
 
 ## Pöydän asettelu (käyttäjä 22.10. klo 14:12)
 - Seiskat ovat pöydällä **vaakarivissä** (yksi sarake per maa).
-- Kunkin seiskan **yläpuolelle** pelataan saman maan 8 ja suuremmat (8, 9, 10, J, Q, K, A ylöspäin pinoutuen/jonona).
-- Kunkin seiskan **alapuolelle** pelataan saman maan 6 ja pienemmät (6, 5, 4, ... alaspäin).
+- Kunkin seiskan **yläpuolelle** pelataan saman maan 8 ja suuremmat (8, 9, 10, J, Q, K ylöspäin; K on yläpään viimeinen kortti).
+- Kunkin seiskan **alapuolelle** pelataan saman maan 6 ja pienemmät (6, 5, 4, 3, 2, A alaspäin; ässä on alapään viimeinen kortti, arvo 1).
 - Kaikki pöydän kortit näkyvät (yleinen sääntö), sarakkeet skaalautuvat tarvittaessa, eikä mitään piiloteta.
 
 ## Käden järjestys (käyttäjä 22.10. klo 14:16)
@@ -26,3 +26,9 @@
   ja maan sisäinen suuruusjärjestys säilyy. Valittu maajärjestys pysyy voimassa jaon ajan (uudet kortit asettuvat oman
   maansa ryhmään). Pelkkä näkymäasetus: ei vaikuta pelitilaan eikä näy muille. Web/Mac/PC hiirellä, iOS kosketusvedolla.
   Vetäminen ei saa vahingossa pelata korttia (kortin valinta/pelaaminen = napautus kortin yläosaan, veto = alalaidasta).
+
+## Sarjan sulkeutuminen (käyttäjä 22.10. klo 14:18)
+- Kun maan alapäähän lyödään **A**, sen maan alapuolen kortit **A–6** käännetään nurin (kuvapuoli alas): sarja on valmis.
+- Kun maan yläpäähän lyödään **K**, sen maan yläpuolen kortit **8–K** kaadetaan/käännetään nurin: sarja on valmis.
+- Seiska jää näkyviin. Kääntö animoidaan (ässän/kuninkaan laskeuduttua pieni viive, sitten kortit kääntyvät pinoksi nurin),
+  eikä sille puolelle voi enää pelata.
