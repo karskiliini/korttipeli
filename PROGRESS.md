@@ -1995,6 +1995,9 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- **UUSI BUGI (käyttäjä 22.10. klo 14:02): jakoanimaatio.** Kortit näkyvät kädessä heti, ja vasta sen jälkeen ne lentävät pakasta.
+  Oikein: kortti ilmestyy käteen vasta kun sen lento pakasta saapuu, yksi kerrallaan (myös vastustajien selät ja pöytään jaettavat).
+  Korjaa kaikissa peleissä web + iOS, lisää testi ja tarkista kuvasarjalla. Ks. SPEC.md §10 "Jakoanimaatio". Kuuluu animaatiotarkastukseen.
 - **UUSI TEHTÄVÄ (käyttäjä 22.10.): animaatioiden kokonaistarkastus KAIKISSA peleissä (Opus-katselmointi).** Käyttäjä raportoi
   animaatiovirheitä useissa peleissä. Delegoi Opus-aliagentille looginen kartoitus kaikista peleistä (Paskahousu, Ristikontra,
   Casino, Laistocasino, Risti-seiska, Seiskanvaihto, Marjapussi, Ramina) web + iOS: jokaisesta animaatiosta lähtöpiste,

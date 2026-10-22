@@ -169,3 +169,8 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
 - **Ei erillistä pelilogiikkaa:** skenaario on deterministinen siirtosarja (kiinteä siemen + simuloidut siirrot, `server/src/devscenarios.ts`), jonka jokainen siirto kulkee moottorin `legalMoves`/`apply`-validoinnin läpi ja kirjataan event logiin; restore/replay toimii normaalisti. Vain pöydän ensimmäinen peli (uusinnassa ei).
 - **Käyttöönotto:** palvelin `KP_DEV_SCENARIOS=1 PORT=18477 node server/src/main.ts` (vain kehitys). Ilman asetusta tai `NODE_ENV=production`-tilassa (estää aina) `devScenario`-pyyntö hylätään virheellä (`bad_request`). Palvelin kirjoittaa käynnistyksessä varoituksen. Yhdistettävissä `KP_DEV_SEEDS`-asetukseen (se ei vaikuta skenaarion siemeneen).
 - Muut kehitysasetukset: `KP_DEV_SEEDS=peli:<64 hex>` (kiinteä siemen, `server/src/devseeds.ts`, ei tuotannossa).
+
+### Jakoanimaatio (käyttäjä 22.10., kaikki pelit)
+- Jaossa kortit ilmestyvät pelaajan käteen **vasta kun jaettu kortti saapuu** pakasta käteen, yksi kerrallaan sitä mukaa kuin
+  jaetaan. Kättä ei saa näyttää valmiiksi täynnä ennen jakoanimaatiota (virhe 22.10.: kortit näkyivät heti kädessä ja lensivät
+  pakasta vasta sen jälkeen). Sama koskee vastustajien kortteja/kortinselkiä ja pöytään jaettavia kortteja.
