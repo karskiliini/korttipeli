@@ -20,3 +20,6 @@ ios/App/Info.plist
 *.log.gz
 codex-loop.sh.bak-*
 claude-last.log
+
+# Paikallinen SQLite-kanta (palvelin luo juureen)
+korttipeli.sqlite*
