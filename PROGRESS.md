@@ -2007,6 +2007,11 @@ Päivitetty: 2026-10-22 12:50
   - **Laajennus (käyttäjä 15:59): kortit katoilevat muutenkin merkillisesti pöydässä.** Tee yleinen tarkistus: yksikään pöydällä, pinossa tai kädessä näkyvä kortti ei saa kadota tai välähtää tilapäivityksen, animaation alun tai lopun, uudelleenrenderöinnin tai React-avaimen vaihtumisen takia. Kortin näkyvyys vaihtuu vain, kun peli niin vaatii (kaato, nosto, kääntö). Lisää e2e- tai kuvasarjatesti, joka havaitsee välähdykset (esim. kortin elementti puuttuu framesta, jossa sen pitäisi näkyä).
   - **Laajennus (käyttäjä 15:59): välillä kortteja katoaa myös omasta kädestä eri peleissä.** Selvitä, katoaako kortti vain näkymästä (renderöinti, viuhkan asettelu, raahaus, lajittelu, nostoanimaation välitila) vai myös tilasta (palvelimen state ja asiakkaan state eri mieltä). Vertaa kättä palvelimen tilaan jokaisen siirron jälkeen DEV-tarkistuksella ja lokita poikkeamat. Korjaa juurisyy ja lisää regressiotesti.
 
+- **22.10. klo 17:20: jatko (sonnet, rinnakkain):** iOS: tarkista 136b5e6 (edellisen ajon automaattinen commit:
+  LiveUITests, FlightLayer, TableSession), kympin pulssi, neljän liu'utus ulospäin, `dev.checkResult`, simulaattorin kuvasarja
+  (kaatoskenaariot + 2 bottia). Web: DEV-varoitukset orphan-hidden/missing-target + rajojen tarkistus, composeFrame käyttöön
+  tai perusteltu poisto, aloitusjaon 5 kortin lennot, Playwright-kuvasarja (kaatoskenaariot + 2 bottia, ei kahta lentoa
+  eri siirroista samaan aikaan). Palvelimet: web PORT=8791, iOS PORT=8792.
 - **22.10. klo 17:08: T3+T5 (web) mergetty (ba54343/0e99ff2).** Reducer-jono (vaihe kerrallaan, pikakelaus aukossa / ≥12 vaihetta /
   taustalta, kiirehtiminen ≥3), useStepPlayer, kaatosarja (laskeutuminen → banneri → kokoaminen → kääntö → liuku pois → nosto),
   BurnStack, saumaton luovutus (pinon kortit uid-avaimella), DEV `dev.check`, `?devScenario=`. Koko JS-sarja mainissa 1984 ok
