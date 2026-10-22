@@ -113,7 +113,7 @@ for (const f of frames) {
 }
 if (multi > 3) fails.push(`... yhteensä ${multi} kehystä`);
 // (2) näkyvän kortin (koodi) lukumäärä pinossa/kädessä/lennossa/kaatonipussa ei saa pudota ja palata <800 ms (välähdys)
-const countOf = (f) => { const m = new Map(); for (const c of [...f.cards, ...f.fl.map((x) => x.c)]) if (c && c !== 'back') m.set(c, (m.get(c) ?? 0) + 1); return m; };
+const countOf = (f) => { const m = new Map(); for (const c of [...f.cards, ...f.fl.filter((x) => !x.l).map((x) => x.c)]) if (c && c !== 'back') m.set(c, (m.get(c) ?? 0) + 1); return m; };
 const counts = frames.map(countOf);
 let flashes = 0;
 for (let i = 1; i < frames.length; i++) {

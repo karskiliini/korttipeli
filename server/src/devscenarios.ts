@@ -117,14 +117,14 @@ function kaatoScenarios(): Record<string, ScenarioDef> {
     'paskahousu-four': {
       gameType: 'paskahousu', baseSeed: base('f0f0'),
       check: (c, n) => needFour(c) ?? needSeats(n, 2, 8),
-      goal: (st) => { const s = pk(st); const t = topVal(s); return ready(s) && t !== null && s.pile.length >= 3 && runOf(s.pile, t) === 3 && s.hands[0].some((c) => val(c) === t); },
+      goal: (st) => { const s = pk(st); const t = topVal(s); return ready(s) && s.deck.length >= 1 && t !== null && s.pile.length >= 3 && runOf(s.pile, t) === 3 && s.hands[0].some((c) => val(c) === t); },
       wanted: (st, legal, module) => plays(legal).find((m) => cardsOf(m).length === 1 && leavesFourPending(module, st, m)),
     },
     // Monikorttilyönti täydentää neljän: pinon 2 päällimmäistä samanarvoisia, lyödään 2 samaa.
     'paskahousu-four-multi': {
       gameType: 'paskahousu', baseSeed: base('f2f2'),
       check: (c, n) => needFour(c) ?? needSeats(n, 2, 8),
-      goal: (st) => { const s = pk(st); const t = topVal(s); return ready(s) && t !== null && runOf(s.pile, t) === 2 && s.hands[0].filter((c) => val(c) === t).length >= 2; },
+      goal: (st) => { const s = pk(st); const t = topVal(s); return ready(s) && s.deck.length >= 1 && t !== null && runOf(s.pile, t) === 2 && s.hands[0].filter((c) => val(c) === t).length >= 2; },
       wanted: (st, legal, module) => plays(legal).find((m) => cardsOf(m).length === 2 && leavesFourPending(module, st, m)),
     },
     // Kaikki neljä yhdellä lyönnillä (preset neloset: multiCardMaxRank 15).
@@ -133,7 +133,7 @@ function kaatoScenarios(): Record<string, ScenarioDef> {
       check: (c, n) => (c.multiCardMaxRank !== 15 ? 'Skenaario paskahousu-four-all vaatii presetin neloset (multiCardMaxRank 15)' : needFour(c) ?? needSeats(n, 2, 8)),
       goal: (st) => {
         const s = pk(st);
-        return ready(s) && s.pile.length >= 1 && s.hands[0].some((c) => val(c) !== 1 && s.hands[0].filter((d) => val(d) === val(c)).length === 4);
+        return ready(s) && s.deck.length >= 1 && s.pile.length >= 1 && s.hands[0].some((c) => val(c) !== 1 && s.hands[0].filter((d) => val(d) === val(c)).length === 4);
       },
       wanted: (st, legal, module) => plays(legal).find((m) => cardsOf(m).length === 4 && (leavesFourPending(module, st, m) || burns(module, st, m))),
     },
