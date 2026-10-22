@@ -220,6 +220,9 @@ struct ProtocolRoundTripTests {
         #expect(create["visibility"] as? String == "private")
         #expect(create["turnTimeoutSec"] as? Int == 60)
         #expect(create["fillWithBots"] as? Bool == true)
+        #expect(create["devScenario"] == nil)
+        let scen = try json(.tableCreate(reqId: nil, CreateTableRequest(gameType: "paskahousu", variantConfig: [:], seats: 2, devScenario: "paskahousu-hidden")))
+        #expect(scen["devScenario"] as? String == "paskahousu-hidden")
         let cfg = create["variantConfig"] as? [String: Any]
         #expect(cfg?["handSize"] as? Int == 6 && cfg?["hardTwo"] as? Bool == true)
 
@@ -261,7 +264,7 @@ struct ProtocolRoundTripTests {
             .hello(reqId: "a", protocolVersion: 1),
             .lobbySubscribe(reqId: "b", gameType: "kasino"),
             .lobbyUnsubscribe(reqId: nil),
-            .tableCreate(reqId: "c", CreateTableRequest(gameType: "kasino", variantConfig: ["x": 1], seats: 2, visibility: .public, turnTimeoutSec: 0, fillWithBots: false, spectatorDelayMoves: 3)),
+            .tableCreate(reqId: "c", CreateTableRequest(gameType: "kasino", variantConfig: ["x": 1], seats: 2, visibility: .public, turnTimeoutSec: 0, fillWithBots: false, spectatorDelayMoves: 3, devScenario: "s")),
             .tableJoin(reqId: "d", tableId: "t", seat: 2),
             .tableLeave(reqId: "e", tableId: "t"),
             .tableSpectate(reqId: "f", tableId: "t"),

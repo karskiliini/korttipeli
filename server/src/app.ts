@@ -58,6 +58,8 @@ export interface ServerOptions {
   appleSignIn?: AppleSignInClient | null;
   /** VAIN KEHITYS/DEMO: kiinteät siemenet pelityypeittäin (ks. TableManagerOptions.devSeeds). Oletus: pois. */
   devSeeds?: Record<string, string>;
+  /** VAIN KEHITYS/DEMO: sallii pöydän luontiasetuksen `devScenario` (main.ts: env KP_DEV_SCENARIOS=1, ei tuotannossa). Oletus: pois. */
+  devScenarios?: boolean;
   /** Käyttö- ja suojarajat (oletukset: ks. limits.ts / README). */
   limits?: Partial<Limits>;
 }
@@ -126,6 +128,7 @@ export async function createServer(options: ServerOptions): Promise<RunningServe
     botPicker: options.botPicker ?? createBotPicker(),
     limits,
     devSeeds: options.devSeeds,
+    devScenarios: options.devScenarios,
   });
   await tables.restore();
 

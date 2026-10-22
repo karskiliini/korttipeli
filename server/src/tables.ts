@@ -21,6 +21,7 @@ import type { GameRow, SeatRow, Store, TableRow, UserRow } from './store.ts';
 import { Serial, ServerError, srvFields, type Logger } from './errors.ts';
 import { ENGINE_VERSION, GameSession, newSeed, type SessionHooks } from './session.ts';
 import { createBotPicker, type BotPicker } from './bots.ts';
+import { buildScenario, checkScenario, scenarioGameType } from './devscenarios.ts';
 import { toSummary } from './auth.ts';
 import { DEFAULT_LIMITS, type Limits } from './limits.ts';
 import { filterChat } from './chatfilter.ts';
@@ -53,6 +54,11 @@ export interface TableManagerOptions {
    * `KP_DEV_SEEDS` ja ohittaa sen, kun NODE_ENV=production.
    */
   devSeeds?: Record<string, string>;
+  /**
+   * VAIN KEHITYS/DEMO: sallii `devScenario`-pöydät (ks. devscenarios.ts). main.ts asettaa tämän env `KP_DEV_SCENARIOS=1`:stä;
+   * NODE_ENV=production estää aina (tarkistetaan myös tässä).
+   */
+  devScenarios?: boolean;
 }
 
 interface Slot {
@@ -102,6 +108,8 @@ interface TableRec {
   currentDealer?: number;
   /** Seuraavan pelin jakaja (asetetaan uudessa pelissä; puuttuu = pelin oletus). */
   nextDealer?: number;
+  /** VAIN KEHITYS: pöydän ensimmäinen peli aloitetaan tästä skenaariosta (ei tallenneta kantaan; replay käyttää event logia). */
+  devScenario?: string;
 }
 
 interface TurnRec {
@@ -126,6 +134,8 @@ export interface CreateTableRequest {
   turnTimeoutSec: number;
   fillWithBots: boolean;
   spectatorDelayMoves?: number;
+  /** VAIN KEHITYS: skenaario (vaatii KP_DEV_SCENARIOS=1, ei tuotannossa). */
+  devScenario?: string;
 }
 
 const MAX_TURN_TIMEOUT_SEC = 7 * 24 * 3600;
@@ -275,11 +285,22 @@ export class TableManager {
     if (!Number.isInteger(delay) || delay < 0 || delay > MAX_SPECTATOR_DELAY) {
       throw new ServerError('bad_request', srv('table.badDelay'));
     }
+    if (req.devScenario !== undefined && !(this.o.devScenarios === true && process.env.NODE_ENV !== 'production')) {
+      throw new ServerError('bad_request', 'devScenario ei ole käytössä tällä palvelimella');
+    }
+    if (req.devScenario !== undefined && scenarioGameType(req.devScenario) !== undefined && scenarioGameType(req.devScenario) !== module.id) {
+      throw new ServerError('config_error', `devScenario ${req.devScenario} ei sovi peliin ${module.id}`);
+    }
     let config: object;
     try {
       checkPlayerCount(module, req.seats);
       config = resolveConfig(module.configSchema, req.variantConfig);
       module.init(config, req.seats, '0'.repeat(64)); // yhdistelmävirheet esiin heti
+      if (req.devScenario !== undefined) {
+        const problem = checkScenario(req.devScenario, config as Record<string, unknown>, req.seats);
+        if (problem) throw new ServerError('config_error', problem);
+        buildScenario(req.devScenario, module, config, req.seats); // epäonnistuu heti, ei pelin alussa
+      }
     } catch (e) {
       if (e instanceof ConfigError) throw new ServerError('config_error', e.message);
       throw e;
@@ -323,6 +344,7 @@ export class TableManager {
     try {
       await this.o.store.insertTable(row, seatRows);
       rec = this.makeRec(row, module, slots);
+      rec.devScenario = req.devScenario;
       this.tables.set(row.id, rec);
     } finally {
       release();
@@ -685,15 +707,20 @@ export class TableManager {
   private async startGame(rec: TableRec): Promise<void> {
     // Uusinnassa (nextDealer asetettu) jakaja kiertää ja siemen on aina uusi; ensimmäisessä pelissä pelin oletusjakaja.
     const dealer = rec.nextDealer;
+    // devScenario: vain pöydän ensimmäinen peli; siemen ja siirtosarja tulevat skenaariosta (siirrot kirjataan event logiin).
+    const plan = dealer === undefined && rec.devScenario !== undefined
+      ? buildScenario(rec.devScenario, rec.module, rec.row.variantConfig, rec.row.seats)
+      : undefined;
     const game: GameRow = {
       id: randomUUID(), tableId: rec.row.id,
-      seed: (dealer === undefined ? this.o.devSeeds?.[rec.row.gameType] : undefined) ?? newSeed(), engineVersion: ENGINE_VERSION,
+      seed: plan?.seed ?? (dealer === undefined ? this.o.devSeeds?.[rec.row.gameType] : undefined) ?? newSeed(), engineVersion: ENGINE_VERSION,
       startedAt: new Date(this.o.now()).toISOString(), endedAt: null, result: null,
       ...(dealer === undefined ? {} : { dealer }),
     };
     const session = GameSession.start(this.makeSession(rec, game));
     await this.o.store.updateTableStatus(rec.row.id, 'playing');
     await this.o.store.createGame(game);
+    if (plan) await session.preplay(plan.moves);
     rec.row.status = 'playing';
     rec.currentDealer = dealer;
     rec.nextDealer = undefined;

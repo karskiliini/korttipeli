@@ -25,6 +25,12 @@ enum DemoLaunch {
         return Int(arguments[i + 1]) ?? 0
     }
 
+    /// `-demoScenario <nimi>`: palvelimen kehitysskenaario (esim. `paskahousu-hidden`, vaatii palvelimelle `KP_DEV_SCENARIOS=1`).
+    static func scenario(arguments: [String] = ProcessInfo.processInfo.arguments) -> String? {
+        guard let i = arguments.firstIndex(of: "-demoScenario"), i + 1 < arguments.count, !arguments[i + 1].isEmpty else { return nil }
+        return arguments[i + 1]
+    }
+
     static func spec(arguments: [String] = ProcessInfo.processInfo.arguments) -> Spec? {
         guard let i = arguments.firstIndex(of: "-demoTable"), i + 1 < arguments.count else { return nil }
         return Spec(arguments[i + 1])
@@ -47,7 +53,8 @@ extension AppModel {
         let preset = game.presets.first { $0.id == spec.preset }
         let seats = min(max(spec.seats ?? 4, game.minPlayers), game.maxPlayers)
         await createTable(CreateTableRequest(gameType: game.id, variantConfig: game.config(applying: preset), seats: seats,
-                                             visibility: .private, turnTimeoutSec: DemoLaunch.turnTimeoutSec(), fillWithBots: true))
+                                             visibility: .private, turnTimeoutSec: DemoLaunch.turnTimeoutSec(), fillWithBots: true,
+                                             devScenario: DemoLaunch.scenario(arguments: arguments)))
     }
 }
 #endif

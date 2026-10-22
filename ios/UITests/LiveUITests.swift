@@ -22,6 +22,8 @@ final class LiveUITests: XCTestCase {
         if ProcessInfo.processInfo.environment["KP_REDUCE_MOTION"] == "1" { app.launchArguments.append("-kpReduceMotion") }
         // KP_TURN_TIMEOUT=20: vuoroaika sekunteina (muistutus-notice puolen välin kohdalla, DEBUG).
         if let t = ProcessInfo.processInfo.environment["KP_TURN_TIMEOUT"] { app.launchArguments += ["-demoTurnTimeout", t] }
+        // KP_DEV_SCENARIO=paskahousu-hidden: palvelimen kehitysskenaario (palvelin `KP_DEV_SCENARIOS=1`); ilman muuttujaa käytös ennallaan.
+        if let sc = ProcessInfo.processInfo.environment["KP_DEV_SCENARIO"], !sc.isEmpty { app.launchArguments += ["-demoScenario", sc] }
         // KP_DEMO_REACTIONS=1: voitto/häviö-reaktiot kaikille paikoille 3 s välein (DEBUG, ks. TableView).
         if ProcessInfo.processInfo.environment["KP_DEMO_REACTIONS"] == "1" { app.launchArguments.append("-kpDemoReactions") }
         app.launch()
@@ -797,6 +799,8 @@ final class LiveUITests: XCTestCase {
     /// Ruotsalainen paskahousu: pelaa käden ja pöytäkortit loppuun, napauttaa piilokorttia ja kuvaa paljastuksen lennon
     /// (kp-<KP_SHOT_PREFIX>-hidden-<n>.png). Pitkä: KP_WATCH_SECONDS (oletus 400). Reduce Motion: KP_REDUCE_MOTION=1.
     /// Luotettava reitti: palvelin `KP_DEV_SEEDS=paskahousu:0000000200000000000000000000000000000000000000000000000000000000` + KP_SERVER.
+    /// Nopein reitti (DEV-skenaario, piilokorttivaihe heti): palvelin `KP_DEV_SCENARIOS=1`, testi `TEST_RUNNER_KP_DEV_SCENARIO=paskahousu-hidden`
+    /// `TEST_RUNNER_KP_DEMO=paskahousu:ruotsalainen:2` (ks. SPEC.md, DEV-skenaario).
     func testHiddenFlip() {
         let env = ProcessInfo.processInfo.environment
         let prefix = env["KP_SHOT_PREFIX"] ?? "flip"

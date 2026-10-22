@@ -218,6 +218,25 @@ export class GameSession {
     });
   }
 
+  /**
+   * VAIN KEHITYS (devScenario): soveltaa valmiiksi lasketun siirtosarjan hiljaa pelin alussa. Jokainen siirto kulkee moottorin
+   * `apply`-validoinnin (requireLegal) läpi ja kirjataan event logiin kuten tavallinen siirto, mutta niitä ei lähetetä kenellekään
+   * (asiakkaat saavat vasta lopputilan game.view'n). Kutsutaan ennen kuin peli on julkaistu pelaajille.
+   */
+  async preplay(moves: { seat: number; move: BaseMove }[]): Promise<void> {
+    await this.queue.run(async () => {
+      for (const { seat, move } of moves) {
+        const next = this.module.apply(this.state, seat, move);
+        await this.store.appendMove({
+          gameId: this.game.id, seq: this.seq, seatIndex: seat, payload: move, createdAt: new Date(this.now()).toISOString(),
+        });
+        this.state = next.state;
+        this.seq += 1;
+      }
+      this.hist = [{ seq: this.seq, state: this.state, events: [] }];
+    });
+  }
+
   /** Odottaa, että jonossa olevat siirrot on käsitelty (sammutus, testit). */
   idle(): Promise<void> {
     return this.queue.run(() => undefined);

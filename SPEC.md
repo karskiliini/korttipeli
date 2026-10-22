@@ -163,3 +163,9 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
 - Viiveet sijoitetaan niihin kohtiin, joissa pelaajan on tärkeää nähdä mitä tapahtui (lyöty kortti, tikin voittaja,
   otto), ei tasaisesti joka vaiheeseen. Animaatiot eivät saa olla turhan hitaita.
 - Seuraava tapahtuma ei ala ennen kuin edellinen animaatio on valmis (ei päällekkäisiä tai hyppiviä lentoja).
+
+## 11. Kehitystyökalut ja testaus
+- **DEV-skenaario `paskahousu-hidden` (22.10.):** pöydän luontiasetus `devScenario` (`table.create`, valinnainen kenttä; iOS: käynnistysargumentti `-demoScenario <nimi>`, livetesteissä `TEST_RUNNER_KP_DEV_SCENARIO=paskahousu-hidden`) aloittaa Paskahousun (ruotsalainen, `faceDownTableCards`, vähintään 2 paikkaa) vaiheesta, jossa ihmisen (paikka 0) käsi, avoimet pöytäkortit ja pakka ovat lopussa, pino on tyhjä ja hänen ensimmäinen laillinen siirtonsa on piilokortin kääntö (`playHidden`). Botit ovat nostaneet pinon aina kun voivat, joten niillä on kortteja kädessä eivätkä ne voita ennen kääntöä.
+- **Ei erillistä pelilogiikkaa:** skenaario on deterministinen siirtosarja (kiinteä siemen + simuloidut siirrot, `server/src/devscenarios.ts`), jonka jokainen siirto kulkee moottorin `legalMoves`/`apply`-validoinnin läpi ja kirjataan event logiin; restore/replay toimii normaalisti. Vain pöydän ensimmäinen peli (uusinnassa ei).
+- **Käyttöönotto:** palvelin `KP_DEV_SCENARIOS=1 PORT=18477 node server/src/main.ts` (vain kehitys). Ilman asetusta tai `NODE_ENV=production`-tilassa (estää aina) `devScenario`-pyyntö hylätään virheellä (`bad_request`). Palvelin kirjoittaa käynnistyksessä varoituksen. Yhdistettävissä `KP_DEV_SEEDS`-asetukseen (se ei vaikuta skenaarion siemeneen).
+- Muut kehitysasetukset: `KP_DEV_SEEDS=peli:<64 hex>` (kiinteä siemen, `server/src/devseeds.ts`, ei tuotannossa).

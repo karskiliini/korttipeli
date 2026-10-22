@@ -151,6 +151,8 @@ export type ClientMessage =
        * loput tapahtumat ja game.over heti.
        */
       spectatorDelayMoves?: number;
+      /** VAIN KEHITYS (valinnainen): palvelimen KP_DEV_SCENARIOS=1 -tilassa aloittaa pelin valmiiksi pelatusta skenaariosta (esim. "paskahousu-hidden"). Muuten virhe. */
+      devScenario?: string;
     }
   | { type: 'table.join'; reqId?: string; tableId: string; seat?: number }
   | { type: 'table.leave'; reqId?: string; tableId: string }
