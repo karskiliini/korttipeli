@@ -1995,6 +1995,11 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- **UUSI TEHTÄVÄ (käyttäjä 22.10. klo 14:07): lyöntipakan viuhka.** Hover (web/Mac/PC) tai pitkä painallus (iOS) lyöntipakan
+  päällä näyttää koko pakan animoituna siistinä viuhkana lyöntijärjestyksessä. Pöytäasetus päälle/pois (joissain peleissä
+  pakkaa ei saa tutkia); oletus pelikohtaisesti rules/<peli>.md:ssä. Jos pelin oletus on epäselvä, lisää kysymys kohtaan
+  Avoimet kysymykset ja käytä siihen asti oletusta pois. Web + iOS, testit (asetus pois = ei viuhkaa), kuvasarja.
+  Ks. SPEC.md §10 "Lyöntipakan tutkiminen viuhkana".
 - **UUSI TEHTÄVÄ (käyttäjä 22.10. klo 14:06): heitetyt kortit pelipakkaan.** Pelattu kortti jää pinoon pienellä kiertymällä ja
   siirtymällä (ei täysin aligned), hieman lyöjän istumapaikan puolelle, ja kortit ovat aina hieman päällekkäin niin että
   lyöntijärjestys näkyy. Koskee pelipakkaa/tikkiä kaikissa peleissä (ei Casinon pöytäkortteja). Web + iOS, deterministinen

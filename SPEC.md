@@ -189,3 +189,12 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
   pelasi minkäkin kortin.
 - Kortit ovat aina **hieman päällekkäin** niin, että lyöntijärjestys näkyy (myöhempi kortti aiemman päällä).
 - Tämä koskee pelipakkaa/tikkiä. Casinon/Laistocasinon pöytäkortit noudattavat edelleen sääntöä "kaikki näkyvissä, ei päällekkäin".
+
+### Lyöntipakan tutkiminen viuhkana (käyttäjä 22.10.)
+- Kun hiirellä hoveroi lyöntipakkaa/pelipakkaa, pakka levitetään animoidusti siistiksi viuhkaksi, josta näkyvät kaikki sen
+  kortit lyöntijärjestyksessä. Kun hiiri poistuu, viuhka palaa pinoksi. Kosketuslaitteilla (iOS) sama pitkällä painalluksella
+  (vapautus sulkee). Viuhka ei muuta pelitilaa eikä estä peliä.
+- Ominaisuus on **pöytäasetus** (päälle/pois), koska joissain peleissä pakkaa ei saa tutkia. Asetus koskee kaikkia pöydän
+  pelaajia tasapuolisesti, ja palvelin kertoo sen asiakkaille. Oletusarvo määritellään pelikohtaisesti rules/<peli>.md:ssä
+  sen mukaan, saako pelin säännöissä pakkaa tutkia (jos epäselvää, kysy käyttäjältä ja käytä siihen asti oletusta pois).
+- Kun asetus on pois, hover/pitkä painallus ei tee mitään.
