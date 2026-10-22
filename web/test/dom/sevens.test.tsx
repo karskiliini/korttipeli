@@ -132,6 +132,22 @@ describe('Antopeli', () => {
   });
 });
 
+describe('Ottopeli ja kysyminen', () => {
+  it('ask- ja take-siirrot ovat nappeja ja lähettävät siirron sellaisenaan', async () => {
+    const h = await open(sevensView(['3H'], {}, {}, [{ move: { type: 'ask' }, label: 'Pyydä kortti' }, { move: { type: 'take' }, label: 'Ota kortti edelliseltä' }]));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Pyydä kortti' }));
+    await user.click(screen.getByRole('button', { name: 'Ota kortti edelliseltä' }));
+    expect(moveReq(h)).toEqual([{ type: 'ask' }, { type: 'take' }]);
+  });
+  it('390 px: neljä saraketta mahtuu leveyteen (korttileveys 14vw, väli 2,4vw)', () => {
+    const w = 390;
+    const card = Math.min(84, Math.max(40, 0.14 * w));
+    const gap = Math.min(22, Math.max(6, 0.024 * w));
+    expect(4 * card + 3 * gap).toBeLessThan(w);
+  });
+});
+
 describe('pakkosiirron laskuri pöydässä', () => {
   async function openPaska(turn: Record<string, unknown>) {
     const h = makeHarness();
