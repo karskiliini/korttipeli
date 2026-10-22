@@ -226,3 +226,5 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
   joukkuepelejä.
 - **Reduce Motion:** Lennot jätetään pois, mutta lyöty kortti näytetään silti hetken suurena ja pysähdys säilyy, jotta tieto
   siitä kuka löi mitä ei katoa.
+- Risti-seiska, TARKENNUS (käyttäjä 22.10. klo 14:23): seiskojen ylä- ja alapuolella on yksi pino kummallakin puolella, josta
+  näkyy vain viimeisin lyöty kortti. Poikkeus "kaikki pöydän kortit näkyvissä" -säännöstä. Ks. rules/risti-seiska.md.

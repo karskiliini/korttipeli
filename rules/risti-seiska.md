@@ -54,3 +54,12 @@
   onko ässä 1 vai 14. Valinta koskee kaikkia maita loppupelin ajan ja näytetään kaikille pelaajille selvästi (ilmoitus
   + pysyvä merkintä pöydällä). Ennen valintaa ässää ei voi pelata. Botit tekevät valinnan saman rajapinnan kautta.
 - Sarjan sulkeutumis- ja viitosen ehto -säännöt toimivat valitun ässän arvon mukaan.
+
+## Pöydän asettelu, TARKENNUS (käyttäjä 22.10. klo 14:23, korvaa "kaikki kortit näkyvät" tämän pelin osalta)
+- Seiskat näkyvät **vierekkäin** rivissä.
+- Kunkin seiskan **yläpuolella on yksi pino**, johon kertyvät saman maan 8–K (A=14-asetuksella 8–A), ja **alapuolella
+  toinen pino** korteille A–6 (A=14-asetuksella 2–6).
+- Pinoista näkyy vain **viimeisin lyöty kortti** päällimmäisenä; kaikkia kortteja ei tarvitse näyttää. Pinot ovat
+  kompakteja (ei sarakkeita, jotka kasvavat).
+- Tämä on Risti-seiskan poikkeus yleisestä "kaikki pöydän kortit näkyvissä" -säännöstä (SPEC.md §10), koska jonon järjestys
+  on yksiselitteinen.
