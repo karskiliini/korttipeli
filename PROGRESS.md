@@ -2007,6 +2007,11 @@ Päivitetty: 2026-10-22 12:50
   - **Laajennus (käyttäjä 15:59): kortit katoilevat muutenkin merkillisesti pöydässä.** Tee yleinen tarkistus: yksikään pöydällä, pinossa tai kädessä näkyvä kortti ei saa kadota tai välähtää tilapäivityksen, animaation alun tai lopun, uudelleenrenderöinnin tai React-avaimen vaihtumisen takia. Kortin näkyvyys vaihtuu vain, kun peli niin vaatii (kaato, nosto, kääntö). Lisää e2e- tai kuvasarjatesti, joka havaitsee välähdykset (esim. kortin elementti puuttuu framesta, jossa sen pitäisi näkyä).
   - **Laajennus (käyttäjä 15:59): välillä kortteja katoaa myös omasta kädestä eri peleissä.** Selvitä, katoaako kortti vain näkymästä (renderöinti, viuhkan asettelu, raahaus, lajittelu, nostoanimaation välitila) vai myös tilasta (palvelimen state ja asiakkaan state eri mieltä). Vertaa kättä palvelimen tilaan jokaisen siirron jälkeen DEV-tarkistuksella ja lokita poikkeamat. Korjaa juurisyy ja lisää regressiotesti.
 
+- **22.10. klo 18:06:** edellisen ajon web- ja iOS-aliagentit pysähtyivät; työ commitoitu haaroihin
+  (web worktree-agent-a42743…: e09a8b4 aloitusjaon nippu, 7e298d0 piilotukset composeFramen kautta, c5f0b68 DEV-tarkistukset,
+  ef14444 filmstrip.mjs; iOS worktree-agent-ad8e4f…: 6596b77 dev.checkResult, 4fd0512 kympin pulssi + neljän liu'utus,
+  a7dba40 pinon paikka + kaatobanneri, 187d58f UITests). Uudet sonnet-aliagentit tarkistavat, ajavat kuvasarjat ja korjaavat
+  samoissa worktreeissä; orkestroija mergeää ja ajaa koko sarjan. Ei vielä mergetty.
 - **22.10. klo 17:20: jatko (sonnet, rinnakkain):** iOS: tarkista 136b5e6 (edellisen ajon automaattinen commit:
   LiveUITests, FlightLayer, TableSession), kympin pulssi, neljän liu'utus ulospäin, `dev.checkResult`, simulaattorin kuvasarja
   (kaatoskenaariot + 2 bottia). Web: DEV-varoitukset orphan-hidden/missing-target + rajojen tarkistus, composeFrame käyttöön
