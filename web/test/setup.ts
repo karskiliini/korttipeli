@@ -10,3 +10,12 @@ try {
 }
 
 beforeEach(() => resetLocale());
+
+// DEV-tarkistus (animaatiojono.md 3.11) on tiukkana koko kokoelman ajan: poikkeama kaataa testin.
+import { afterEach } from 'vitest';
+import { devCheck } from '../src/game/devCheck.ts';
+devCheck.strict = true;
+afterEach(() => {
+  const v = devCheck.violations.splice(0);
+  if (v.length > 0) throw new Error(`[KP-DEV] ${JSON.stringify(v)}`);
+});

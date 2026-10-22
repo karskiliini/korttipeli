@@ -55,8 +55,8 @@ function open(opts: { details?: unknown; game?: string; events?: unknown[]; phas
     h.push({ type: 'welcome', protocolVersion: 1, user: me, games: [GAME2] });
     h.push({ type: 'table.state', table: opts.phase === 'playing' ? { ...T, status: 'playing' } : T, mySeat: 0, spectating: false });
     const finished = opts.phase !== 'playing';
-    h.push({
-      type: 'game.view',
+    const viewMsg = {
+      type: 'game.view' as const,
       tableId: 't1',
       seq: 9,
       view: view({
@@ -70,8 +70,13 @@ function open(opts: { details?: unknown; game?: string; events?: unknown[]; phas
         ...(finished ? { result: { winners: [0], losers: [1], scores: [14, 6], summary: 'Paikka 1 voitti', ...(opts.details ? { details: opts.details as Record<string, unknown> } : {}) } } : {}),
       }),
       turn: { activeSeats: [], deadline: null },
-    });
-    if (opts.events) h.push({ type: 'game.event', tableId: 't1', seq: 10, events: opts.events } as never);
+    };
+    h.push(viewMsg);
+    if (opts.events) {
+      h.push({ type: 'game.event', tableId: 't1', seq: 10, events: opts.events } as never);
+      h.push({ ...viewMsg, seq: 10 });
+    }
+    h.skipAnimations();
     act(() => h.app.openTable('t1'));
     h.renderWith(<TableScreen tableId="t1" />);
   })();

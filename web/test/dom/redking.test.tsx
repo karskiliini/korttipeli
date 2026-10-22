@@ -54,6 +54,7 @@ async function open(h: Harness) {
 }
 function sendRejected(h: Harness, ev: Record<string, unknown>, seq = 5) {
   h.push({ type: 'game.event', tableId: 't1', seq, events: [ev] } as never);
+  h.push({ type: 'game.view', tableId: 't1', seq, view: rkView(), turn: { activeSeats: [0], deadline: null } });
 }
 const REJ = { type: 'redKingRejected', player: 1, card: 'KD', revealed: { card: 'KH', seat: 3, team: 1 } };
 const handCard = (c: string): HTMLElement => document.querySelector(`.hand [data-card="${c}"]`) as HTMLElement;

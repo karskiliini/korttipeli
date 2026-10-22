@@ -34,8 +34,8 @@ async function open(v: ReturnType<typeof view>, events: unknown[] = []) {
   h.push({ type: 'welcome', protocolVersion: 1, user: me, games: [SEVENS] });
   h.push({ type: 'lobby.snapshot', tables: [tbl] });
   h.push({ type: 'table.state', table: tbl, mySeat: 0, spectating: false });
-  h.push({ type: 'game.view', tableId: 't1', seq: 4, view: v, turn: { activeSeats: [0], deadline: null } });
   if (events.length > 0) h.push({ type: 'game.event', tableId: 't1', seq: 4, events } as never);
+  h.push({ type: 'game.view', tableId: 't1', seq: 4, view: v, turn: { activeSeats: [0], deadline: null } });
   act(() => h.app.openTable('t1'));
   h.renderWith(<TableScreen tableId="t1" />);
   return h;
@@ -117,6 +117,7 @@ describe('Risti-seiska: ässävalinta', () => {
   it('aceEnd-tapahtuma: ilmoitus kaikille', async () => {
     const h = await open(sevensView(['3H'], {}, { aceValue: 14, aceEnd: 'high' }));
     h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'aceEnd', player: 1, end: 'high', value: 14 }] } as never);
+    h.push({ type: 'game.view', tableId: 't1', seq: 5, view: sevensView(['3H'], {}, { aceValue: 14, aceEnd: 'high' }), turn: { activeSeats: [0], deadline: null } });
     expect(await screen.findByTestId('ace-banner')).toHaveTextContent('valitsi: A = 14');
   });
 });

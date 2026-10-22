@@ -44,7 +44,9 @@ function kasinoView(over: Record<string, unknown> = {}) {
   });
 }
 
+let openedView = kasinoView();
 async function open(h: Harness, v = kasinoView(), seq = 4) {
+  openedView = v;
   await h.signIn();
   h.push({ type: 'welcome', protocolVersion: 1, user: me, games: [GAME2] });
   h.push({ type: 'lobby.snapshot', tables: [T] });
@@ -53,6 +55,13 @@ async function open(h: Harness, v = kasinoView(), seq = 4) {
   act(() => h.app.openTable('t1'));
   h.renderWith(<TableScreen tableId="t1" />);
 }
+/** Palvelin lähettää siirron aina tapahtumina ja sitä seuraavana näkymänä (sama seq): animaatiojono tarvitsee molemmat. */
+function pushEv(h: Harness, events: unknown[], v: ReturnType<typeof kasinoView> = openedView): void {
+  h.push({ type: 'game.event', tableId: 't1', seq: 5, events } as never);
+  h.push({ type: 'game.view', tableId: 't1', seq: 5, view: v, turn: { activeSeats: [0], deadline: null } });
+}
+/** Lentokopio poistuu kahden kuvan päästä (saumaton luovutus kohdekorttiin). */
+const frames = (): Promise<void> => act(async () => { await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))); });
 const handCard = (c: string): HTMLElement => document.querySelector(`.hand [data-card="${c}"]`) as HTMLElement;
 const pcard = (c: string): HTMLElement => document.querySelector(`[data-pcard="${c}"]`) as HTMLElement;
 
@@ -221,7 +230,7 @@ describe('Kasino: ottokombinaatiot pöydän päällä', () => {
           { id: 'taken-1', label: 'Kääntöpakka', cards: [], count: 0 },
         ],
       }));
-      h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'trail', player: 1, card: '9S' }] } as never);
+      pushEv(h, [{ type: 'trail', player: 1, card: '9S' }]);
       const copies = Array.from(document.querySelectorAll<HTMLElement>('[data-pcard="9S"]'));
       expect(copies).toHaveLength(2);
       expect(copies.find((card) => card.closest('[data-pile="table"]'))?.style.visibility).toBe('hidden');
@@ -263,10 +272,10 @@ describe('Lentävät kortit', () => {
     const h = makeHarness();
     await open(h, kasinoView({ activePlayers: [1], legalMoves: [] }));
     expect(flights()).toHaveLength(0); // historiaa ei toisteta
-    h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{
+    pushEv(h, [{
       type: 'capture', player: 1, card: '9D', take: ['4S', '5D', '9S'],
       captureGroups: [['4S', '5D'], ['9S']], captureValue: 9,
-    }] } as never);
+    }]);
     expect(flights().map((f) => f.dataset.phase)).toEqual([
       'played', 'group', 'group', 'group', 'collect', 'collect', 'collect', 'collect',
     ]);
@@ -279,12 +288,13 @@ describe('Lentävät kortit', () => {
     try {
       const h = makeHarness();
       await open(h);
-      h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'trail', player: 1, card: '2C' }] } as never);
+      pushEv(h, [{ type: 'trail', player: 1, card: '2C' }]);
       expect(flights()).toHaveLength(1); // yksi ja sama kortti: paikalta suurena pöytään
       expect(flights()[0].closest('.flight-layer')).toHaveAttribute('aria-hidden', 'true');
       expect(css).toMatch(/\.flight-layer \{[^}]*pointer-events: none/);
       expect(css).not.toMatch(/prefers-reduced-motion: reduce\) \{[^@]*\.flight-layer[^{]*\{ display: none/);
       act(() => void vi.advanceTimersByTime(1500));
+      await frames();
       expect(flights()).toHaveLength(0);
     } finally {
       vi.useRealTimers();
@@ -301,7 +311,7 @@ describe('Lentävät kortit', () => {
   it('ei-korttiliike (mökki) korostaa paikan', async () => {
     const h = makeHarness();
     await open(h);
-    h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'mokki', player: 1, mokit: [0, 1] }] } as never);
+    pushEv(h, [{ type: 'mokki', player: 1, mokit: [0, 1] }]);
     expect(document.querySelector('[data-seat="1"] [data-testid="seat-pulse"]')).not.toBeNull();
     expect(screen.getByText('Mökki!')).toBeInTheDocument();
   });
@@ -310,7 +320,7 @@ describe('Lentävät kortit', () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
     const h = makeHarness();
     await open(h);
-    h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'capture', player: 1, card: '9D', take: ['9S'], captureGroups: [['9S']], captureValue: 9 }, { type: 'mokki', player: 1, mokit: [0, 1] }] } as never);
+    pushEv(h, [{ type: 'capture', player: 1, card: '9D', take: ['9S'], captureGroups: [['9S']], captureValue: 9 }, { type: 'mokki', player: 1, mokit: [0, 1] }]);
     expect(flights().length).toBeGreaterThan(0);
     expect(flights().every((f) => Number(f.dataset.duration) <= 140)).toBe(true);
     expect(document.querySelector('[data-testid="seat-pulse"]')).toBeNull();
@@ -321,9 +331,9 @@ describe('Lentävät kortit', () => {
     try {
       const h = makeHarness();
       await open(h);
-      h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{
+      pushEv(h, [{
         type: 'capture', player: 1, card: '9D', take: ['9S'], captureGroups: [['9S']], captureValue: 9,
-      }, { type: 'mokki', player: 1, mokit: [0, 1] }] } as never);
+      }, { type: 'mokki', player: 1, mokit: [0, 1] }]);
       expect(screen.queryByText('Mökki!')).toBeNull();
       act(() => void vi.advanceTimersByTime(1550));
       expect(screen.getByText('Mökki!')).toBeInTheDocument();
@@ -338,15 +348,16 @@ describe('Lentävät kortit', () => {
       const h = makeHarness();
       await open(h);
       const summary = { dealNo: 1, units: [], removed: [], dead: [], complete: true };
-      h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [
+      pushEv(h, [
         { type: 'capture', player: 1, card: '9D', take: ['9S'], captureGroups: [['9S']], captureValue: 9 },
         { type: 'dealScore', points: [0, 0], scores: [0, 0], summary },
-      ] } as never);
+      ]);
       const panel = (): HTMLElement | null => screen.queryByRole('dialog', { name: 'Jaon yhteenveto' });
       expect(panel()).toBeNull();
       act(() => void vi.advanceTimersByTime(1000)); // lennot kesken
       expect(panel()).toBeNull();
       act(() => void vi.advanceTimersByTime(1000)); // lennot loppu (~1,7 s), viive vielä kesken
+      await frames();
       expect(flights()).toHaveLength(0);
       expect(panel()).toBeNull();
       act(() => void vi.advanceTimersByTime(1600));
@@ -366,12 +377,14 @@ describe('Lentävät kortit', () => {
         const h = makeHarness();
         await open(h, kasinoView({ legalMoves: FOUR }));
         expect(fourGroup()).not.toBeNull();
-        h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'trail', player: 1, card: '2C' }] } as never);
+        pushEv(h, [{ type: 'trail', player: 1, card: '2C' }]);
         expect(flights()).toHaveLength(1);
         expect(fourGroup()).toBeNull();
         expect(screen.queryByRole('button', { name: 'Kaada' })).toBeNull();
         act(() => void vi.advanceTimersByTime(1500));
+        await frames();
         expect(flights()).toHaveLength(0);
+        act(() => void vi.advanceTimersByTime(200)); // vaiheen loppuväli: vasta sitten jono on levossa ja napit näkyvät
         expect(fourGroup()).not.toBeNull();
       } finally {
         vi.useRealTimers();
@@ -382,7 +395,7 @@ describe('Lentävät kortit', () => {
       vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
       const h = makeHarness();
       await open(h, kasinoView({ legalMoves: FOUR }));
-      h.push({ type: 'game.event', tableId: 't1', seq: 5, events: [{ type: 'trail', player: 1, card: '2C' }] } as never);
+      pushEv(h, [{ type: 'trail', player: 1, card: '2C' }]);
       // Vain lyöjän paikan päällä näytettävä suurennus (ei laskeutumislentoa); pysähdyksen jälkeen napit.
       const live = [...document.querySelectorAll('[data-testid="flight"]')];
       expect(live).toHaveLength(1);

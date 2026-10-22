@@ -4,7 +4,6 @@
 // identiteettiä tapahtuma ei kerro, lentää selkä ylöspäin (card = null).
 
 import type { BaseView, GameEvent } from '@korttipeli/engine';
-import { BURN_FLIGHT_DELAY_MS } from './burn.ts';
 import { REVEAL_PICKUP_DEFER_MS } from './reveal.ts';
 import { isCard } from './cards.ts';
 
@@ -20,7 +19,9 @@ export type Anchor =
   /** Yksittäinen näkyvä kortti (kädessä tai pinossa); jos ei löydy, käytetään fallbackia. */
   | { k: 'card'; card: string; fallback: Anchor; slot?: number }
   /** Lyöjän paikan ja pöydän keskustan välissä: lyödyt kortit näytetään tässä hetken suurempina (SPEC 22.10.). */
-  | { k: 'seatShow'; seat: number };
+  | { k: 'seatShow'; seat: number }
+  /** Pöydän ulkopuoli oikealla (huovan reunan yli, pinon korkeudella): kaatonipun liukukohde (kaatoanimaatiot.md 2). */
+  | { k: 'offTable' };
 
 export interface Flight {
   /** Kortti kuvapuoli ylöspäin tai null = selkäpuoli. */
@@ -60,6 +61,8 @@ export interface Flight {
   latent?: true;
   /** Lento ei kasvata kohdepinon/paikan näytettyä määrää (esim. paljastus samaan pinoon). */
   noArrival?: true;
+  /** Lento kuuluu kaadon jälkeiseen osaan (nosto): buildTimeline siirtää sen alkamaan vasta kaatosarjan jälkeen. */
+  afterBurn?: true;
 }
 
 export interface FlightCtx {
@@ -140,6 +143,8 @@ class Builder {
   }
   /** Paskahousun paljastettu kortti (reveal) ja sen pelaaja: seuraava play/pickUp ei lennä sitä uudestaan. */
   revealed: { card: string; player: number } | null = null;
+  /** Kaato (burn) on jo käsitelty tässä erässä: sen jälkeen lisätyt lennot merkitään `afterBurn`. */
+  afterBurn = false;
   add(card: string | null, from: Anchor, to: Anchor, defer?: number, flip?: true): void {
     const delay = this.eventStart + this.inEvent * CARD_GAP;
     this.inEvent++;
@@ -152,11 +157,12 @@ class Builder {
       f.flip = true;
       f.latent = true;
     }
+    if (this.afterBurn) f.afterBurn = true;
     this.flights.push(f);
     if (to.k === 'seat' && to.seat !== this.ctx.mySeat) this.intoSeat[to.seat] = (this.intoSeat[to.seat] ?? 0) + 1;
   }
   addAt(card: string | null, from: Anchor, to: Anchor, at: number, extra: Omit<Flight, 'card' | 'from' | 'to' | 'delay'>): void {
-    this.flights.push({ card, from, to, delay: this.eventStart + at, ...extra });
+    this.flights.push({ card, from, to, delay: this.eventStart + at, ...extra, ...(this.afterBurn ? { afterBurn: true as const } : {}) });
   }
   get count(): number {
     return this.flights.length;
@@ -429,12 +435,11 @@ function paskahousuEvent(ev: GameEvent, b: Builder, ctx: FlightCtx): void {
     case 'drawn':
       if (p !== undefined) for (const c of cards) b.add(c, { k: 'deck' }, seatAt(p));
       return;
-    case 'burn': {
-      const k = n ?? 0;
-      // Poistopakka on piilossa: kaadetut kortit lentävät pinosta poistoon selkäpuoli ylöspäin.
-      for (let i = 0; i < Math.min(k, MAX_BACKS * 2); i++) b.add(null, pileAt('pile'), pileAt('removed'), BURN_FLIGHT_DELAY_MS);
+    case 'burn':
+      // Kaatosarja (kokoaminen, kääntö, liuku pöydän ulkopuolelle) on burnSequence.ts:n suunnitelma; poistopinoa ei näytetä.
+      // Tämän jälkeiset lennot (nosto) alkavat vasta kaatosarjan jälkeen (timeline.ts).
+      b.afterBurn = true;
       return;
-    }
     case 'pickUp': {
       if (p === undefined) return;
       const rev = b.revealed && b.revealed.player === p ? b.revealed.card : null;

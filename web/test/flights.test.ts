@@ -80,11 +80,9 @@ describe('deriveFlights: muut pelit', () => {
     expect(pick.flights.map((f) => f.card)).toEqual(['2C', '3C', '4C']);
     expect(pick.flights[0].to).toEqual({ k: 'seat', seat: 2 });
     expect(pick.intoSeat).toEqual({ 2: 3 });
+    // Kaato ei tuota korttilentoja (poistopinoa ei näytetä): kaatosarja on burnSequence.ts:n suunnitelma.
     const burn = derive('paskahousu', [{ type: 'burn', player: 1, count: 2 }], { prev });
-    expect(burn.flights).toHaveLength(2);
-    expect(burn.flights.map((f) => f.card)).toEqual([null, null]); // poistopakka piilossa: selkäpuoli ylöspäin
-    expect(burn.flights[0].from).toEqual({ k: 'pile', id: 'pile' });
-    expect(burn.flights[0].to).toEqual({ k: 'pile', id: 'removed' });
+    expect(burn.flights).toHaveLength(0);
   });
   it('paskahousu: pakkakortti reveal -> play: yksi käännettävä lento pakasta, play ei tuplaa', () => {
     const d = derive('paskahousu', [{ type: 'reveal', player: 1, card: '9H', fromDeck: true }, { type: 'play', player: 1, cards: ['9H'] }]);
@@ -104,7 +102,7 @@ describe('deriveFlights: muut pelit', () => {
   });
   it('paskahousu: reveal -> play -> burn: kaato säilyy', () => {
     const d = derive('paskahousu', [{ type: 'reveal', player: 1, card: 'TH', fromDeck: true }, { type: 'play', player: 1, cards: ['TH'] }, { type: 'burn', player: 1, count: 2 }]);
-    expect(d.flights.map((f) => f.card)).toEqual(['TH', null, null]);
+    expect(d.flights.map((f) => f.card)).toEqual(['TH']); // kaadosta ei lentoja
     expect(d.flights[0].via).toBeUndefined();
   });
   it('paskahousu: kaadon jälkeinen oma nostokortti odottaa kaadon loppuun piilossa (latent, selkä ylöspäin pakalla) ja kääntyy käteen', () => {
@@ -114,12 +112,11 @@ describe('deriveFlights: muut pelit', () => {
       { type: 'draw', player: 0, count: 1 },
       { type: 'drawn', player: 0, cards: ['4H'], visibleTo: [0] },
     ]);
-    const burn = d.flights.find((f) => f.to.k === 'pile' && f.to.id === 'removed')!;
     const draw = d.flights.find((f) => f.card === '4H')!;
     expect(draw.from).toEqual({ k: 'deck' });
     expect(draw.latent).toBe(true);
     expect(draw.flip).toBe(true);
-    expect(draw.delay).toBeGreaterThanOrEqual(burn.delay + (burn.defer ?? 0) + CARD_FLIGHT_MS);
+    expect(draw.afterBurn).toBe(true); // buildTimeline siirtää noston kaatosarjan jälkeen
   });
   it('jonottaa lyönnin, kaadon ja seuraavan lyönnin tapahtumajärjestykseen', () => {
     const d = derive('paskahousu', [
@@ -128,10 +125,8 @@ describe('deriveFlights: muut pelit', () => {
       { type: 'play', player: 0, cards: ['4H'] },
     ]);
     const first = d.flights.find((f) => f.card === 'TH')!;
-    const burn = d.flights.find((f) => f.to.k === 'pile' && f.to.id === 'removed')!;
     const after = d.flights.find((f) => f.card === '4H')!;
-    expect(burn.delay + (burn.defer ?? 0)).toBeGreaterThanOrEqual(first.delay + CARD_FLIGHT_MS);
-    expect(after.delay).toBeGreaterThanOrEqual(burn.delay + (burn.defer ?? 0) + CARD_FLIGHT_MS);
+    expect(after.delay).toBeGreaterThanOrEqual(first.delay + CARD_FLIGHT_MS);
   });
   it('paskahousu: piilokortin reveal lähtee piilokorttipaikasta tai paikalta', () => {
     const a = derive('paskahousu', [{ type: 'reveal', player: 1, card: '4S', hidden: true }, { type: 'play', player: 1, cards: ['4S'] }], { pileIds: ['pile', 'hidden-1'] });
@@ -382,8 +377,7 @@ describe('F10: valepaskan paljastus', () => {
     const shown = d.flights.filter((f) => f.card === '7H' || f.card === '7S');
     expect(shown).toHaveLength(2);
     expect(shown.every((f) => f.from.k === 'pile' && f.to.k === 'pile' && f.flip === true && f.noArrival === true && (f.linger ?? 0) > 0)).toBe(true);
-    const burn = d.flights.find((f) => f.to.k === 'pile' && f.to.id === 'removed')!;
-    expect(burn.delay).toBeGreaterThanOrEqual(Math.max(...shown.map(endOf)));
+    expect(d.flights.some((f) => f.to.k === 'pile' && f.to.id === 'removed')).toBe(false);
   });
 });
 
