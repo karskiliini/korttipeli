@@ -1,0 +1,573 @@
+{
+  "anim": {
+    "flightMs": 520,
+    "ownPlayMs": 480,
+    "cardGapMs": 70,
+    "multiPlayGapMs": 120,
+    "stepGapMs": 120,
+    "showInMs": 260,
+    "showHoldMs": 450,
+    "showOutMs": 420,
+    "showScale": 1.4,
+    "trickPauseMs": 650,
+    "collectMs": 450,
+    "revealShowMs": 900,
+    "revealPauseMs": 250,
+    "shuffleMs": 300,
+    "burn": {
+      "showMs": 900,
+      "gatherMs": 350,
+      "gatherGapMs": 25,
+      "flipMs": 250,
+      "slideMs": 450
+    },
+    "dealGapMs": 40,
+    "catchUpFactor": 0.5,
+    "catchUpMinFlightMs": 120,
+    "maxBacklogSteps": 12,
+    "reduced": {
+      "flightMs": 120,
+      "showHoldMs": 450,
+      "burnShowMs": 700,
+      "burnFadeMs": 200
+    },
+    "maxStepMs": 9000
+  },
+  "cases": [
+    {
+      "id": "plain-play",
+      "game": "paskahousu",
+      "numPlayers": 3,
+      "events": [
+        {
+          "type": "play",
+          "player": 1,
+          "cards": [
+            "5H"
+          ]
+        }
+      ],
+      "expectedMs": 1250
+    },
+    {
+      "id": "multi-play-3",
+      "game": "paskahousu",
+      "numPlayers": 3,
+      "events": [
+        {
+          "type": "play",
+          "player": 1,
+          "cards": [
+            "5H",
+            "5S",
+            "5D"
+          ]
+        }
+      ],
+      "expectedMs": 1490
+    },
+    {
+      "id": "burn-ten-draw1",
+      "game": "paskahousu",
+      "numPlayers": 2,
+      "events": [
+        {
+          "type": "play",
+          "player": 1,
+          "cards": [
+            "TH"
+          ]
+        },
+        {
+          "type": "burn",
+          "player": 1,
+          "count": 4
+        },
+        {
+          "type": "draw",
+          "player": 1,
+          "count": 1
+        },
+        {
+          "type": "drawn",
+          "player": 1,
+          "cards": [
+            "4C"
+          ],
+          "visibleTo": [
+            1
+          ]
+        }
+      ],
+      "expectedMs": 3720
+    },
+    {
+      "id": "burn-ace-draw2",
+      "game": "paskahousu",
+      "numPlayers": 3,
+      "events": [
+        {
+          "type": "play",
+          "player": 2,
+          "cards": [
+            "AS"
+          ]
+        },
+        {
+          "type": "burn",
+          "player": 2,
+          "count": 5
+        },
+        {
+          "type": "draw",
+          "player": 2,
+          "count": 2
+        }
+      ],
+      "expectedMs": 3790
+    },
+    {
+      "id": "four-of-kind-two-cards",
+      "game": "paskahousu",
+      "numPlayers": 3,
+      "events": [
+        {
+          "type": "play",
+          "player": 0,
+          "cards": [
+            "JH",
+            "JS"
+          ]
+        },
+        {
+          "type": "burn",
+          "player": 0,
+          "count": 4
+        },
+        {
+          "type": "draw",
+          "player": 0,
+          "count": 1
+        }
+      ],
+      "expectedMs": 3840
+    },
+    {
+      "id": "valepaska-accept-burn",
+      "game": "paskahousu",
+      "numPlayers": 3,
+      "events": [
+        {
+          "type": "accept",
+          "player": 1
+        },
+        {
+          "type": "burn",
+          "player": 0,
+          "count": 3
+        }
+      ],
+      "expectedMs": 1820
+    },
+    {
+      "id": "out-with-four",
+      "game": "paskahousu",
+      "numPlayers": 3,
+      "events": [
+        {
+          "type": "play",
+          "player": 1,
+          "cards": [
+            "9H"
+          ]
+        },
+        {
+          "type": "out",
+          "player": 1
+        },
+        {
+          "type": "burn",
+          "player": 1,
+          "count": 4
+        }
+      ],
+      "expectedMs": 3600
+    },
+    {
+      "id": "dead-pile-burn",
+      "game": "paskahousu",
+      "numPlayers": 3,
+      "events": [
+        {
+          "type": "play",
+          "player": 1,
+          "cards": [
+            "2H"
+          ]
+        },
+        {
+          "type": "deadPile",
+          "player": 1
+        },
+        {
+          "type": "burn",
+          "player": 1,
+          "count": 3
+        }
+      ],
+      "expectedMs": 3900
+    },
+    {
+      "id": "pickup-5",
+      "game": "paskahousu",
+      "numPlayers": 3,
+      "events": [
+        {
+          "type": "pickUp",
+          "player": 1,
+          "count": 5
+        }
+      ],
+      "expectedMs": 990
+    },
+    {
+      "id": "pickup-20-capped",
+      "game": "paskahousu",
+      "numPlayers": 3,
+      "events": [
+        {
+          "type": "pickUp",
+          "player": 1,
+          "count": 20
+        }
+      ],
+      "expectedMs": 1480
+    },
+    {
+      "id": "reveal-deck-play-burn-draw",
+      "game": "paskahousu",
+      "numPlayers": 3,
+      "events": [
+        {
+          "type": "reveal",
+          "player": 1,
+          "card": "TH",
+          "fromDeck": true
+        },
+        {
+          "type": "play",
+          "player": 1,
+          "cards": [
+            "TH"
+          ]
+        },
+        {
+          "type": "burn",
+          "player": 1,
+          "count": 4
+        },
+        {
+          "type": "draw",
+          "player": 1,
+          "count": 1
+        }
+      ],
+      "expectedMs": 3360
+    },
+    {
+      "id": "valepaska-challenge-pickup",
+      "game": "paskahousu",
+      "numPlayers": 3,
+      "events": [
+        {
+          "type": "challenge",
+          "player": 2,
+          "target": 1
+        },
+        {
+          "type": "reveal",
+          "player": 1,
+          "cards": [
+            "5H",
+            "6H"
+          ],
+          "lie": true
+        },
+        {
+          "type": "pickUp",
+          "player": 1,
+          "count": 4
+        }
+      ],
+      "expectedMs": 1820
+    },
+    {
+      "id": "trick-won-4",
+      "game": "ristikontra",
+      "numPlayers": 4,
+      "events": [
+        {
+          "type": "trickWon",
+          "player": 2,
+          "team": 0,
+          "cards": [
+            "AH",
+            "KH",
+            "QH",
+            "JH"
+          ]
+        }
+      ],
+      "expectedMs": 1430
+    },
+    {
+      "id": "reshuffle-draw",
+      "game": "seiskanvaihto",
+      "numPlayers": 3,
+      "events": [
+        {
+          "type": "reshuffle",
+          "count": 3
+        },
+        {
+          "type": "draw",
+          "player": 1,
+          "count": 1
+        }
+      ],
+      "expectedMs": 1990
+    },
+    {
+      "id": "deal-two-hands",
+      "game": "kasino",
+      "numPlayers": 2,
+      "events": [
+        {
+          "type": "dealHand",
+          "player": 0,
+          "cards": [
+            "2H",
+            "3H",
+            "4H",
+            "5H"
+          ]
+        },
+        {
+          "type": "dealHand",
+          "player": 1,
+          "cards": [
+            "2S",
+            "3S",
+            "4S",
+            "5S"
+          ]
+        }
+      ],
+      "expectedMs": 1580
+    },
+    {
+      "id": "kasino-trail",
+      "game": "kasino",
+      "numPlayers": 2,
+      "events": [
+        {
+          "type": "trail",
+          "player": 1,
+          "cards": [
+            "7C"
+          ]
+        }
+      ],
+      "expectedMs": 1250
+    },
+    {
+      "id": "kasino-capture-1-group",
+      "game": "kasino",
+      "numPlayers": 2,
+      "events": [
+        {
+          "type": "capture",
+          "player": 1,
+          "card": "9H",
+          "take": [
+            "4C",
+            "5C"
+          ]
+        }
+      ],
+      "expectedMs": 1660
+    },
+    {
+      "id": "kasino-capture-2-groups",
+      "game": "kasino",
+      "numPlayers": 2,
+      "events": [
+        {
+          "type": "capture",
+          "player": 1,
+          "card": "9H",
+          "take": [
+            "4C",
+            "5C",
+            "2D",
+            "7S"
+          ],
+          "captureGroups": [
+            [
+              "4C",
+              "5C"
+            ],
+            [
+              "2D",
+              "7S"
+            ]
+          ]
+        }
+      ],
+      "expectedMs": 2140
+    },
+    {
+      "id": "swap-and-starter",
+      "game": "ristiseiska",
+      "numPlayers": 3,
+      "events": [
+        {
+          "type": "swap",
+          "player": 0,
+          "cards": [
+            "7C",
+            "8C"
+          ]
+        },
+        {
+          "type": "starter",
+          "player": 1,
+          "card": "7C"
+        }
+      ],
+      "expectedMs": 1720
+    },
+    {
+      "id": "ready-only",
+      "game": "ristiseiska",
+      "numPlayers": 3,
+      "events": [
+        {
+          "type": "ready",
+          "player": 0
+        }
+      ],
+      "expectedMs": 120
+    },
+    {
+      "id": "ramina-burn-score",
+      "game": "ramina",
+      "numPlayers": 3,
+      "events": [
+        {
+          "type": "burn",
+          "player": 1,
+          "lostScore": 12
+        }
+      ],
+      "expectedMs": 120
+    },
+    {
+      "id": "unknown-event",
+      "game": "paskahousu",
+      "numPlayers": 3,
+      "events": [
+        {
+          "type": "zzz",
+          "player": 1
+        }
+      ],
+      "expectedMs": 720
+    },
+    {
+      "id": "empty-step",
+      "game": "paskahousu",
+      "numPlayers": 3,
+      "events": [],
+      "expectedMs": 120
+    },
+    {
+      "id": "capped",
+      "game": "paskahousu",
+      "numPlayers": 3,
+      "events": [
+        {
+          "type": "play",
+          "player": 1,
+          "cards": [
+            "2H"
+          ]
+        },
+        {
+          "type": "play",
+          "player": 1,
+          "cards": [
+            "3H"
+          ]
+        },
+        {
+          "type": "play",
+          "player": 1,
+          "cards": [
+            "4H"
+          ]
+        },
+        {
+          "type": "play",
+          "player": 1,
+          "cards": [
+            "5H"
+          ]
+        },
+        {
+          "type": "play",
+          "player": 1,
+          "cards": [
+            "6H"
+          ]
+        },
+        {
+          "type": "play",
+          "player": 1,
+          "cards": [
+            "7H"
+          ]
+        },
+        {
+          "type": "play",
+          "player": 1,
+          "cards": [
+            "8H"
+          ]
+        },
+        {
+          "type": "play",
+          "player": 1,
+          "cards": [
+            "9H"
+          ]
+        },
+        {
+          "type": "play",
+          "player": 1,
+          "cards": [
+            "2H"
+          ]
+        },
+        {
+          "type": "play",
+          "player": 1,
+          "cards": [
+            "3H"
+          ]
+        }
+      ],
+      "expectedMs": 9000
+    }
+  ]
+}

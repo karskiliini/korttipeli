@@ -9,6 +9,7 @@ import type { Msg } from '@korttipeli/engine';
 import type { BaseMove, ClientView, ConfigPreset, ConfigSchema, GameEvent, GameResult, PlayerIndex } from '@korttipeli/engine';
 
 export * from './srv.ts';
+export * from './animTiming.ts';
 
 export const PROTOCOL_VERSION = 1;
 
@@ -215,13 +216,21 @@ export type ClientMessage =
   | { type: 'table.unmute'; reqId?: string; tableId: string; userId: string }
   /** (valinnainen, uusi) Bannaa katsoja pöydästä (vain pöydässä istuva ihmispelaaja; pelaajaa ei voi bannata). Pysyvä: katsoja ei voi liittyä tähän pöytään uudelleen katsojana eikä pelaajana. */
   | { type: 'table.ban'; reqId?: string; tableId: string; userId: string }
-  | { type: 'ping'; reqId?: string };
+  | { type: 'ping'; reqId?: string }
+  /**
+   * VAIN KEHITYS (animaatiojono.md 3.11): asiakas kertoo jonon levätessä näyttämänsä käden (`seq` = näytetty vaihe).
+   * Palvelin vertaa sitä `state.hands[seat]`iin, jos `seq` on pöydän nykyinen, ja vastaa `dev.checkResult`illa.
+   * Tuotannossa hylätään.
+   */
+  | { type: 'dev.check'; reqId?: string; tableId: string; seq: number; hand: string[] };
 
 // ---------- Palvelin → asiakas ----------
 
 export type ServerMessage =
   | { type: 'welcome'; protocolVersion: number; user: UserSummary; games: GameInfo[] }
   | { type: 'ok'; reqId: string; tableId?: string }
+  /** VAIN KEHITYS: vastaus `dev.check`iin. `match` = asiakkaan käsi vastaa palvelimen kättä (tai `seq` oli vanhentunut: `stale`). */
+  | { type: 'dev.checkResult'; reqId?: string; tableId: string; seq: number; match: boolean; stale?: boolean; server?: string[] }
   /** `message` = suomenkielinen teksti (varalle); `msg` (valinnainen) = rakenteinen viesti (`srv.*`), jonka asiakas kääntää omalla kielellään. */
   | { type: 'error'; reqId?: string; code: ErrorCode; message: string; msg?: Msg }
   | { type: 'lobby.snapshot'; tables: TableSummary[] }

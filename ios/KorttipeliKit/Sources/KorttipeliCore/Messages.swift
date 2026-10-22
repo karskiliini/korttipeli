@@ -33,6 +33,8 @@ public enum ClientMessage: Hashable, Sendable {
     /// Bannaa katsojan pöydästä pysyvästi (vain pöydässä istuva pelaaja).
     case tableBan(reqId: String?, tableId: String, userId: String)
     case ping(reqId: String?)
+    /// VAIN KEHITYS (animaatiojono.md 3.11): näytetty käsi palvelinvertailuun. Tuotannossa palvelin hylkää.
+    case devCheck(reqId: String?, tableId: String, seq: Int, hand: [String])
 
     public var type: String {
         switch self {
@@ -53,6 +55,7 @@ public enum ClientMessage: Hashable, Sendable {
         case .tableUnmute: return "table.unmute"
         case .tableBan: return "table.ban"
         case .ping: return "ping"
+        case .devCheck: return "dev.check"
         }
     }
 
@@ -61,7 +64,7 @@ public enum ClientMessage: Hashable, Sendable {
         case .hello(let r, _), .lobbySubscribe(let r, _), .lobbyUnsubscribe(let r), .tableCreate(let r, _),
              .tableJoin(let r, _, _), .tableLeave(let r, _), .tableSpectate(let r, _), .tableAddBot(let r, _, _),
              .tableStart(let r, _), .tableRematch(let r, _), .gameMove(let r, _, _, _), .gameResync(let r, _), .chatSend(let r, _, _), .tableMute(let r, _, _), .tableUnmute(let r, _, _),
-             .tableBan(let r, _, _), .ping(let r):
+             .tableBan(let r, _, _), .ping(let r), .devCheck(let r, _, _, _):
             return r
         }
     }
@@ -86,6 +89,7 @@ public enum ClientMessage: Hashable, Sendable {
         case .tableUnmute(_, let t, let u): return .tableUnmute(reqId: id, tableId: t, userId: u)
         case .tableBan(_, let t, let u): return .tableBan(reqId: id, tableId: t, userId: u)
         case .ping: return .ping(reqId: id)
+        case .devCheck(_, let t, let q, let h): return .devCheck(reqId: id, tableId: t, seq: q, hand: h)
         }
     }
 }
@@ -152,6 +156,10 @@ extension ClientMessage: Codable {
         case "table.unmute": self = .tableUnmute(reqId: r, tableId: try s("tableId"), userId: try s("userId"))
         case "table.ban": self = .tableBan(reqId: r, tableId: try s("tableId"), userId: try s("userId"))
         case "ping": self = .ping(reqId: r)
+        case "dev.check":
+            self = .devCheck(reqId: r, tableId: try s("tableId"),
+                             seq: try c.decode(Int.self, forKey: DynKey("seq")),
+                             hand: try c.decode([String].self, forKey: DynKey("hand")))
         case let other:
             throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Tuntematon viesti \(other)"))
         }
@@ -184,6 +192,10 @@ extension ClientMessage: Codable {
             try c.encode(t, forKey: DynKey("tableId"))
             try c.encode(m, forKey: DynKey("move"))
             try c.encode(q, forKey: DynKey("seq"))
+        case .devCheck(_, let t, let q, let h):
+            try c.encode(t, forKey: DynKey("tableId"))
+            try c.encode(q, forKey: DynKey("seq"))
+            try c.encode(h, forKey: DynKey("hand"))
         case .chatSend(_, let t, let x):
             try c.encode(t, forKey: DynKey("tableId"))
             try c.encode(x, forKey: DynKey("text"))
