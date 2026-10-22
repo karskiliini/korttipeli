@@ -1996,6 +1996,8 @@ Päivitetty: 2026-10-22 12:50
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
 
+- [ ] **BUGI (käyttäjä 22.10. 15:51): poistettujen korttien pino (kaadetut kortit) on yhden pelaajan istumapaikan/käden päällä.** Se ei saa peittää ketään pelaajaa, avataria eikä kättä millään istujamäärällä tai näyttökoolla. Väliaikainen ratkaisu: pieni pino nostopakan viereen pöydän keskialueelle, pois pelaajien tieltä. Tarkka paikka on kysytty käyttäjältä. Tarkista sama kaikista peleistä, joissa on poisto- tai tikkipinoja.
+
 - [ ] **BUGI (käyttäjä 22.10. 15:50): Paskahousu, pelaaja löi ässän ja pelipakka kaatui ennen kuin ässä oli ehtinyt animoitua pöydän keskelle.** Oikea järjestys on aina: lyöty kortti lentää ja laskeutuu pinoon kokonaan (myös yksittäiskortin käännä-suurenna-tauko-animaatio), vasta sitten kaato- tai nostoanimaatio, ja vasta sen jälkeen nosto pakasta. Pätee kaikkiin kaatoihin ja pinon nostoihin kaikissa peleissä. Ks. rules/paskahousu.md ja SPEC §10.
 
 - [ ] **Pinon näkyvyys selausasetuksen mukaan (käyttäjä 22.10. 15:49, Paskahousu ja Seiskanvaihto, yleissääntö).** Kun selaus on pois päältä, pinosta näkyvät päällimmäiset lyödyt kortit hajalleen heitettyinä (ei pelkkä ylin). Kun selaus on päällä, koko pakkaa voi tutkia hoveroimalla, ja iOS:llä pitkällä painalluksella. SPEC §10 "Lyöntipakan tutkiminen viuhkana" päivitetty.
