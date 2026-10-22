@@ -2007,6 +2007,10 @@ Päivitetty: 2026-10-22 12:50
   - **Laajennus (käyttäjä 15:59): kortit katoilevat muutenkin merkillisesti pöydässä.** Tee yleinen tarkistus: yksikään pöydällä, pinossa tai kädessä näkyvä kortti ei saa kadota tai välähtää tilapäivityksen, animaation alun tai lopun, uudelleenrenderöinnin tai React-avaimen vaihtumisen takia. Kortin näkyvyys vaihtuu vain, kun peli niin vaatii (kaato, nosto, kääntö). Lisää e2e- tai kuvasarjatesti, joka havaitsee välähdykset (esim. kortin elementti puuttuu framesta, jossa sen pitäisi näkyä).
   - **Laajennus (käyttäjä 15:59): välillä kortteja katoaa myös omasta kädestä eri peleissä.** Selvitä, katoaako kortti vain näkymästä (renderöinti, viuhkan asettelu, raahaus, lajittelu, nostoanimaation välitila) vai myös tilasta (palvelimen state ja asiakkaan state eri mieltä). Vertaa kättä palvelimen tilaan jokaisen siirron jälkeen DEV-tarkistuksella ja lokita poikkeamat. Korjaa juurisyy ja lisää regressiotesti.
 
+- **22.10. klo 16:55: T4+T6 (iOS) mergetty (19321af/e495ac0).** StepQueue + StepTimeline + FrameComposer, saumaton
+  lentokopion luovutus, BurnPlan + BurnStackView, DemoLaunch.burnScenarios, DEBUG-käsitarkistus. Swift UI 373 + Net 31 +
+  Core 44 ok mainissa, simulaattoribuildi ok (aliagentti). EI vielä nähty simulaattorissa. Poikkeamat: TrickHold/RevealHold
+  jäivät (toimivat per vaihe); kymmenen pulssi ja neljän liu'utus ulospäin puuttuvat; `dev.checkResult` ei käsitellä.
 - **22.10. klo 16:46: T2 VALMIS, mergetty (bab3f92/eea4ce9).** Bottitahti animaatioiden arvioidun keston + miettimisviiveen
   mukaan, dev.check (vain `KP_DEV_CHECKS=1`, hylätään tuotannossa), 11 kaatoskenaariota (paskahousu-burn10, -burnace, -four,
   -four-multi, -four-all, -bot-burn, -trydeck-burn, -hidden-burn, -valepaska-burn, -out-four, seiskanvaihto-reshuffle).
