@@ -970,7 +970,10 @@ final class LiveUITests: XCTestCase {
         }
         if rank != "none" {
             let cards = rank.isEmpty || rank == "hidden" ? handCards() : handCards(rank: rank)
-            if rank == "hidden" {
+            if rank.hasPrefix("button:") {
+                // KP_PLAY_RANK=button:<otsikko>: napautetaan nimettyä nappia (esim. "Kokeile pakasta").
+                let b = app.buttons[String(rank.dropFirst(7))]; if b.waitForExistence(timeout: 5) { b.tap() }
+            } else if rank == "hidden" {
                 // KP_PLAY_RANK=hidden: käännetään oma piilokortti (paikka 1) ja kuvataan seuraukset.
                 let hidden = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Piilo · paikka 1,'")).element(boundBy: 0)
                 if hidden.waitForExistence(timeout: 5) {
@@ -994,7 +997,7 @@ final class LiveUITests: XCTestCase {
             } else {
                 for c in cards.prefix(count) { c.tap(); wait(0.3) }
             }
-            if rank != "hidden", let b = moveButtons().first(where: { $0.label.hasPrefix("Lyö") || $0.label.hasPrefix("Play") }) ?? moveButtons().first { b.tap() }
+            if rank != "hidden", !rank.hasPrefix("button:"), let b = moveButtons().first(where: { $0.label.hasPrefix("Lyö") || $0.label.hasPrefix("Play") }) ?? moveButtons().first { b.tap() }
             print(String(format: "KP_OUT play tapped t=%.2f", Date().timeIntervalSince(t0)))
             // KP_FOLLOW=Kaada: napauttaa neljän valinnan nappia, kun se ilmestyy.
             if let follow = env["KP_FOLLOW"], !follow.isEmpty {
