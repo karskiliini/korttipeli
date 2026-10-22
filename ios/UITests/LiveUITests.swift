@@ -833,7 +833,8 @@ final class LiveUITests: XCTestCase {
                     wait(1.2); continue
                 }
                 // Avoimet pöytäkortit (kaikki paikat): napautetaan kortti kerrallaan, laiton valinta puretaan uudella napautuksella.
-                let rows = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Pöytä · paikka'"))
+                // Vain oma paikka 1 (ihminen = paikka 1); muiden paikkojen avoimet pöytäkortit eivät ole pelattavia.
+                let rows = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Pöytä · paikka 1,'"))
                 var tableCards: [XCUIElement] = []
                 for r in 0..<rows.count {
                     let cs = rows.element(boundBy: r).descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '-' AND NOT label BEGINSWITH 'Pöytä'"))
