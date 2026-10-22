@@ -139,11 +139,11 @@ func makeGames() -> [GameInfo] {
      GameInfo(id: "kasino", name: "Kasino", minPlayers: 2, maxPlayers: 4, configSchema: ConfigSchema(properties: [:]))]
 }
 
-func makeView(table: String, seq: Int, moves: [LabeledMove] = []) -> GameViewMessage {
+func makeView(table: String, seq: Int, moves: [LabeledMove] = [], status: String = "Sinun vuorosi") -> GameViewMessage {
     GameViewMessage(tableId: table, seq: seq,
                     view: ClientView(base: BaseView(game: "paskahousu", viewer: .seat(0), numPlayers: 3, activePlayers: [0],
-                                                    players: [PlayerView(handCount: 1, hand: ["7H"])], status: "Sinun vuorosi"),
-                                     legalMoves: moves, raw: .object(["status": "Sinun vuorosi"])),
+                                                    players: [PlayerView(handCount: 1, hand: ["7H"])], status: status),
+                                     legalMoves: moves, raw: .object(["status": .string(status)])),
                     turn: TurnInfo(activeSeats: [0]))
 }
 

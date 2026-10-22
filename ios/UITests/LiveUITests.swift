@@ -939,6 +939,65 @@ final class LiveUITests: XCTestCase {
         XCTAssertTrue(done, "Piilokortti napautettu")
     }
 
+    /// Animaatiojonon kuvasarja DEV-skenaariosta (docs/animaatiojono.md, kaatoanimaatiot.md): odottaa oman vuoron, lyö
+    /// KP_PLAY_COUNT (oletus 1) korttia arvoa KP_PLAY_RANK (tai ensimmäisen laillisen), ja kuvaa tiheästi KP_WATCH_SECONDS
+    /// (oletus 12) sekuntia taustasäikeestä: kp-<KP_SHOT_PREFIX>-<n>-<ms>.png. KP_PLAY_RANK=none: ei lyöntiä (pelkkä katselu).
+    /// Palvelin: `KP_DEV_SCENARIOS=1 KP_DEV_CHECKS=1`; testi: `TEST_RUNNER_KP_DEV_SCENARIO=paskahousu-burn10`.
+    func testQueueScenario() {
+        let env = ProcessInfo.processInfo.environment
+        let prefix = env["KP_SHOT_PREFIX"] ?? "queue"
+        let dir = env["KP_SHOTS"] ?? "/tmp"
+        let secs = Double(env["KP_WATCH_SECONDS"] ?? "") ?? 12
+        let rank = env["KP_PLAY_RANK"] ?? ""
+        let count = Int(env["KP_PLAY_COUNT"] ?? "") ?? 1
+        launch(env["KP_DEMO"] ?? "paskahousu::2")
+        if rank != "none" {
+            XCTAssertTrue(app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 30), "Oma vuoro")
+            wait(2); shot("\(prefix)-start"); dumpTree("\(prefix)-start")
+        }
+        let g = DispatchGroup(); g.enter()
+        nonisolated(unsafe) let grp = g
+        let t0 = Date()
+        Thread.detachNewThread {
+            var n = 0
+            while Date().timeIntervalSince(t0) < secs + 3 {
+                let data = XCUIScreen.main.screenshot().pngRepresentation
+                let ms = Int(Date().timeIntervalSince(t0) * 1000)
+                try? data.write(to: URL(fileURLWithPath: String(format: "%@/kp-%@-%04d-%06d.png", dir, prefix, n, ms)))
+                n += 1
+            }
+            grp.leave()
+        }
+        if rank != "none" {
+            let cards = rank.isEmpty ? handCards() : handCards(rank: rank)
+            if count > 1, !rank.isEmpty {
+                // Tiheässä kädessä korttien keskipisteet osuvat naapuriin: napautetaan kunkin kortin vasenta (näkyvää) reunaa.
+                var edges: [XCUICoordinate] = []
+                if let root = try? app.snapshot() {
+                    func walk(_ sn: XCUIElementSnapshot) {
+                        let f = sn.frame
+                        if sn.elementType == .other, sn.label.hasSuffix("-" + rank), f.minY > app.frame.height * 0.7, f.width > 20, f.width < 160 {
+                            edges.append(app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.minX + f.width * 0.15, dy: f.midY)))
+                        }
+                        sn.children.forEach(walk)
+                    }
+                    walk(root)
+                }
+                for c in edges.prefix(count) { c.tap(); wait(0.3) }
+            } else {
+                for c in cards.prefix(count) { c.tap(); wait(0.3) }
+            }
+            if let b = moveButtons().first(where: { $0.label.hasPrefix("Lyö") || $0.label.hasPrefix("Play") }) ?? moveButtons().first { b.tap() }
+            print(String(format: "KP_OUT play tapped t=%.2f", Date().timeIntervalSince(t0)))
+            // KP_FOLLOW=Kaada: napauttaa neljän valinnan nappia, kun se ilmestyy.
+            if let follow = env["KP_FOLLOW"], !follow.isEmpty {
+                if app.buttons[follow].waitForExistence(timeout: 8) { wait(0.3); app.buttons[follow].tap(); print(String(format: "KP_OUT follow tapped t=%.2f", Date().timeIntervalSince(t0))) }
+            }
+        }
+        g.wait()
+        dumpTree("\(prefix)-end")
+    }
+
     /// Avaa Valinnat-laatikon, asettaa kytkimen (otsikko) tilaan on/off ja sulkee laatikon.
     func setOption(_ title: String, on: Bool) {
         app.buttons.matching(NSPredicate(format: "label IN {'Valinnat','Options'}")).firstMatch.tap(); wait(1)

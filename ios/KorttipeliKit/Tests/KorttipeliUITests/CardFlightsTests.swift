@@ -298,6 +298,17 @@ struct CardFlightPlanTests {
         #expect(b != nil && b!.duration > FlightPlanner.flightTime)
     }
 
+    /// Regressio (kuvasarja): pinon otsikon "Pino (n)" ei saa laskea vielä lentämässä olevaa korttia mukaan.
+    @Test func pileLabelCountExcludesCardsStillInFlight() {
+        var h = HiddenArrivals()
+        h.pending["table"] = 1
+        #expect(h.landedCount(4, in: "table") == 3)
+        #expect(h.landedCount(4, in: "deck") == 4)
+        #expect(h.landedCount(0, in: "table") == 0)
+        h.pending["table"] = 0
+        #expect(h.landedCount(4, in: "table") == 4)
+    }
+
     @Test func destinationCardsHiddenUntilLanded() {
         let c = ctx("kasino", piles: ["table", "deck", "taken-0"])
         let b = FlightPlanner.batch(id: 7, events: [ev(["type": "trail", "player": 1, "card": "5S"]), ev(["type": "draw", "player": 0, "card": "AS", "visibleTo": .array([0])])],

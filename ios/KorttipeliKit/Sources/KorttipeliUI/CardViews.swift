@@ -140,10 +140,11 @@ struct PileStackView: View {
         let heap = CardThrow.isThrownPile(pile.id) && !visible.isEmpty
         let hiddenCount = heap ? 0 : max(0, pile.count - visible.count - hiddenArrivals.pendingBack(in: pile.id, among: visible))
         let isDeck = DeckStack.isDeck(pile)
+        let labelCount = hiddenArrivals.landedCount(pile.count, in: pile.id)
         VStack(spacing: 3) {
             if showsLabel {
                 // Ottopakan korttimäärää ei näytetä numerona (vain paksuus kerroksina).
-                Text(EngineText.label(pile) + (pile.count > 0 && !isDeck && showsCount ? " (\(pile.count))" : ""))
+                Text(EngineText.label(pile) + (labelCount > 0 && !isDeck && showsCount ? " (\(labelCount))" : ""))
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.85))
                     .lineLimit(1)

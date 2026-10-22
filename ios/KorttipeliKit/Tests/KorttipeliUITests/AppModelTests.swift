@@ -407,6 +407,33 @@ struct AppModelTests {
         #expect(s.queue.isIdle && s.queue.seesLatest && s.shownView?.base.status == s.view?.base.status)
     }
 
+    /// Regressio (iOS-jonon kuvasarja): tilarivi ("Sinun vuorosi: pöytä tyhjä") ei saa paljastaa vaiheen lopputulosta ennen vaiheen loppua.
+    @Test func statusLineStaysOnDisplayedStepUntilStepFinishes() throws {
+        let h = Harness()
+        h.connect()
+        h.model.handle(.message(.tableState(TableState(table: makeTable("T"), mySeat: 0, spectating: false))))
+        h.model.handle(.message(.gameView(makeView(table: "T", seq: 1, status: "päällä risti-7"))))
+        h.model.finishStep("T", seq: 1)
+        h.model.handle(.message(.gameEvent(tableId: "T", seq: 2, events: [.object(["type": "play", "player": 0])])))
+        h.model.handle(.message(.gameView(makeView(table: "T", seq: 2, status: "pöytä tyhjä"))))
+        var s = try #require(h.model.sessions["T"])
+        #expect(s.queue.current?.seq == 2)
+        #expect(s.statusView?.base.status == "päällä risti-7", "käynnissä olevan vaiheen tulos ei näy tilarivillä")
+        h.model.finishStep("T", seq: 2)
+        s = try #require(h.model.sessions["T"])
+        #expect(s.statusView?.base.status == "pöytä tyhjä")
+    }
+
+    /// Pöydän ensimmäinen vaihe: ei edellistä näytettyä vaihetta, tilarivi käyttää käynnissä olevaa.
+    @Test func statusLineFallsBackToCurrentStepOnFirstView() throws {
+        let h = Harness()
+        h.connect()
+        h.model.handle(.message(.tableState(TableState(table: makeTable("T"), mySeat: 0, spectating: false))))
+        h.model.handle(.message(.gameView(makeView(table: "T", seq: 1, status: "alku"))))
+        let s = try #require(h.model.sessions["T"])
+        #expect(s.statusView?.base.status == "alku")
+    }
+
     @Test func staleMoveTriggersResync() async throws {
         let h = Harness(token: "saved")
         h.model.restoreSession()

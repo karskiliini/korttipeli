@@ -38,6 +38,10 @@ public struct TableSession: Equatable, Sendable {
         return queue.displayed?.view ?? (queue.isIdle ? view : nil)
     }
 
+    /// Tilarivin näkymä: tilateksti ("Sinun vuorosi: pöytä tyhjä", "Vuorossa Botti: …") kuvaa vaiheen lopputilaa ja vaihtuu kuten vuoro vasta
+    /// vaiheen lopussa (3.3), muuten se paljastaisi kaadon tuloksen ennen kaatosarjaa. Pöydän ensimmäisessä vaiheessa käynnissä oleva vaihe.
+    var statusView: ClientView? { shownView ?? queue.current?.view }
+
     /// Näytetty vuoro- ja ajastintieto: vuoro vaihtuu vasta vaiheen lopussa (3.3).
     var shownTurn: TurnInfo {
         if queue.latest == nil { return turn }

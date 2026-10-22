@@ -638,7 +638,7 @@ struct TableView: View {
     // MARK: Tilarivi
 
     private var statusText: String {
-        EngineText.status(base, mySeat: mySeat, nameOf: { i in seats.first { $0.index == i }?.name })
+        EngineText.status(session.statusView?.base ?? base, mySeat: mySeat, nameOf: { i in seats.first { $0.index == i }?.name })
     }
 
     private var statusLine: some View {

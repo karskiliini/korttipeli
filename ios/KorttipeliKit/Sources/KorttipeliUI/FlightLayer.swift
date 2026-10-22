@@ -286,6 +286,9 @@ struct HiddenArrivals: Equatable, Sendable {
         visible.filter { isHidden($0, in: key) }.count
     }
 
+    /// Pinon korttimäärä otsikossa: vielä lentämässä olevat kortit eivät ole laskeutuneet, joten ne eivät kuulu lukuun.
+    func landedCount(_ count: Int, in key: String) -> Int { max(0, count - (pending[key] ?? 0)) }
+
     /// Selkäpuolina saapuvat kortit: saapumattomat miinus ne, jotka näkyvät pinossa piilotettuina kuvina.
     func pendingBack(in key: String, among visible: [Card]) -> Int {
         max(0, (pending[key] ?? 0) - hiddenCount(in: key, among: visible))
