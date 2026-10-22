@@ -85,6 +85,18 @@ struct BurnStackView: View {
 struct BurnHighlight: Equatable, Sendable {
     var pileID: String
     var cards: Set<Card>
+    /// Korostettavat kortit alimmaisesta päällimmäiseen (neljän liu'utuksen järjestys).
+    var ordered: [Card] = []
+    /// Pulssin skaala (1 = ei pulssia).
+    var scale: Double = 1
+    /// Neljän liuku ulospäin 0...1.
+    var spread: Double = 0
+
+    /// Kortin vaakasiirtymä neljän liu'utuksessa: kortit asettuvat rinnakkain pinon keskeltä ulospäin.
+    func spreadOffset(of card: Card, cardWidth: CGFloat) -> CGFloat {
+        guard spread > 0, let i = ordered.firstIndex(of: card) else { return 0 }
+        return (CGFloat(i) - CGFloat(ordered.count - 1) / 2) * cardWidth * 0.55 * CGFloat(spread)
+    }
 }
 
 private struct BurnHighlightKey: EnvironmentKey { static let defaultValue: BurnHighlight? = nil }

@@ -24,7 +24,10 @@ struct StepTimeline: Equatable, Sendable {
     var boundaries: [Double] {
         var b: Set<Double> = []
         for f in flights { b.insert(f.delay) }
-        for p in burns { b.formUnion([p.showAt, p.gatherAt, p.flipAt, p.slideAt, p.endAt]) }
+        for p in burns {
+            b.formUnion([p.showAt, p.gatherAt, p.flipAt, p.slideAt, p.endAt])
+            b.formUnion(p.pulseTicks)
+        }
         return b.filter { $0 > 0 }.sorted()
     }
 
@@ -120,7 +123,8 @@ enum FrameComposer {
     /// B: korostettavat kortit (kultainen kehys) hetkellä `t`.
     static func highlight(timeline: StepTimeline, t: Double) -> BurnHighlight? {
         guard let plan = timeline.burns.first(where: { $0.highlighting(at: t) }), !plan.highlight.isEmpty else { return nil }
-        return BurnHighlight(pileID: plan.pileID, cards: Set(plan.highlight))
+        return BurnHighlight(pileID: plan.pileID, cards: Set(plan.highlight), ordered: plan.highlight,
+                             scale: plan.pulseScale(at: t), spread: plan.spreadProgress(at: t))
     }
 
     /// "Kaato!"-banneri näkyy B:stä kääntöön.

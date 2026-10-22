@@ -38,6 +38,36 @@ struct BurnPlan: Equatable, Sendable {
     /// Pino näyttää kaadettavat kortit heitettyinä vielä B:n loppuun asti.
     func pileShowsCards(at t: Double) -> Bool { t < gatherAt }
 
+    /// B:n pulssin kesto (kaatava kortti korostuu 1,08-kertaiseksi ja palaa).
+    static let pulseSeconds = 0.3
+    /// Neljän samanarvoisen liu'utus ulospäin B:n alussa.
+    static let spreadSeconds = 0.25
+
+    /// Kaatava yhdistelmä on neljä samanarvoista (liu'utetaan rinnakkain).
+    var isFourSpread: Bool { highlight.count >= 4 && !faceDownAtStart }
+
+    /// Kympin/ässän pulssi: 1 -> 1,08 -> 1 B:n alussa. Reduce Motion: ei skaalausta (vain kehys).
+    func pulseScale(at t: Double) -> Double {
+        guard !reducedMotion, !isFourSpread, t >= showAt else { return 1 }
+        let p = (t - showAt) / Self.pulseSeconds
+        return p >= 1 ? 1 : 1 + 0.08 * sin(p * .pi)
+    }
+
+    /// Neljän liuku ulospäin 0...1 (B:ssä; Reduce Motion: heti perillä, järjestys säilyy).
+    func spreadProgress(at t: Double) -> Double {
+        guard isFourSpread, highlighting(at: t) else { return 0 }
+        if reducedMotion { return 1 }
+        let p = min(1, max(0, (t - showAt) / Self.spreadSeconds))
+        return p * p * (3 - 2 * p)
+    }
+
+    /// B:n alun animaation (pulssi, neljän liuku) välikehykset 20 ms:n välein; Reduce Motionissa ei animaatiota.
+    var pulseTicks: [Double] {
+        guard !reducedMotion, !highlight.isEmpty else { return [] }
+        let span = min(Self.pulseSeconds, gatherAt - showAt)
+        return stride(from: 0.02, to: span, by: 0.02).map { showAt + $0 }
+    }
+
     /// Kokoamisen eteneminen kortille `k` (0 = päällimmäinen): 0...1, porrastus `gatherGapMs`.
     func gatherProgress(at t: Double, card k: Int) -> Double {
         let span = flipAt - gatherAt

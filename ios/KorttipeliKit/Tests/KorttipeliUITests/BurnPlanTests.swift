@@ -50,6 +50,36 @@ struct BurnPlanTests {
         #expect(p.gatherProgress(at: p.flipAt, card: 1) == 1)
     }
 
+    @Test func tenPulsesAtTheStartOfTheShowPhaseOnly() throws {
+        let events = [Self.ev(["type": "play", "player": 1, "cards": Self.cards("TS")]), Self.ev(["type": "burn", "count": 3])]
+        let p = try #require(Self.make(events, prev: Self.cs("4H", "6D")))
+        #expect(p.pulseScale(at: p.showAt - 0.01) == 1 && p.pulseScale(at: p.showAt) == 1)
+        let mid = p.pulseScale(at: p.showAt + BurnPlan.pulseSeconds / 2)
+        #expect(abs(mid - 1.08) < 1e-9)
+        #expect(p.pulseScale(at: p.showAt + BurnPlan.pulseSeconds) == 1 && p.pulseScale(at: p.gatherAt - 0.01) == 1)
+        #expect(p.spreadProgress(at: p.showAt + 0.1) == 0)
+        let reduced = try #require(Self.make(events, prev: Self.cs("4H", "6D"), reduce: true))
+        #expect(reduced.pulseScale(at: reduced.showAt + 0.15) == 1 && reduced.pulseTicks.isEmpty)
+        #expect(!reduced.highlight.isEmpty && reduced.highlighting(at: reduced.showAt + 0.01))
+        #expect(p.pulseTicks.allSatisfy { $0 > p.showAt && $0 < p.showAt + BurnPlan.pulseSeconds })
+    }
+
+    @Test func fourOfAKindSlidesOutwardAndKeepsOrderInReduceMotion() throws {
+        let events = [Self.ev(["type": "play", "player": 1, "cards": Self.cards("JS", "JH")]), Self.ev(["type": "burn", "count": 6])]
+        let p = try #require(Self.make(events, prev: Self.cs("3C", "4D", "JC", "JD")))
+        #expect(p.isFourSpread && p.pulseScale(at: p.showAt + 0.1) == 1)
+        #expect(p.spreadProgress(at: p.showAt - 0.01) == 0 && p.spreadProgress(at: p.showAt) == 0)
+        #expect(p.spreadProgress(at: p.showAt + BurnPlan.spreadSeconds) == 1 && p.spreadProgress(at: p.showAt + 0.1) > 0)
+        #expect(p.spreadProgress(at: p.gatherAt) == 0, "liuku kuuluu vain B:hen")
+        let h = BurnHighlight(pileID: "pile", cards: Set(p.highlight), ordered: p.highlight, scale: 1, spread: 1)
+        let xs = p.highlight.map { h.spreadOffset(of: $0, cardWidth: 60) }
+        #expect(xs == xs.sorted() && Set(xs).count == 4 && abs(xs.reduce(0, +)) < 1e-9, "neljä korttia rinnakkain, symmetrisesti keskeltä ulospäin")
+        #expect(h.spreadOffset(of: Card("5D")!, cardWidth: 60) == 0)
+        let r = try #require(Self.make(events, prev: Self.cs("3C", "4D", "JC", "JD"), reduce: true))
+        #expect(r.spreadProgress(at: r.showAt + 0.01) == 1, "Reduce Motion: heti perillä, ei animaatiota")
+        #expect(r.showAt < r.gatherAt && r.gatherAt <= r.flipAt && r.flipAt <= r.slideAt && r.slideAt < r.endAt)
+    }
+
     @Test func fourOfAKindHighlightsTheFourTopmost() throws {
         let events = [Self.ev(["type": "play", "player": 1, "cards": Self.cards("JS", "JH")]), Self.ev(["type": "burn", "count": 6])]
         let p = try #require(Self.make(events, prev: Self.cs("3C", "4D", "JC", "JD")))
