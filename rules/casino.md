@@ -44,3 +44,6 @@ Huom: rakennuskasino piilotettu käyttäjän päätöksellä 14.10., koodi säil
 - Syy: `faceCardsNumeric` oletus oli false (kuvat eivät kuulu summiin). Käyttäjän sääntö: pöydän kuvakortit J=11, Q=12,
   K=13 kuuluvat summiin Casinossa kuten Laistossa. **Uusi oletus `faceCardsNumeric: true`** (asetus säilyy pöytäasetuksena).
 - Korjaa oletus, sääntöopas, botti (sama rajapinta), korostus ja ottovalikko. Regressiotesti tälle tilanteelle.
+- Toinen havainto (käyttäjä 22.10. klo 14:30): pöytä J, A, A, 9, 3 ja kädessä K (13). Peli salli 9+3+A mutta ei J+A+A
+  (11+1+1=13). Molemmat ovat maksimaalisia vaihtoehtoja (ässiä on vain kaksi, joten molempia ryhmiä ei saa samaan ottoon), ja
+  pelaaja valitsee ottovalikosta. Sama syy (`faceCardsNumeric`). Regressiotesti tästäkin.
