@@ -3,6 +3,7 @@
 // ottaa kuvan ~100 ms välein ja mittaa DOMin joka animaatiokehyksellä.
 //   node web/scripts/filmstrip.mjs <sc:skenaario|bots> <leveys> [kesto_s]
 // Ympäristö: BASE (oletus http://localhost:5791, vite; palvelin KP_DEV_SCENARIOS=1 KP_DEV_CHECKS=1), OUT (oletus /tmp/kpweb-1730),
+// CHOOSE (esim. keepFour: valitsee neljän valinnassa tämän siirron, oletus ensimmäinen laillinen = burnFour),
 // PW (playwright-core-polku), CHROME (selaimen binääri). Poistumiskoodi 1, jos jokin väittämä rikkoutuu.
 // Väittämät: (1) ei kahta samaan aikaan lentävää (ei-laskeutunutta) kopiota eri siirroista (data-step),
 // (2) näkyvä kortti ei katoa kehyksistä ja palaa pian takaisin (välähdys), (3) ei [KP-DEV]-varoituksia.
@@ -84,17 +85,17 @@ const id = await page.evaluate(async ([sc, config]) => {
 console.log(mode, W, 'pöytä', id);
 const end = Date.now() + Number(durArg) * 1000;
 while (Date.now() < end) {
-  await page.evaluate((want) => {
+  await page.evaluate(([want, choose]) => {
     const st = window.__kp.getState(); const id = st.currentTable; const s = st.sessions[id];
     if (!s?.view) return;
     const q = s.queue;
     if (q.current === null && q.inbox.length === 0 && s.view.legalMoves.length && s.turn?.activeSeats?.includes(s.mySeat) && !document.querySelector('.flying-card, .burn-stack')) {
-      const m = (!window.__sentWanted && want && s.view.legalMoves.find((x) => JSON.stringify(x.move ?? x) === want)) || s.view.legalMoves.find((x) => (x.move ?? x).type !== 'challenge');
+      const m = (choose && s.view.legalMoves.find((x) => (x.move ?? x).type === choose)) || (!window.__sentWanted && want && s.view.legalMoves.find((x) => JSON.stringify(x.move ?? x) === want)) || s.view.legalMoves.find((x) => (x.move ?? x).type !== 'challenge');
       if (!m) return; // vain epäily mahdollinen (valepaska, ei vuorossa): ei epäillä, botti saa hyväksyä
       if (want && JSON.stringify(m.move ?? m) === want) window.__sentWanted = true;
       window.__kp.sendMove(m, id);
     }
-  }, wanted).catch(() => {});
+  }, [wanted, process.env.CHOOSE ?? null]).catch(() => {});
   await new Promise((r) => setTimeout(r, 300));
 }
 await new Promise((r) => setTimeout(r, 1500));
