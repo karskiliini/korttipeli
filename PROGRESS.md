@@ -1995,6 +1995,9 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- **UUSI BUGI (käyttäjä 22.10. klo 14:09): oma lyönti näkyy kahdesti.** Kun pelaaja lyö itse, hän näkee lyötävän kortin ja
+  sen alla isomman version samasta kortista. Oikein: omassa lyönnissä vain yksi kortti. Suurennettu kopio lyöjän paikan
+  päällä vain muiden pelaajien lyönneissä. Korjaa kaikissa peleissä web + iOS, testi. Ks. SPEC.md §10 (tarkennus 14:09).
 - **UUSI BUGI (käyttäjä 22.10. klo 14:08): käden täydennys heti lyönnin jälkeen.** Ristikontrassa muut pelaajat nostavat
   pakasta vasta tikin lopussa, mikä on väärin. Yleinen sääntö: pelaaja nostaa heti oman lyöntinsä jälkeen, ennen seuraavan
   lyöntiä. Tarkista ja korjaa moottori (nostojärjestys) JA animaatio (kortti pakasta oikean pelaajan käteen heti) kaikissa

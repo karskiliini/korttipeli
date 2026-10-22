@@ -205,3 +205,6 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
   Järjestys: pelaaja lyö kortin, sitten nostaa pakasta, ja vasta sitten seuraava pelaaja lyö.
 - Tämä on sekä pelilogiikkaa (moottorin tila ja nostojärjestys) että animaatiota: kortti liukuu pakasta juuri sen pelaajan
   käteen heti hänen lyöntinsä jälkeen ja näkyy kädessä vasta saapuessaan (ks. "Jakoanimaatio").
+- Tarkennus (käyttäjä 22.10. klo 14:09): lyöjän paikan päälle näytettävä suurempi kopio lyödystä kortista koskee **vain
+  muita pelaajia** (vastustajat, joukkuetoveri). Kun pelaaja lyö itse, näytetään vain yksi kortti, se joka liukuu
+  pelipakkaan; omaa korttia ei näytetä toista kertaa suurempana sen alla (bugi 22.10.).
