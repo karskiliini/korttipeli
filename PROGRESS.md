@@ -1995,6 +1995,8 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+
+- [ ] **BUGI (käyttäjä 22.10. 15:49): Seiskanvaihdon lyöntipakka näyttää vain päällimmäisen kortin.** Aiemmin lyötyjen korttien pitää jäädä näkyviin "heitettyinä" ja hieman päällekkäin (SPEC §10 "Pelipakkaan heitetyt kortit"), jotta lyöntijärjestys näkyy. Viuhkaselaus (PILE_INSPECT_DEFAULTS) on eri asia ja pysyy ennallaan, kunnes käyttäjä vastaa. Ks. rules/seiskanvaihto.md.
 - **UUSI SÄÄNTÖ (käyttäjä 22.10. klo 14:41): pakkonosto automaattisesti 1,5 s jälkeen.** Paskahousussa (ja yleisesti pakkosiirroissa),
   kun ainoa laillinen siirto on nostaa pino, palvelin tekee sen 1,5 s kuluttua animaation päättymisestä, ellei pelaaja paina
   nappia. Sama siirtorajapinta, testit (ajastin, peruutus). Ks. rules/paskahousu.md ja SPEC.md §10 "Pakkosiirrot automaattisesti".

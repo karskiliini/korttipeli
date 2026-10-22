@@ -11,3 +11,7 @@
 ## Lyöntipakan tutkiminen (pöytäasetus `pileInspect`, SPEC §10)
 - **Oletus: POIS.** Poistopinosta näkyy säännöissä vain päällimmäinen kortti ja pino sekoitetaan nostopakaksi; selaamisen sallittavuus epäselvä -> pois (avoin kysymys käyttäjälle).
 - Pelikohtainen oletus: `PILE_INSPECT_DEFAULTS` (shared/protocol); pöydän luoja voi ohittaa sen `table.create`-viestin kentällä `pileInspect`.
+
+
+## Lyöntipakan näkyvyys (käyttäjä 22.10.)
+- BUGI: lyöntipakka näyttää vain päällimmäisen kortin. Aiemmin lyötyjen korttien pitää näkyä heitettyinä ja hieman päällekkäin, kuten SPEC §10:n kohdassa "Pelipakkaan heitetyt kortit".
