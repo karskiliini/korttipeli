@@ -1987,6 +1987,14 @@ Päivitetty: 2026-10-21 17:16
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- **UUSI TEHTÄVÄ (käyttäjä 22.10.): animaatioiden kokonaistarkastus KAIKISSA peleissä (Opus-katselmointi).** Käyttäjä raportoi
+  animaatiovirheitä useissa peleissä. Delegoi Opus-aliagentille looginen kartoitus kaikista peleistä (Paskahousu, Ristikontra,
+  Casino, Laistocasino, Risti-seiska, Seiskanvaihto, Marjapussi, Ramina) web + iOS: jokaisesta animaatiosta lähtöpiste,
+  loppupiste, kenen paikka, viiveet ja järjestys. Vertaa SPEC.md §10 "Animaatioiden alku- ja loppupisteet ja viiveet" -sääntöön
+  (pakka -> pöydän pelipakka; lyöjän oma paikka -> pöydän keskelle, lyöjän kortit näkyvät hetken suurempina hänen paikkansa
+  päällä; tikin voitto: pieni viive, kortit nurin -> voittajan/tiimin kääntöpakka; viive tärkeisiin kohtiin). Kirjaa löydökset
+  listaksi tähän tiedostoon, korjaa ne (sonnet), lisää testit lähtö-/loppupisteille ja seatin oikeellisuudelle, ja varmista
+  kuvasarjoilla. Tee tämä piilokortti-DEV-tilan jälkeen tai rinnakkain.
 - **UUSI TEHTÄVÄ (käyttäjä 22.10.): palvelimen kehitystila Paskahousun piilokorttivaiheeseen.** Käyttäjä hyväksyi: tee palvelimelle
   DEV-tila (vain kehityksessä, ei koskaan tuotannossa, esim. ympäristömuuttuja + erillinen pöytäasetus/testireitti), joka aloittaa
   Paskahousun suoraan vaiheesta, jossa pelaajan käsi ja avoimet kortit ovat lopussa ja seuraava siirto kääntää piilokortin.

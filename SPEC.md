@@ -150,3 +150,16 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
 
 ## 9. Avoimet kysymykset
 - (Ratkaistu 13.10.2026: ristikontran tikki- ja tappiosäännöt vahvistettu, ks. rules/ristikontra.md.)
+
+### Animaatioiden alku- ja loppupisteet ja viiveet (käyttäjä 22.10., kaikki pelit)
+- Jokainen liukuva kortti lähtee **oikeasta lähtöpisteestä** ja päätyy **oikeaan loppupisteeseen**. Esimerkkejä:
+  pakasta käännetty kortti lähtee pakasta ja päätyy pöydän pelipakkaan; pelaajan lyömä kortti lähtee **juuri sen pelaajan**
+  kädestä/paikalta (esim. oikealla istuvan) keskelle pöytää; otetut/voitetut kortit menevät **voittajan (tai tiimin)**
+  kääntöpakkaan, ei koskaan väärälle pelaajalle.
+- Lyöty kortti näkyy pöydän keskellä niin, että on selvää kuka löi mitä (esim. lyöjän paikan päälle näytetään hänen
+  lyömänsä kortit hetkeksi suurempina).
+- Tikin päättyessä: viimeinen kortti näkyy ensin, **pieni viive**, sitten pöydän kortit kääntyvät nurin ja liukuvat tikin
+  voittajan (tai tiimin) kääntöpakalle.
+- Viiveet sijoitetaan niihin kohtiin, joissa pelaajan on tärkeää nähdä mitä tapahtui (lyöty kortti, tikin voittaja,
+  otto), ei tasaisesti joka vaiheeseen. Animaatiot eivät saa olla turhan hitaita.
+- Seuraava tapahtuma ei ala ennen kuin edellinen animaatio on valmis (ei päällekkäisiä tai hyppiviä lentoja).
