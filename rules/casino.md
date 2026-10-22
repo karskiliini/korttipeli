@@ -47,3 +47,12 @@ Huom: rakennuskasino piilotettu käyttäjän päätöksellä 14.10., koodi säil
 - Toinen havainto (käyttäjä 22.10. klo 14:30): pöytä J, A, A, 9, 3 ja kädessä K (13). Peli salli 9+3+A mutta ei J+A+A
   (11+1+1=13). Molemmat ovat maksimaalisia vaihtoehtoja (ässiä on vain kaksi, joten molempia ryhmiä ei saa samaan ottoon), ja
   pelaaja valitsee ottovalikosta. Sama syy (`faceCardsNumeric`). Regressiotesti tästäkin.
+
+## Mökin merkintä ja purkautuminen (käyttäjä 22.10. klo 14:32)
+- Kun pelaaja/tiimi tekee mökin, sen ottopakkaan merkitään mökki **kääntämällä yksi kortti ylösalaisin** (kuvapuoli ylös,
+  poikittain/erottuvasti muuten nurinpäin olevassa sotkuisessa pinossa). Jokainen voimassa oleva mökki = yksi tällainen kortti.
+- Jos vastustajalla on mökki ja pelaaja tekee mökin, **yksi vastustajan mökki purkautuu** (sen merkkikortti kääntyy takaisin
+  nurin, animoituna) **eikä pelaaja saa uutta mökkiä itselleen**. Eli mökit kumoavat toisensa.
+- BUGI (havaittu koodissa 22.10.): `mokkiAfterSweep` engine/src/games/kasino.ts antaa tekijälle +1 JA vähentää muilta 1.
+  Oikein: jos kaikilla muilla on mökki, vähennetään muilta 1 eikä tekijä saa +1. Muuten tekijä saa +1.
+  (Useampi kuin 2 yksikköä: sama periaate, purku vain kun kaikilla muilla on mökki – vahvista tarvittaessa käyttäjältä.)

@@ -38,3 +38,12 @@
      pelaajalle mahdollisuuden tehdä mökki (Laistossa mökki on haitta tekijälleen),
   4. vähiten kortteja.
 - Yksi klikkaus toimii kuten ennenkin. Siirto kulkee saman moottorin ja validoinnin läpi.
+
+## Mökin merkintä ja purkautuminen (käyttäjä 22.10. klo 14:32)
+- Kun pelaaja/tiimi tekee mökin, sen ottopakkaan merkitään mökki **kääntämällä yksi kortti ylösalaisin** (kuvapuoli ylös,
+  poikittain/erottuvasti muuten nurinpäin olevassa sotkuisessa pinossa). Jokainen voimassa oleva mökki = yksi tällainen kortti.
+- Jos vastustajalla on mökki ja pelaaja tekee mökin, **yksi vastustajan mökki purkautuu** (sen merkkikortti kääntyy takaisin
+  nurin, animoituna) **eikä pelaaja saa uutta mökkiä itselleen**. Eli mökit kumoavat toisensa.
+- BUGI (havaittu koodissa 22.10.): `mokkiAfterSweep` engine/src/games/kasino.ts antaa tekijälle +1 JA vähentää muilta 1.
+  Oikein: jos kaikilla muilla on mökki, vähennetään muilta 1 eikä tekijä saa +1. Muuten tekijä saa +1.
+  (Useampi kuin 2 yksikköä: sama periaate, purku vain kun kaikilla muilla on mökki – vahvista tarvittaessa käyttäjältä.)

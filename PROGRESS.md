@@ -1995,6 +1995,10 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- **BUGI + SÄÄNTÖ (käyttäjä 22.10. klo 14:32, Casino ja Laisto): mökin merkintä ja purkautuminen.** Mökki merkitään ottopakkaan
+  kääntämällä yksi kortti ylösalaisin (näkyvä merkki per mökki). Jos vastustajalla on mökki ja pelaaja tekee mökin, vastustajan
+  mökki purkautuu eikä pelaaja saa uutta. Korjaa `mokkiAfterSweep` (nyt tekijä saa +1 vaikka purkautuu), pisteet, botti,
+  animaatio (merkkikortti kääntyy), regressiotestit. Ks. rules/casino.md "Mökin merkintä ja purkautuminen".
 - **KIIREELLISIN BUGI (käyttäjä 22.10. klo 14:29, Casino): A ei voi ottaa K+A.** Pöytä 10♣ 10♥ J♦ K♠ A♠, kädessä A♥ (14):
   K♠+A♠ = 14 pitää olla otettavissa. Syy: `faceCardsNumeric` oletus false engine/src/games/kasino.ts. Muuta oletukseksi true
   (kuvat summissa, kuten Laistossa), päivitä sääntöopas ja pöydän luonnin oletus, regressiotesti tästä tilanteesta, web + iOS.
