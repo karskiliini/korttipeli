@@ -31,8 +31,11 @@ export function CreateTable(props: { initialGame: string | null; onClose: () => 
     setPileInspect(pileInspectEnabled(null, g, g.id));
   };
 
+  // VAIN KEHITYS: `?devScenario=paskahousu-burn10` perustaa pöydän valmiiksi pelatusta skenaariosta (pelin tunnus nimen alusta).
+  const devScenario = import.meta.env.DEV && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('devScenario') : null;
+  const scenarioGame = devScenario ? devScenario.split('-')[0] : null;
   // Valitaan oletuspeli heti kun pelilista on ladattu (tilan säätö renderöinnin aikana)
-  if (!game && games.length > 0) pick(games.find((g) => g.id === props.initialGame) ?? games[0]);
+  if (!game && games.length > 0) pick(games.find((g) => g.id === (scenarioGame ?? props.initialGame)) ?? games[0]);
 
   // Asetukset voivat lukita paikkamäärän (kasino + 8 syrjään): näytetään ja lähetetään lukittu arvo.
   const locked = game ? lockedSeats(game, values) : null;
@@ -41,7 +44,7 @@ export function CreateTable(props: { initialGame: string | null; onClose: () => 
   const submit = async (): Promise<void> => {
     if (!game) return;
     setBusy(true);
-    const id = await app.createTable({ gameType: game.id, variantConfig: values, seats: effectiveSeats, visibility, turnTimeoutSec: timeout, fillWithBots, pileInspect });
+    const id = await app.createTable({ gameType: game.id, variantConfig: values, seats: effectiveSeats, visibility, turnTimeoutSec: timeout, fillWithBots, pileInspect, ...(devScenario ? { devScenario } : {}) });
     setBusy(false);
     if (id) props.onClose();
   };

@@ -75,6 +75,10 @@ export function snapshotRects(root: ParentNode): RectMap {
     m.set('center', f);
     // Poisto-/kaatopinoa ei näytetä pöydällä: kaatokortit liukuvat huovan oikean reunan yli pois näkyvistä (häipyvät lennon lopussa).
     if (!m.has('pile:removed')) m.set('pile:removed', { cx: f.cx + f.w / 2 + 40, cy: f.cy, w: 0, h: 0 });
+    // Kaatonipun liukukohde: huovan oikean reunan yli 0,6 kortinleveyttä, pinon keskipisteen korkeudella.
+    const pileRect = m.get('pile:pile');
+    const cardW = (m.get('cardref') ?? rectOfFirstCard(root))?.w ?? DEFAULT_CARD_W;
+    m.set('offTable', { cx: f.cx + f.w / 2 + 0.6 * cardW, cy: pileRect ? pileRect.cy : f.cy, w: 0, h: 0 });
   }
   root.querySelectorAll('.hand [data-card]').forEach((el) => {
     const c = el.getAttribute('data-card');
@@ -93,6 +97,18 @@ export function snapshotRects(root: ParentNode): RectMap {
   return m;
 }
 
+function rectOfFirstCard(root: ParentNode): Rect | null {
+  const el = root.querySelector('[data-pcard]') ?? root.querySelector('.hand [data-card]');
+  return el ? rectOf(el) : null;
+}
+
+/** Pinon näkyvät kortit (uid, kortti, sijainti) kaatonipun kokoamisen lähtöasennoiksi. */
+export function measurePileCards(root: ParentNode, pileId: string): { uid: string; card: string | null; rect: Rect }[] {
+  const pile = [...root.querySelectorAll('[data-pile]')].find((el) => el.getAttribute('data-pile') === pileId);
+  if (!pile) return [];
+  return [...pile.querySelectorAll('[data-pcard]')].map((el) => ({ uid: el.getAttribute('data-uid') ?? '', card: el.getAttribute('data-pcard'), rect: rectOf(el) }));
+}
+
 /** Ankkurin ehdokasavaimet tärkeysjärjestyksessä. */
 export function anchorKeys(a: Anchor, mySeat: number | null): string[] {
   switch (a.k) {
@@ -102,6 +118,7 @@ export function anchorKeys(a: Anchor, mySeat: number | null): string[] {
     case 'center': return ['center'];
     case 'card': return [`card:${a.card}`, ...anchorKeys(a.fallback, mySeat)];
     case 'seatShow': return anchorKeys({ k: 'seat', seat: a.seat }, mySeat);
+    case 'offTable': return ['offTable', 'pile:removed', 'center'];
   }
 }
 

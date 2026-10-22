@@ -1,0 +1,14 @@
+/* Paskahousun kaatosarja (docs/kaatoanimaatiot.md 2): korostus, kokoaminen, kääntö ja liuku pöydän ulkopuolelle. */
+.burn-stack-layer { position: fixed; inset: 0; z-index: 62; pointer-events: none; overflow: hidden; }
+.burn-stack { position: absolute; will-change: transform, opacity; }
+.burn-card { position: absolute; left: 0; top: 0; will-change: transform; perspective: 500px; }
+.burn-card .flip-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.burn-card img, .burn-card svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 4px #0009); }
+.burn-card.faceDown .flip-inner { transform: rotateY(180deg); }
+/* B: kaatava yhdistelmä korostuu, muut kortit himmenevät. */
+.pile-cards .burn-hi { outline: 3px solid #ffd54f; outline-offset: -1px; border-radius: 6px; z-index: 40; animation: burn-pulse 0.3s ease-out; }
+.pile-cards .burn-dim { opacity: 0.85; }
+@keyframes burn-pulse { 0% { scale: 1; } 50% { scale: 1.08; } 100% { scale: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .pile-cards .burn-hi { animation: none; }
+}
