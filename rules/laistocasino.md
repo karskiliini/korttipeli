@@ -34,7 +34,7 @@
 - Tuplaklikkaus tekee oletuksena oton, joka antaa (järjestyksessä):
   1. vähiten pisteitä,
   2. vähiten patoja,
-  3. käänteinen mökkikriteeri (ALUSTAVA TULKINTA, vahvistettava käyttäjältä): suositaan yhdistelmää, joka jättää seuraavalle
+  3. käänteinen mökkikriteeri (VAHVISTETTU käyttäjä 22.10. klo 14:28): suositaan yhdistelmää, joka jättää seuraavalle
      pelaajalle mahdollisuuden tehdä mökki (Laistossa mökki on haitta tekijälleen),
   4. vähiten kortteja.
 - Yksi klikkaus toimii kuten ennenkin. Siirto kulkee saman moottorin ja validoinnin läpi.

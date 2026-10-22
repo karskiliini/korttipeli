@@ -1997,7 +1997,7 @@ Päivitetty: 2026-10-22 12:50
 ## Seuraavaksi
 - **UUSI TEHTÄVÄ (käyttäjä 22.10. klo 14:27): tuplaklikkauksen oletusotto Casinossa ja Laistossa.** Casino: 1) eniten pisteitä,
   2) eniten patoja, 3) ei jätä mökkimahdollisuutta, 4) eniten kortteja. Laisto: päinvastoin (vähiten pisteitä, vähiten patoja,
-  mökkikriteeri käänteisenä – tulkinta vahvistettava, vähiten kortteja). Web (tuplaklikkaus) + iOS (tuplanapautus), testit
+  yhdistelmä joka jättää mahdollisuuden tehdä mökin (vahvistettu 14:28), vähiten kortteja). Web (tuplaklikkaus) + iOS (tuplanapautus), testit
   järjestykselle. Ks. rules/casino.md ja rules/laistocasino.md "Tuplaklikkauksen oletusotto".
 - **UUSI SÄÄNTÖ (käyttäjä 22.10. klo 14:22): Risti-seiskan ässän arvo.** Pöytäasetus A=1 (oletus) / A=14 / valitaan pelin
   aikana (ensimmäinen 2:n tai K:n pelaaja valitsee, koskee kaikkia maita, näkyy kaikille). Sulkeutuminen valinnan mukaan.
