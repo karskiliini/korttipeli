@@ -228,3 +228,10 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
   siitä kuka löi mitä ei katoa.
 - Risti-seiska, TARKENNUS (käyttäjä 22.10. klo 14:23): seiskojen ylä- ja alapuolella on yksi pino kummallakin puolella, josta
   näkyy vain viimeisin lyöty kortti. Poikkeus "kaikki pöydän kortit näkyvissä" -säännöstä. Ks. rules/risti-seiska.md.
+
+### Säännöt-nappi pelipöydässä (käyttäjä 22.10. klo 14:34, kaikki pelit)
+- Pelipöydässä on aina näkyvä **"Säännöt"**-nappi. Se avaa kesken pelin (peli ei keskeydy) kyseisen pelin sääntöoppaan
+  paneelina/arkkina, josta näkee heti, miten peliä pelataan.
+- Opas näyttää **tämän pöydän voimassa olevat asetukset** (esim. Risti-seiskan antopeli/ottopeli ja ässän arvo, Casinon
+  kuvat summissa, viuhka päällä/pois) korostettuina, ei vain yleisiä sääntöjä.
+- Sisältö tulee samasta sääntöoppaasta kuin muualla sovelluksessa (yksi lähde). Web + iOS + Mac/PC; sulkeutuu napautuksella/Esc.
