@@ -2007,6 +2007,11 @@ Päivitetty: 2026-10-22 12:50
   - **Laajennus (käyttäjä 15:59): kortit katoilevat muutenkin merkillisesti pöydässä.** Tee yleinen tarkistus: yksikään pöydällä, pinossa tai kädessä näkyvä kortti ei saa kadota tai välähtää tilapäivityksen, animaation alun tai lopun, uudelleenrenderöinnin tai React-avaimen vaihtumisen takia. Kortin näkyvyys vaihtuu vain, kun peli niin vaatii (kaato, nosto, kääntö). Lisää e2e- tai kuvasarjatesti, joka havaitsee välähdykset (esim. kortin elementti puuttuu framesta, jossa sen pitäisi näkyä).
   - **Laajennus (käyttäjä 15:59): välillä kortteja katoaa myös omasta kädestä eri peleissä.** Selvitä, katoaako kortti vain näkymästä (renderöinti, viuhkan asettelu, raahaus, lajittelu, nostoanimaation välitila) vai myös tilasta (palvelimen state ja asiakkaan state eri mieltä). Vertaa kättä palvelimen tilaan jokaisen siirron jälkeen DEV-tarkistuksella ja lokita poikkeamat. Korjaa juurisyy ja lisää regressiotesti.
 
+- **22.10. klo 16:46: T2 VALMIS, mergetty (bab3f92/eea4ce9).** Bottitahti animaatioiden arvioidun keston + miettimisviiveen
+  mukaan, dev.check (vain `KP_DEV_CHECKS=1`, hylätään tuotannossa), 11 kaatoskenaariota (paskahousu-burn10, -burnace, -four,
+  -four-multi, -four-all, -bot-burn, -trydeck-burn, -hidden-burn, -valepaska-burn, -out-four, seiskanvaihto-reshuffle).
+  server+shared 329 ok. Poikkeama: `paskahousu-out-four` on väljempi (käsi yhtä arvoa, ketju täydentää neljän).
+  T3+T5 (web) ja T4+T6 (iOS) yhä käynnissä.
 - **22.10. klo 16:40:** edellisen ajon T2–T6-aliagentit pysähtyivät kesken (työ commitoimatta worktreissä
   agent-aceb8f… = T2, agent-a0935a… = T3+T5, agent-a62f86… = T4+T6). Uudet sonnet-aliagentit jatkavat samoista
   worktreeistä keskeneräisestä tilasta. Orkestroija yhdistää ne mainiin, ajaa koko sarjan ja tekee kuvasarjat.
