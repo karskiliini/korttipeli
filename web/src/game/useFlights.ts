@@ -315,7 +315,9 @@ export function useFlights(args: {
       const toBase = lookup(f.to, mySeat, live, before);
       const shifted = (r: NonNullable<typeof fromBase>, o?: { x: number; y: number }): typeof r =>
         o ? { ...r, cx: r.cx + o.x, cy: r.cy + o.y } : r;
-      const from = fromBase ? shifted(fromBase, f.fromOffset) : null;
+      const fromRaw = fromBase ? shifted(fromBase, f.fromOffset) : null;
+      // Vierittyvän käden (overflow-x) ruudun ulkopuolelle jäävästä kortista lento alkaa ruudun reunasta, ei ruudun ulkopuolelta.
+      const from = fromRaw && (f.from.k === 'card' || f.from.k === 'seat') && cardRef ? clampRectX(fromRaw, window.innerWidth, cardRef / 2) : fromRaw;
       const to = toBase ? shifted(toBase, f.toOffset) : null;
       if (!from || !to) {
         // Lennolle ei löydy lähdettä tai kohdetta DOMista: lento putoaa pois ja kortti ilmestyy ilman animaatiota (DEV-varoitus).
@@ -443,6 +445,13 @@ export function frameHidden(zones: ZoneMap, flights: readonly Pick<ActiveFlight,
 /** DEV: lennon päätepisteen pitää olla ruudulla, paitsi tarkoituksellisessa liu'ussa pöydän ulkopuolelle (offTable / poistopino). */
 export function reportMissingEnd(game: string, f: Pick<Flight, 'card' | 'from' | 'to'>, missing: 'from' | 'to'): void {
   reportDev('missing-target', { game, card: f.card, from: f.from, to: f.to, missing });
+}
+
+/** Rajaa suorakulmion keskipisteen vaakasuunnassa väliin [-margin, w + margin]; ei muuta, jos leveys ei ole tiedossa. */
+export function clampRectX<T extends { cx: number }>(r: T, w: number, margin: number): T {
+  if (!(w > 0)) return r;
+  const cx = Math.min(w + margin, Math.max(-margin, r.cx));
+  return cx === r.cx ? r : { ...r, cx };
 }
 
 export function checkFlightBounds(f: Flight, from: Rect, to: Rect, cardRef: number | undefined): void {

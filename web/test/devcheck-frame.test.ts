@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { checkOrphanHidden, checkPileBounds, outOfViewport } from '../src/game/devCheck.ts';
 import { devCheck } from '../src/game/devCheck.ts';
-import { checkFlightBounds, reportMissingEnd } from '../src/game/useFlights.ts';
+import { checkFlightBounds, clampRectX, reportMissingEnd } from '../src/game/useFlights.ts';
 
 afterEach(() => {
   devCheck.violations.length = 0;
@@ -90,5 +90,15 @@ describe('lentojen DEV-tarkistukset', () => {
     devCheck.violations.length = 0;
     checkFlightBounds({ card: '7H', from: pile, to: { k: 'offTable' } } as never, rect(100, 100), rect(900, 150), 40);
     expect(devCheck.violations).toEqual([]);
+  });
+});
+
+describe('clampRectX (vierittyvän käden ruudun ulkopuolinen kortti)', () => {
+  it('rajaa vaakasuunnassa ruudun reunaan marginaalilla ja jättää muut ennalleen', () => {
+    expect(clampRectX({ cx: 497, cy: 775 }, 390, 20)).toEqual({ cx: 410, cy: 775 });
+    expect(clampRectX({ cx: -80, cy: 5 }, 390, 20)).toEqual({ cx: -20, cy: 5 });
+    const r = { cx: 100, cy: 5 };
+    expect(clampRectX(r, 390, 20)).toBe(r);
+    expect(clampRectX(r, 0, 20)).toBe(r);
   });
 });
