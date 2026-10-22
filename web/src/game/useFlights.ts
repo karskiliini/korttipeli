@@ -11,7 +11,8 @@ import type { BurnPileCard, BurnPlan } from './burnSequence.ts';
 import { CARD_FLIGHT_MS, handGrowthFlights, initialDealFlights } from './flights.ts';
 import type { Anchor, Flight } from './flights.ts';
 import { buildTimeline } from './timeline.ts';
-import { arrivalUid } from './frame.ts';
+import { composeFrame } from './frame.ts';
+import type { FrameFlight, ZoneMap } from './frame.ts';
 import { revealHoldFrom, REVEAL_PICKUP_DEFER_MS } from './reveal.ts';
 import type { RevealHold } from './reveal.ts';
 import { eventsAfter } from './reactions.ts';
@@ -36,8 +37,6 @@ export interface ActiveFlight {
   step?: number;
   /** Kohdekortti piilotetaan pinossa/kädessä kunnes lento laskeutuu (ei tuplakopiota). */
   hideAt: string | null;
-  /** Piilotettavan kohdekortin uid (`koodi#n`, n = esiintymä kohdevyöhykkeessä): kahdella pakalla vain uusi esiintymä. */
-  hideUid: string | null;
   /** Lento on perillä: kohde on jo näkyvissä, kopio poistuu vasta hetken päästä (saumaton luovutus, 3.4). */
   landed?: true;
   /** Alkaa selkäpuoli ylöspäin ja kääntyy lennon aikana. */
@@ -134,8 +133,6 @@ export interface FlightsApi {
   pulses: Record<number, number>;
   /** Kohdeankkuri -> kortit (koodi), joiden kohdekopio on piilossa lennon ajan (Seiskat). */
   hidden: ReadonlyMap<string, ReadonlySet<string>>;
-  /** Kohdeankkuri -> piilotettavat kortit uid:llä (`koodi#n`): pino ja käsi. */
-  hiddenUid: ReadonlyMap<string, ReadonlySet<string>>;
   /** Pino-id / `seat:N` -> lentämässä olevien (saapumattomien) korttien määrä; näytetty määrä = määrä - tämä. */
   pending: ReadonlyMap<string, number>;
   /** Paskahousun kaatosarja (null = ei kaatoa käynnissä). */
@@ -310,16 +307,6 @@ export function useFlights(args: {
       }
     }
     if (reducedMotion) pulseSeats = [];
-    // Kohdevyöhykkeen kortit uid:n laskemiseen: kaadettavassa pinossa lyödyt kortit ovat pidetyssä pinossa, ei uudessa (tyhjässä) näkymässä.
-    const zoneCards = (target: string): string[] => {
-      if (target === 'hand') {
-        const h = mySeat !== null ? (view.players[mySeat] as { hand?: unknown } | undefined)?.hand : undefined;
-        return Array.isArray(h) ? h.filter((c): c is string => typeof c === 'string') : [];
-      }
-      if (burnPlan && target === 'pile') return burnPlan.pile.flatMap((c) => (c.card === null ? [] : [c.card]));
-      return view.piles.find((p) => p.id === target)?.cards ?? [];
-    };
-    const arrivalSets = new Map<string, Set<string>>();
     const cardRef = (live.get('cardref') ?? before.get('cardref'))?.w;
     const active: ActiveFlight[] = [];
     for (const f of list) {
@@ -340,14 +327,6 @@ export function useFlights(args: {
           : target.k === 'seat' && target.seat === mySeat
             ? 'hand'
             : null;
-      let hideUid: string | null = null;
-      if (hideAt && f.card) {
-        // Saapuva esiintymä on kohdevyöhykkeen viimeinen vielä piilottamaton sen koodin esiintymä (kahdella pakalla vain uusi).
-        const taken = arrivalSets.get(hideAt) ?? new Set<string>();
-        arrivalSets.set(hideAt, taken);
-        hideUid = arrivalUid(zoneCards(hideAt), f.card, taken);
-        if (hideUid) taken.add(hideUid);
-      }
       active.push({
         id: ++counter.current,
         ...(seq !== undefined ? { step: seq } : {}),
@@ -358,7 +337,6 @@ export function useFlights(args: {
         duration: f.duration ?? FLIGHT_MS,
         linger: f.linger ?? 0,
         hideAt,
-        hideUid,
         retarget: f.to.k === 'card' && f.card !== null ? f.to.card : null,
         arrival: arrivalKey(f, mySeat),
         counted: viewChanged,
@@ -422,26 +400,38 @@ export function useFlights(args: {
 
   const done = useCallback((id: number): void => setFlights((cur) => cur.filter((f) => f.id !== id)), []);
   const land = useCallback((id: number): void => setFlights((cur) => cur.map((f) => (f.id === id && !f.landed ? { ...f, landed: true as const } : f))), []);
-  const { hidden, hiddenUid } = useMemo(() => {
+  // Kohdeankkuri -> lentämässä olevat kortit (koodi): Seiskat piilottavat näillä kohdekopion.
+  const hidden = useMemo(() => {
     const byTarget = new Map<string, Set<string>>();
-    const byUid = new Map<string, Set<string>>();
     for (const flight of flights) {
       if (!flight.hideAt || !flight.card || flight.landed) continue;
       const cards = byTarget.get(flight.hideAt) ?? new Set<string>();
       cards.add(flight.card);
       byTarget.set(flight.hideAt, cards);
-      if (flight.hideUid) {
-        const uids = byUid.get(flight.hideAt) ?? new Set<string>();
-        uids.add(flight.hideUid);
-        byUid.set(flight.hideAt, uids);
-      }
     }
-    return { hidden: byTarget, hiddenUid: byUid };
+    return byTarget;
   }, [flights]);
   const pending = useMemo(() => pendingArrivals(flights), [flights]);
   const settleIn = useCallback((): number => Math.max(0, queueUntil.current - Date.now()), []);
   const busy = flights.length > 0 || burn !== null || reveal !== null || sweep !== null;
-  return { flights, done, land, pulses, hidden, hiddenUid, pending, burn, reveal, sweep, settleIn, busy };
+  return { flights, done, land, pulses, hidden, pending, burn, reveal, sweep, settleIn, busy };
+}
+
+/**
+ * Näytettyjen vyöhykkeiden piilotettavat kortit (uid) `composeFrame`n kautta: saapuvan lennon kohdekortti on piilossa, kunnes lento
+ * laskeutuu (`land`). Vyöhykkeet ovat sitä, mitä ruudulla näytetään (pinot, `hand` = oma käsi). Yksi totuuden lähde kaikille
+ * piilotuksille (docs/animaatiojono.md 3.3); lähtevien korttien pidätys on yhä pinon näyttömuunnoksissa (kaato, paljastus, nosto).
+ */
+export function frameHidden(zones: ZoneMap, flights: readonly Pick<ActiveFlight, 'card' | 'hideAt' | 'landed'>[]): Record<string, ReadonlySet<string>> {
+  const fl: FrameFlight[] = [];
+  for (const f of flights) {
+    if (!f.hideAt || !f.card || f.landed) continue;
+    fl.push({ card: f.card, from: null, to: f.hideAt, startMs: 0, endMs: Number.POSITIVE_INFINITY });
+  }
+  const frame = composeFrame(zones, zones, fl, 0);
+  const out: Record<string, ReadonlySet<string>> = {};
+  for (const [z, v] of Object.entries(frame)) if (v.hidden.size > 0) out[z] = v.hidden;
+  return out;
 }
 
 /** Pinon kortit uid-tunnuksin (`koodi#n`); null-kortti (tuntematon) saa tunnuksen `back#i`. */
