@@ -2003,6 +2003,9 @@ Päivitetty: 2026-10-22 12:50
   päällä; tikin voitto: pieni viive, kortit nurin -> voittajan/tiimin kääntöpakka; viive tärkeisiin kohtiin). Kirjaa löydökset
   listaksi tähän tiedostoon, korjaa ne (sonnet), lisää testit lähtö-/loppupisteille ja seatin oikeellisuudelle, ja varmista
   kuvasarjoilla. Tee tämä piilokortti-DEV-tilan jälkeen tai rinnakkain.
+  **22.10. klo 13:05 kartoitus valmis (Opus):** `docs/animation-audit-2026-10-22.md`, 25 löydöstä (korkea 5, keski 7+1 epävarma,
+  matala 7+5 epävarmaa). Työpaketit: A engine (ramina tikin kortit + vaihdon nosto, marjapussin tiimi tikkitapahtumaan) → web B+C
+  ja iOS D+E rinnakkain → kuvasarjatarkistus. Tila: A käynnissä.
 - Codexin hiekkalaatikko (workspace-write) estää porttien avauksen, Chromiumin ja git-commitin → livetarkistukset Claude-aliagentille, commitit orkestroija.
 - iOS `testSwipeSelect` ajettu 15.10. klo 18:56 (iPhone 17 Pro): läpi, kaksi 7:ää korostuu liukuman aikana ja lyödään pinoon (/tmp/kps/sw).
 - **Paskahousu: kuvakortit vasta 7:n päälle + lyönti pakasta aina (15.10. klo 16:40, ed823b6):** `minRankForFaceCards` oletus 7
