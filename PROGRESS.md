@@ -1995,6 +1995,10 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+- **VASTATTU (käyttäjä 22.10. klo 14:15), animaatiotarkastuksen kysymykset:** F22 kyllä: avatar reagoi vasta kun kortti on
+  laskeutunut. F23: tiimin ottopino sen pelaajan viereen, joka ottaa tiimille ensimmäisen oton/tikin, ja pysyy siinä (kaikki
+  joukkuepelit). Reduce Motion: lennot pois, mutta lyöty kortti näytetään hetken suurena ja pysähdys säilyy. Toteuta ja
+  poista nämä Avoimista kysymyksistä. Ks. SPEC.md §10 "Käyttäjän vastaukset animaatiotarkastuksen kysymyksiin".
 - **UUSI TEHTÄVÄ (käyttäjä 22.10. klo 14:12): Risti-seiskan pöytäasettelu.** Seiskat vaakarivissä, saman maan 8+ seiskan
   yläpuolelle ja 6- alapuolelle (sarake per maa). Web + iOS, kortin lento menee oikeaan kohtaan saraketta, kaikki kortit
   näkyvissä 390 px:llä, testi + kuvasarja. Ks. rules/risti-seiska.md "Pöydän asettelu".

@@ -218,3 +218,11 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
   Oma lyönti: sama yksi kortti liukuu kädestä pakkaan (ei tarvetta kääntöön; ei kopiota).
 - Risti-seiska (käyttäjä 22.10.): pöytä on seiskojen vaakarivi, 8 ja suuremmat seiskan yläpuolelle ja 6 ja pienemmät alapuolelle.
   Tarkemmin rules/risti-seiska.md "Pöydän asettelu".
+
+### Käyttäjän vastaukset animaatiotarkastuksen kysymyksiin (22.10. klo 14:15)
+- **F22:** Pelaajan karikatyyri/avatar reagoi vasta, kun lyöty kortti on laskeutunut pöytään.
+- **F23 (yleinen joukkuesääntö):** Tiimin otto-/tikkipino sijoitetaan sen tiimin pelaajan viereen, joka ottaa tiimille
+  **ensimmäisen** oton/tikin, ja pysyy sen jälkeen siinä paikassa koko jaon ajan (ei siirry). Koskee parikasinoa ja kaikkia
+  joukkuepelejä.
+- **Reduce Motion:** Lennot jätetään pois, mutta lyöty kortti näytetään silti hetken suurena ja pysähdys säilyy, jotta tieto
+  siitä kuka löi mitä ei katoa.
