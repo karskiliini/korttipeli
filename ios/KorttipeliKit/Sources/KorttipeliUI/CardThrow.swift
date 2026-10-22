@@ -76,6 +76,12 @@ enum PileHeap {
     static let minDegrees = 4.0
     static let maxDegrees = 14.0
 
+    /// Kortin järjestysnumero pinossa (0 = alin), kun pinossa on `pileCount` korttia ja kortti on näkyvien korttien listan
+    /// paikassa `index` (`visibleCount` näkyvää, pinon päällimmäiset). Sama numero kuin kasan korteilla (`first + j`).
+    static func moveIndex(pileCount: Int, visibleCount: Int, index: Int) -> Int {
+        max(0, pileCount - (visibleCount - index))
+    }
+
     /// Näytettävät kortit: pinon `shownCount` päällimmäistä.
     static func shown(_ cards: [Card]) -> [Card] { Array(cards.suffix(shownCount)) }
 

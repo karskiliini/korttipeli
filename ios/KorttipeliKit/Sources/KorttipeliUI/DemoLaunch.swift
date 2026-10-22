@@ -25,6 +25,13 @@ enum DemoLaunch {
         return Int(arguments[i + 1]) ?? 0
     }
 
+    /// Kaatoanimaatioiden kuvasarjojen DEV-skenaariot (docs/kaatoanimaatiot.md luku 6; palvelimen `server/src/devscenarios.ts`).
+    static let burnScenarios: [String] = [
+        "paskahousu-burn10", "paskahousu-burnace", "paskahousu-four", "paskahousu-four-multi", "paskahousu-four-all",
+        "paskahousu-bot-burn", "paskahousu-trydeck-burn", "paskahousu-hidden-burn", "paskahousu-valepaska-burn",
+        "paskahousu-out-four", "seiskanvaihto-reshuffle",
+    ]
+
     /// `-demoScenario <nimi>`: palvelimen kehitysskenaario (esim. `paskahousu-hidden`, vaatii palvelimelle `KP_DEV_SCENARIOS=1`).
     static func scenario(arguments: [String] = ProcessInfo.processInfo.arguments) -> String? {
         guard let i = arguments.firstIndex(of: "-demoScenario"), i + 1 < arguments.count, !arguments[i + 1].isEmpty else { return nil }

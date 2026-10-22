@@ -2,74 +2,165 @@ import SwiftUI
 import AVFoundation
 import KorttipeliCore
 
-/// Paskahousun kaadon esitys: kaatokortit pysyvät pinon päällä näkyvissä `BurnLogic.holdTime` sekuntia,
-/// ennen kuin ne lentävät poistoon. Puhdas logiikka; ajastus ja piirto TableView:ssä.
-struct BurnHold: Equatable, Sendable {
-    /// Juokseva tunniste (uusi kaato käynnistää bannerin uudelleen).
-    var n: Int
-    /// Kaadettavat kortit kuvapuoli ylöspäin; tyhjä = ei tiedossa (näytetään selkäpuolina + määrä).
-    var cards: [Card]
-    var count: Int
-}
+/// Paskahousun kaatosarja (docs/kaatoanimaatiot.md luvut 2-5): yksi kaato on yhden vaiheen aikajanan peräkkäiset alivaiheet.
+/// A lyönti (muut lennot) -> B yhdistelmän näyttö -> C kokoaminen -> D kääntö -> E liuku pöydän ulkopuolelle -> (F nosto,
+/// joka alkaa aikaisintaan `endAt`). Puhdas logiikka; ajastus ja piirto `TableView`ssä ja `BurnStackView`ssä.
+/// Kaikki ajat sekunteina vaiheen alusta.
+struct BurnPlan: Equatable, Sendable {
+    /// Pino, josta kortit kaadetaan (tavallisesti "pile").
+    var pileID: String
+    /// B alkaa (banneri ja ääni): edellisen lyönnin viimeinen kortti on laskeutunut.
+    var showAt: Double
+    var gatherAt: Double
+    var flipAt: Double
+    var slideAt: Double
+    var endAt: Double
+    /// Kaadettavat kortit alimmaisesta päällimmäiseen; nil = selkäpuoli (ei tiedossa).
+    var cards: [Card?]
+    /// B:ssä korostettavat kortit (kultainen kehys; muut himmenevät).
+    var highlight: [Card]
+    /// Valepaskan hyväksytty kaato: kortit ovat jo nurin, eikä kääntöä (D) ole.
+    var faceDownAtStart: Bool
+    /// Valepaska: ilmoitettu arvo bannerin alla.
+    var claimLabel: String?
+    var reducedMotion: Bool
 
-enum BurnLogic {
-    /// Kuinka kauan kaatokortti jää näkyviin.
-    static let holdTime = 2.0
-    /// Kaatolento (selkäpuolet pinosta poistoon) alkaa vasta pidätyksen jälkeen: pieni marginaali, ettei selkäpuoli
-    /// koskaan ole näkyvissä samaan aikaan kuin kuvapuoli ylöspäin oleva kaatokortti ja "Kaato!"-teksti.
-    static let flightDelay = holdTime + 0.15
+    /// Nostolennot alkavat aikaisintaan tästä.
+    var drawNotBefore: Double { endAt }
+    var count: Int { cards.count }
+    /// Kokoamisessa animoitavat kortit (päältä alaspäin, enintään 12); loput ovat pinon alla siistinä nippuna.
+    static let maxAnimated = 12
 
-    /// Tuoreiden tapahtumien viimeisestä kaadosta johdettu pidätys. `knownPile` = viimeksi nähty pino ennen kaatoa.
-    static func hold(events: [JSONValue], knownPile: [Card], n: Int) -> BurnHold? {
-        guard let burnAt = events.lastIndex(where: { $0["type"]?.stringValue == "burn" }) else { return nil }
-        let count = events[burnAt]["count"]?.intValue ?? 0
-        var start = 0
-        if burnAt > 0, let prev = events[..<burnAt].lastIndex(where: { ["burn", "pickUp"].contains($0["type"]?.stringValue ?? "") }) {
-            start = prev + 1
-        }
-        let played = events[start..<burnAt]
-            .filter { $0["type"]?.stringValue == "play" }
-            .flatMap { ($0["cards"]?.arrayValue ?? []).compactMap { $0.stringValue.flatMap(Card.init) } }
-        let candidates = start == 0 ? [knownPile + played, played, knownPile] : [played]
-        let cards = count > 0 ? (candidates.first { $0.count == count } ?? []) : []
-        return BurnHold(n: n, cards: cards, count: count)
+    /// Korostus (B) on näkyvissä.
+    func highlighting(at t: Double) -> Bool { t >= showAt && t < gatherAt }
+    /// Kaato-sprite on lentokerroksessa (C-E).
+    func spriteActive(at t: Double) -> Bool { t >= gatherAt && t < endAt }
+    /// Pino näyttää kaadettavat kortit heitettyinä vielä B:n loppuun asti.
+    func pileShowsCards(at t: Double) -> Bool { t < gatherAt }
+
+    /// Kokoamisen eteneminen kortille `k` (0 = päällimmäinen): 0...1, porrastus `gatherGapMs`.
+    func gatherProgress(at t: Double, card k: Int) -> Double {
+        let span = flipAt - gatherAt
+        guard span > 0 else { return t >= gatherAt ? 1 : 0 }
+        let m = min(cards.count, Self.maxAnimated)
+        let gap = min(Double(AnimTiming.Burn.gatherGapMs) / 1000, m > 1 ? span / Double(m) / 2 : 0)
+        let each = max(0.001, span - gap * Double(max(0, m - 1)))
+        return min(1, max(0, (t - gatherAt - gap * Double(k)) / each))
     }
 
-    /// Pidätyksen aikana pinon tilalle näytettävä pino (muut pinot sellaisenaan). `removedBefore` = poistopakan
-    /// kaatoa edeltävä määrä, kun kaatokortit eivät ole vielä laskeutuneet poistoon (pidätys + lento): näytetty määrä
-    /// on tällöin enintään se (= nykyinen määrä - pidätetyt kortit, kun uusi näkymä on jo saapunut).
-    static func displayed(_ pile: PileView, hold: BurnHold?, removedBefore: Int? = nil) -> PileView {
-        if pile.id == "removed", let removedBefore {
-            var p = pile
-            p.count = min(pile.count, max(0, removedBefore))
-            if p.cards.count > p.count { p.cards = Array(p.cards.prefix(p.count)) }
-            return p
-        }
-        guard let hold, pile.id == "pile" else { return pile }
-        var p = pile
-        p.cards = hold.cards.map(\.code)
-        p.count = hold.count
+    /// Kääntö (D): 0 = kuvapuoli, 1 = selkäpuoli. Valepaskassa kortit ovat nurin alusta asti.
+    func flipProgress(at t: Double) -> Double {
+        if faceDownAtStart { return 1 }
+        let span = slideAt - flipAt
+        guard span > 0 else { return t >= flipAt ? 1 : 0 }
+        return min(1, max(0, (t - flipAt) / span))
+    }
+
+    /// Liuku pois (E): 0...1.
+    func slideProgress(at t: Double) -> Double {
+        let span = endAt - slideAt
+        guard span > 0 else { return t >= slideAt ? 1 : 0 }
+        return min(1, max(0, (t - slideAt) / span))
+    }
+
+    /// Nipun peittävyys: 1 kunnes liuun 40 % on kulunut, sitten häipyy nollaan (kaatoanimaatiot.md 2, E).
+    func opacity(at t: Double) -> Double {
+        let p = slideProgress(at: t)
+        return p <= 0.4 ? 1 : max(0, 1 - (p - 0.4) / 0.6)
+    }
+
+    /// Aikajanan skaalaus (kiritila): kaikki hetket kerrotaan; B:n pysähdys vähintään 200 ms.
+    func scaled(by f: Double) -> BurnPlan {
+        guard f != 1 else { return self }
+        var p = self
+        let show = max(0.2, (gatherAt - showAt) * f)
+        p.showAt = showAt * f
+        p.gatherAt = p.showAt + show
+        p.flipAt = p.gatherAt + (flipAt - gatherAt) * f
+        p.slideAt = p.flipAt + (slideAt - flipAt) * f
+        p.endAt = p.slideAt + (endAt - slideAt) * f
         return p
     }
 
-    /// Kuinka kauan kaadetut kortit lasketaan vielä poistopakan ulkopuolelle: pidätys + lento (Reduce Motion: vain pidätys).
-    static func removedHoldTime(count: Int, reduceMotion: Bool) -> Double {
-        if reduceMotion { return holdTime }
-        return flightDelay + FlightPlanner.flightTime + FlightPlanner.cardGap * Double(max(0, min(count, FlightPlanner.maxCardsPerEvent) - 1)) + 0.1
+    /// Yhden kaadon suunnitelma. `events` = tapahtumat edellisen kaadon/noston jälkeen kaatoon asti (kaato viimeisenä); `prevPile` =
+    /// pinon tunnetut kortit ennen niitä; `playEnd` = viimeisen lyöntilennon luovutus (A:n loppu). nil = vaiheessa ei kaatoa.
+    static func make(events: [JSONValue], prevPile: [Card], playEnd: Double, reduceMotion: Bool, game: String,
+                     pileID: String = "pile") -> BurnPlan? {
+        guard game != "ramina", let bi = events.lastIndex(where: { $0["type"]?.stringValue == "burn" }) else { return nil }
+        let count = max(0, events[bi]["count"]?.intValue ?? 0)
+        let before = events[..<bi]
+        let faceDown = before.contains { $0["type"]?.stringValue == "accept" }
+        var played: [Card] = []
+        var revealed: Set<Card> = []
+        var lastPlayCount = 1
+        for e in before {
+            let type = e["type"]?.stringValue
+            if type == "reveal", e["fromDeck"]?.boolValue == true || e["hidden"]?.boolValue == true,
+               let c = e["card"]?.stringValue.flatMap(Card.init) {
+                played.append(c)
+                revealed.insert(c)
+            } else if type == "play" || type == "seven" || type == "playFromDeck" {
+                var cs = cards(e["cards"]) + cards(e["card"])
+                cs.removeAll { revealed.contains($0) }
+                if !cs.isEmpty { lastPlayCount = cs.count }
+                played.append(contentsOf: cs)
+            }
+        }
+        let known = prevPile + played
+        var burning: [Card?]
+        if faceDown {
+            burning = Array(repeating: nil, count: count)
+        } else if count > 0 {
+            let tail = Array(known.suffix(count)).map { Optional($0) }
+            burning = Array(repeating: nil, count: max(0, count - tail.count)) + tail
+        } else {
+            burning = known.map { Optional($0) }
+        }
+        var highlight: [Card] = []
+        if !faceDown, let top = burning.last ?? nil {
+            let run = burning.reversed().prefix { $0?.rank == top.rank }.compactMap { $0 }
+            highlight = run.count >= 4 ? Array(run.prefix(4).reversed())
+                : Array(run.prefix(max(1, min(run.count, lastPlayCount))).reversed())
+        }
+        var claim: String?
+        if faceDown, let c = before.reversed().compactMap({ $0["claim"]?.intValue ?? $0["rank"]?.intValue }).first {
+            claim = String(c)
+        }
+        let show = reduceMotion ? Double(AnimTiming.Reduced.burnShowMs) / 1000 : Double(AnimTiming.Burn.showMs) / 1000
+        let gather = reduceMotion ? 0 : Double(AnimTiming.Burn.gatherMs) / 1000
+        let flip = faceDown ? 0 : (reduceMotion ? 0.15 : Double(AnimTiming.Burn.flipMs) / 1000)
+        let slide = reduceMotion ? Double(AnimTiming.Reduced.burnFadeMs) / 1000 : Double(AnimTiming.Burn.slideMs) / 1000
+        let g = playEnd + show
+        return BurnPlan(pileID: pileID, showAt: playEnd, gatherAt: g, flipAt: g + gather, slideAt: g + gather + flip,
+                        endAt: g + gather + flip + slide, cards: burning, highlight: highlight, faceDownAtStart: faceDown,
+                        claimLabel: claim, reducedMotion: reduceMotion)
+    }
+
+    private static func cards(_ v: JSONValue?) -> [Card] {
+        guard let v else { return [] }
+        if let s = v.stringValue { return Card(s).map { [$0] } ?? [] }
+        return (v.arrayValue ?? []).compactMap { $0.stringValue.flatMap(Card.init) }
     }
 }
 
 /// "Kaato!" -teksti pinon päällä.
 struct BurnBanner: View {
+    /// Valepaska: ilmoitettu arvo bannerin alla.
+    var subtitle: String?
     @Environment(\.kpReduceMotion) private var reduceMotion
     @State private var shown = false
 
     var body: some View {
-        Text("Kaato!", bundle: .module)
-            .font(.system(size: 30, weight: .heavy, design: .rounded))
-            .foregroundStyle(Color(hex: 0xFFD54F))
+        VStack(spacing: 3) {
+            Text("Kaato!", bundle: .module)
+                .font(.system(size: 30, weight: .heavy, design: .rounded))
+                .foregroundStyle(Color(hex: 0xFFD54F))
+            if let subtitle {
+                Text(subtitle).font(.callout.bold()).foregroundStyle(.white)
+            }
+        }
             .padding(.horizontal, 14).padding(.vertical, 4)
-            .background(Color.black.opacity(0.65), in: Capsule())
+            .background(Color.black.opacity(0.65), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .shadow(color: .orange.opacity(0.8), radius: 8)
             .scaleEffect(shown || reduceMotion ? 1 : 0.4)
             .opacity(shown || reduceMotion ? 1 : 0)
