@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ANIM, estimateStepMs } from '@korttipeli/protocol';
 import type { GameEvent } from '@korttipeli/engine';
+import { DISCARD_ANCHOR } from '../src/game/tableLayout.ts';
 import { planBurn, uidsOf } from '../src/game/burnSequence.ts';
 import type { BurnInput, BurnPileCard } from '../src/game/burnSequence.ts';
 
@@ -26,6 +27,13 @@ describe('planBurn: vaiheet ja järjestys', () => {
     expect(p.drawNotBefore).toBe(p.endAt);
     expect(p.bannerText).toBe('burn');
     expect(p.sprite.to).toBe('offTable');
+  });
+
+  it('liukukohde on kaatopakan ankkuri riippumatta kaatajan paikasta', () => {
+    const targets = [0, 1, 2, 3].map((player) => planBurn(input([{ type: 'play', player, cards: ['TD'] }, { type: 'burn', player, count: 3 }], pile(['4C'])))!.sprite.to);
+    expect(new Set(targets)).toEqual(new Set(['offTable']));
+    expect(DISCARD_ANCHOR).toBe('offTable');
+    expect(planBurn(input(events, pile(['4C']), { reducedMotion: true }))!.sprite.to).toBe('offTable');
   });
 
   it('kaikki pinon kortit lähtevät kokoamisen alussa; lyöty kortti on mukana ja korostettu', () => {

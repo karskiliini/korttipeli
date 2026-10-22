@@ -1,6 +1,7 @@
 // Lentävien korttien DOM-mittaus: ankkurit -> ruutukoordinaatit (puhdas funktio juuresta).
 
 import type { Anchor } from './flights.ts';
+import { DISCARD_ANCHOR, discardAnchorRect } from './tableLayout.ts';
 
 export interface Rect {
   cx: number;
@@ -73,12 +74,11 @@ export function snapshotRects(root: ParentNode): RectMap {
   if (felt) {
     const f = rectOf(felt);
     m.set('center', f);
-    // Poisto-/kaatopinoa ei näytetä pöydällä: kaatokortit liukuvat huovan oikean reunan yli pois näkyvistä (häipyvät lennon lopussa).
-    if (!m.has('pile:removed')) m.set('pile:removed', { cx: f.cx + f.w / 2 + 40, cy: f.cy, w: 0, h: 0 });
-    // Kaatonipun liukukohde: huovan oikean reunan yli 0,6 kortinleveyttä, pinon keskipisteen korkeudella.
-    const pileRect = m.get('pile:pile');
+    // Kaatopakka (tableLayout.ts): kaikki kaatokortit ja -niput liukuvat samaan ankkuriin; poistopino on sama paikka.
     const cardW = (m.get('cardref') ?? rectOfFirstCard(root))?.w ?? DEFAULT_CARD_W;
-    m.set('offTable', { cx: f.cx + f.w / 2 + 0.6 * cardW, cy: pileRect ? pileRect.cy : f.cy, w: 0, h: 0 });
+    const discard = discardAnchorRect(f, cardW);
+    m.set(DISCARD_ANCHOR, discard);
+    if (!m.has('pile:removed')) m.set('pile:removed', discard);
   }
   root.querySelectorAll('.hand [data-card]').forEach((el) => {
     const c = el.getAttribute('data-card');
@@ -118,7 +118,7 @@ export function anchorKeys(a: Anchor, mySeat: number | null): string[] {
     case 'center': return ['center'];
     case 'card': return [`card:${a.card}`, ...anchorKeys(a.fallback, mySeat)];
     case 'seatShow': return anchorKeys({ k: 'seat', seat: a.seat }, mySeat);
-    case 'offTable': return ['offTable', 'pile:removed', 'center'];
+    case 'offTable': return [DISCARD_ANCHOR, 'pile:removed', 'center'];
   }
 }
 
