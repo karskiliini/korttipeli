@@ -11,17 +11,14 @@ Päivitetty: 2026-10-22 12:50
   Live iPhone 17 Pro: normaali (13,9 s) ja Reduce Motion (14,3 s) läpi; kuvat /tmp/kps/hid-normal, /tmp/kps/hid-rm. Kortti kääntyy piilopaikalla
   (kuva 02) ja laskeutuu risti-7:nä pinoon (03), ei tuplalentoa; RM: ei lentoa, tila oikein. Testikorjaus: avointen korttien suodatin vain omalle paikalle.
   Sivuhuomio: "Sinun vuorosi" jää hetkeksi näkyviin vuoron vaihduttua botille (pieni viive).
-- **IDLE-tarkistus (21.10. klo 17:16):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
   PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit,
   toteutusvastineet, viimeisimmät commitit ja tarkistuksen alussa puhdas työpuu tarkistettu;
-  **IDLE: ei tehtäviä**. Edellisen tarkistuksen jälkeen sovelluskoodi tai vaatimukset eivät ole muuttuneet;
   `b1481c2`:n jälkeen vain PROGRESS.md ja ajosilmukan skripti ovat muuttuneet. CODEX_QUEUE:n kohdat 1–7 ja
   päätetyt korkean prioriteetin bugit ovat toteutettuja ja testisuojattuja. Klo 09:30 tehdyn täyden
   varmennuksen jälkeen vain dokumentaatio on muuttunut, joten sovellustestejä ei ajettu uudelleen. Jäljellä
   ovat vain Avoimet kysymykset -kohdan käyttäjän päätökset, julkaisuun tarvittavat ulkoiset valinnat sekä
   sandboxin ulkopuolinen iOS:n `testHiddenFlip`-kuvasarjatarkistus. Casinon pakollista ottoa tai Paskahousun
   avointa ässä/10-perussääntöä ei muutettu, eikä uusia avoimia kysymyksiä syntynyt.
-- **IDLE-tarkistus (21.10. klo 16:45):** SPEC kokonaisuudessaan (erityisesti §10), kaikki `rules/*.md`,
   PROGRESSin uusimmat käyttäjämerkinnät, Seuraavaksi-lista, CODEX_QUEUE, avoimet bugit,
   toteutusvastineet, viimeisimmät commitit ja tarkistuksen alussa puhdas työpuu tarkistettu;
   **IDLE: ei tehtäviä**. Edellisen
@@ -1995,6 +1992,8 @@ Päivitetty: 2026-10-22 12:50
   CoreSimulatorService-yhteysvirheeseen ennen laitelistan lukemista. Sääntöjä tai sovelluskoodia ei muutettu
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
+
+- [ ] **TARKISTUKSET (käyttäjä hyväksyi 24.10.): ajetaan loputkin animaatiotarkistukset.** (1) iOS Reduce Motion: kaikki tapaukset (jako, lyönti, tikki, kaato, nosto) säilyttävät järjestyksen ja jonon, kestot lyhyempiä. (2) iPhone SE (pieni näyttö): ei peittoja, ylivuotoa eikä leikkautuneita kortteja, nappien tekstit mahtuvat. (3) Englanninkielinen käyttöliittymä: tekstit mahtuvat ja animaatiot toimivat kuten suomeksi. Ota kuvasarjat ja korjaa löydetyt viat. Raportoi lopuksi PROGRESS.md:hen.
 
 IDLE: ei tehtäviä
 
