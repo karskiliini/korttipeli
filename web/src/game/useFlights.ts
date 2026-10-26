@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type { BaseView, GameEvent } from '@korttipeli/engine';
-import { lookup, measurePileCards, snapshotRects } from './flightDom.ts';
+import { lookup, measurePileCards, snapshotRects, withoutCardKeys } from './flightDom.ts';
 import { devCheck, outOfViewport, reportDev } from './devCheck.ts';
 import type { Rect, RectMap } from './flightDom.ts';
 import { pickUpHoldFrom } from './burn.ts';
@@ -39,6 +39,8 @@ export interface ActiveFlight {
   step?: number;
   /** Kohdekortti piilotetaan pinossa/kädessä kunnes lento laskeutuu (ei tuplakopiota). */
   hideAt: string | null;
+  /** Pinotaso lentokerroksessa (tikin kortin sija lyöntijärjestyksessä); puuttuva = luontijärjestys. */
+  z?: number;
   /** Lento on perillä: kohde on jo näkyvissä, kopio poistuu vasta hetken päästä (saumaton luovutus, 3.4). */
   landed?: true;
   /** Alkaa selkäpuoli ylöspäin ja kääntyy lennon aikana. */
@@ -311,10 +313,13 @@ export function useFlights(args: {
     }
     if (reducedMotion) pulseSeats = [];
     const cardRef = (live.get('cardref') ?? before.get('cardref'))?.w;
+    // Kohdekortin tarkka paikka vain uudesta kuvasta: edellisen kuvan `card:`-paikka on kortin ENTINEN paikka (esim. oma käsi),
+    // ei kohde (tikin ratkaiseva viimeinen lyönti, jossa tikki on uudessa näkymässä jo tyhjä).
+    const beforeNoCards = withoutCardKeys(before);
     const active: ActiveFlight[] = [];
     for (const f of list) {
       const fromBase = lookup(f.from, mySeat, before, live);
-      const toBase = lookup(f.to, mySeat, live, before);
+      const toBase = lookup(f.to, mySeat, live, beforeNoCards);
       const shifted = (r: NonNullable<typeof fromBase>, o?: { x: number; y: number }): typeof r =>
         o ? { ...r, cx: r.cx + o.x, cy: r.cy + o.y } : r;
       const fromRaw = fromBase ? shifted(fromBase, f.fromOffset) : null;
@@ -356,6 +361,7 @@ export function useFlights(args: {
         ...(f.toScale !== undefined ? { toScale: f.toScale } : {}),
         ...(via ? { via } : {}),
         ...(via && f.still ? { still: true as const } : {}),
+        ...(f.z !== undefined ? { z: f.z } : {}),
         ...(f.latent ? { latent: true as const } : {}),
         ...(f.flip ? { flip: true as const } : {}),
         ...(f.emphasis ? { emphasis: true as const } : {}),
