@@ -1205,7 +1205,9 @@ struct TableView: View {
                 // macOS:llä hiiren veto ei vieritä, joten se toimii aina.
                 .simultaneousGesture(swipeGesture(step: st.step, cardWidth: cw, grabTop: groupsEnabled ? contentHeight * 0.7 : nil), including: swipeAllowed(scrolls: st.scrolls) ? .all : .subviews)
                 if st.scrolls {
-                    ScrollView(.horizontal, showsIndicators: false) { content }
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        content.padding(.horizontal, TableLayout.handSideOverhang(cardWidth: cw, count: hand.count))
+                    }
                 } else {
                     content.frame(width: geo.size.width, alignment: .center)
                 }

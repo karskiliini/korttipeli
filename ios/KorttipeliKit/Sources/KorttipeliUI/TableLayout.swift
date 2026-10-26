@@ -158,6 +158,14 @@ enum TableLayout {
         min(120, max(64, available / 5.2))
     }
 
+    /// Viuhkan reunimmaisen kortin yläkulman sivuttaisylitys (kortti kiertyy alareunan ympäri): vieritettävän käden
+    /// sisältöön lisätään tämä reunus, jottei ScrollView leikkaa ensimmäistä ja viimeistä korttia.
+    static func handSideOverhang(cardWidth: CGFloat, count: Int) -> CGFloat {
+        let maxAngle = fanAngles(count: count, step: 2.5, maxTotal: 22).map { abs($0) }.max() ?? 0
+        let rad = maxAngle * .pi / 180
+        return ceil(cardWidth * 1.4 * CGFloat(sin(rad)) + cardWidth * (1 - CGFloat(cos(rad))) + 2)
+    }
+
     /// Käsialueen korkeus: kortti + nosto (valittu) + viuhkan kallistus.
     static func handHeight(cardWidth: CGFloat) -> CGFloat { cardWidth * 1.4 + 30 }
 
