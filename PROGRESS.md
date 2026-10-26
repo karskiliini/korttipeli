@@ -1995,8 +1995,6 @@ Päivitetty: 2026-10-22 12:50
 
 - [ ] **TARKISTUKSET (käyttäjä hyväksyi 24.10.): ajetaan loputkin animaatiotarkistukset.** (1) iOS Reduce Motion: kaikki tapaukset (jako, lyönti, tikki, kaato, nosto) säilyttävät järjestyksen ja jonon, kestot lyhyempiä. (2) iPhone SE (pieni näyttö): ei peittoja, ylivuotoa eikä leikkautuneita kortteja, nappien tekstit mahtuvat. (3) Englanninkielinen käyttöliittymä: tekstit mahtuvat ja animaatiot toimivat kuten suomeksi. Ota kuvasarjat ja korjaa löydetyt viat. Raportoi lopuksi PROGRESS.md:hen.
 
-IDLE: ei tehtäviä
-
 - **23.10. klo 00:10: kaikki 22.10. animaatio-, pino- ja kaatobugit sekä kaatopäätökset VALMIIT.** `paskahousu-four-draw`
   (dd139eb, filmstrip `CHOOSE` keepFour): T7-järjestys todennettu web 1280/390 (/tmp/kpweb-0005, /tmp/kpweb-0005k) ja iOS
   (/tmp/kpios-0015): play → valinta → Kaato! → kokoaminen → kääntö → liuku pois → vasta sitten nosto pakasta; Älä kaada → nosto heti.
