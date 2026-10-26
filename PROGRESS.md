@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-26 12:25
+Päivitetty: 2026-10-26 13:10
 
 ## Tehty
 - **Paskahousun piilokortti-DEV-tila + iOS `testHiddenFlip` livenä (22.10., 0cd886a + seuraava commit):** `server/src/devscenarios.ts`,
@@ -1993,7 +1993,10 @@ Päivitetty: 2026-10-26 12:25
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
 
-- [ ] **LUPA (käyttäjä 26.10. 11:37): Claude saa ottaa kuvakaappaukset** (web Playwright ja iOS-simulaattori) ennen yhdistämistä. Ota kuvat Risti-seiskan antokortin vihjeestä (haara worktree-agent-a81fc89, commit 7a6ac94; käsi, kaareva nuoli, korostus; pienellä näytöllä vain nuoli ja korostus) sekä iOS:n tikin animaatiosarjasta. Tarkista kuvista ja yhdistä sitten haara mainiin.
+- **26.10. klo 13:10: ANTOMERKKI VALMIS JA MERGETTY MAINIIN.** Haara agent-a81fc89 (318dd9c: 375×667-asettelu antotilassa `web/src/give.css`, DEV-skenaariot `ristiseiska-give-giver/-receiver/-other`; 2cf11a9: iOS `testGiveScenarioShot`). Orkestroija katsoi kuvat /tmp/kp-antomerkki-2610/v3/: web 1280 (käsi + nuoli + korostus, nimet, tilarivi oman paikan yläpuolella), web 375 (vain nuoli + korostus, kaikki pakkarivit ja oma paikka näkyvät), iOS SE (vain nuoli) ja iOS 17 Pro antaja (käsi + nuoli): ok. Haarassa typecheck ok, vitest 2094 ok (26 skip). Mainissa mergen jälkeen typecheck ok ja kohdetestit 65/65 ok; koko vitest-sarja ja Swift-testit ajamatta (akku 20 %). Jäljellä (matala prioriteetti): iOS 17 Pron vastaanottaja- ja sivullinen-kuvat (botti ehti antaa ennen kuvaa; ratkaisu olisi pidempi botDelay dev-palvelimelle), käsi peittää 17 Prolla osittain Botti 1:n korttimäärän.
+- **Seuraavaksi (kun akku on latautunut):** aja mainissa koko `npm test` ja Swift-testit. Sen jälkeen ei päätettyjä tehtäviä, avoimet kysymykset odottavat käyttäjää.
+
+- [x] **LUPA (käyttäjä 26.10. 11:37): Claude saa ottaa kuvakaappaukset** (web Playwright ja iOS-simulaattori) ennen yhdistämistä. Ota kuvat Risti-seiskan antokortin vihjeestä (haara worktree-agent-a81fc89, commit 7a6ac94; käsi, kaareva nuoli, korostus; pienellä näytöllä vain nuoli ja korostus) sekä iOS:n tikin animaatiosarjasta. Tarkista kuvista ja yhdistä sitten haara mainiin.
 
 - **26.10. klo 12:25:** edellinen sessio päättyi, antomerkkiagentti kuoli. Committaamattomat korjaukset tallennettu haaraan agent-a81fc89 (WIP 1e25fb3). Uusi sonnet-agentti korjaa loput (tilarivi avatarin/nuolen alla, paikkanumerot nimien sijaan, "Valitse pelattavat kortit." päällekkäin ohjeen kanssa, 375 px:llä oma paikka ja alapakat piilossa) ja ottaa uudet kuvat /tmp/kp-antomerkki-2610/v2/. Orkestroija yhdistää haaran mainiin kuvien tarkistuksen jälkeen.
 - **26.10. klo 12:20: iOS-tikkianimaatio TODENNETTU.** own-last (DEV `ristikontra-own-last`, palvelin `KP_DEV_SCENARIOS=1 KP_DEV_CHECKS=1`): Demo valitsee ♠3 → kortti lentää kädestä tikin päällimmäiseksi → Tikki (4) näkyy kokonaisena ~1 s → keruu Demolle (/tmp/kpios-tikki-2610/own-final/sheet-final.png, coarse.png). right-last ok jo aiemmin (sheet-156.png). UI-testi `testTrickScenario` mergetty (deb4cd1). Pienet havainnot (ei korjattu): pakasta nostettu ♥4 lentää käteen samaan aikaan kuin ♠3 lentää tikkiin, ja Demon pisteet (10 p) päivittyvät jo ennen keruuta. Agentin Bash-oikeus evättiin kesken, joten orkestroija teki framet itse. Antomerkkiagentti on yhä käynnissä.
