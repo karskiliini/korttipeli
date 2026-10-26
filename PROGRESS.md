@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-26 11:52
+Päivitetty: 2026-10-26 12:10
 
 ## Tehty
 - **Paskahousun piilokortti-DEV-tila + iOS `testHiddenFlip` livenä (22.10., 0cd886a + seuraava commit):** `server/src/devscenarios.ts`,
@@ -1995,6 +1995,7 @@ Päivitetty: 2026-10-26 11:52
 
 - [ ] **LUPA (käyttäjä 26.10. 11:37): Claude saa ottaa kuvakaappaukset** (web Playwright ja iOS-simulaattori) ennen yhdistämistä. Ota kuvat Risti-seiskan antokortin vihjeestä (haara worktree-agent-a81fc89, commit 7a6ac94; käsi, kaareva nuoli, korostus; pienellä näytöllä vain nuoli ja korostus) sekä iOS:n tikin animaatiosarjasta. Tarkista kuvista ja yhdistä sitten haara mainiin.
 
+- **26.10. klo 12:10:** sessio katkesi taas noin klo 12.01. A) antomerkki: haarassa agent-a81fc89 on committaamattomat korjaukset (.named-tilarivit, huovan korkeus). Orkestroija katsoi kuvat 1280 RM ja 375 RM: tilarivi on yhä oman avatarin ja nuolen alla ja näyttää paikkanumerot, "Valitse pelattavat kortit." näkyy samaan aikaan kuin antamisohje, ja 375 px:llä omaa paikkaa ei näy. B) iOS-tikki: right-last ok (/tmp/kpios-tikki-2610/ristikontra-right-last/sheet-156.png, 4 kortin tikki → keruu). own-last on todentamatta: nauhoitus alkoi vasta keruusta, ja palvelin oli ilman DEV-tilaa (virhe "dev.check ei ole käytössä"). Molemmat jatkuvat uusilla sonnet-agenteilla (A: agent-a81fc89, B: agent-a7b85fea).
 - **26.10. klo 11:52:** edellinen sessio katkesi (ehti 2 web-kuvaa 1280×800: /tmp/kp-antomerkki-2610). Orkestroija katsoi kuvat: tilarivi jää oman avatarin ja käden/nuolen alle, tilarivillä paikkanumerot nimien sijaan. Jatkettu uusilla sonnet-agenteilla: A) korjaukset + loput kuvat (web 1280/390, RM, iOS SE + iso) haarassa agent-a81fc89, B) iOS-tikkianimaation framet (/tmp/kpios-tikki-2610) uudessa worktreessä.
 - **26.10. klo 11:40:** kuvatehtävä käynnissä: 2 sonnet-agenttia (A: Risti-seiskan antomerkin kuvat web+iOS haarassa agent-a81fc89; B: iOS-tikkianimaation simulaattorikuvasarja mainista).
 
