@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-26 12:20
+Päivitetty: 2026-10-26 12:25
 
 ## Tehty
 - **Paskahousun piilokortti-DEV-tila + iOS `testHiddenFlip` livenä (22.10., 0cd886a + seuraava commit):** `server/src/devscenarios.ts`,
@@ -1995,6 +1995,7 @@ Päivitetty: 2026-10-26 12:20
 
 - [ ] **LUPA (käyttäjä 26.10. 11:37): Claude saa ottaa kuvakaappaukset** (web Playwright ja iOS-simulaattori) ennen yhdistämistä. Ota kuvat Risti-seiskan antokortin vihjeestä (haara worktree-agent-a81fc89, commit 7a6ac94; käsi, kaareva nuoli, korostus; pienellä näytöllä vain nuoli ja korostus) sekä iOS:n tikin animaatiosarjasta. Tarkista kuvista ja yhdistä sitten haara mainiin.
 
+- **26.10. klo 12:25:** edellinen sessio päättyi, antomerkkiagentti kuoli. Committaamattomat korjaukset tallennettu haaraan agent-a81fc89 (WIP 1e25fb3). Uusi sonnet-agentti korjaa loput (tilarivi avatarin/nuolen alla, paikkanumerot nimien sijaan, "Valitse pelattavat kortit." päällekkäin ohjeen kanssa, 375 px:llä oma paikka ja alapakat piilossa) ja ottaa uudet kuvat /tmp/kp-antomerkki-2610/v2/. Orkestroija yhdistää haaran mainiin kuvien tarkistuksen jälkeen.
 - **26.10. klo 12:20: iOS-tikkianimaatio TODENNETTU.** own-last (DEV `ristikontra-own-last`, palvelin `KP_DEV_SCENARIOS=1 KP_DEV_CHECKS=1`): Demo valitsee ♠3 → kortti lentää kädestä tikin päällimmäiseksi → Tikki (4) näkyy kokonaisena ~1 s → keruu Demolle (/tmp/kpios-tikki-2610/own-final/sheet-final.png, coarse.png). right-last ok jo aiemmin (sheet-156.png). UI-testi `testTrickScenario` mergetty (deb4cd1). Pienet havainnot (ei korjattu): pakasta nostettu ♥4 lentää käteen samaan aikaan kuin ♠3 lentää tikkiin, ja Demon pisteet (10 p) päivittyvät jo ennen keruuta. Agentin Bash-oikeus evättiin kesken, joten orkestroija teki framet itse. Antomerkkiagentti on yhä käynnissä.
 - **26.10. klo 12:10:** sessio katkesi taas noin klo 12.01. A) antomerkki: haarassa agent-a81fc89 on committaamattomat korjaukset (.named-tilarivit, huovan korkeus). Orkestroija katsoi kuvat 1280 RM ja 375 RM: tilarivi on yhä oman avatarin ja nuolen alla ja näyttää paikkanumerot, "Valitse pelattavat kortit." näkyy samaan aikaan kuin antamisohje, ja 375 px:llä omaa paikkaa ei näy. B) iOS-tikki: right-last ok (/tmp/kpios-tikki-2610/ristikontra-right-last/sheet-156.png, 4 kortin tikki → keruu). own-last on todentamatta: nauhoitus alkoi vasta keruusta, ja palvelin oli ilman DEV-tilaa (virhe "dev.check ei ole käytössä"). Molemmat jatkuvat uusilla sonnet-agenteilla (A: agent-a81fc89, B: agent-a7b85fea).
 - **26.10. klo 11:52:** edellinen sessio katkesi (ehti 2 web-kuvaa 1280×800: /tmp/kp-antomerkki-2610). Orkestroija katsoi kuvat: tilarivi jää oman avatarin ja käden/nuolen alle, tilarivillä paikkanumerot nimien sijaan. Jatkettu uusilla sonnet-agenteilla: A) korjaukset + loput kuvat (web 1280/390, RM, iOS SE + iso) haarassa agent-a81fc89, B) iOS-tikkianimaation framet (/tmp/kpios-tikki-2610) uudessa worktreessä.
