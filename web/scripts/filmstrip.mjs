@@ -54,14 +54,15 @@ const CONFIGS = {
   'paskahousu-trydeck-burn': { tryDeckAlways: true }, 'paskahousu-hidden-burn': { faceDownTableCards: true }, 'paskahousu-valepaska-burn': { bluffMode: 'valepaska' },
 };
 let config = {};
+const SEATS = scenario?.startsWith('ristikontra-') ? 4 : 2;
 let wanted = null;
 if (scenario) {
   const { GAMES } = await import('@korttipeli/engine');
   const ds = await import('../../server/src/devscenarios.ts');
   config = CONFIGS[scenario] ?? {};
   const module = GAMES.find((g) => g.id === ds.scenarioGameType(scenario));
-  const plan = ds.buildScenario(scenario, module, config, 2);
-  let st = module.init(module.init(config, 2, plan.seed).config, 2, plan.seed);
+  const plan = ds.buildScenario(scenario, module, config, SEATS);
+  let st = module.init(module.init(config, SEATS, plan.seed).config, SEATS, plan.seed);
   for (const { seat, move } of plan.moves) st = module.apply(st, seat, move).state;
   wanted = JSON.stringify(ds.scenarioWantedMove(scenario, st, module) ?? null);
 }
@@ -79,11 +80,11 @@ const shooter = (async () => {
     await new Promise((r) => setTimeout(r, Math.max(0, 100 - (Date.now() - s))));
   }
 })();
-const id = await page.evaluate(async ([sc, config]) => {
+const id = await page.evaluate(async ([sc, config, seatsN]) => {
   const app = window.__kp;
-  const id = await app.createTable({ gameType: sc ? sc.split('-')[0] : 'paskahousu', variantConfig: config, seats: 2, visibility: 'public', turnTimeoutSec: 0, fillWithBots: true, ...(sc ? { devScenario: sc } : {}) });
+  const id = await app.createTable({ gameType: sc ? sc.split('-')[0] : 'paskahousu', variantConfig: config, seats: seatsN, visibility: 'public', turnTimeoutSec: 0, fillWithBots: true, ...(sc ? { devScenario: sc } : {}) });
   return id ?? `ERR ${app.getState().errorMessage}`;
-}, [scenario, config]);
+}, [scenario, config, SEATS]);
 console.log(mode, W, 'pöytä', id);
 const end = Date.now() + Number(durArg) * 1000;
 while (Date.now() < end) {
@@ -94,7 +95,7 @@ while (Date.now() < end) {
     if (q.current === null && q.inbox.length === 0 && s.view.legalMoves.length && s.turn?.activeSeats?.includes(s.mySeat) && !document.querySelector('.flying-card, .burn-stack')) {
       const m = (choose && s.view.legalMoves.find((x) => (x.move ?? x).type === choose)) || (!window.__sentWanted && want && s.view.legalMoves.find((x) => JSON.stringify(x.move ?? x) === want)) || s.view.legalMoves.find((x) => (x.move ?? x).type !== 'challenge');
       if (!m) return; // vain epäily mahdollinen (valepaska, ei vuorossa): ei epäillä, botti saa hyväksyä
-      if (want && JSON.stringify(m.move ?? m) === want) window.__sentWanted = true;
+      if (want && JSON.stringify(m.move ?? m) === want) { window.__sentWanted = true; window.__sentDate = Date.now(); }
       window.__kp.sendMove(m, id);
     }
   }, [wanted, process.env.CHOOSE ?? null]).catch(() => {});
@@ -103,6 +104,8 @@ while (Date.now() < end) {
 await new Promise((r) => setTimeout(r, 1500));
 stop = true; await shooter;
 const frames = await page.evaluate(() => window.__frames);
+const sentAt = await page.evaluate(() => window.__sentDate ?? null);
+if (sentAt) console.log(`haluttu siirto lähetetty kuva-ajassa ${sentAt - t0} ms`);
 await browser.close();
 fs.writeFileSync(`${out}/timeline.json`, JSON.stringify({ frames, con }));
 
@@ -133,6 +136,18 @@ for (const c of con) fails.push(`konsoli ${c.type}: ${c.text}`);
 const moved = frames.filter((f) => f.fl.length > 0).length;
 console.log(`kehyksiä ${frames.length}, kuvia ${shots}, lentokehyksiä ${moved}, kaatonippukehyksiä ${frames.filter((f) => f.burn).length}, haluttu siirto ${wanted ?? '-'}`);
 if (scenario && scenario.includes('burn') && !frames.some((f) => f.burn)) fails.push('kaatosarjaa (burn-stack) ei havaittu');
+// (4) Tikkiskenaariot: tikin viimeinen kortti lentää pöytään (lyönti) ja sen jälkeen vielä ottopakkaan (keruu) samassa siirrossa,
+// eli saman kortin lentoja on samassa data-stepissä vähintään kaksi (yhtä aikaa tai peräkkäin). Ilman lyöntilentoa vain keruu näkyisi.
+if (scenario?.startsWith('ristikontra-')) {
+  const best = new Map(); // `${step}|${kortti}` -> { episodes, maxSimul, prev }
+  for (const f of frames) {
+    const now = new Map();
+    for (const x of f.fl) if (x.s !== null && x.c !== 'back') now.set(`${x.s}|${x.c}`, (now.get(`${x.s}|${x.c}`) ?? 0) + 1);
+    for (const [k, n] of now) { const b = best.get(k) ?? { ep: 0, simul: 0, prev: false }; if (!b.prev) b.ep++; b.simul = Math.max(b.simul, n); b.prev = true; best.set(k, b); }
+    for (const [k, b] of best) if (!now.has(k)) b.prev = false;
+  }
+  if (![...best.values()].some((b) => b.ep >= 2 || b.simul >= 2)) fails.push('tikin viimeisen kortin lyöntilentoa ja keruulentoa ei havaittu samasta kortista (kortti ei lennä pöytään ennen keruuta?)');
+}
 if (moved === 0) fails.push('yhtään lentoa ei havaittu (skenaario ei edennyt?)');
 if (fails.length) { console.log('FAIL', mode, W); for (const f of fails) console.log('  ', f); process.exit(1); }
 console.log('OK', mode, W);

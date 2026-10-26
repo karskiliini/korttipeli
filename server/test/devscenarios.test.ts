@@ -137,7 +137,7 @@ const KAATO: KaatoCase[] = [
 
 describe('kaatoskenaariot', () => {
   it('kaikki taulukon skenaariot on listattu ja yhdelle pelille', () => {
-    expect(new Set(KAATO.map((k) => k.name))).toEqual(new Set(DEV_SCENARIO_NAMES.filter((n) => n !== 'paskahousu-hidden')));
+    expect(new Set(KAATO.map((k) => k.name))).toEqual(new Set(DEV_SCENARIO_NAMES.filter((n) => n !== 'paskahousu-hidden' && !n.startsWith('ristikontra-'))));
   });
 
   for (const k of KAATO) {
@@ -190,6 +190,38 @@ describe('kaatoskenaariot', () => {
       await server.close();
     }
   }, 30_000);
+});
+
+describe('ristikontra-tikkiskenaariot', () => {
+  const module = GAMES.find((g) => g.id === 'ristikontra')!;
+  const build = (name: string): any => {
+    expect(checkScenario(name, {}, 4)).toBeNull();
+    const plan = buildScenario(name, module, {}, 4);
+    let s: any = module.init(module.init({}, 4, plan.seed).config, 4, plan.seed);
+    for (const { seat, move } of plan.moves) s = module.apply(s, seat, move).state;
+    return s;
+  };
+  it('ristikontra-own-last: ihminen lyö neljäntenä ja ottaa tikin', () => {
+    const s = build('ristikontra-own-last');
+    expect(s.turn).toBe(0);
+    expect(s.trick).toHaveLength(3);
+    const wanted = scenarioWantedMove('ristikontra-own-last', s, module)!;
+    expect(module.legalMoves(s, 0)).toContainEqual(wanted);
+    const r = module.apply(s, 0, wanted);
+    expect(r.events.find((e) => e.type === 'trickWon')).toMatchObject({ player: 0 });
+  });
+  it('ristikontra-right-last: ihminen aloittaa, paikka 3 lyö viimeisenä', () => {
+    const s = build('ristikontra-right-last');
+    expect(s.turn).toBe(0);
+    expect(s.trick).toHaveLength(0);
+    const wanted = scenarioWantedMove('ristikontra-right-last', s, module)!;
+    expect(module.legalMoves(s, 0)).toContainEqual(wanted);
+    let t: any = module.apply(s, 0, wanted).state;
+    expect(t.turn).toBe(1);
+    t = module.apply(t, 1, module.legalMoves(t, 1)[0]).state;
+    t = module.apply(t, 2, module.legalMoves(t, 2)[0]).state;
+    expect(t.turn).toBe(3);
+  });
 });
 
 describe('dev.check (vain kehitys)', () => {

@@ -977,7 +977,7 @@ final class LiveUITests: XCTestCase {
 
     /// Animaatiojonon kuvasarja DEV-skenaariosta (docs/animaatiojono.md, kaatoanimaatiot.md): odottaa oman vuoron, lyö
     /// KP_PLAY_COUNT (oletus 1) korttia arvoa KP_PLAY_RANK (tai ensimmäisen laillisen), ja kuvaa tiheästi KP_WATCH_SECONDS
-    /// (oletus 12) sekuntia taustasäikeestä: kp-<KP_SHOT_PREFIX>-<n>-<ms>.png. KP_PLAY_RANK=none: ei lyöntiä (pelkkä katselu); KP_PLAY_RANK=hidden: käännetään oma piilokortti.
+    /// (oletus 12) sekuntia taustasäikeestä (KP_PLAY_EDGE=1: napautetaan kortin vasenta reunaa myös yhdellä kortilla, kun käden kortit ovat päällekkäin): kp-<KP_SHOT_PREFIX>-<n>-<ms>.png. KP_PLAY_RANK=none: ei lyöntiä (pelkkä katselu); KP_PLAY_RANK=hidden: käännetään oma piilokortti.
     /// Palvelin: `KP_DEV_SCENARIOS=1 KP_DEV_CHECKS=1`; testi: `TEST_RUNNER_KP_DEV_SCENARIO=paskahousu-burn10`.
     func testQueueScenario() {
         let env = ProcessInfo.processInfo.environment
@@ -1016,7 +1016,7 @@ final class LiveUITests: XCTestCase {
                     hidden.tap(); wait(0.2)
                     if let b = moveButtons(maxY: 0.95).first(where: { $0.label.hasPrefix("Käännä piilokortti") || $0.label.hasPrefix("Flip hidden card") }) { b.tap() }
                 }
-            } else if count > 1, !rank.isEmpty {
+            } else if (count > 1 || env["KP_PLAY_EDGE"] == "1"), !rank.isEmpty {
                 // Tiheässä kädessä korttien keskipisteet osuvat naapuriin: napautetaan kunkin kortin vasenta (näkyvää) reunaa.
                 var edges: [XCUICoordinate] = []
                 let suffixes = rankLabelSuffixes(rank)
