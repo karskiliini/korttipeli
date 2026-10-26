@@ -220,7 +220,7 @@ select { max-width: 100%; }
      Mikään ei ole absoluuttisesti sijoitettu keskialueen korkeuden mukaan, joten rivittyvät pinot eivät voi peittää paikkoja. */
   .felt[data-seats='2'] { display: flex; flex-direction: column; align-items: center; justify-content: space-between; flex: 0 0 auto; min-height: auto; aspect-ratio: 2.4 / 1; gap: 10px; padding: 0 5% 34px; box-sizing: border-box; }
   /* Avatar, viuhka ja tiedot kukin omalla rivillään; nimi ja merkit jakavat rivin. */
-  .felt[data-seats='2'] .seat { position: relative; width: auto; max-width: 100%; transform: none !important; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 8px; }
+  .felt[data-seats='2'] .seat { position: relative; width: auto; max-width: 100%; transform: none !important; left: auto !important; top: auto !important; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 8px; }
   .felt[data-seats='2'] .seat > :not(.seat-name, .seat-badges) { flex: 0 0 100%; display: flex; justify-content: center; }
   .felt[data-seats='2'] .seat > .seat-hand { flex: 0 0 auto; margin: 0 auto; display: block; }
   .felt[data-seats='2'] .seat[data-slot='1'] { order: 1; margin-top: -40px; }
