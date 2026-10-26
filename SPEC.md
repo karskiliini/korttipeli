@@ -266,3 +266,5 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
 - Lisäksi kaareva nuoli osoittaa antajan pelattujen korttien päältä sen pelaajan suuntaan, jolle kortti annetaan (käyttäjä 26.10., "kenties"). Nuoli piirtyy animoidusti ja häviää kortin annettua.
 
 - (Tarkennus 26.10.) Tikin ratkaiseva viimeinen kortti lentää aina ensin pöytään kuten muutkin tikin kortit. Tikin keruu (viive, kääntö, liuku ottopakkaan) alkaa vasta, kun se on laskeutunut. Ei oikotietä kädestä ottopakkaan, vaikka lyöjä itse ottaa tikin.
+
+- (Tarkennus 26.10.) Lyöntipakassa ja tikissä kortit ovat aina päällekkäin lyöntijärjestyksessä, uusin päällimmäisenä. Yksikään kortti ei saa mennä alle istumapaikan tai heiton suunnan takia.
