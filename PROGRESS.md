@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-26 09:05
+Päivitetty: 2026-10-26 09:20
 
 ## Tehty
 - **Paskahousun piilokortti-DEV-tila + iOS `testHiddenFlip` livenä (22.10., 0cd886a + seuraava commit):** `server/src/devscenarios.ts`,
@@ -2016,6 +2016,7 @@ Päivitetty: 2026-10-26 09:05
 - [x] **BUGI, KORKEA PRIORITEETTI (käyttäjä 26.10. 07:50): Paskahousussa pöydän päällimmäinen kortti oli Q, ja toinen pelaaja kaatoi sen lyömällä 10:n. Se on sääntöjen vastaista.** Sääntö on jo kirjattu 15.10. (rules/paskahousu.md "Kaatosäännöt"): J, Q ja K kaadetaan vain ässällä, eikä niiden päälle saa lyödä 10:tä. Kortit 2–9 kaadetaan vain 10:llä, eikä niiden päälle saa lyödä ässää. Engine, kaikki asiakkaat ja botit ovat saman validoinnin takana, joten selvitä, miksi siirto meni läpi. Tarkista ainakin: (a) oliko pöydällä asetus `aceIsHigh14` ("10 kaataa minkä tahansa kortin"), joka rikkoo oletussäännön, ja jos oli, onko se oikea tulkinta vai pitääkö sen käytös rajata samoin (kysy käyttäjältä vain, jos todella epäselvä), (b) onko `effRank`, `minRankForFaceCards` tai valepaska/ilmoitettu arvo -polku ohittanut kaatosäännön, (c) onko kyseessä botin lyönti, joka ohitti validoinnin, (d) onko pinon päällimmäinen kortti ollut asiakkaalle ja palvelimelle eri (animaatiojono, hajotettu tila). Lisää regressiotestit: 10 päälle J/Q/K hylätään, A päälle 2–9 hylätään, sekä botit eivät lyö niitä. Tallenna havaittu syy PROGRESS.md:hen.
   - **26.10. 08:33: moottorissa ei bugia.** Oletussäännöillä ja 12 asetusyhdistelmällä 10 ei kaada J/Q/K:ta (31 regressiotestiä, engine/test/games/paskahousu-burnrules.test.ts, e2a5a78). Todennäköinen syy: pöydällä asetus `aceIsHigh14` ("Ässä ylin", myös esiasetus "Kuusi korttia, ässä ylin"), jonka kuvaus sanoo että 10 kaataa minkä tahansa kortin → avoin kysymys.
 
+- **26.10. klo 09:20:** BUGI 2 + grafiikkabugi web (1a6c662: pakat erilleen, viuhka ei leikkaudu, geometriatarkistin web/scripts/sevens-geometry.mjs) mergetty mainiin; JS 2068 ok (26 skip). Käynnissä (sonnet): (1) Risti-seiska BUGI 1/2 + grafiikkabugi iOS:llä + simulaattorikuvat, (2) tikkianimaation kuvasarjatodennus web+iOS (agent-a4dc191), (3) Risti-seiskan antomerkki (käsi + kaareva nuoli + korostus) web+iOS.
 - **26.10. klo 09:05:** BUGI 1 (Risti-seiska K-pakka) mergetty mainiin (5ce1bc4: vika web-asiakkaassa, landing laskettiin koko maasarakkeelle; engine- ja DOM-regressiotestit 7/7 ok). Agentit jatkettu uudelleen samoissa worktreeissä: (B) BUGI 2 + grafiikkabugi + BUGI 1:n iOS-tarkistus (agent-a059a54), tikkianimaation kuvasarjatodennus (agent-a4dc191). Antomerkki B:n jälkeen.
 - **26.10. klo 08:52:** katkenneet agentit jatkettu: (B) Risti-seiska BUGI 2 + grafiikkabugi worktreessä agent-a059a54 (BUGI 1 valmis 5ce1bc4, mergettämättä), tikkianimaation kuvasarjatodennus worktreessä agent-a4dc191. Antomerkki B:n jälkeen.
 - **26.10. klo 08:40:** A, C, D valmiit ja mergetty (7da85b6, f57dee8-merge, ae2f669). Käynnissä: (B) Risti-seiska bugit 1, 2 ja grafiikkabugi (jatkettu katkenneesta worktreestä), tikkianimaation kuvasarjatodennus. Antomerkki (käsi/nuoli) aloitetaan B:n jälkeen.
