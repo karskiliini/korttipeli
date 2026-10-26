@@ -19,12 +19,14 @@ function FlipCard({ card, closed, finnish, fourColor }: { card: string; closed: 
  * Seiskan toinen puoli (ylä- tai alapino): vain viimeisin lyöty kortti näkyy päällimmäisenä. Lentävä kortti piilotetaan,
  * kunnes se on perillä (alla näkyy edellinen). Suljettu puoli kääntyy nurin vasta kun sen viimeinen kortti on laskeutunut.
  */
-function Side({ side, cards, closed, landing, hidden, finnish, fourColor }: { side: 'low' | 'high'; cards: readonly string[]; closed: boolean; landing: boolean; hidden: ReadonlySet<string> | undefined; finnish: boolean; fourColor: boolean }) {
+function Side({ side, cards, closed, hidden, finnish, fourColor }: { side: 'low' | 'high'; cards: readonly string[]; closed: boolean; hidden: ReadonlySet<string> | undefined; finnish: boolean; fourColor: boolean }) {
   const { t } = useI18n();
+  const landing = hidden !== undefined && cards.some((c) => hidden.has(c));
   const top = cards.length > 0 ? cards[cards.length - 1] : null;
   const under = cards.length > 1 ? cards[cards.length - 2] : null;
   const topHidden = top !== null && hidden?.has(top) === true;
-  // Suljettu puoli on nurin vasta, kun mikään kortti ei ole enää matkalla sarakkeeseen.
+  // Suljettu puoli on nurin vasta, kun mikään SEN OMA kortti ei ole enää matkalla. Pakat ovat itsenäisiä: toiseen pakkaan
+  // saapuva kortti (esim. A alapakkaan) ei saa avata eikä kaataa uudelleen jo nurin käännettyä toista pakkaa.
   const shownClosed = closed && !landing;
   return (
     <div className={`sevens-side ${side}${cards.length > 1 ? ' deep' : ''}${shownClosed ? ' closed' : ''}`} data-side={side} data-count={cards.length} data-closed={shownClosed ? '' : undefined} aria-label={closed ? t('sevens.sideClosed') : undefined}>
@@ -40,11 +42,10 @@ function Side({ side, cards, closed, landing, hidden, finnish, fourColor }: { si
 }
 
 function Column({ suit, row, hidden, finnish, fourColor }: { suit: SevensSuit; row: SevensRow; hidden: ReadonlySet<string> | undefined; finnish: boolean; fourColor: boolean }) {
-  const landing = hidden !== undefined && hidden.size > 0;
   const sevenHidden = row.seven !== null && hidden?.has(row.seven) === true;
   return (
     <div className="sevens-col" data-pile={`row-${suit}`} data-suit={suit} data-open={row.open ? '' : undefined}>
-      <Side side="high" cards={row.highCards} closed={row.highClosed} landing={landing} hidden={hidden} finnish={finnish} fourColor={fourColor} />
+      <Side side="high" cards={row.highCards} closed={row.highClosed} hidden={hidden} finnish={finnish} fourColor={fourColor} />
       <div className="sevens-seven">
         {row.seven ? (
           <span className="sevens-card top" data-pcard={row.seven} style={sevenHidden ? { visibility: 'hidden' } : undefined}>
@@ -54,7 +55,7 @@ function Column({ suit, row, hidden, finnish, fourColor }: { suit: SevensSuit; r
           <span className="sevens-empty seven-slot" aria-hidden="true">{suitSymbol(suit)}</span>
         )}
       </div>
-      <Side side="low" cards={row.lowCards} closed={row.lowClosed} landing={landing} hidden={hidden} finnish={finnish} fourColor={fourColor} />
+      <Side side="low" cards={row.lowCards} closed={row.lowClosed} hidden={hidden} finnish={finnish} fourColor={fourColor} />
     </div>
   );
 }
