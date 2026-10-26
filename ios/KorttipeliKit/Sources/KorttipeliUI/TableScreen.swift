@@ -91,6 +91,13 @@ struct TableScreen: View {
             }
         }
         .toolbar {
+            #if os(iOS)
+            // Pitkä otsikko (esim. "Laistokasino, pöytä 10") ei katkea kapealla näytöllä: pienenee tarvittaessa.
+            ToolbarItem(placement: .principal) {
+                Text(session?.table.map { Self.title($0, gameName: model.gameName($0.gameType, fallback: $0.gameName)) } ?? String(localized: "Pöytä", bundle: .module))
+                    .font(.headline).lineLimit(1).minimumScaleFactor(0.6)
+            }
+            #endif
             ToolbarItem(placement: .primaryAction) {
                 // Säännöt-nappi aina näkyvissä: avaa sääntöoppaan kesken pelin (peli ei keskeydy).
                 Button { showGuide = true } label: {

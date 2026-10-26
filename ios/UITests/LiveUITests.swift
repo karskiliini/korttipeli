@@ -986,9 +986,9 @@ final class LiveUITests: XCTestCase {
         let secs = Double(env["KP_WATCH_SECONDS"] ?? "") ?? 12
         let rank = env["KP_PLAY_RANK"] ?? ""
         let count = Int(env["KP_PLAY_COUNT"] ?? "") ?? 1
-        launch(env["KP_DEMO"] ?? "paskahousu::2")
+        launch(env["KP_DEMO"] ?? "paskahousu::2", lang: env["KP_LANG"] ?? "fi")
         if rank != "none" {
-            XCTAssertTrue(app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 30), "Oma vuoro")
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label IN {'Sinun vuorosi','Your turn'}")).firstMatch.waitForExistence(timeout: 30), "Oma vuoro")
             wait(2); shot("\(prefix)-start"); dumpTree("\(prefix)-start")
         }
         let g = DispatchGroup(); g.enter()
