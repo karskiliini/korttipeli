@@ -91,6 +91,8 @@ select { max-width: 100%; }
   --card-pile: clamp(60px, min(7vw, 10vh), 108px);
   --pile-step: calc(var(--card-pile) * 0.36);
   --card-mini: clamp(24px, 2.4vw, 34px);
+  /* Huovan arvioitu korkeus (näkymä miinus yläpalkki, ohjaimet ja käsi); Risti-seiskan pöytä mitoitetaan tästä. */
+  --felt-h: max(300px, calc(100vh - 200px - var(--card-hand) * 1.4));
 }
 .table-body { flex: 1; display: flex; min-height: 0; }
 .stage { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 10px 14px; }
@@ -153,8 +155,11 @@ select { max-width: 100%; }
 
 .controls { flex: 0 0 auto; padding-top: 4px; }
 .move-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-height: 40px; justify-content: center; }
-.hand { flex: 0 0 auto; display: flex; justify-content: safe center; padding: 22px 10px 6px; min-height: calc(var(--card-hand) * 1.4 + 28px); overflow-x: auto; max-width: 100%; }
-.hand-card { flex: 0 0 auto; margin: 0 calc(var(--card-hand) * -0.28); transform-origin: 50% 120%; }
+.hand { flex: 0 0 auto; display: flex; justify-content: safe center; padding: 22px calc(var(--card-hand) * 0.7 + 12px) 16px; min-height: calc(var(--card-hand) * 1.4 + 38px); overflow-x: auto; max-width: 100%; }
+.hand-card { flex: 0 0 auto; position: relative; margin: 0 calc(var(--card-hand) * -0.28); transform-origin: 50% 120%; }
+/* Viuhkassa naapurikortit peittävät toisiaan: osoitettu kortti nousee päällimmäiseksi, jotta se näkyy kokonaan.
+   (.hand on overflow-x: auto, joten myös pystysuunta leikkaa: alapolsteri 16 px mahduttaa kierrettyjen reunakorttien kulmat.) */
+.hand-card:hover, .hand-card:focus-within { z-index: 7; }
 
 .side { width: 300px; background: var(--panel); padding: 10px 12px; display: flex; flex-direction: column; min-height: 0; }
 .side ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; font-size: 13px; }
@@ -178,6 +183,8 @@ select { max-width: 100%; }
   .table-body { flex-direction: column; overflow-y: auto; }
   /* Pöytä ei kutistu: sivu vierittyy, jotta isot kortit eivät mene paikkojen/lokin päälle. */
   .stage { flex: 0 0 auto; }
+  /* Oma käsi ja siirtonapit pysyvät aina näkyvissä: ilman tätä käsi jäi taitteen alle ja leikkautui näytön alareunaan. */
+  .controls { position: sticky; bottom: 0; z-index: 30; background: linear-gradient(to bottom, #14231c00, var(--bg) 18px); margin: 0 -14px; padding: 4px 0 0; }
   .side { width: auto; flex: 0 0 auto; height: 320px; }
   .felt { margin: 8px 6px; min-height: 520px; }
   .felt-center { inset: 26% 20% 24% 20%; }
@@ -465,16 +472,17 @@ select { max-width: 100%; }
 .pile-fan-card { position: absolute; left: 0; top: 0; transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.3, 1); filter: drop-shadow(0 3px 5px #0009); will-change: transform; }
 @media (prefers-reduced-motion: reduce) { .pile-fan-card { transition: none; } }
 
-/* Risti-seiska: seiskat vaakarivissä, sarake per maa; yläpino (8–K) seiskan päällä, alapino (6–A) alla. */
-.sevens-board { --sv-card: clamp(40px, 14vw, 84px); --sv-step: 0.62; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
-.sevens-cols { display: grid; grid-template-columns: repeat(4, auto); gap: clamp(6px, 2.4vw, 22px); justify-content: center; }
-.sevens-col { display: flex; flex-direction: column; align-items: center; width: var(--sv-card); }
+/* Risti-seiska: seiskat vaakarivissä, sarake per maa; yläpakka (8–K) seiskan yläpuolella, alapakka (A–6) alapuolella.
+   Pakat ja seiska ovat selvästi erillään (ei limitystä): väli --sv-rowgap. Kortin leveys mitoitetaan niin, että kolme korttia
+   (pakka, seiska, pakka) ja neljä saraketta mahtuvat keskialueelle (kapealla näytöllä leveyden, leveällä korkeuden mukaan). */
+.sevens-board { --sv-colgap: clamp(4px, 1.6vw, 18px); --sv-rowgap: clamp(6px, 1.1vh, 12px); --sv-card: clamp(30px, min(12vw, 84px, calc(((100vw - 32px) * 0.6 - 3 * var(--sv-colgap)) / 4)), 84px); display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
+@media (min-width: 901px) {
+  .sevens-board { --sv-card: clamp(30px, min(84px, calc(((100vw - 428px) * 0.56 - 3 * var(--sv-colgap)) / 4), calc((var(--felt-h) * 0.55 - 28px - 2 * var(--sv-rowgap)) / 4.2)), 84px); }
+}
+.sevens-cols { display: grid; grid-template-columns: repeat(4, auto); gap: var(--sv-colgap); justify-content: center; }
+.sevens-col { display: flex; flex-direction: column; align-items: center; gap: var(--sv-rowgap); width: var(--sv-card); }
 .sevens-col .card-pile { width: var(--sv-card); height: calc(var(--sv-card) * 1.4); }
-.sevens-side, .sevens-seven { position: relative; width: var(--sv-card); height: calc(var(--sv-card) * 1.4); }
-/* Pinot limittyvät: yläpino ja alapino peittävät seiskan vain osittain, joten sarake on kompakti. */
-.sevens-side.high { z-index: 1; margin-bottom: calc(var(--sv-card) * 1.4 * (var(--sv-step) * -1)); }
-.sevens-seven { z-index: 2; }
-.sevens-side.low { z-index: 3; margin-top: calc(var(--sv-card) * 1.4 * (var(--sv-step) * -1)); }
+.sevens-side, .sevens-seven { position: relative; flex: 0 0 auto; width: var(--sv-card); height: calc(var(--sv-card) * 1.4); }
 .sevens-card { position: absolute; left: 0; top: 0; display: block; }
 .sevens-card.under { z-index: 0; }
 .sevens-card.top { z-index: 1; }
