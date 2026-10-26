@@ -2,6 +2,7 @@
 // "nosta/ohita"-siirtoja jos muutakin on (muuten esim. paskahousu venyy loputtomiin).
 
 import type { BaseMove, BaseState, GameModule } from '@korttipeli/engine';
+import { chooseRistikontraMove } from './botristikontra.ts';
 
 /** Siirrot, joita botti/autopilot/aikakatkaisu ei koskaan valitse (ristikontran kielletyn punaisen kurkon yritys). */
 const NEVER_BOT_TYPES = new Set(['tryRedKing']);
@@ -291,6 +292,7 @@ export function createBotPicker(random: () => number = createBotRandom()): BotPi
       return choosePaskahousuMove(moves, pile.length, random, info);
     }
     if (module.id === 'ristiseiska') return chooseRistiseiskaMove(state as unknown as RistiseiskaBotState, seat, moves, random);
+    if (module.id === 'ristikontra') return chooseRistikontraMove(state, seat, moves, random);
     return pool[Math.floor(random() * pool.length)];
   };
 }
