@@ -41,9 +41,6 @@ interface ScenarioDef {
   tries?: number;
 }
 
-/** Vuorossa oleva paikka: `current` (useimmat pelit) tai `turn` (risti-seiska). */
-const seatOf = (s: BaseState<any>): number => (s as { current?: number; turn?: number }).current ?? (s as { turn?: number }).turn ?? 0;
-
 const MAX_STEPS = 4000;
 const SEED_TRIES = 16;
 
@@ -57,6 +54,12 @@ type PaskahousuLike = BaseState<any> & {
   fourPending?: boolean;
   tableUp: (string | null)[][];
   hidden: (string | null)[][];
+};
+
+/** Vuorossa oleva paikka: `current` (paskahousu ym.) tai `turn` (ristikontra). */
+const seatOf = (state: BaseState<any>): number => {
+  const s = state as unknown as { current?: number; turn?: number | null };
+  return s.current ?? s.turn ?? 0;
 };
 
 const firstOfTypes = (moves: BaseMove[], types: string[]): BaseMove | undefined => {
@@ -234,6 +237,41 @@ function kaatoScenarios(): Record<string, ScenarioDef> {
   };
 }
 
+type RistikontraLike = BaseState<any> & {
+  turn: number | null;
+  hands: string[][];
+  deck: string[];
+  trick: { player: number; card: string }[];
+};
+
+/** Ristikontran tikkiskenaariot (tikin viimeisen kortin lento pöytään ja tikin otto; SPEC §10 Tikkipinot). */
+function ristikontraScenarios(): Record<string, ScenarioDef> {
+  const base = (seedTail: string): string => `${'0'.repeat(64 - seedTail.length)}${seedTail}`;
+  const rk = (st: BaseState<any>): RistikontraLike => st as RistikontraLike;
+  const rankOf = (c: string): string => c[0];
+  const playOf = (legal: BaseMove[], pred: (card: string) => boolean): BaseMove | undefined =>
+    legal.find((m) => m.type === 'play' && cardsOf(m).length === 1 && pred(cardsOf(m)[0]));
+  return {
+    // Oma lyönti päättää tikin ja ihminen ottaa sen: pelaaja 0 lyö neljäntenä aloituskortin numeron kortin (voittaa tikin).
+    'ristikontra-own-last': {
+      gameType: 'ristikontra', baseSeed: base('0a1'), tries: 200,
+      check: (_c, n) => needSeats(n, 4, 4),
+      goal: (st) => { const s = rk(st); return s.phase === 'playing' && s.turn === 0 && s.trick.length === 3 && s.deck.length >= 4; },
+      wanted: (st, legal) => { const lead = rankOf(rk(st).trick[0].card); return playOf(legal, (c) => rankOf(c) === lead); },
+    },
+    // Oikeanpuoleinen (paikka 3) lyö tikin viimeisen kortin: ihminen aloittaa, ja paikalla 3 on aloitusnumeron kortti (voi ottaa tikin).
+    'ristikontra-right-last': {
+      gameType: 'ristikontra', baseSeed: base('0b2'), tries: 400,
+      check: (_c, n) => needSeats(n, 4, 4),
+      goal: (st) => { const s = rk(st); return s.phase === 'playing' && s.turn === 0 && s.trick.length === 0 && s.deck.length >= 4; },
+      wanted: (st, legal) => {
+        const s = rk(st);
+        return playOf(legal, (c) => s.hands[3].some((h) => rankOf(h) === rankOf(c)) && !s.hands[1].some((h) => rankOf(h) === rankOf(c)) && !s.hands[2].some((h) => rankOf(h) === rankOf(c)));
+      },
+    },
+  };
+}
+
 /** Deterministinen satunnaiskävely: siirto valitaan (yritys, askel, pelaaja) -hajautuksella. */
 function wanderIndex(t: number, step: number, n: number): number {
   let h = Math.imul(t + 1, 0x9e3779b1) ^ Math.imul(step + 1, 0x85ebca6b);
@@ -277,6 +315,7 @@ const SCENARIOS: Record<string, ScenarioDef> = {
     },
     tries: 400,
   },
+  ...ristikontraScenarios(),
 };
 
 export const DEV_SCENARIO_NAMES = Object.keys(SCENARIOS);
