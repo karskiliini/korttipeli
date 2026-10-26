@@ -2004,7 +2004,7 @@ IDLE: ei tehtäviä
     orkestroija katsoi myös 4 paikan 1280-kuvat: ok). Korjaukset b8f44d0 (pöydän otsikko rivittyy kapealla), e88d280 (marjapussin
     sivupaikan korttimäärä ei leikkaudu 375 px), 4bc9266 (2 paikan pöytä ≥601 px: vastustaja ei siirry oikealle). RM web paskahousu
     four-draw/four-all 375 en: filmstrip-väittämät ok, lennot ~600–780 ms vs 1100–3100 ms, järjestys säilyy (/tmp/kpweb-2610/rm).
-    Typecheck ok, web-testit 646 ok (koko JS-sarjaa ei ajettu tässä erässä). Raportti /tmp/kpweb-2610/REPORT.md.
+    Mainissa typecheck ok, JS 2007 ok (26 skip). Raportti /tmp/kpweb-2610/REPORT.md.
     **Todentamatta (matala prioriteetti):** RM-animaatiosarjat Marjapussille, Raminalle, Seiskanvaihdolle (iOS) ja muille kuin
     paskahousulle (web); web seiskanvaihto/ristiseiska/3 paikkaa uuden CSS:n jälkeen; EN-tulosnäkymät SE:llä; 5–8 fps:n otokset
     voivat ohittaa yksittäisen välähdyksen.
