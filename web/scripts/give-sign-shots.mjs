@@ -1,7 +1,7 @@
 /* global window, document -- page.evaluate-koodi ajetaan selaimessa */
 // Risti-seiskan antamisen merkin kuvakaappaukset (antaja / vastaanottaja / sivullinen) oikeassa Chromiumissa.
 //   node web/scripts/give-sign-shots.mjs [leveys x korkeus ...]   (oletus: 1280x800 375x667)
-// Ympäristö: BASE (oletus http://localhost:5791, vite; palvelin KP_DEV_CHECKS ei tarvita), OUT (oletus /tmp/kpgive/shots),
+// Ympäristö: BASE (oletus http://localhost:5791, vite; palvelin KP_DEV_SCENARIOS=1 antajalle/vastaanottajalle), OUT (oletus /tmp/kpgive/shots),
 // REDUCE=1 (prefers-reduced-motion: reduce), PW (playwright-core-polku), CHROME (selaimen binääri).
 // Ihminen pelaa ensimmäisen laillisen kortin ja pyytää (ask), kun ei voi pelata; kuva otetaan, kun kyseisen roolin merkki ilmestyy.
 import { createRequire } from 'node:module';
@@ -16,7 +16,7 @@ const chrome = process.env.CHROME ?? `${process.env.HOME}/Library/Caches/ms-play
 const browser = await chromium.launch({ executablePath: chrome, headless: true });
 const fails = [];
 // [rooli, paikkoja]
-const CASES = [['giver', 3], ['receiver', 3], ['other', 4]];
+const CASES = [['giver', 3], ['receiver', 3], ['other', 3]];
 
 for (const [W, H] of sizes) {
   for (const [role, seats] of CASES) {
@@ -27,7 +27,9 @@ for (const [W, H] of sizes) {
     await page.waitForFunction(() => window.__kp);
     await page.evaluate(async () => { await window.__kp.signInAsGuest('Kuvaaja', 'napoleon'); });
     await page.waitForFunction(() => window.__kp.getState().connection === 'connected' && window.__kp.getState().games.length > 0);
-    await page.evaluate(async (n) => window.__kp.createTable({ gameType: 'ristiseiska', variantConfig: { cannotPlay: 'prevGives' }, seats: n, visibility: 'public', turnTimeoutSec: 0, fillWithBots: true }), seats);
+    // Antaja ja vastaanottaja: DEV-skenaario (palvelin KP_DEV_SCENARIOS=1, vite dev) vie suoraan antovaiheeseen; sivullinen samoin.
+    const devScenario = role === 'giver' ? 'ristiseiska-give-giver' : role === 'receiver' ? 'ristiseiska-give-receiver' : 'ristiseiska-give-other';
+    await page.evaluate(async ([n, sc]) => window.__kp.createTable({ gameType: 'ristiseiska', variantConfig: { cannotPlay: 'prevGives' }, seats: n, visibility: 'public', turnTimeoutSec: 0, fillWithBots: true, ...(sc ? { devScenario: sc } : {}) }), [seats, devScenario]);
     await page.waitForSelector('[data-testid="sevens-board"]', { timeout: 15000 });
     let shot = false;
     for (let i = 0; i < 1500 && !shot; i++) {
@@ -51,6 +53,22 @@ for (const [W, H] of sizes) {
         await page.waitForTimeout(800);
       } else if (r === 'shot') {
         // Kuva otetaan mahdollisimman myöhään (nuoli ehtii piirtyä), mutta ennen kuin botti ehtii antaa: viimeinen kehys, jossa merkki vielä näkyy.
+        const info = await page.evaluate(() => ({
+          hand: !!document.querySelector('[data-testid="give-hand"]'),
+          arrow: !!document.querySelector('[data-testid="give-arrow"]'),
+          glow: !!document.querySelector('.hand[data-give]'),
+          hint: document.querySelector('[data-testid="give-hint"]')?.textContent ?? null,
+          overflowX: document.documentElement.scrollWidth > window.innerWidth,
+          ...(() => {
+            const r = (sel) => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right) }; };
+            const ctl = r('.controls');
+            const mine = r('.seat[data-slot="0"]');
+            const board = r('.sevens-board');
+            const hand = r('.hand');
+            const bottomLimit = hand ? hand.top : window.innerHeight;
+            return { geo: { vh: window.innerHeight, docH: document.documentElement.scrollHeight, controls: ctl, mine, board, hand }, mineVisible: !!mine && mine.bottom <= bottomLimit + 2, boardVisible: !!board && board.bottom <= bottomLimit + 2 };
+          })(),
+        }));
         const settle = Number(process.env.SETTLE ?? 1300);
         let last = await page.screenshot();
         let still = true;
@@ -60,14 +78,9 @@ for (const [W, H] of sizes) {
           if (still) last = await page.screenshot();
         }
         fs.writeFileSync(`${out}/${tag}.png`, last);
-        const info = await page.evaluate(() => ({
-          hand: !!document.querySelector('[data-testid="give-hand"]'),
-          arrow: !!document.querySelector('[data-testid="give-arrow"]'),
-          glow: !!document.querySelector('.hand[data-give]'),
-          hint: document.querySelector('[data-testid="give-hint"]')?.textContent ?? null,
-          overflowX: document.documentElement.scrollWidth > window.innerWidth,
-        }));
         console.log(tag, 'kuva', '', JSON.stringify(info));
+        if (!info.mineVisible) fails.push(`${tag}: oma paikka ei näy kokonaan (huopa leikkautuu)`);
+        if (!info.boardVisible) fails.push(`${tag}: pöydän pakat eivät näy kokonaan`);
         if (info.overflowX) fails.push(`${tag}: vaakaylivuoto`);
         if (!info.arrow) fails.push(`${tag}: nuoli puuttuu`);
         if (role === 'giver' && !info.glow) fails.push(`${tag}: korostus puuttuu`);

@@ -24,6 +24,8 @@ interface ScenarioDef {
   baseSeed: string;
   /** Tarkistaa pelaajan ja asetusten sopivuuden; palauttaa virheviestin tai null. */
   check(config: Record<string, unknown>, numPlayers: number): string | null;
+  /** Maali tarkistetaan myös silloin, kun toimijana on joku muu kuin pelaaja 0 (esim. pelaaja 0 odottaa kortin saantia). */
+  anySeat?: boolean;
   /** Maalitila: pelaaja 0 on vuorossa ja hänen seuraava laillinen siirto on haluttu. */
   goal(state: BaseState<any>): boolean;
   /**
@@ -58,7 +60,9 @@ type PaskahousuLike = BaseState<any> & {
 
 /** Vuorossa oleva paikka: `current` (paskahousu ym.) tai `turn` (ristikontra). */
 const seatOf = (state: BaseState<any>): number => {
-  const s = state as unknown as { current?: number; turn?: number | null };
+  const s = state as unknown as { current?: number; turn?: number | null; pendingFor?: number | null; hands?: unknown[] };
+  // Risti-seiskan antovaihe: toimijana on antaja (edellinen paikka), ei pyytäjä.
+  if (typeof s.pendingFor === 'number' && Array.isArray(s.hands)) return (s.pendingFor + s.hands.length - 1) % s.hands.length;
   return s.current ?? s.turn ?? 0;
 };
 
@@ -281,6 +285,18 @@ function wanderIndex(t: number, step: number, n: number): number {
   return (h >>> 0) % n;
 }
 
+type GiveLike = BaseState<any> & { pendingFor: number | null };
+function giveScenario(seedTail: string, at: (s: GiveLike) => boolean): ScenarioDef {
+  return {
+    gameType: 'ristiseiska',
+    baseSeed: `${'0'.repeat(64 - seedTail.length)}${seedTail}`,
+    check: (c, n) => (c.cannotPlay !== 'prevGives' ? 'Skenaario vaatii asetuksen cannotPlay = prevGives' : needSeats(n, 3, 3)),
+    anySeat: true,
+    goal: (st) => st.phase === 'playing' && at(st as GiveLike),
+    tries: 200,
+  };
+}
+
 const SCENARIOS: Record<string, ScenarioDef> = {
   'paskahousu-hidden': {
     gameType: 'paskahousu',
@@ -315,6 +331,12 @@ const SCENARIOS: Record<string, ScenarioDef> = {
     },
     tries: 400,
   },
+  // Risti-seiskan antovaihe (antamisen merkki, SPEC §10): pelaaja 0 on antaja (pyytäjä on paikka 1), vastaanottaja (pyytäjä on paikka 0) tai sivullinen (pyytäjä on paikka 2).
+  // Vaatii asetuksen cannotPlay = prevGives ja 3 paikkaa.
+  'ristiseiska-give-giver': giveScenario('0c1', (s) => s.pendingFor === 1),
+  'ristiseiska-give-receiver': giveScenario('0c2', (s) => s.pendingFor === 0),
+  // Sivullinen: pelaaja 0 ei anna eikä saa (antaja on paikka 1, vastaanottaja paikka 2).
+  'ristiseiska-give-other': giveScenario('0c3', (s) => s.pendingFor === 2),
   ...ristikontraScenarios(),
 };
 
@@ -362,7 +384,7 @@ export function buildScenario(name: string, module: GameModule, config: object, 
       const seat = seatOf(state);
       if (state.phase === 'finished') break;
       const legal = module.legalMoves(state, seat);
-      if (seat === 0 && def.goal(state) && (def.wanted === undefined || def.wanted(state, legal, module) !== undefined)) return { seed, moves };
+      if ((seat === 0 || def.anySeat) && def.goal(state) && (def.wanted === undefined || def.wanted(state, legal, module) !== undefined)) return { seed, moves };
       if (seat === 0 && def.lookahead?.when(state)) {
         const found = searchGoal(def, module, state, def.lookahead.depth);
         if (found) return { seed, moves: [...moves, ...found] };

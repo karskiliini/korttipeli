@@ -25,6 +25,10 @@ describe('namedResultMsg: tulosotsikko pelaajien nimillä', () => {
     ['marjapussi parit', 'eng.marjapussi.result.pair.2', { a: '1+3', b: '2+4', points: 120 }, 'Minä + Liisa ja Pekka + Botti 1 voittivat pisteillä 120', 'Minä + Liisa and Pekka + Botti 1 won with 120 points'],
     ['ristikontra', 'eng.ristikontra.result.lost', { w: 1, w1: 1, w2: 3, l: 2, l1: 2, l2: 4, wp: 10, lp: 5, kusi: 0 }, 'Minä ja Liisa voittivat 10–5. Pekka ja Botti 1 hävisivät.', 'Minä and Liisa won 10–5. Pekka and Botti 1 lost.'],
     ['ristikontra kusilappi', 'eng.ristikontra.result.kusilappi', { w: 2, w1: 2, w2: 4, l: 1, l1: 1, l2: 3, wp: 10, lp: 0, kusi: 2 }, 'Pekka ja Botti 1 voittivat 10–0. Minä ja Liisa: kusilappi (2 kusta).', 'Pekka and Botti 1 won 10–0. Minä and Liisa: kusilappi (2 kus).'],
+    ['ristiseiska antaminen', 'eng.ristiseiska.status.pending', { from: 1, to: 4 }, 'Minä antaa kortin pelaajalle Botti 1', 'Minä gives a card to Botti 1'],
+    ['ristiseiska antaminen+ässä', 'eng.ristiseiska.status.pending.ace', { from: 2, to: 3, aceKey: 'eng.ristiseiska.ace.low' }, 'Pekka antaa kortin pelaajalle Liisa. Ässä: A = 1', 'Pekka gives a card to Liisa. Ace: A = 1'],
+    ['ristiseiska aloitus', 'eng.ristiseiska.status.start', { seat: 3 }, 'Liisa aloittaa risti-seiskalla', 'Liisa starts with the seven of clubs'],
+    ['ristiseiska vuoro', 'eng.ristiseiska.status.turn', { seat: 2 }, 'Vuorossa Pekka', 'Pekka to play'],
   ];
   for (const [label, key, params, fi, en] of cases) {
     it(label, () => {

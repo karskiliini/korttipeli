@@ -32,3 +32,15 @@
 /* Tilarivi (nimet) pysyy luettavana: ylös oman avatarin yltä ja nuolen päälle */
 .table-screen:has(.give-hint) .felt-center { inset-block-end: 31%; }
 .table-screen:has(.give-hint) .status-line { position: relative; z-index: 6; background: #0d2a18f2; }
+/* Matala kapea näyttö (iPhone SE 375x667): antovaiheessa ohjerivi + käsi + pöytä mahtuvat yhteen näkymään (ei peitä pöytää tai omaa paikkaa).
+   Pienempi käsi, tiivis ohjeteksti, matalampi huopa ja pienemmät pakat; vain Risti-seiskan antovaihe (:has(.give-hint)). */
+@media (max-width: 900px) and (max-height: 760px) {
+  .table-screen:has(.give-hint) { --card-hand: 56px; }
+  .table-screen:has(.give-hint) .hand { padding-top: 14px; padding-bottom: 6px; min-height: calc(var(--card-hand) * 1.4 + 20px); }
+  .table-screen:has(.give-hint) .controls { padding-top: 2px; }
+  .table-screen:has(.give-hint) .give-hint { font-size: 0.78rem; line-height: 1.2; padding: 2px 10px; margin: 0 8px; }
+  .table-screen:has(.give-hint) .felt[data-seats='3'] { min-height: 372px; }
+  .table-screen:has(.give-hint) .status-line { font-size: 11px; line-height: 1.2; padding: 2px 8px; max-width: 100%; }
+  .table-screen:has(.give-hint) .felt-center { inset-block-end: 36%; }
+  .table-screen:has(.give-hint) .sevens-board { --sv-card: clamp(30px, 9.4vw, 35px); }
+}
