@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-26 09:52
+Päivitetty: 2026-10-26 11:52
 
 ## Tehty
 - **Paskahousun piilokortti-DEV-tila + iOS `testHiddenFlip` livenä (22.10., 0cd886a + seuraava commit):** `server/src/devscenarios.ts`,
@@ -1995,6 +1995,7 @@ Päivitetty: 2026-10-26 09:52
 
 - [ ] **LUPA (käyttäjä 26.10. 11:37): Claude saa ottaa kuvakaappaukset** (web Playwright ja iOS-simulaattori) ennen yhdistämistä. Ota kuvat Risti-seiskan antokortin vihjeestä (haara worktree-agent-a81fc89, commit 7a6ac94; käsi, kaareva nuoli, korostus; pienellä näytöllä vain nuoli ja korostus) sekä iOS:n tikin animaatiosarjasta. Tarkista kuvista ja yhdistä sitten haara mainiin.
 
+- **26.10. klo 11:52:** edellinen sessio katkesi (ehti 2 web-kuvaa 1280×800: /tmp/kp-antomerkki-2610). Orkestroija katsoi kuvat: tilarivi jää oman avatarin ja käden/nuolen alle, tilarivillä paikkanumerot nimien sijaan. Jatkettu uusilla sonnet-agenteilla: A) korjaukset + loput kuvat (web 1280/390, RM, iOS SE + iso) haarassa agent-a81fc89, B) iOS-tikkianimaation framet (/tmp/kpios-tikki-2610) uudessa worktreessä.
 - **26.10. klo 11:40:** kuvatehtävä käynnissä: 2 sonnet-agenttia (A: Risti-seiskan antomerkin kuvat web+iOS haarassa agent-a81fc89; B: iOS-tikkianimaation simulaattorikuvasarja mainista).
 
 - [x] **BUGI (käyttäjä 26.10. 08:08, kaikki pelit joissa kortit lyödään pinoon tai tikkiin): kun oikeanpuoleinen pelaaja lyö viimeisenä oman korttinsa, se menee aina lyöntipakan pohjalle.** Sääntö: pinoon kortit tulevat aina päällekkäin lyöntijärjestyksessä, uusin päällimmäisenä, eikä yksikään kortti saa mennä alle. Todennäköinen syy: z-index tai DOM-järjestys lasketaan istumapaikan tai kortin sijainnin mukaan eikä lyöntijärjestyksen, tai heitetyn kortin sijoitus (lyöjän puoli) vaikuttaa pinojärjestykseen. Korjaa niin, että pinojärjestys on aina lyöntijärjestys kaikilla istumapaikoilla (oma, vasen, vastapäätä, oikea) ja kaikilla pelaajamäärillä, web ja iOS. Lisää testi: neljä lyöntiä eri paikoilta, z-järjestys vastaa lyöntijärjestystä, myös animaation aikana ja sen jälkeen.
