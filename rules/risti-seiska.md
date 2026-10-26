@@ -67,3 +67,8 @@
 
 ## Antamisen merkki (käyttäjä 26.10.)
 - Kun pelaajan pitää antaa kortti pois (antopeli), vastustajan puolelta ojentuu käsi, joka heiluu kohti antajan kortteja merkkinä siitä, että tähän pitää asettaa kortti. Antajan kortit korostuvat ja ohjeteksti näkyy. Vähennetyssä liikkeessä käsi on paikallaan.
+
+
+## Pakat ovat itsenäisiä, selvä asettelu (käyttäjä 26.10.)
+- BUGI: kun ristin K oli sulkenut 8–K-pakan ja sen jälkeen A suljettiin alapäähän, K-pakka kaatui uudelleen. Yläpakka (8–K) ja alapakka (A–6) ovat itsenäisiä, eikä toisen sulkeminen vaikuta toiseen.
+- BUGI: pakat olivat limittäin seiskan kanssa. Seiskan ja pakkojen pitää olla selvästi erillään.
