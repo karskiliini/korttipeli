@@ -292,7 +292,8 @@ describe('ristiseiska-give-* (antamisen merkin kuvatodennus)', () => {
   for (const [name, pending, giver] of [['ristiseiska-give-giver', 1, 0], ['ristiseiska-give-receiver', 0, 2], ['ristiseiska-give-other', 2, 1]] as const) {
     it(`${name}: pelaajalla 0 on rooli odottavassa antovaiheessa`, () => {
       expect(scenarioGameType(name)).toBe('ristiseiska');
-      expect(checkScenario(name, {}, 3)).not.toBeNull();
+      expect(checkScenario(name, { cannotPlay: 'pass' }, 3)).not.toBeNull();
+      expect(checkScenario(name, {}, 3)).toBeNull();
       expect(checkScenario(name, cfg, 2)).not.toBeNull();
       expect(checkScenario(name, cfg, 3)).toBeNull();
       const plan = buildScenario(name, module, cfg, 3);

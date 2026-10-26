@@ -290,7 +290,7 @@ function giveScenario(seedTail: string, at: (s: GiveLike) => boolean): ScenarioD
   return {
     gameType: 'ristiseiska',
     baseSeed: `${'0'.repeat(64 - seedTail.length)}${seedTail}`,
-    check: (c, n) => (c.cannotPlay !== 'prevGives' ? 'Skenaario vaatii asetuksen cannotPlay = prevGives' : needSeats(n, 3, 3)),
+    check: (c, n) => (c.cannotPlay !== undefined && c.cannotPlay !== 'prevGives' ? 'Skenaario vaatii asetuksen cannotPlay = prevGives' : needSeats(n, 3, 3)),
     anySeat: true,
     goal: (st) => st.phase === 'playing' && at(st as GiveLike),
     tries: 200,
@@ -332,7 +332,7 @@ const SCENARIOS: Record<string, ScenarioDef> = {
     tries: 400,
   },
   // Risti-seiskan antovaihe (antamisen merkki, SPEC §10): pelaaja 0 on antaja (pyytäjä on paikka 1), vastaanottaja (pyytäjä on paikka 0) tai sivullinen (pyytäjä on paikka 2).
-  // Vaatii asetuksen cannotPlay = prevGives ja 3 paikkaa.
+  // Vaatii asetuksen cannotPlay = prevGives (oletus) ja 3 paikkaa.
   'ristiseiska-give-giver': giveScenario('0c1', (s) => s.pendingFor === 1),
   'ristiseiska-give-receiver': giveScenario('0c2', (s) => s.pendingFor === 0),
   // Sivullinen: pelaaja 0 ei anna eikä saa (antaja on paikka 1, vastaanottaja paikka 2).
