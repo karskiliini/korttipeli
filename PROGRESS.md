@@ -1994,6 +1994,8 @@ Päivitetty: 2026-10-26 13:10
 ## Seuraavaksi
 
 - **26.10. klo 13:10: ANTOMERKKI VALMIS JA MERGETTY MAINIIN.** Haara agent-a81fc89 (318dd9c: 375×667-asettelu antotilassa `web/src/give.css`, DEV-skenaariot `ristiseiska-give-giver/-receiver/-other`; 2cf11a9: iOS `testGiveScenarioShot`). Orkestroija katsoi kuvat /tmp/kp-antomerkki-2610/v3/: web 1280 (käsi + nuoli + korostus, nimet, tilarivi oman paikan yläpuolella), web 375 (vain nuoli + korostus, kaikki pakkarivit ja oma paikka näkyvät), iOS SE (vain nuoli) ja iOS 17 Pro antaja (käsi + nuoli): ok. Haarassa typecheck ok, vitest 2094 ok (26 skip). Mainissa mergen jälkeen typecheck ok ja kohdetestit 65/65 ok; koko vitest-sarja ja Swift-testit ajamatta (akku 20 %). Jäljellä (matala prioriteetti): iOS 17 Pron vastaanottaja- ja sivullinen-kuvat (botti ehti antaa ennen kuvaa; ratkaisu olisi pidempi botDelay dev-palvelimelle), käsi peittää 17 Prolla osittain Botti 1:n korttimäärän.
+IDLE: ei tehtäviä (26.10. klo 13:10: ainoa jäljellä oleva työ, koko `npm test` + Swift-testit mainissa, odottaa akun latausta; akku 17 % ja tyhjenee).
+
 - **Seuraavaksi (kun akku on latautunut):** aja mainissa koko `npm test` ja Swift-testit. Sen jälkeen ei päätettyjä tehtäviä, avoimet kysymykset odottavat käyttäjää.
 
 - [x] **LUPA (käyttäjä 26.10. 11:37): Claude saa ottaa kuvakaappaukset** (web Playwright ja iOS-simulaattori) ennen yhdistämistä. Ota kuvat Risti-seiskan antokortin vihjeestä (haara worktree-agent-a81fc89, commit 7a6ac94; käsi, kaareva nuoli, korostus; pienellä näytöllä vain nuoli ja korostus) sekä iOS:n tikin animaatiosarjasta. Tarkista kuvista ja yhdistä sitten haara mainiin.
