@@ -4,6 +4,7 @@
 //   node web/scripts/filmstrip.mjs <sc:skenaario|bots> <leveys> [kesto_s]
 // Ympäristö: BASE (oletus http://localhost:5791, vite; palvelin KP_DEV_SCENARIOS=1 KP_DEV_CHECKS=1), OUT (oletus /tmp/kpweb-1730),
 // CHOOSE (esim. keepFour: valitsee neljän valinnassa tämän siirron, oletus ensimmäinen laillinen = burnFour),
+// LANG_UI (fi|en, oletus selaimen kieli; tallentuu localStorageen), REDUCE=1 (prefers-reduced-motion: reduce), H (korkeus), OUT-alihakemisto saa kielen perään,
 // PW (playwright-core-polku), CHROME (selaimen binääri). Poistumiskoodi 1, jos jokin väittämä rikkoutuu.
 // Väittämät: (1) ei kahta samaan aikaan lentävää (ei-laskeutunutta) kopiota eri siirroista (data-step),
 // (2) näkyvä kortti ei katoa kehyksistä ja palaa pian takaisin (välähdys), (3) ei [KP-DEV]-varoituksia.
@@ -14,13 +15,13 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PW ?? '/private/tmp/kpw/node_modules/playwright-core');
 const [, , mode = 'bots', width = '1280', durArg = '25'] = process.argv;
 const W = Number(width);
-const H = W < 600 ? 780 : 800;
-const out = `${process.env.OUT ?? '/tmp/kpweb-1730'}/${mode.replace(':', '_')}-${W}`;
+const H = Number(process.env.H ?? (W < 600 ? 780 : 800));
+const out = `${process.env.OUT ?? '/tmp/kpweb-1730'}/${mode.replace(':', '_')}-${W}${process.env.LANG_UI ? `-${process.env.LANG_UI}` : ''}${process.env.REDUCE ? '-reduce' : ''}`;
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 const chrome = process.env.CHROME ?? `${process.env.HOME}/Library/Caches/ms-playwright/chromium-1243/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`;
 const browser = await chromium.launch({ executablePath: chrome, headless: true });
-const page = await (await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 })).newPage();
+const page = await (await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, ...(process.env.REDUCE ? { reducedMotion: 'reduce' } : {}) })).newPage();
 const con = [];
 page.on('console', async (m) => {
   if (!m.text().includes('KP-DEV') && m.type() !== 'error') return;
@@ -28,6 +29,7 @@ page.on('console', async (m) => {
   con.push({ type: m.type(), text: JSON.stringify(vals).slice(0, 400) });
 });
 page.on('pageerror', (e) => con.push({ type: 'pageerror', text: String(e).slice(0, 300) }));
+if (process.env.LANG_UI) await page.addInitScript((l) => { window.localStorage.setItem('korttipeli.locale', l); }, process.env.LANG_UI);
 await page.addInitScript(() => {
   const frames = [];
   window.__frames = frames;
