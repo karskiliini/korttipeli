@@ -16,6 +16,8 @@ import { DEAL_SUMMARY_DELAY_MS, frameHidden, shownCount, useFlights } from '../g
 import type { ZoneMap } from '../game/frame.ts';
 import { FlightLayer } from './FlightLayer.tsx';
 import { AceBanner, SevensBoard, useTimedBanner } from './SevensBoard.tsx';
+import { GiveHint, GiveOverlay } from './GiveSign.tsx';
+import { giveSignOf } from '../game/giveSign.ts';
 import { DEFAULT_SUIT_ORDER, aceChoiceOf, sevensViewOf, sortHandBySuit } from '../game/sevens.ts';
 import type { AceChoice } from '../game/sevens.ts';
 import { useFlipHand, useSuitDrag } from '../game/useSuitDrag.ts';
@@ -719,6 +721,8 @@ export function TableScreen({ tableId }: { tableId: string }) {
   };
   const count = seats.length;
   const order = displayOrder(count, mySeat);
+  // Risti-seiska, antopeli: antamisen merkki (käsi + nuoli muille, korostus antajalle) kunnes kortti on annettu.
+  const giveSign = !waiting && !finished ? giveSignOf(base, mySeat) : null;
   const scale = count > 6 ? 0.85 : 1;
   const angles = fanAngles(hand.length);
   // Poistu on aina käytettävissä; kesken pelin (istuvalle pelaajalle) vahvistus, koska botti ottaa paikan.
@@ -859,6 +863,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
               const pos = seatPosition(slot < 0 ? 0 : slot, count);
               return <Seat key={s.index} seat={s} slot={slot} deadline={deadline} totalMs={totalMs} now={now} left={pos.left} top={pos.top} scale={scale} fourColor={fourColor} captured={capturedBySeat.get(s.index)} capturedRk={rk && rk.revealedTeam !== null && capturedBySeat.get(s.index)?.id === `won${rk.revealedTeam}` ? rk : undefined} capturedMarkers={markersOfPile(capturedBySeat.get(s.index)?.id ?? '')} capturedSettling={pending.has(capturedBySeat.get(s.index)?.id ?? '')} finnish={finnish} reaction={reactions[s.index]} rejection={rk?.player === s.index ? rk : undefined} pulse={pulses[s.index]} />;
             })}
+            {giveSign && <GiveOverlay sign={giveSign} giverPos={seatPosition(Math.max(0, order.indexOf(giveSign.giver)), count)} receiverPos={seatPosition(Math.max(0, order.indexOf(giveSign.receiver)), count)} />}
             {aceBanner && <AceBanner text={aceBanner.text} n={aceBanner.n} />}
             {takeChoices && <TakeOptions choices={takeChoices} finnish={finnish} fourColor={fourColor} onPreview={setPreviewTake} onPlay={play} onEnter={() => hoverCard !== null && hoverOn(hoverCard)} onLeave={hoverOff} />}
           </div>
@@ -880,14 +885,16 @@ export function TableScreen({ tableId }: { tableId: string }) {
                     </span>
                   )}
                   {myTurn && buttons.length === 0 && (
-                    <span className="muted">{selectedCards.length + selectedTableCards.length > 0 ? t('table.noMoveForSelection') : hasCardMoves(moves) ? t('table.selectCards') : ''}</span>
+                    <span className="muted">{selectedCards.length + selectedTableCards.length > 0 ? t('table.noMoveForSelection') : hasCardMoves(moves) && !giveSign ? t('table.selectCards') : ''}</span>
                   )}
                   {!myTurn && !finished && !waiting && <span className="muted">{t('table.waitingOther')}</span>}
                   {myTurn && buttons.length === 0 && selectedCards.length > 1 && <button type="button" onClick={() => help.explain(selectedCards)}>{t('table.whyNot')}</button>}
                 </div>
+                {giveSign && <GiveHint sign={giveSign} nameOf={nameOf} />}
                 <div
                   className="hand"
                   ref={handRef}
+                  data-give={giveSign?.role === 'giver' && canAct ? '' : undefined}
                   aria-label={t('table.hand')}
                   data-swipe={swipeOn ? '' : undefined}
                   data-groups={sevens ? '' : undefined}

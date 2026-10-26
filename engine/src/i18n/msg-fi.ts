@@ -146,11 +146,17 @@ export const ENG_FI = {
   'eng.ristiseiska.result.winScored.ace': 'Paikka {seat} pääsi korteistaan eroon ensimmäisenä. Pisteet: {totals}. Ässä: {aceKey}',
   'eng.ristiseiska.result.winScored.ace.named': '{seat} pääsi korteistaan eroon ensimmäisenä. Pisteet: {totals}. Ässä: {aceKey}',
   'eng.ristiseiska.status.pending': 'Paikka {from} antaa kortin paikalle {to}',
+  'eng.ristiseiska.status.pending.named': '{from} antaa kortin pelaajalle {to}',
   'eng.ristiseiska.status.pending.ace': 'Paikka {from} antaa kortin paikalle {to}. Ässä: {aceKey}',
+  'eng.ristiseiska.status.pending.ace.named': '{from} antaa kortin pelaajalle {to}. Ässä: {aceKey}',
   'eng.ristiseiska.status.start': 'Paikka {seat} aloittaa risti-seiskalla',
+  'eng.ristiseiska.status.start.named': '{seat} aloittaa risti-seiskalla',
   'eng.ristiseiska.status.start.ace': 'Paikka {seat} aloittaa risti-seiskalla. Ässä: {aceKey}',
+  'eng.ristiseiska.status.start.ace.named': '{seat} aloittaa risti-seiskalla. Ässä: {aceKey}',
   'eng.ristiseiska.status.turn': 'Vuorossa paikka {seat}',
+  'eng.ristiseiska.status.turn.named': 'Vuorossa {seat}',
   'eng.ristiseiska.status.turn.ace': 'Vuorossa paikka {seat}. Ässä: {aceKey}',
+  'eng.ristiseiska.status.turn.ace.named': 'Vuorossa {seat}. Ässä: {aceKey}',
 
   // ---- Seiskanvaihto ----
   'eng.common.seatLower': 'paikka {n}',

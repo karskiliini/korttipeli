@@ -144,11 +144,17 @@ export const ENG_EN: Readonly<Record<string, string>> = {
   'eng.ristiseiska.result.winScored.ace': 'Seat {seat} got rid of their cards first. Scores: {totals}. Ace: {aceKey}',
   'eng.ristiseiska.result.winScored.ace.named': '{seat} got rid of their cards first. Scores: {totals}. Ace: {aceKey}',
   'eng.ristiseiska.status.pending': 'Seat {from} gives a card to seat {to}',
+  'eng.ristiseiska.status.pending.named': '{from} gives a card to {to}',
   'eng.ristiseiska.status.pending.ace': 'Seat {from} gives a card to seat {to}. Ace: {aceKey}',
+  'eng.ristiseiska.status.pending.ace.named': '{from} gives a card to {to}. Ace: {aceKey}',
   'eng.ristiseiska.status.start': 'Seat {seat} starts with the seven of clubs',
+  'eng.ristiseiska.status.start.named': '{seat} starts with the seven of clubs',
   'eng.ristiseiska.status.start.ace': 'Seat {seat} starts with the seven of clubs. Ace: {aceKey}',
+  'eng.ristiseiska.status.start.ace.named': '{seat} starts with the seven of clubs. Ace: {aceKey}',
   'eng.ristiseiska.status.turn': 'Seat {seat} to play',
+  'eng.ristiseiska.status.turn.named': '{seat} to play',
   'eng.ristiseiska.status.turn.ace': 'Seat {seat} to play. Ace: {aceKey}',
+  'eng.ristiseiska.status.turn.ace.named': '{seat} to play. Ace: {aceKey}',
 
   // ---- Seiskanvaihto ----
   'eng.common.seatLower': 'seat {n}',

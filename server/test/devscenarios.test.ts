@@ -137,7 +137,7 @@ const KAATO: KaatoCase[] = [
 
 describe('kaatoskenaariot', () => {
   it('kaikki taulukon skenaariot on listattu ja yhdelle pelille', () => {
-    expect(new Set(KAATO.map((k) => k.name))).toEqual(new Set(DEV_SCENARIO_NAMES.filter((n) => n !== 'paskahousu-hidden' && n !== 'ristiseiska-decks' && !n.startsWith('ristikontra-'))));
+    expect(new Set(KAATO.map((k) => k.name))).toEqual(new Set(DEV_SCENARIO_NAMES.filter((n) => n !== 'paskahousu-hidden' && !n.startsWith('ristiseiska-') && !n.startsWith('ristikontra-'))));
   });
 
   for (const k of KAATO) {
@@ -284,6 +284,28 @@ describe('dev.check (vain kehitys)', () => {
       await server.close();
     }
   });
+});
+
+describe('ristiseiska-give-* (antamisen merkin kuvatodennus)', () => {
+  const module = GAMES.find((g) => g.id === 'ristiseiska')!;
+  const cfg = { cannotPlay: 'prevGives' };
+  for (const [name, pending, giver] of [['ristiseiska-give-giver', 1, 0], ['ristiseiska-give-receiver', 0, 2], ['ristiseiska-give-other', 2, 1]] as const) {
+    it(`${name}: pelaajalla 0 on rooli odottavassa antovaiheessa`, () => {
+      expect(scenarioGameType(name)).toBe('ristiseiska');
+      expect(checkScenario(name, { cannotPlay: 'pass' }, 3)).not.toBeNull();
+      expect(checkScenario(name, {}, 3)).toBeNull();
+      expect(checkScenario(name, cfg, 2)).not.toBeNull();
+      expect(checkScenario(name, cfg, 3)).toBeNull();
+      const plan = buildScenario(name, module, cfg, 3);
+      const resolved = module.init(cfg, 3, plan.seed).config;
+      let s: any = module.init(resolved, 3, plan.seed);
+      for (const { seat, move } of plan.moves) s = module.apply(s, seat, move).state;
+      expect(s.phase).toBe('playing');
+      expect(s.pendingFor).toBe(pending);
+      expect(module.legalMoves(s, giver).length).toBeGreaterThan(0);
+      expect(module.legalMoves(s, giver).every((m) => m.type === 'give')).toBe(true);
+    });
+  }
 });
 
 describe('ristiseiska-decks (Risti-seiskan pakkojen kuvatodennus)', () => {
