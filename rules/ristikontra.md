@@ -17,3 +17,7 @@
 ## Lyöntipakan tutkiminen (pöytäasetus `pileInspect`, SPEC §10)
 - **Oletus: PÄÄLLÄ.** Tikin kortit (heitetyt kortit pelipakassa päällekkäin) levitetään lyöntijärjestyksessä; ne ovat julkisia. Kerätyt tikit/ottopakat ja piiloon jäänyt punainen kurko pysyvät nurin.
 - Pelikohtainen oletus: `PILE_INSPECT_DEFAULTS` (shared/protocol); pöydän luoja voi ohittaa sen `table.create`-viestin kentällä `pileInspect`.
+
+
+## Botin loppupeli: punainen kurko (käyttäjä 26.10.)
+- BUGI: botti lyö punaisen kurkon vastustajan voittamaan tikkiin kahdella viimeisellä kierroksella, vaikka sillä olisi muu kortti, ja antaa vastapuolelle voiton. Botin pitää yrittää loppuun asti saada punainen kurko oman tiimin ottopakkaan, eikä se saa antaa sitä vastustajalle, kun muu laillinen kortti on käytettävissä.
