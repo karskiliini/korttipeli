@@ -196,7 +196,7 @@ select { max-width: 100%; }
   .stage { padding-top: 40px; }
   /* Yläpalkki rivittyy: muuten sivu levenee ja position:fixed -tulosikkuna leikkautuu oikealta. */
   .topbar { flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; }
-  .topbar h2 { flex: 1 1 0; min-width: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar h2 { flex: 1 1 0; min-width: 0; font-size: 16px; line-height: 1.15; overflow-wrap: anywhere; }
   .topbar > button { padding: 4px 8px; font-size: 13px; }
   /* Valinnat omalle (toiselle) riville: pieni fontti, rivittyvät tarvittaessa mutta eivät levennä sivua. */
   .topbar-opts { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: -2px; flex: 1 1 100%; order: 3; font-size: 12px; min-width: 0; }
