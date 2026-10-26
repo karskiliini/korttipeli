@@ -41,6 +41,9 @@ interface ScenarioDef {
   tries?: number;
 }
 
+/** Vuorossa oleva paikka: `current` (useimmat pelit) tai `turn` (risti-seiska). */
+const seatOf = (s: BaseState<any>): number => (s as { current?: number; turn?: number }).current ?? (s as { turn?: number }).turn ?? 0;
+
 const MAX_STEPS = 4000;
 const SEED_TRIES = 16;
 
@@ -259,6 +262,21 @@ const SCENARIOS: Record<string, ScenarioDef> = {
     bot: (moves) => firstOfTypes(moves, ['ready', 'keepFour', 'pickUp', 'play', 'playTable', 'playHidden', 'tryDeck']) ?? moves[0],
   },
   ...kaatoScenarios(),
+  // Risti-seiska: kaikilla neljällä maalla sekä ylä- (8–) että alapakkaa pelattu, vähintään yksi K-pakka (8–K) ja A-pakka (A–6) suljettu;
+  // pelaaja 0 vuorossa. Iltatarkistuksiin (iOS/web kuvat, pakkojen asettelu ja itsenäinen kaatuminen).
+  'ristiseiska-decks': {
+    gameType: 'ristiseiska',
+    baseSeed: '00000000000000000000000000000000000000000000000000000000d3adc0d1',
+    check: (_config, n) => (n === 3 ? null : 'Skenaario ristiseiska-decks vaatii 3 paikkaa'),
+    goal: (state) => {
+      const s = state as BaseState<any> & { turn: number; rows: Record<string, { lo: number; hi: number }> };
+      if (s.phase !== 'playing' || s.turn !== 0) return false;
+      const rows = Object.values(s.rows);
+      return rows.every((r) => r.lo > 0 && r.lo <= 5 && r.hi >= 9) &&
+        rows.some((r) => r.hi >= 13) && rows.some((r) => r.lo === 1) && rows.some((r) => r.hi < 13 && r.lo > 1);
+    },
+    tries: 400,
+  },
 };
 
 export const DEV_SCENARIO_NAMES = Object.keys(SCENARIOS);
@@ -302,7 +320,7 @@ export function buildScenario(name: string, module: GameModule, config: object, 
     let state: BaseState<any> = module.init(config, numPlayers, seed, dealer);
     const moves: ScenarioMove[] = [];
     for (let step = 0; step < MAX_STEPS; step++) {
-      const seat = (state as PaskahousuLike).current;
+      const seat = seatOf(state);
       if (state.phase === 'finished') break;
       const legal = module.legalMoves(state, seat);
       if (seat === 0 && def.goal(state) && (def.wanted === undefined || def.wanted(state, legal, module) !== undefined)) return { seed, moves };
@@ -327,7 +345,7 @@ function searchGoal(def: ScenarioDef, module: GameModule, from: BaseState<any>, 
   let nodes = 0;
   const go = (state: BaseState<any>, d: number): ScenarioMove[] | null => {
     if (state.phase === 'finished' || nodes++ > SEARCH_NODES) return null;
-    const seat = (state as PaskahousuLike).current;
+    const seat = seatOf(state);
     const legal = module.legalMoves(state, seat);
     if (seat === 0 && def.goal(state) && (def.wanted === undefined || def.wanted(state, legal, module) !== undefined)) return [];
     if (d === 0) return null;

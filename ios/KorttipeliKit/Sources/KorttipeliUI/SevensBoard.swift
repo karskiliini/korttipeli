@@ -63,7 +63,7 @@ enum SevensBoard {
 
     /// Mitat: neljä saraketta mahtuu annettuun leveyteen ja kolme korttia (yläpino, seiska, alapino) annettuun korkeuteen.
     static func metrics(available: CGSize, preferredCardWidth: CGFloat, reservedTop: CGFloat = 0) -> Metrics {
-        let colGap: CGFloat = 6, rowGap: CGFloat = 4
+        let colGap: CGFloat = 6, rowGap: CGFloat = SevensBoard.rowGap
         let byWidth = (available.width - 3 * colGap) / 4
         let byHeight = available.height > 1 ? (available.height - reservedTop - 2 * rowGap) / (3 * 1.4) : preferredCardWidth
         let cw = max(20, min(preferredCardWidth, byWidth, byHeight))
@@ -78,6 +78,26 @@ enum SevensBoard {
     }
 
     static let aceChipHeight: CGFloat = 20
+    /// Ylä-/alapakan ja seiskan väli (pt): pakat eivät saa koskettaa seiskaa (laskuriMerkin ylitys 2 pt mahtuu väliin).
+    static let rowGap: CGFloat = 8
+
+    /// Rajalaatikot (näkymän koordinaatit): [maa] -> (yläpakka, seiska, alapakka). Sama asettelu kuin `SevensBoardView`.
+    static func frames(metrics m: Metrics, hasAceChip: Bool) -> [(high: CGRect, seven: CGRect, low: CGRect)] {
+        let top: CGFloat = hasAceChip ? aceChipHeight : 0
+        let ch = m.cardWidth * 1.4
+        return (0..<4).map { i in
+            let x = CGFloat(i) * (m.cardWidth + m.columnGap)
+            func r(_ k: Int) -> CGRect { CGRect(x: x, y: top + CGFloat(k) * (ch + m.rowGap), width: m.cardWidth, height: ch) }
+            return (r(0), r(1), r(2))
+        }
+    }
+
+    /// Yhden pinon näyttö: näkyvät kortit (saapumattomia ei lasketa) ja näytetäänkö selkäpuoli. Pakat ovat itsenäisiä:
+    /// vain pinon OMA saapuva kortti avaa suljetun pinon, toisen pinon saapuminen ei kaada sitä uudelleen.
+    static func stackDisplay(cards: [Card], closed: Bool, pileID: String, hidden: HiddenArrivals) -> (shown: [Card], showsBack: Bool) {
+        let shown = cards.filter { !hidden.isHidden($0, in: pileID) }
+        return (shown, closed && shown.count == cards.count && !shown.isEmpty)
+    }
 }
 
 /// Seiskarivi: neljä saraketta, kussakin yläpino, seiska ja alapino.
@@ -151,12 +171,11 @@ struct SevensBoardView: View {
     @ViewBuilder
     private func stack(_ cards: [Card], id: String, closed: Bool, suit: Suit) -> some View {
         let cw = metrics.cardWidth
-        let shown = cards.filter { !hiddenArrivals.isHidden($0, in: id) }
-        let arriving = shown.count != cards.count
+        let (shown, showsBack) = SevensBoard.stackDisplay(cards: cards, closed: closed, pileID: id, hidden: hiddenArrivals)
         ZStack {
             Color.clear.frame(width: cw, height: cardHeight)
             if let top = shown.last {
-                if closed && !arriving {
+                if showsBack {
                     CardBackView(width: cw)
                         .transition(.opacity)
                 } else {

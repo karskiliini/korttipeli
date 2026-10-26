@@ -137,7 +137,7 @@ const KAATO: KaatoCase[] = [
 
 describe('kaatoskenaariot', () => {
   it('kaikki taulukon skenaariot on listattu ja yhdelle pelille', () => {
-    expect(new Set(KAATO.map((k) => k.name))).toEqual(new Set(DEV_SCENARIO_NAMES.filter((n) => n !== 'paskahousu-hidden')));
+    expect(new Set(KAATO.map((k) => k.name))).toEqual(new Set(DEV_SCENARIO_NAMES.filter((n) => n !== 'paskahousu-hidden' && n !== 'ristiseiska-decks')));
   });
 
   for (const k of KAATO) {
@@ -248,6 +248,36 @@ describe('dev.check (vain kehitys)', () => {
       expect([...bad.server].sort()).toEqual([...hand].sort());
       await c.request({ type: 'dev.check', tableId, seq: v.seq + 5, hand: [] });
       expect(c.messages.filter((m) => m.type === 'dev.checkResult').at(-1)).toMatchObject({ match: true, stale: true });
+    } finally {
+      await server.close();
+    }
+  });
+});
+
+describe('ristiseiska-decks (Risti-seiskan pakkojen kuvatodennus)', () => {
+  it('rakentuu moottorin läpi: pelaaja 0 vuorossa, kaikilla mailla ylä- ja alapakkaa, suljettu K- ja A-pakka', () => {
+    const module = GAMES.find((g) => g.id === 'ristiseiska')!;
+    expect(scenarioGameType('ristiseiska-decks')).toBe('ristiseiska');
+    expect(checkScenario('ristiseiska-decks', {}, 2)).not.toBeNull();
+    expect(checkScenario('ristiseiska-decks', {}, 3)).toBeNull();
+    const plan = buildScenario('ristiseiska-decks', module, {}, 3);
+    const resolved = module.init({}, 3, plan.seed).config;
+    let s: any = module.init(resolved, 3, plan.seed);
+    for (const { seat, move } of plan.moves) s = module.apply(s, seat, move).state;
+    expect(s.phase).toBe('playing');
+    expect(s.turn).toBe(0);
+    const rows = Object.values(s.rows) as { lo: number; hi: number }[];
+    expect(rows.every((r) => r.lo > 0 && r.lo <= 5 && r.hi >= 9)).toBe(true);
+    expect(rows.some((r) => r.hi >= 13)).toBe(true);
+    expect(rows.some((r) => r.lo === 1)).toBe(true);
+  });
+
+  it('palvelin hylkää skenaarion ilman KP_DEV_SCENARIOS-asetusta', async () => {
+    const { server } = await startServer();
+    try {
+      const c = await TestClient.connect(server, (await guest(server, 'Aino')).token);
+      const r = await c.request({ type: 'table.create', gameType: 'ristiseiska', variantConfig: {}, seats: 3, visibility: 'private', turnTimeoutSec: 0, fillWithBots: true, devScenario: 'ristiseiska-decks' });
+      expect(r.type).toBe('error');
     } finally {
       await server.close();
     }
