@@ -97,6 +97,13 @@ export function snapshotRects(root: ParentNode): RectMap {
   return m;
 }
 
+/** Mittaus ilman yksittäisten korttien paikkoja (`card:*`): pinojen, paikkojen ja keskustan paikat säilyvät. */
+export function withoutCardKeys(m: RectMap): RectMap {
+  const out: RectMap = new Map();
+  for (const [k, v] of m) if (!k.startsWith('card:')) out.set(k, v);
+  return out;
+}
+
 function rectOfFirstCard(root: ParentNode): Rect | null {
   const el = root.querySelector('[data-pcard]') ?? root.querySelector('.hand [data-card]');
   return el ? rectOf(el) : null;

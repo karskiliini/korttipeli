@@ -89,7 +89,7 @@ function Flying({ f, finnish, fourColor, onDone, onLand }: { f: ActiveFlight; fi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f.id, f.to.cx, f.to.cy, f.to.rot]);
   const cls = `flying-card${f.flip || f.flipToBack ? ' flip' : ''}${f.emphasis ? ' capture-emphasis' : ''}${f.via ? ' showcase' : ''}`;
-  const style = { width: W, height: H, transform: `translate(${f.from.cx - W / 2}px, ${f.from.cy - H / 2}px) scale(${f.fromScale ?? size.fromScale})${f.from.rot ? ` rotate(${f.from.rot}deg)` : ''}`, ...(f.latent ? { opacity: 0 } : {}) };
+  const style = { width: W, height: H, transform: `translate(${f.from.cx - W / 2}px, ${f.from.cy - H / 2}px) scale(${f.fromScale ?? size.fromScale})${f.from.rot ? ` rotate(${f.from.rot}deg)` : ''}`, ...(f.latent ? { opacity: 0 } : {}), ...(f.z !== undefined ? { zIndex: f.z } : {}) };
   if (f.flip || f.flipToBack) {
     return (
       <div ref={ref} className={cls} data-testid="flight" data-step={f.step} data-delay={f.delay} data-card={f.card ?? 'back'} data-phase={f.capturePhase} data-landed={f.landed ? '1' : undefined} data-duration={f.duration} data-flip={f.flipToBack ? 'back' : 'front'} style={style}>

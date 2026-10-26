@@ -60,6 +60,11 @@ export interface Flight {
   toScale?: number;
   /** Kopio on näkymätön viiveen aikana (ilmestyy vasta kun lento alkaa), ettei lähteessä ole ennenaikaista kaksoiskappaletta. */
   latent?: true;
+  /**
+   * Pinotaso lentokerroksessa (suurempi = päällä): tikin kortin sija lyöntijärjestyksessä. Uusin kortti on aina päällimmäisenä,
+   * myös keruun aikana, jolloin aiemmat tikin kortit odottavat lähdössään (SPEC §10, 26.10.). Puuttuva = lentojen luontijärjestys.
+   */
+  z?: number;
   /** Lento ei kasvata kohdepinon/paikan näytettyä määrää (esim. paljastus samaan pinoon). */
   noArrival?: true;
   /** Lento kuuluu kaadon jälkeiseen osaan (nosto): buildTimeline siirtää sen alkamaan vasta kaatosarjan jälkeen. */
@@ -224,8 +229,15 @@ class Builder {
       const lands = this.landed.get(pile)?.has(c) === true;
       const at = TRICK_PAUSE_MS + i * CARD_GAP;
       startOf.set(c, this.eventStart + at);
-      this.addAt(c, this.at(c, pile), to, at, { flipToBack: true, ...(lands ? { latent: true as const } : {}) });
+      this.addAt(c, this.at(c, pile), to, at, { flipToBack: true, z: i, ...(lands ? { latent: true as const } : {}) });
     });
+    // Pinojärjestys = lyöntijärjestys: tikin kortin lyöntikopio ja keruukopio ovat samalla pinotasolla (kortin sija tikissä).
+    for (const f of this.flights.slice(0, earlier)) {
+      if (f.card !== null && f.to.k === 'card' && f.to.fallback.k === 'pile' && f.to.fallback.id === pile) {
+        const idx = cards.indexOf(f.card);
+        if (idx >= 0) f.z = idx;
+      }
+    }
     // Tikkiin juuri laskeutunut kortti pysyy näkyvissä siihen asti, kun sen oma keräyskopio lähtee liikkeelle.
     for (const f of this.flights.slice(0, earlier)) {
       if (f.to.k === 'card' && f.to.fallback.k === 'pile' && f.to.fallback.id === pile && f.card !== null) {

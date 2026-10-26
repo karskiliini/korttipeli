@@ -1140,7 +1140,7 @@ struct TableView: View {
                             .rotationEffect(.degrees(a), anchor: .bottom)
                             .offset(x: x, y: (isSel ? 0 : 16) + CGFloat(abs(a)) * 0.35 - (dragged ? 8 : 0))
                             .shadow(color: .black.opacity(dragged ? 0.4 : 0), radius: dragged ? 6 : 0)
-                            .flightAnchor("card:\(card.code)")
+                            .flightAnchor("hand:\(card.code)")
                             .opacity(hiddenHand.contains(card) ? 0 : 1)
                             .keyframeAnimator(initialValue: CGFloat(0), trigger: (!reduceMotion && ruleShake?.card == card) ? ruleShake?.n ?? 0 : 0) { v, x in
                                 v.offset(x: x)

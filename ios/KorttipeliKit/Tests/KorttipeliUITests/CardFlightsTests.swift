@@ -647,7 +647,7 @@ struct AnimationAuditFlightTests {
     @Test func anchorKeysTryExactCardBeforeFallback() {
         let e = FlightEndpoint.card(Card("5H")!, .pile("table"))
         #expect(FlightAnchors.key(e, mySeat: 0) == ["card:5H", "pile:table", "center"])
-        #expect(FlightAnchors.key(.card(Card("5H")!, .seat(0)), mySeat: 0) == ["card:5H", "hand", "seat:0", "center"])
+        #expect(FlightAnchors.key(.card(Card("5H")!, .seat(0)), mySeat: 0) == ["hand:5H", "hand", "seat:0", "center"])
         #expect(e.pileID == "table" && FlightEndpoint.card(Card("5H")!, .seat(2)).seatIndex == 2)
     }
 
@@ -830,5 +830,78 @@ struct AnimationAuditFlightTests {
         let batch = FlightPlanner.batch(id: 1, events: events, context: ristikontra, reduceMotion: true)
         #expect(batch != nil)
         #expect(batch!.flights.allSatisfy { $0.delay >= FlightPlanner.trickPause && $0.duration <= FlightPlanner.reducedFlightTime + 1e-9 && !$0.flipToBack })
+    }
+}
+
+@Suite("Tikkipelit: jokainen tikin kortti lentää ensin pöytään, sitten keruu (26.10.)")
+struct TrickPlayFirstTests {
+    static let order = ["6H", "KS", "AS", "9D"]
+    static func events(game: String, players: [Int], winner: Int) -> [JSONValue] {
+        let plays = players.enumerated().map { i, p in ev(["type": "play", "player": .int(p), "card": .string(order[i])]) }
+        let all: JSONValue = .array(order.map { .string($0) })
+        switch game {
+        case "marjapussi": return plays + [ev(["type": "trick", "winner": .int(winner), "cards": all])]
+        case "ramina": return plays + [ev(["type": "trickWon", "player": .int(winner), "cards": all])]
+        default: return plays + [ev(["type": "trickWon", "player": .int(winner), "team": .int(winner % 2), "cards": all, "points": 5])]
+        }
+    }
+
+    @Test(arguments: [("ristikontra", ["deck", "trick", "won0", "won1"]), ("marjapussi", ["trick", "taken0", "taken1"]), ("ramina", ["stock", "trick", "won"])])
+    func everyTrickCardFliesToTableBeforeCollect(game: String, piles: [String]) {
+        for me in 0..<4 {
+            for first in 0..<4 {
+                for winner in 0..<4 {
+                    let players = (0..<4).map { (first + $0) % 4 }
+                    let c = ctx(game, me: me, n: 4, piles: piles)
+                    let fs = plan(Self.events(game: game, players: players, winner: winner), c)
+                    let where_ = "\(game) oma \(me) aloittaja \(first) ottaja \(winner)"
+                    let collect = fs.filter { $0.flipToBack }
+                    #expect(collect.count == 4, Comment(rawValue: where_))
+                    let lastCollectStart = collect.map(\.delay).min() ?? 0
+                    for (i, p) in players.enumerated() {
+                        let code = Self.order[i]
+                        let land = fs.filter { !$0.flipToBack && $0.card?.code == code && $0.to == pileCard(code, "trick") }
+                        #expect(land.count == 1, Comment(rawValue: "\(where_) \(code) lyönti pöytään"))
+                        guard let l = land.first else { continue }
+                        // Lähtö = lyöjän käsi (oma tarkka kortti) tai istuin (muut, suoraan tai lyöntinäytön kautta).
+                        let origin = p == me ? FlightEndpoint.card(Card(code)!, .seat(p)) : (fs.contains { $0.card?.code == code && $0.from == .seat(p) } ? .seat(p) : .seatShow(p))
+                        #expect(fs.contains { $0.card?.code == code && $0.from == origin }, Comment(rawValue: "\(where_) \(code) lähtö"))
+                        #expect(l.delay + l.duration <= lastCollectStart + 0.0001, Comment(rawValue: "\(where_) \(code) perillä ennen keruuta"))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Suite("Oma lyönti: käden ja pinon kortin ankkurit eivät sekoitu (26.10.)")
+struct HandPileAnchorTests {
+    @Test func ownPlayStartsInHandAndLandsOnPileCard() {
+        let play = plan([ev(["type": "play", "player": 0, "card": "6H"])], ctx("ristikontra", me: 0, n: 4, piles: ["deck", "trick", "won0", "won1"]))
+        let f = play[0]
+        #expect(FlightAnchors.key(f.from, mySeat: 0).first == "hand:6H")
+        #expect(FlightAnchors.key(f.to, mySeat: 0).first == "card:6H")
+        // Sama kortti on yhtä aikaa kädessä ja pinossa: kohde löytyy pinosta, lähtö kädestä.
+        let r = FlightRects()
+        let hand = CGRect(x: 100, y: 700, width: 40, height: 56), trick = CGRect(x: 200, y: 300, width: 40, height: 56)
+        r.update(["hand:6H": hand, "card:6H": trick, "pile:trick": trick])
+        #expect(r.target("card:6H") == trick)
+        #expect(r.source("hand:6H") == hand)
+    }
+}
+
+@Suite("Pinojärjestys = lyöntijärjestys kaikilta paikoilta (26.10.)")
+struct PileOrderTests {
+    @Test(arguments: [0, 1, 2, 3])
+    func fourPlaysFromAnySeatKeepPlayOrder(start: Int) {
+        let c = ctx("ristikontra", me: 0, n: 4, piles: ["deck", "trick", "won0", "won1"])
+        let codes = ["6H", "KS", "AS", "9D"]
+        var ledger = PlayLedger()
+        for (i, code) in codes.enumerated() {
+            ledger.record(events: [ev(["type": "play", "player": .int((start + i) % 4), "card": .string(code)])], context: c)
+            // Palvelin kertoo vain päällimmäisen kortin: järjestys tulee kirjanpidosta, ja uusin on aina päällimmäinen.
+            let pile = PileView(id: "trick", label: "Tikki", cards: [code], count: i + 1)
+            #expect(ledger.cards(of: pile).map(\.code) == Array(codes.prefix(i + 1)))
+        }
     }
 }
