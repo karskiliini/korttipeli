@@ -63,3 +63,8 @@
 
 ## Poistopino (käyttäjä 22.10.)
 - Kaadettuja kortteja ei näytetä pöydällä. Kaato liu'uttaa ne pöydän ulkopuolelle pois näkyvistä.
+
+
+## Kaatosääntö vahvistettu uudelleen (käyttäjä 26.10.)
+- J, Q ja K kaadetaan ässällä. Niiden päälle ei voi lyödä 10:tä. Kortit 2–9 kaadetaan 10:llä, eikä niiden päälle käy ässä.
+- BUGI havaittu: 10 lyötiin Q:n päälle ja se kaatoi pinon. Engineen lisätään regressiotestit ja syy selvitetään.

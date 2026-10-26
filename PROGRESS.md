@@ -1993,6 +1993,8 @@ Päivitetty: 2026-10-26 05:20
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
 
+- [ ] **BUGI, KORKEA PRIORITEETTI (käyttäjä 26.10. 07:50): Paskahousussa pöydän päällimmäinen kortti oli Q, ja toinen pelaaja kaatoi sen lyömällä 10:n. Se on sääntöjen vastaista.** Sääntö on jo kirjattu 15.10. (rules/paskahousu.md "Kaatosäännöt"): J, Q ja K kaadetaan vain ässällä, eikä niiden päälle saa lyödä 10:tä. Kortit 2–9 kaadetaan vain 10:llä, eikä niiden päälle saa lyödä ässää. Engine, kaikki asiakkaat ja botit ovat saman validoinnin takana, joten selvitä, miksi siirto meni läpi. Tarkista ainakin: (a) oliko pöydällä asetus `aceIsHigh14` ("10 kaataa minkä tahansa kortin"), joka rikkoo oletussäännön, ja jos oli, onko se oikea tulkinta vai pitääkö sen käytös rajata samoin (kysy käyttäjältä vain, jos todella epäselvä), (b) onko `effRank`, `minRankForFaceCards` tai valepaska/ilmoitettu arvo -polku ohittanut kaatosäännön, (c) onko kyseessä botin lyönti, joka ohitti validoinnin, (d) onko pinon päällimmäinen kortti ollut asiakkaalle ja palvelimelle eri (animaatiojono, hajotettu tila). Lisää regressiotestit: 10 päälle J/Q/K hylätään, A päälle 2–9 hylätään, sekä botit eivät lyö niitä. Tallenna havaittu syy PROGRESS.md:hen.
+
 IDLE: ei tehtäviä
 
 - [x] **TARKISTUKSET (käyttäjä hyväksyi 24.10.): ajetaan loputkin animaatiotarkistukset.** (1) iOS Reduce Motion: kaikki tapaukset (jako, lyönti, tikki, kaato, nosto) säilyttävät järjestyksen ja jonon, kestot lyhyempiä. (2) iPhone SE (pieni näyttö): ei peittoja, ylivuotoa eikä leikkautuneita kortteja, nappien tekstit mahtuvat. (3) Englanninkielinen käyttöliittymä: tekstit mahtuvat ja animaatiot toimivat kuten suomeksi. Ota kuvasarjat ja korjaa löydetyt viat. Raportoi lopuksi PROGRESS.md:hen.
