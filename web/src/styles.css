@@ -190,6 +190,8 @@ select { max-width: 100%; }
   .felt[data-seats='2']:has(.seat-infos) .felt-content { padding-top: 156px; }
   /* Sivupaikkojen pisteet ja haalaukset pinoon, ettei rivi ylitä huovan ja näytön reunaa (englanniksi ylivuoto). */
   .felt[data-seats='4'] .seat[data-slot='1'] .seat-infos, .felt[data-seats='4'] .seat[data-slot='3'] .seat-infos { flex-direction: column; align-items: center; }
+  /* Sivupaikan korttimäärä viuhkan sisään, ettei se leikkaudu näytön reunaan kun kortteja on 8+. */
+  .felt[data-seats='4'] .seat[data-slot='1'] .seat-hand b, .felt[data-seats='4'] .seat[data-slot='3'] .seat-hand b { right: 2px; }
   .felt[data-seats='2'] .felt-content { margin: 0 12%; }
   .felt[data-seats='2'] .felt-center, .felt[data-seats='4'] .felt-center { position: static; inset: auto; width: 100%; }
   /* Yläpaikan avatar ulottuu felt-reunan yli ja kupla sen päälle: tilaa, ettei table-bodyn overflow leikkaa. */
