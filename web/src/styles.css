@@ -198,6 +198,14 @@ select { max-width: 100%; }
   .topbar-opts { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: -2px; flex: 1 1 100%; order: 3; font-size: 12px; min-width: 0; }
   .topbar .muted:empty { display: none; }
 }
+/* Matala kapea näyttö (iPhone SE 375x667): tiivistetty huopa, jotta oma käsi mahtuu ensimmäiseen näkymään eikä korttien lento
+   ala- tai yläpaikalle osu näkymän ulkopuolelle. */
+@media (max-width: 900px) and (max-height: 760px) {
+  .stage { padding-top: 34px; padding-bottom: 6px; }
+  .felt { margin: 6px 6px; min-height: 380px; }
+  .felt[data-seats='2'] .felt-content, .felt[data-seats='4'] .felt-content { padding: 78px 0; gap: 4px; }
+  .topbar { padding: 4px 12px; gap: 4px 12px; }
+}
 @media (min-width: 601px) {
   /* 2 pelaajan pöytä (601 px ylöspäin): pystyvirta, jossa huopa kasvaa sisällön mukana:
      vastustajan paikka (avatar, viuhka ja merkit) → keskialue (pinot, poistopakka omassa sarakkeessaan, tilarivi) → oma paikka.

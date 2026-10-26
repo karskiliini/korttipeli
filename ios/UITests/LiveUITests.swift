@@ -54,6 +54,35 @@ final class LiveUITests: XCTestCase {
         wait(5); shot("probe"); dumpTree("probe")
     }
 
+    /// Pieni näyttö / kieli: lobby + "Perusta peli" -lomake, jokaisen pelin lomake vieritettynä (kp-<KP_SHOT_PREFIX>-lobby, -create-<peli>-<n>).
+    /// Käyttö: `TEST_RUNNER_KP_LANG=en` ja SE-simulaattori. KP_DEMO=lobby (oletus).
+    func testLobbyCreate() {
+        let env = ProcessInfo.processInfo.environment
+        let prefix = env["KP_SHOT_PREFIX"] ?? "lobbycreate"
+        launch(env["KP_DEMO"] ?? "lobby", lang: env["KP_LANG"] ?? "fi")
+        wait(6); shot("\(prefix)-lobby"); dumpTree("\(prefix)-lobby")
+        let create = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Perusta peli' OR label CONTAINS 'Create'")).firstMatch
+        guard create.waitForExistence(timeout: 10) else { print("KP_OUT ERROR ei Perusta peli -nappia"); XCTFail("Perusta peli puuttuu"); return }
+        create.tap(); wait(1.5)
+        let games = Int(env["KP_GAMES"] ?? "") ?? 4
+        for gi in 0..<games {
+            if gi > 0 {
+                let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Peli' OR label BEGINSWITH 'Game'")).firstMatch
+                guard picker.exists else { break }
+                picker.tap(); wait(0.8)
+                if gi == 1 { shot("\(prefix)-create-menu") }
+                let items = app.collectionViews.buttons.allElementsBoundByIndex
+                let menu = app.menuItems.allElementsBoundByIndex
+                let list = menu.isEmpty ? items : menu
+                if gi < list.count { list[gi].tap() } else { app.tap(); break }
+                wait(1)
+            }
+            shot("\(prefix)-create-\(gi)-0"); dumpTree("\(prefix)-create-\(gi)")
+            for n in 1...5 { app.swipeUp(); wait(0.5); shot("\(prefix)-create-\(gi)-\(n)") }
+            for _ in 0..<5 { app.swipeDown(); wait(0.2) }
+        }
+    }
+
     func wait(_ s: Double) { Thread.sleep(forTimeInterval: s) }
 
     static let nonMove: Set<String> = ["Log and chat", "Options", "Lobby", "Valinnat", "Loki ja chat", "Back", "Takaisin"]

@@ -81,7 +81,14 @@ struct CreateTableView: View {
             }
             .formStyle(.grouped)
             .navigationTitle(String(localized: "Perusta peli", bundle: .module))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
+                // Kapealla näytöllä (iPhone SE) pieneneminen estää otsikon katkeamisen ("Perust…") napin ja Peruuta-napin välissä.
+                ToolbarItem(placement: .principal) {
+                    Text("Perusta peli", bundle: .module).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                }
                 ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Peruuta", bundle: .module)) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(localized: "Perusta pöytä", bundle: .module), action: create)
