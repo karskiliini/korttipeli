@@ -1993,6 +1993,8 @@ Päivitetty: 2026-10-26 09:52
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
 
+- [ ] **LUPA (käyttäjä 26.10. 11:37): Claude saa ottaa kuvakaappaukset** (web Playwright ja iOS-simulaattori) ennen yhdistämistä. Ota kuvat Risti-seiskan antokortin vihjeestä (haara worktree-agent-a81fc89, commit 7a6ac94; käsi, kaareva nuoli, korostus; pienellä näytöllä vain nuoli ja korostus) sekä iOS:n tikin animaatiosarjasta. Tarkista kuvista ja yhdistä sitten haara mainiin.
+
 IDLE: ei tehtäviä (26.10. klo 10:55: kaikki päätetyt tehtävät valmiit; antomerkkihaara agent-a81fc89 testattu ja odottaa käyttäjän vastausta kuvakysymykseen, ks. Avoimet kysymykset)
 
 - [x] **BUGI (käyttäjä 26.10. 08:08, kaikki pelit joissa kortit lyödään pinoon tai tikkiin): kun oikeanpuoleinen pelaaja lyö viimeisenä oman korttinsa, se menee aina lyöntipakan pohjalle.** Sääntö: pinoon kortit tulevat aina päällekkäin lyöntijärjestyksessä, uusin päällimmäisenä, eikä yksikään kortti saa mennä alle. Todennäköinen syy: z-index tai DOM-järjestys lasketaan istumapaikan tai kortin sijainnin mukaan eikä lyöntijärjestyksen, tai heitetyn kortin sijoitus (lyöjän puoli) vaikuttaa pinojärjestykseen. Korjaa niin, että pinojärjestys on aina lyöntijärjestys kaikilla istumapaikoilla (oma, vasen, vastapäätä, oikea) ja kaikilla pelaajamäärillä, web ja iOS. Lisää testi: neljä lyöntiä eri paikoilta, z-järjestys vastaa lyöntijärjestystä, myös animaation aikana ja sen jälkeen.
