@@ -21,3 +21,7 @@
 
 ## Botin loppupeli: punainen kurko (käyttäjä 26.10.)
 - BUGI: botti lyö punaisen kurkon vastustajan voittamaan tikkiin kahdella viimeisellä kierroksella, vaikka sillä olisi muu kortti, ja antaa vastapuolelle voiton. Botin pitää yrittää loppuun asti saada punainen kurko oman tiimin ottopakkaan, eikä se saa antaa sitä vastustajalle, kun muu laillinen kortti on käytettävissä.
+
+
+## Botti ja pistekortit (käyttäjä 26.10.)
+- Botit eivät saa lyödä A- ja 10-kortteja vastapuolen voittamiin tikkeihin, kun molemmilla tiimeillä ei ole vielä akkaa otettuna. Ne yrittävät saada pistekortit omalle tiimille.
