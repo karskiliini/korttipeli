@@ -36,12 +36,18 @@ await page.addInitScript(() => {
   const t0 = performance.now();
   const tick = () => {
     const vis = (el) => getComputedStyle(el).visibility !== 'hidden';
-    const fl = [...document.querySelectorAll('.flying-card')].map((el) => ({ c: el.dataset.card, s: el.dataset.step ?? null, l: !!el.dataset.landed }));
+    const fl = [...document.querySelectorAll('.flying-card')].map((el) => {
+      const b = el.getBoundingClientRect(); const cs = getComputedStyle(el);
+      return { c: el.dataset.card, s: el.dataset.step ?? null, l: !!el.dataset.landed, x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2), h: Math.round(b.height), o: Number(cs.opacity), z: cs.zIndex };
+    });
+    const pc = {};
+    document.querySelectorAll('[data-pcard]').forEach((el) => { if (vis(el)) { const b = el.getBoundingClientRect(); pc[el.dataset.pcard] = { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; } });
+    const tp = [...document.querySelectorAll('[data-pile="trick"] [data-pcard]')].map((el) => el.dataset.pcard);
     const cards = [];
     document.querySelectorAll('[data-pcard]').forEach((el) => { if (vis(el)) cards.push(el.dataset.pcard); });
     document.querySelectorAll('.hand-card[data-card-id]').forEach((el) => { if (vis(el)) cards.push(el.dataset.cardId.replace(/#\d+$/, '')); });
     document.querySelectorAll('.burn-card[data-uid]').forEach((el) => cards.push(el.dataset.uid.replace(/#\d+$/, '')));
-    frames.push({ t: Math.round(performance.now() - t0), fl, cards, burn: !!document.querySelector('.burn-stack') });
+    frames.push({ t: Math.round(performance.now() - t0), fl, pc, tp, cards, burn: !!document.querySelector('.burn-stack') });
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
@@ -147,6 +153,55 @@ if (scenario?.startsWith('ristikontra-')) {
     for (const [k, b] of best) if (!now.has(k)) b.prev = false;
   }
   if (![...best.values()].some((b) => b.ep >= 2 || b.simul >= 2)) fails.push('tikin viimeisen kortin lyöntilentoa ja keruulentoa ei havaittu samasta kortista (kortti ei lennä pöytään ennen keruuta?)');
+}
+// (5) Tikin viimeinen kortti (kortti, jolla on samassa siirrossa kaksi lentoa: lyöntikopio 0 ja keruukopio 1):
+//  (a) lyöntikopio lähtee kaukaa (kädestä/paikalta), saapuu tikin paikalle ja viipyy siinä näkyvissä >= 250 ms ennen kuin keruukopio liikkuu,
+//  (b) pinon z-järjestys = lyöntijärjestys: viimeisen kortin keruukopiolla on suurin z kaikista saman siirron lennoista ja kaikilla keruukopioilla on numeerinen z,
+//  (c) levossa tikkipinon DOM-järjestyksessä (tp) viimeinen kortti on viimeisenä (päällimmäisenä), kun pinossa on 4 korttia.
+if (scenario?.startsWith('ristikontra-')) {
+  const byStep = new Map(); // step|kortti -> kopiot (DOM-järjestys) kehyksittäin
+  frames.forEach((f, i) => {
+    const seen = new Map();
+    for (const x of f.fl) {
+      if (x.s === null || x.c === 'back') continue;
+      const k = `${x.s}|${x.c}`; const n = seen.get(k) ?? 0; seen.set(k, n + 1);
+      const arr = byStep.get(k) ?? []; (arr[n] ??= []).push({ i, t: f.t, ...x }); byStep.set(k, arr);
+    }
+  });
+  const last = [...byStep.entries()].filter(([, a]) => a.length >= 2).sort((a, b) => a[1][0][0].t - b[1][0][0].t).shift(); // skenaarion oma tikki = ensimmäinen
+  if (!last) fails.push('(5) viimeisen kortin lyönti- ja keruukopiota ei löytynyt');
+  else {
+    const [key, [play, coll]] = last; const [step, card] = key.split('|');
+    // Kopioiden identiteetti ei säily DOM-indeksissä (lyöntikopio poistuu ensin) eikä keruukopio ole näkyvissä (opacity 0) ennen keruun alkua,
+    // joten mitataan paikoista: P = paikka, jossa kortin ensimmäinen kopio laskeutuu (data-landed) = tikin paikka;
+    // lähtö = ensimmäinen näkyvä (opacity > 0.5) kopio; saapuminen = ensimmäinen kehys, jossa näkyvä kopio on P:ssä;
+    // keruu liikkeellä = ensimmäinen laskeutumisen jälkeinen kehys, jossa näkyvä kopio on kaukana P:stä.
+    const all = frames.map((f) => ({ t: f.t, c: f.fl.filter((x) => x.s === step && x.c === card) })).filter((f) => f.c.length);
+    const h = all[0].c[0].h || 100;
+    const landedF = all.find((f) => f.c.some((a) => a.l));
+    const lc = landedF?.c.find((a) => a.l);
+    const P = lc ? { x: lc.x, y: lc.y } : { x: 0, y: 0 };
+    const dist = (a) => Math.hypot(a.x - P.x, a.y - P.y);
+    const start = all.flatMap((f) => f.c).find((a) => a.o > 0.5) ?? all[0].c[0];
+    if (dist(start) < h) fails.push(`(5a) ${card}: lyöntikopio ei lähde kaukaa (etäisyys ${Math.round(dist(start))} px < ${h})`);
+    const arrive = all.find((f) => f.c.some((a) => a.o > 0.9 && dist(a) < 0.3 * h));
+    const leave = landedF && all.find((f) => f.t >= landedF.t && f.c.some((a) => a.o > 0.5 && dist(a) > 0.5 * h));
+    if (!arrive) fails.push(`(5a) ${card}: lyöntikopio ei saavu tikin paikalle`);
+    else if (leave && leave.t - arrive.t < 250) fails.push(`(5a) ${card}: tikissä vain ${leave.t - arrive.t} ms ennen keruuta (<250)`);
+    console.log(`viimeinen kortti ${card} (siirto ${step}): lähtö ${all.find((f) => f.c.some((a) => a.o > 0.5))?.t ?? all[0].t} ms, tikissä ${arrive?.t ?? '?'}, keruu liikkeellä ${leave?.t ?? '?'}, viipymä ${arrive && leave ? leave.t - arrive.t : '?'} ms; z lyönti ${play[0].z}, keruu ${coll[0].z}`);
+    const zn = (z) => (z === 'auto' ? -1 : Number(z));
+    const bad = new Set();
+    for (const f of frames) {
+      const mine = f.fl.filter((x) => x.s === step);
+      const c1 = [...byStep.get(key)[1]].find((a) => a.t === f.t);
+      if (!c1) continue;
+      for (const x of mine) if (!(x.c === c1.c && x.z === c1.z) && zn(x.z) > zn(c1.z)) bad.add(`${x.c} z=${x.z} > ${card} z=${c1.z}`);
+    }
+    for (const b of bad) fails.push(`(5b) viimeisen kortin keruukopio ei ole päällimmäisenä: ${b}`);
+    if (!coll.some((a) => zn(a.z) >= 0)) fails.push(`(5b) ${card}: keruukopiolla ei ole numeerista z:tä`);
+    const full = frames.filter((f) => f.tp.length === 4 && f.fl.length === 0 && f.tp.includes(card));
+    for (const f of full) if (f.tp[3] !== card) { fails.push(`(5c) t=${f.t}: tikkipino ${f.tp.join(',')} - viimeinen kortti ${card} ei ole päällimmäisenä`); break; }
+  }
 }
 if (moved === 0) fails.push('yhtään lentoa ei havaittu (skenaario ei edennyt?)');
 if (fails.length) { console.log('FAIL', mode, W); for (const f of fails) console.log('  ', f); process.exit(1); }
