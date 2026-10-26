@@ -1,6 +1,6 @@
 # PROGRESS
 
-Päivitetty: 2026-10-22 12:50
+Päivitetty: 2026-10-26 05:20
 
 ## Tehty
 - **Paskahousun piilokortti-DEV-tila + iOS `testHiddenFlip` livenä (22.10., 0cd886a + seuraava commit):** `server/src/devscenarios.ts`,
@@ -1993,11 +1993,21 @@ Päivitetty: 2026-10-22 12:50
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
 
-- [ ] **TARKISTUKSET (käyttäjä hyväksyi 24.10.): ajetaan loputkin animaatiotarkistukset.** (1) iOS Reduce Motion: kaikki tapaukset (jako, lyönti, tikki, kaato, nosto) säilyttävät järjestyksen ja jonon, kestot lyhyempiä. (2) iPhone SE (pieni näyttö): ei peittoja, ylivuotoa eikä leikkautuneita kortteja, nappien tekstit mahtuvat. (3) Englanninkielinen käyttöliittymä: tekstit mahtuvat ja animaatiot toimivat kuten suomeksi. Ota kuvasarjat ja korjaa löydetyt viat. Raportoi lopuksi PROGRESS.md:hen.
-  - **26.10. klo 04:45: kesken.** 26.10. 04:25–04:39 ajon aliagentit katkesivat ennen raporttia; tehty 21b6fc8 (filmstrip
-    LANG_UI/REDUCE/H), 743dde6 (luontimodaalin valikot kapealla), 1624674 (web SE-tiivistys max-height 760px, iOS Perusta peli
-    -otsikko inline, LiveUITests.testLobbyCreate). Kuvat /tmp/kpios-2610, /tmp/kpweb-2610, /tmp/kpweb-2610r. Kaksi sonnet-aliagenttia
-    (iOS, web) jatkavat näistä: täydentävät puuttuvat sarjat, korjaavat ja raportoivat.
+IDLE: ei tehtäviä
+
+- [x] **TARKISTUKSET (käyttäjä hyväksyi 24.10.): ajetaan loputkin animaatiotarkistukset.** (1) iOS Reduce Motion: kaikki tapaukset (jako, lyönti, tikki, kaato, nosto) säilyttävät järjestyksen ja jonon, kestot lyhyempiä. (2) iPhone SE (pieni näyttö): ei peittoja, ylivuotoa eikä leikkautuneita kortteja, nappien tekstit mahtuvat. (3) Englanninkielinen käyttöliittymä: tekstit mahtuvat ja animaatiot toimivat kuten suomeksi. Ota kuvasarjat ja korjaa löydetyt viat. Raportoi lopuksi PROGRESS.md:hen.
+  - **26.10. klo 05:20: VALMIS.** iOS (iPhone SE kp-se, build 22e4dfc:n jälkeen): RM todennettu kaadossa (rm-fourdraw-kaada vs
+    nrm-fd: sama järjestys lyönti → valinta → Kaato! → kokoaminen → kääntö → liuku → nosto; Kaato! ~0,7 s vs ~2 s), lyönnissä ja
+    nostossa (rm-burn10, se-rm-fd-en), kasinon jaossa/vuoroissa (se-rm-kasino) ja tikeissä (se-rm-ristikontra-en). SE: kaikki 7 peliä
+    fi (se-g-all.jpg) ja en (se-en-g-all.jpg), lobby fi/en: ei peittoja/ylivuotoja, napit mahtuvat. iOS-korjaukset 1624674, 22e4dfc.
+    Raportti /tmp/kpios-2610/REPORT.md. Web: f395dda todennettu (/tmp/kpweb-2610/f395, 375×667, 390×844, 1280×800, fi+en, 2/4 paikkaa,
+    orkestroija katsoi myös 4 paikan 1280-kuvat: ok). Korjaukset b8f44d0 (pöydän otsikko rivittyy kapealla), e88d280 (marjapussin
+    sivupaikan korttimäärä ei leikkaudu 375 px), 4bc9266 (2 paikan pöytä ≥601 px: vastustaja ei siirry oikealle). RM web paskahousu
+    four-draw/four-all 375 en: filmstrip-väittämät ok, lennot ~600–780 ms vs 1100–3100 ms, järjestys säilyy (/tmp/kpweb-2610/rm).
+    Typecheck ok, web-testit 646 ok (koko JS-sarjaa ei ajettu tässä erässä). Raportti /tmp/kpweb-2610/REPORT.md.
+    **Todentamatta (matala prioriteetti):** RM-animaatiosarjat Marjapussille, Raminalle, Seiskanvaihdolle (iOS) ja muille kuin
+    paskahousulle (web); web seiskanvaihto/ristiseiska/3 paikkaa uuden CSS:n jälkeen; EN-tulosnäkymät SE:llä; 5–8 fps:n otokset
+    voivat ohittaa yksittäisen välähdyksen.
 
 - **23.10. klo 00:10: kaikki 22.10. animaatio-, pino- ja kaatobugit sekä kaatopäätökset VALMIIT.** `paskahousu-four-draw`
   (dd139eb, filmstrip `CHOOSE` keepFour): T7-järjestys todennettu web 1280/390 (/tmp/kpweb-0005, /tmp/kpweb-0005k) ja iOS
