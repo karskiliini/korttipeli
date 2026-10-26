@@ -1159,4 +1159,36 @@ final class LiveUITests: XCTestCase {
         // Pelkkä napautus kortin yläosaan valitsee kortin (ei veto).
         if let f = handFrames().first { origin.withOffset(CGVector(dx: f.midX, dy: f.minY + 12)).tap(); wait(0.5); shot("drag-3-tap") }
     }
+
+    /// Tikkianimaation kuvasarja (SPEC §10 Tikkipinot): käynnistää DEV-skenaarion (KP_DEV_SCENARIO), valitsee kortin KP_CARD
+    /// (käsikortin saavutettavuusnimi, esim. "pata-3"), pelaa sen ja pitää sovelluksen auki KP_HOLD s (ulkopuolinen `simctl io recordVideo` tallentaa).
+    /// Kirjoittaa kp-trick-go.txt-merkin (aikaleima) ennen pelaamista.
+    func testTrickScenario() {
+        let env = ProcessInfo.processInfo.environment
+        launch(env["KP_DEMO"] ?? "ristikontra::4")
+        guard app.staticTexts["Sinun vuorosi"].waitForExistence(timeout: 30) else { print("KP_OUT ERROR ei vuoroa"); XCTFail("ei vuoroa"); return }
+        wait(2.5)
+        shot("before")
+        let label = env["KP_CARD"] ?? ""
+        func frame() -> CGRect? {
+            guard let root = try? app.snapshot() else { return nil }
+            var found: CGRect?
+            func walk(_ s: XCUIElementSnapshot) {
+                if found == nil, s.label == label, s.frame.minY > app.frame.height * 0.7 { found = s.frame }
+                s.children.forEach(walk)
+            }
+            walk(root)
+            return found
+        }
+        guard let f = frame() else { print("KP_OUT ERROR kortti \(label) ei löydy"); XCTFail("kortti puuttuu"); return }
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        origin.withOffset(CGVector(dx: f.minX + 12, dy: f.minY + 30)).tap(); wait(0.5)
+        shot("selected")
+        let t = Date().timeIntervalSince1970
+        try? "\(t)".write(toFile: "\(env["KP_SHOTS"] ?? "/tmp")/go.txt", atomically: true, encoding: .utf8)
+        wait(Double(env["KP_PRE"] ?? "") ?? 0) // ulkopuolinen tallennin ehtii käynnistyä go.txt:n jälkeen
+        if let b = moveButtons().first { print("KP_OUT tap \(b.label)"); b.tap() } else { origin.withOffset(CGVector(dx: f.minX + 12, dy: f.minY + 30)).tap() }
+        wait(Double(env["KP_HOLD"] ?? "") ?? 9)
+        shot("after")
+    }
 }
