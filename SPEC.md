@@ -264,3 +264,5 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
 ### Risti-seiska: kortin antamisen merkki (käyttäjä 26.10.)
 - Kun pelaajan pitää antaa kortti, vastustajan puolelta pöydän reunalta ojentuu käsi, joka heiluu kohti antajan kortteja. Kortit korostuvat ja yläpuolelle tulee ohjeteksti. Annettu kortti lentää vastaanottajalle, ja käsi vetäytyy. Reduce Motion: käsi on paikallaan ilman heilumista.
 - Lisäksi kaareva nuoli osoittaa antajan pelattujen korttien päältä sen pelaajan suuntaan, jolle kortti annetaan (käyttäjä 26.10., "kenties"). Nuoli piirtyy animoidusti ja häviää kortin annettua.
+
+- (Tarkennus 26.10.) Tikin ratkaiseva viimeinen kortti lentää aina ensin pöytään kuten muutkin tikin kortit. Tikin keruu (viive, kääntö, liuku ottopakkaan) alkaa vasta, kun se on laskeutunut. Ei oikotietä kädestä ottopakkaan, vaikka lyöjä itse ottaa tikin.
