@@ -1993,6 +1993,8 @@ Päivitetty: 2026-10-26 09:52
   eikä uusia avoimia kysymyksiä syntynyt.
 ## Seuraavaksi
 
+IDLE: ei tehtäviä (26.10. klo 10:55: kaikki päätetyt tehtävät valmiit; antomerkkihaara agent-a81fc89 testattu ja odottaa käyttäjän vastausta kuvakysymykseen, ks. Avoimet kysymykset)
+
 - [x] **BUGI (käyttäjä 26.10. 08:08, kaikki pelit joissa kortit lyödään pinoon tai tikkiin): kun oikeanpuoleinen pelaaja lyö viimeisenä oman korttinsa, se menee aina lyöntipakan pohjalle.** Sääntö: pinoon kortit tulevat aina päällekkäin lyöntijärjestyksessä, uusin päällimmäisenä, eikä yksikään kortti saa mennä alle. Todennäköinen syy: z-index tai DOM-järjestys lasketaan istumapaikan tai kortin sijainnin mukaan eikä lyöntijärjestyksen, tai heitetyn kortin sijoitus (lyöjän puoli) vaikuttaa pinojärjestykseen. Korjaa niin, että pinojärjestys on aina lyöntijärjestys kaikilla istumapaikoilla (oma, vasen, vastapäätä, oikea) ja kaikilla pelaajamäärillä, web ja iOS. Lisää testi: neljä lyöntiä eri paikoilta, z-järjestys vastaa lyöntijärjestystä, myös animaation aikana ja sen jälkeen.
   - **26.10. 08:37 VALMIS (web+iOS, ae2f669):** web: lennon kohde luettiin `before`-kuvasta (kortti vielä kädessä); nyt tikin kopioilla `z` = sija tikissä. iOS 9ae602c: käden (`hand:`) ja pinon (`card:`) ankkurit erotettu. Testit trickflights.test.ts, trickplay.test.tsx, CardFlightsTests. Kuvasarja todentamatta → todennusagentti käynnissä (DEV-skenaario).
 
