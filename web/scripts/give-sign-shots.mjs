@@ -1,0 +1,81 @@
+/* global window, document -- page.evaluate-koodi ajetaan selaimessa */
+// Risti-seiskan antamisen merkin kuvakaappaukset (antaja / vastaanottaja / sivullinen) oikeassa Chromiumissa.
+//   node web/scripts/give-sign-shots.mjs [leveys x korkeus ...]   (oletus: 1280x800 375x667)
+// Ympäristö: BASE (oletus http://localhost:5791, vite; palvelin KP_DEV_CHECKS ei tarvita), OUT (oletus /tmp/kpgive/shots),
+// REDUCE=1 (prefers-reduced-motion: reduce), PW (playwright-core-polku), CHROME (selaimen binääri).
+// Ihminen pelaa ensimmäisen laillisen kortin ja pyytää (ask), kun ei voi pelata; kuva otetaan, kun kyseisen roolin merkki ilmestyy.
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PW ?? '/private/tmp/kpw/node_modules/playwright-core');
+const sizes = (process.argv.length > 2 ? process.argv.slice(2) : ['1280x800', '375x667']).map((s) => s.split('x').map(Number));
+const out = process.env.OUT ?? '/tmp/kpgive/shots';
+fs.mkdirSync(out, { recursive: true });
+const chrome = process.env.CHROME ?? `${process.env.HOME}/Library/Caches/ms-playwright/chromium-1243/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`;
+const browser = await chromium.launch({ executablePath: chrome, headless: true });
+const fails = [];
+// [rooli, paikkoja]
+const CASES = [['giver', 3], ['receiver', 3], ['other', 4]];
+
+for (const [W, H] of sizes) {
+  for (const [role, seats] of CASES) {
+    const tag = `${role}-${W}x${H}${process.env.REDUCE ? '-reduce' : ''}`;
+    const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, ...(process.env.REDUCE ? { reducedMotion: 'reduce' } : {}) });
+    const page = await ctx.newPage();
+    await page.goto(`${process.env.BASE ?? 'http://localhost:5791'}/`);
+    await page.waitForFunction(() => window.__kp);
+    await page.evaluate(async () => { await window.__kp.signInAsGuest('Kuvaaja', 'napoleon'); });
+    await page.waitForFunction(() => window.__kp.getState().connection === 'connected' && window.__kp.getState().games.length > 0);
+    await page.evaluate(async (n) => window.__kp.createTable({ gameType: 'ristiseiska', variantConfig: { cannotPlay: 'prevGives' }, seats: n, visibility: 'public', turnTimeoutSec: 0, fillWithBots: true }), seats);
+    await page.waitForSelector('[data-testid="sevens-board"]', { timeout: 15000 });
+    let shot = false;
+    for (let i = 0; i < 1500 && !shot; i++) {
+      const r = await page.evaluate((want) => {
+        const el = document.querySelector('[data-testid="give-sign"]');
+        if (el && el.getAttribute('data-role') === want) return 'shot';
+        const st = window.__kp.getState(); const s = st.sessions[st.currentTable];
+        if (s?.view?.phase === 'finished') return 'finished';
+        if (!s?.view || s.queue.current !== null || s.queue.inbox.length > 0 || document.querySelector('.flying-card')) return 'wait';
+        if (!s.turn?.activeSeats?.includes(s.mySeat)) return 'wait';
+        if (want === 'giver' && el) return 'wait';
+        const m = s.view.legalMoves.find((x) => (x.move ?? x).type === 'play') ?? s.view.legalMoves.find((x) => (x.move ?? x).type === 'ask') ?? s.view.legalMoves[0];
+        if (!m) return 'wait';
+        // antajana: ei anneta (merkki odottaa), mutta give-siirtoja ei lähetetä
+        if ((m.move ?? m).type === 'give') return 'wait';
+        window.__kp.sendMove(m, st.currentTable);
+        return 'sent';
+      }, role).catch(() => 'wait');
+      if (r === 'finished') {
+        await page.evaluate(async (n) => window.__kp.createTable({ gameType: 'ristiseiska', variantConfig: { cannotPlay: 'prevGives' }, seats: n, visibility: 'public', turnTimeoutSec: 0, fillWithBots: true }), seats);
+        await page.waitForTimeout(800);
+      } else if (r === 'shot') {
+        await page.waitForTimeout(role === 'giver' ? 1300 : 350);
+        const still = await page.evaluate((want) => document.querySelector('[data-testid="give-sign"]')?.getAttribute('data-role') === want, role);
+        await page.screenshot({ path: `${out}/${tag}.png` });
+        const info = await page.evaluate(() => ({
+          hand: !!document.querySelector('[data-testid="give-hand"]'),
+          arrow: !!document.querySelector('[data-testid="give-arrow"]'),
+          glow: !!document.querySelector('.hand[data-give]'),
+          hint: document.querySelector('[data-testid="give-hint"]')?.textContent ?? null,
+          overflowX: document.documentElement.scrollWidth > window.innerWidth,
+        }));
+        console.log(tag, 'kuva', still ? '' : '(merkki ehti kadota ennen kuvaa)', JSON.stringify(info));
+        if (info.overflowX) fails.push(`${tag}: vaakaylivuoto`);
+        if (!info.arrow) fails.push(`${tag}: nuoli puuttuu`);
+        if (role === 'giver' && !info.glow) fails.push(`${tag}: korostus puuttuu`);
+        if (role !== 'giver' && W > 400 && !info.hand) fails.push(`${tag}: käsi puuttuu`);
+        if (W <= 400 && info.hand) fails.push(`${tag}: käsi näkyy kapealla`);
+        shot = true;
+      } else await page.waitForTimeout(r === 'sent' ? 150 : 100);
+    }
+    if (!shot) fails.push(`${tag}: merkkiä ei ilmestynyt`);
+    await ctx.close();
+  }
+}
+await browser.close();
+if (fails.length > 0) {
+  console.error('EPÄONNISTUI:\n' + fails.join('\n'));
+  process.exit(1);
+}
+console.log('kaikki väittämät ok, kuvat', out);

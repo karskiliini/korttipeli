@@ -264,6 +264,12 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
 ### Risti-seiska: kortin antamisen merkki (käyttäjä 26.10.)
 - Kun pelaajan pitää antaa kortti, vastustajan puolelta pöydän reunalta ojentuu käsi, joka heiluu kohti antajan kortteja. Kortit korostuvat ja yläpuolelle tulee ohjeteksti. Annettu kortti lentää vastaanottajalle, ja käsi vetäytyy. Reduce Motion: käsi on paikallaan ilman heilumista.
 - Lisäksi kaareva nuoli osoittaa antajan pelattujen korttien päältä sen pelaajan suuntaan, jolle kortti annetaan (käyttäjä 26.10., "kenties"). Nuoli piirtyy animoidusti ja häviää kortin annettua.
+- **Toteutus (web `web/src/components/GiveSign.tsx`, `web/src/game/giveSign.ts`; iOS `GiveSign.swift`).** Merkki näkyy antopelissä niin kauan kuin kortin pyytäjä odottaa (`pendingFor` asetettu) ja katoaa, kun anto on käsitelty (jonon näyttämä näkymä), jolloin korttilento hoitaa loppuliikkeen. Antaja on pyytäjää edeltävä pelaaja. Ottopelissä (satunnainen otto) ei ole odotusvaihetta, joten merkkiä ei näytetä.
+  - Kaareva nuoli: kultainen, lähtee antajan paikalta pöydän keskustaa kohti ja kaartuu vastaanottajan paikkaa kohti (kärki päässä). Piirtyy ~1,1 s, kärki ilmestyy viimeisenä.
+  - Käsi: yksinkertainen SVG/SwiftUI-käsi (avoin kämmen, hiha) vastaanottajan puolella, kierretty osoittamaan antajaa kohti, heiluu hitaasti (~1,3 s).
+  - Antajalle (jos voi antaa): omat kortit nousevat kevyesti ja saavat kultaisen kehyksen ja sykkivän hehkun; käden yläpuolella ohjeteksti "Anna kortti – valitse käsistäsi kortti, jonka annat {nimi}" (en: "Give a card – choose a card ..."). Muille selite "{antaja} miettii, minkä kortin antaa sinulle / pelaajalle {nimi}". Valinta tehdään kuten muussakin siirrossa (napautus).
+  - Vähennetty liike (järjestelmäasetus tai `prefers-reduced-motion`): nuoli ja käsi ilmestyvät paikalleen ilman piirtoa ja heilumista, korostus on staattinen (ei sykettä).
+  - Kapea näyttö (leveys <= 400 px/pt, esim. iPhone SE): käsi jätetään pois, jäljelle jäävät nuoli, korostus ja ohjeteksti.
 
 - (Tarkennus 26.10.) Tikin ratkaiseva viimeinen kortti lentää aina ensin pöytään kuten muutkin tikin kortit. Tikin keruu (viive, kääntö, liuku ottopakkaan) alkaa vasta, kun se on laskeutunut. Ei oikotietä kädestä ottopakkaan, vaikka lyöjä itse ottaa tikin.
 

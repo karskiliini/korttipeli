@@ -67,6 +67,7 @@
 
 ## Antamisen merkki (käyttäjä 26.10.)
 - Kun pelaajan pitää antaa kortti pois (antopeli), vastustajan puolelta ojentuu käsi, joka heiluu kohti antajan kortteja merkkinä siitä, että tähän pitää asettaa kortti. Antajan kortit korostuvat ja ohjeteksti näkyy. Vähennetyssä liikkeessä käsi on paikallaan.
+- Lisäksi kaareva, piirtyvä nuoli lähtee antajan paikalta vastaanottajan suuntaan (selkeyttää suunnan 3+ pelaajan pöydässä) ja häviää, kun kortti on annettu. Merkki näkyy vain antopelissä, kun kortin pyytäjä odottaa. Vähennetyssä liikkeessä nuoli ja käsi ovat paikallaan ilman piirtoa/heilumista; kapealla näytöllä (<= 400) vain nuoli, korostus ja ohjeteksti. Ohjeteksti: "Anna kortti – valitse käsistäsi kortti, jonka annat {nimi}". Tarkempi kuvaus SPEC §10.
 
 
 ## Pakat ovat itsenäisiä, selvä asettelu (käyttäjä 26.10.)

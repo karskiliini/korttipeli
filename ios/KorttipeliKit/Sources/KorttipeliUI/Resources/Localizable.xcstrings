@@ -11158,6 +11158,54 @@
         }
       }
     },
+    "Anna kortti – valitse käsistäsi kortti, jonka annat %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give a card – choose a card from your hand to give to %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anna kortti – valitse käsistäsi kortti, jonka annat %@"
+          }
+        }
+      }
+    },
+    "%@ miettii, minkä kortin antaa sinulle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is thinking which card to give you"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ miettii, minkä kortin antaa sinulle"
+          }
+        }
+      }
+    },
+    "%@ miettii, minkä kortin antaa pelaajalle %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is thinking which card to give %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ miettii, minkä kortin antaa pelaajalle %@"
+          }
+        }
+      }
+    },
     "Valitse ässän arvo": {
       "localizations": {
         "en": {

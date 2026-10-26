@@ -212,6 +212,10 @@ struct TableView: View {
             return d
         }
     }
+    /// Risti-seiska, antopeli: antamisen merkki näytetystä näkymästä (nil, kun kenenkään ei tarvitse antaa korttia).
+    private var giveSign: GiveSign? { GiveSignLogic.sign(base: base, mySeat: mySeat) }
+    /// Antajan omat kortit korostuvat vain, kun hän voi antaa.
+    private var giveHighlight: Bool { giveSign?.role == .giver && canAct }
     private func seatName(_ i: Int) -> String { seats.first { $0.index == i }?.name ?? String(localized: "Paikka \(i + 1)", bundle: .module) }
 
     var body: some View {
@@ -220,6 +224,9 @@ struct TableView: View {
             felt.frame(minHeight: 230)
             if session.table?.status == .waiting { waitingControls }
             moveBar
+            if let gs = giveSign {
+                GiveHintView(text: GiveSignLogic.hint(gs, name: seatName), role: gs.role)
+            }
             handView
             panel
         }
@@ -755,6 +762,14 @@ struct TableView: View {
                             .zIndex(2)
                     }
                 }
+                if let gs = giveSign, let gSlot = order.firstIndex(of: gs.giver), let rSlot = order.firstIndex(of: gs.receiver) {
+                    GiveOverlayView(sign: gs,
+                                    giverPos: TableLayout.position(slot: gSlot, count: n, in: size, seatSize: seatBox),
+                                    receiverPos: TableLayout.position(slot: rSlot, count: n, in: size, seatSize: seatBox),
+                                    table: size, compact: GiveSignLogic.isCompact(width: containerWidth), reduceMotion: reduceMotion)
+                        .id("give-\(gs.giver)-\(gs.receiver)")
+                        .zIndex(3)
+                }
                 if let r = rejection, let p = r.player, let slot = order.firstIndex(of: p) {
                     // Yrittäjän paikan viereen (kohti pöydän pystykeskilinjaa), jottei kortti peitä avataria eikä ottopakan paljastusta keskellä.
                     let pos = TableLayout.position(slot: slot, count: n, in: size, seatSize: seatBox)
@@ -1131,6 +1146,7 @@ struct TableView: View {
                         CardFaceView(card: card, width: cw, finnishIndex: finnishIndex,
                                      dimmed: dimUnplayable && MoveSelection.isDimmed(card, moves: moves, myTurn: myTurn))
                             .cardMatch(id: pair.0, in: cardNS)
+                            .modifier(GiveCardGlow(active: giveHighlight, cornerRadius: cw * 0.1, reduceMotion: reduceMotion))
                             .overlay {
                                 // Liukuvalinnan korostus: kehys (näkyy myös ilman liikettä; Reduce Motion ei vaikuta kehykseen).
                                 if swiping {
@@ -1138,7 +1154,7 @@ struct TableView: View {
                                 }
                             }
                             .rotationEffect(.degrees(a), anchor: .bottom)
-                            .offset(x: x, y: (isSel ? 0 : 16) + CGFloat(abs(a)) * 0.35 - (dragged ? 8 : 0))
+                            .offset(x: x, y: (isSel ? 0 : (giveHighlight ? 7 : 16)) + CGFloat(abs(a)) * 0.35 - (dragged ? 8 : 0))
                             .shadow(color: .black.opacity(dragged ? 0.4 : 0), radius: dragged ? 6 : 0)
                             .flightAnchor("hand:\(card.code)")
                             .opacity(hiddenHand.contains(card) ? 0 : 1)
