@@ -186,6 +186,10 @@ select { max-width: 100%; }
      ylä- ja alapaikan avatarille, joten huopa kasvaa sisällön mukana eivätkä pinot tai otsikot mene päällekkäin. */
   .felt[data-seats='2'], .felt[data-seats='4'] { display: flex; flex-direction: column; justify-content: center; }
   .felt[data-seats='2'] .felt-content, .felt[data-seats='4'] .felt-content { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0 20%; padding: 124px 0; }
+  .felt[data-seats='4'] .felt-content { padding-top: 156px; }
+  .felt[data-seats='2']:has(.seat-infos) .felt-content { padding-top: 156px; }
+  /* Sivupaikkojen pisteet ja haalaukset pinoon, ettei rivi ylitä huovan ja näytön reunaa (englanniksi ylivuoto). */
+  .felt[data-seats='4'] .seat[data-slot='1'] .seat-infos, .felt[data-seats='4'] .seat[data-slot='3'] .seat-infos { flex-direction: column; align-items: center; }
   .felt[data-seats='2'] .felt-content { margin: 0 12%; }
   .felt[data-seats='2'] .felt-center, .felt[data-seats='4'] .felt-center { position: static; inset: auto; width: 100%; }
   /* Yläpaikan avatar ulottuu felt-reunan yli ja kupla sen päälle: tilaa, ettei table-bodyn overflow leikkaa. */
@@ -203,7 +207,9 @@ select { max-width: 100%; }
 @media (max-width: 900px) and (max-height: 760px) {
   .stage { padding-top: 34px; padding-bottom: 6px; }
   .felt { margin: 6px 6px; min-height: 380px; }
-  .felt[data-seats='2'] .felt-content, .felt[data-seats='4'] .felt-content { padding: 78px 0; gap: 4px; }
+  .felt[data-seats='2'] .felt-content, .felt[data-seats='4'] .felt-content { padding: 84px 0 120px; gap: 4px; }
+  .felt[data-seats='2']:has(.seat-infos) .felt-content { padding-top: 150px; }
+  .felt[data-seats='4'] .felt-content { padding-top: 150px; }
   .topbar { padding: 4px 12px; gap: 4px 12px; }
 }
 @media (min-width: 601px) {
