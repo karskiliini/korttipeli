@@ -19,12 +19,19 @@ extension View {
 }
 
 enum FlightAnchors {
+    /// Kortin tarkka ankkuri: käden kortti (`hand:`) ja pinon kortti (`card:`) ovat eri avaruuksissa, koska sama kortti on
+    /// lyönnin aikana samaan aikaan kädessä (lähtö) ja pinossa (kohde); yhteinen avain veisi lyönnin takaisin käteen (26.10.).
+    static func cardKey(_ card: Card, fallback: FlightEndpoint) -> String {
+        if case .seat = fallback { return "hand:\(card.code)" }
+        return "card:\(card.code)"
+    }
+
     static func key(_ e: FlightEndpoint, mySeat: Int?) -> [String] {
         switch e {
         case .seat(let i): return i == mySeat ? ["hand", "seat:\(i)", "center"] : ["seat:\(i)", "center"]
         case .seatAvatar(let i), .seatShow(let i): return ["seat:\(i)", "center"]
         case .pile(let id): return ["pile:\(id)", "center"]
-        case .card(let card, let fallback): return ["card:\(card.code)"] + key(fallback, mySeat: mySeat)
+        case .card(let card, let fallback): return [cardKey(card, fallback: fallback)] + key(fallback, mySeat: mySeat)
         case .center, .offTable: return ["center"]
         }
     }
@@ -74,7 +81,7 @@ final class FlightRects {
 
     /// Kohde. Kortin ankkuri kelpaa vain, kun kortti on näkymässä (muuten vanhentunut paikka veisi väärään kohtaan).
     func target(_ k: String) -> CGRect? {
-        if k.hasPrefix("card:"), !present.contains(k) { return nil }
+        if k.hasPrefix("card:") || k.hasPrefix("hand:"), !present.contains(k) { return nil }
         return cur[k]
     }
 }
@@ -141,7 +148,7 @@ struct FlightOverlay: View {
 
     /// Lennon loppukoko = kohdekortin todellinen leveys (luovutus pinon korttiin saumattomasti, animaatiojono.md 3.4).
     private func endWidth(_ f: CardFlight) -> CGFloat? {
-        guard f.endScale == nil, !f.emphasis, case .card(let card, _) = f.to, let r = rects.target("card:\(card.code)") else { return nil }
+        guard f.endScale == nil, !f.emphasis, case .card(let card, let fb) = f.to, let r = rects.target(FlightAnchors.cardKey(card, fallback: fb)) else { return nil }
         return r.width
     }
 
