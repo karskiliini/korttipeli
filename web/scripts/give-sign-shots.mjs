@@ -50,9 +50,16 @@ for (const [W, H] of sizes) {
         await page.evaluate(async (n) => window.__kp.createTable({ gameType: 'ristiseiska', variantConfig: { cannotPlay: 'prevGives' }, seats: n, visibility: 'public', turnTimeoutSec: 0, fillWithBots: true }), seats);
         await page.waitForTimeout(800);
       } else if (r === 'shot') {
-        await page.waitForTimeout(role === 'giver' ? 1300 : 350);
-        const still = await page.evaluate((want) => document.querySelector('[data-testid="give-sign"]')?.getAttribute('data-role') === want, role);
-        await page.screenshot({ path: `${out}/${tag}.png` });
+        // Kuva otetaan mahdollisimman myöhään (nuoli ehtii piirtyä), mutta ennen kuin botti ehtii antaa: viimeinen kehys, jossa merkki vielä näkyy.
+        const settle = Number(process.env.SETTLE ?? 1300);
+        let last = await page.screenshot();
+        let still = true;
+        for (let t = 0; t < settle && still; t += 250) {
+          await page.waitForTimeout(250);
+          still = await page.evaluate((want) => document.querySelector('[data-testid="give-sign"]')?.getAttribute('data-role') === want, role);
+          if (still) last = await page.screenshot();
+        }
+        fs.writeFileSync(`${out}/${tag}.png`, last);
         const info = await page.evaluate(() => ({
           hand: !!document.querySelector('[data-testid="give-hand"]'),
           arrow: !!document.querySelector('[data-testid="give-arrow"]'),
@@ -60,7 +67,7 @@ for (const [W, H] of sizes) {
           hint: document.querySelector('[data-testid="give-hint"]')?.textContent ?? null,
           overflowX: document.documentElement.scrollWidth > window.innerWidth,
         }));
-        console.log(tag, 'kuva', still ? '' : '(merkki ehti kadota ennen kuvaa)', JSON.stringify(info));
+        console.log(tag, 'kuva', '', JSON.stringify(info));
         if (info.overflowX) fails.push(`${tag}: vaakaylivuoto`);
         if (!info.arrow) fails.push(`${tag}: nuoli puuttuu`);
         if (role === 'giver' && !info.glow) fails.push(`${tag}: korostus puuttuu`);

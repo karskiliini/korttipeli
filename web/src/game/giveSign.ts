@@ -57,7 +57,7 @@ export function giveGeometry(giver: { left: number; top: number }, receiver: { l
   const g: Pt = { x: (giver.left * w) / 100, y: (giver.top * h) / 100 };
   const r: Pt = { x: (receiver.left * w) / 100, y: (receiver.top * h) / 100 };
   const c: Pt = { x: w / 2, y: h / 2 };
-  const start = lerp(g, c, 0.3);
+  const start = lerp(g, c, 0.4);
   const end = lerp(r, c, 0.32);
   const dx = end.x - start.x;
   const dy = end.y - start.y;

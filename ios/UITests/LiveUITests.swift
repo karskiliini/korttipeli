@@ -83,6 +83,34 @@ final class LiveUITests: XCTestCase {
         }
     }
 
+    /// Risti-seiskan antamisen merkin kuvat: pelaa vuorot (käsikortti + siirtopainike) ja ottaa kuvan, kun ohjeteksti
+    /// ("Anna kortti" = antaja, "antaa sinulle" = vastaanottaja, muuten sivullinen) ilmestyy; max 2 kuvaa per rooli.
+    /// Käyttö: KP_LIVE=1 KP_SERVER=ws://localhost:8710 KP_SHOT_PREFIX=give-17 (valinnainen KP_REDUCE_MOTION=1, KP_DEMO=ristiseiska::3).
+    func testGiveSignTour() {
+        let env = ProcessInfo.processInfo.environment
+        let prefix = env["KP_SHOT_PREFIX"] ?? "give"
+        launch(env["KP_DEMO"] ?? "ristiseiska::3", lang: env["KP_LANG"] ?? "fi")
+        wait(5)
+        var counts: [String: Int] = [:]
+        let end = Date().addingTimeInterval(Double(env["KP_GIVE_SECONDS"] ?? "150") ?? 150)
+        while Date() < end {
+            func has(_ frag: String) -> Bool { app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", frag)).firstMatch.exists }
+            let role = has("Anna kortti") ? "giver" : (has("antaa sinulle") ? "receiver" : (has("miettii, minkä kortin antaa pelaajalle") ? "other" : nil))
+            if let role, counts[role, default: 0] < 2 {
+                wait(1.6)
+                shot("\(prefix)-\(role)-\(counts[role, default: 0])"); counts[role, default: 0] += 1
+                if counts["giver"] ?? 0 >= 2, counts["receiver"] ?? 0 >= 2, counts["other"] ?? 0 >= 2 { break }
+                continue
+            }
+            if role == nil, app.staticTexts["Sinun vuorosi"].exists {
+                let hand = handCards()
+                for c in hand { c.tap(); wait(0.3); if let b = moveButtons().first { b.tap(); break }; c.tap() }
+            }
+            wait(0.7)
+        }
+        print("KP_OUT give counts \(counts)")
+    }
+
     func wait(_ s: Double) { Thread.sleep(forTimeInterval: s) }
 
     static let nonMove: Set<String> = ["Log and chat", "Options", "Lobby", "Valinnat", "Loki ja chat", "Back", "Takaisin"]

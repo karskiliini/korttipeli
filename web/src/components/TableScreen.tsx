@@ -885,7 +885,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
                     </span>
                   )}
                   {myTurn && buttons.length === 0 && (
-                    <span className="muted">{selectedCards.length + selectedTableCards.length > 0 ? t('table.noMoveForSelection') : hasCardMoves(moves) ? t('table.selectCards') : ''}</span>
+                    <span className="muted">{selectedCards.length + selectedTableCards.length > 0 ? t('table.noMoveForSelection') : hasCardMoves(moves) && !giveSign ? t('table.selectCards') : ''}</span>
                   )}
                   {!myTurn && !finished && !waiting && <span className="muted">{t('table.waitingOther')}</span>}
                   {myTurn && buttons.length === 0 && selectedCards.length > 1 && <button type="button" onClick={() => help.explain(selectedCards)}>{t('table.whyNot')}</button>}

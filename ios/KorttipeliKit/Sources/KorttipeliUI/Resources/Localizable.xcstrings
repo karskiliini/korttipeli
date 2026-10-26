@@ -7180,6 +7180,23 @@
         }
       }
     },
+    "eng.ristiseiska.status.pending.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{from} antaa kortin pelaajalle {to}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{from} gives a card to {to}"
+          }
+        }
+      }
+    },
     "eng.ristiseiska.status.pending": {
       "extractionState": "manual",
       "localizations": {
@@ -7193,6 +7210,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seat {from} gives a card to seat {to}"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.status.pending.ace.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{from} antaa kortin pelaajalle {to}. Ässä: {aceKey}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{from} gives a card to {to}. Ace: {aceKey}"
           }
         }
       }
@@ -7214,6 +7248,23 @@
         }
       }
     },
+    "eng.ristiseiska.status.start.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} aloittaa risti-seiskalla"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} starts with the seven of clubs"
+          }
+        }
+      }
+    },
     "eng.ristiseiska.status.start": {
       "extractionState": "manual",
       "localizations": {
@@ -7227,6 +7278,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seat {seat} starts with the seven of clubs"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.status.start.ace.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} aloittaa risti-seiskalla. Ässä: {aceKey}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} starts with the seven of clubs. Ace: {aceKey}"
           }
         }
       }
@@ -7248,6 +7316,23 @@
         }
       }
     },
+    "eng.ristiseiska.status.turn.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuorossa {seat}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} to play"
+          }
+        }
+      }
+    },
     "eng.ristiseiska.status.turn": {
       "extractionState": "manual",
       "localizations": {
@@ -7261,6 +7346,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seat {seat} to play"
+          }
+        }
+      }
+    },
+    "eng.ristiseiska.status.turn.ace.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuorossa {seat}. Ässä: {aceKey}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{seat} to play. Ace: {aceKey}"
           }
         }
       }

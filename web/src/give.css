@@ -27,3 +27,8 @@
 }
 /* Kapea näyttö (≤ 400 px): vain nuoli ja korostus, ei kättä */
 @media (max-width: 400px) { .give-hand { display: none; } .give-arrow-line { stroke-width: 4; } .give-hint { font-size: 0.85rem; } }
+/* Ohjerivi vie pystytilaa huovalta: pienennä Risti-seiskan pöytä samalla verran, ettei tilarivi jää oman paikan alle */
+.table-screen:has(.give-hint) { --felt-h: max(300px, calc(100vh - 248px - var(--card-hand) * 1.4)); }
+/* Tilarivi (nimet) pysyy luettavana: ylös oman avatarin yltä ja nuolen päälle */
+.table-screen:has(.give-hint) .felt-center { inset-block-end: 31%; }
+.table-screen:has(.give-hint) .status-line { position: relative; z-index: 6; background: #0d2a18f2; }

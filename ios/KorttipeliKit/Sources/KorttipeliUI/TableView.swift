@@ -897,7 +897,7 @@ struct TableView: View {
                     if sel.count > 1 {
                         Button { explain(sel) } label: { Text("Miksi ei?", bundle: .module) }.buttonStyle(.bordered).controlSize(.small)
                     }
-                } else if myTurn, none && shown.isEmpty && MoveSelection.hasCardMoves(moves) {
+                } else if myTurn, giveSign == nil, none && shown.isEmpty && MoveSelection.hasCardMoves(moves) {
                     Text("Valitse kortti tai kortteja.", bundle: .module).font(.caption).foregroundStyle(.secondary)
                 }
                 if shown.contains(where: { $0.move["ace"] != nil }) {
