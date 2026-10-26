@@ -63,3 +63,7 @@
   kompakteja (ei sarakkeita, jotka kasvavat).
 - Tämä on Risti-seiskan poikkeus yleisestä "kaikki pöydän kortit näkyvissä" -säännöstä (SPEC.md §10), koska jonon järjestys
   on yksiselitteinen.
+
+
+## Antamisen merkki (käyttäjä 26.10.)
+- Kun pelaajan pitää antaa kortti pois (antopeli), vastustajan puolelta ojentuu käsi, joka heiluu kohti antajan kortteja merkkinä siitä, että tähän pitää asettaa kortti. Antajan kortit korostuvat ja ohjeteksti näkyy. Vähennetyssä liikkeessä käsi on paikallaan.

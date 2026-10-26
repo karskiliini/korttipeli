@@ -259,3 +259,7 @@ Ei mitään rekisteröity. Vapaus on hetkellinen; varmista Traficomin palvelusta
 
 - (Tarkennus 22.10.) Kaatava yhdistelmä näkyy 2 sekuntia, ennen kuin se kootaan. Sen jälkeen pino liukuu kohti kaatopakan sijaintia, joka voi olla pöydän ulkopuolella. Paskahousussa neljän samanarvoisen kortin kohdalla nosto pakasta tapahtuu vasta, kun pelaaja on valinnut kaatamisen tai pitämisen.
 - Kaatoanimaatio, päätökset 22.10. klo 21:34: (1) Kaatava yhdistelmä on näkyvissä 2 s laskeutumisesta ennen kokoamista (`ANIM.burn.showMs` 1400; Reduce Motion lyhyempi). (2) Kaadettu pino liukuu aina kaatopakkaa kohti. Kaatopakalla on oma määritelty sijaintinsa, nykypäätöksen mukaan pöydän ulkopuolella (offscreen), ja suunta lasketaan kaatopakan sijainnista (ei kaatajasta eikä kiinteästi oikealle). (3) Paskahousun neljän samaan valinnassa (`fourOfKindChoice`) nosto pakasta tehdään vasta valinnan jälkeen: `play` ei nosta, `burnFour` tuottaa `burn` ja sen jälkeen `draw`, `keepFour` tuottaa `draw` (asetus `refillAfterFourChoice`, oletus päällä, vanhoissa peleissä pois). Ks. docs/kaatoanimaatiot.md.
+
+
+### Risti-seiska: kortin antamisen merkki (käyttäjä 26.10.)
+- Kun pelaajan pitää antaa kortti, vastustajan puolelta pöydän reunalta ojentuu käsi, joka heiluu kohti antajan kortteja. Kortit korostuvat ja yläpuolelle tulee ohjeteksti. Annettu kortti lentää vastaanottajalle, ja käsi vetäytyy. Reduce Motion: käsi on paikallaan ilman heilumista.
