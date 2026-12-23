@@ -241,7 +241,8 @@ struct TableView: View {
     private var giveHighlight: Bool { giveSign?.role == .giver && canAct }
     private func seatName(_ i: Int) -> String { seats.first { $0.index == i }?.name ?? String(localized: "Paikka \(i + 1)", bundle: .module) }
 
-    var body: some View {
+    // Näkymän muuntimet on jaettu osiin: yhtenä ketjuna CI:n Swift-kääntäjä ei ehdi tarkistaa tyyppejä.
+    private var layout: some View {
         VStack(spacing: 6) {
             statusLine
             if let t = tractor { TractorPanel(state: t, name: seatName) }
@@ -266,6 +267,10 @@ struct TableView: View {
         .environment(\.tablePick, tablePick)
         .environment(\.pileTaps, pileTaps)
         .environment(\.pileInspect, pileInspectControl)
+    }
+
+    private var trackedLayout: some View {
+        layout
         .onAppear {
             if let base { playLedger.observe(piles: base.piles) }
             if let cur = session.queue.current, timeline == nil { runStep(cur) } else { actions.startStepIfIdle() }
@@ -284,6 +289,10 @@ struct TableView: View {
         .onChange(of: session.seq) { _, _ in selected = []; selectedTable = []; previewIndex = nil; kittyPeek = false }
         .onChange(of: selected) { _, _ in previewIndex = nil }
         .onChange(of: hoverIndex) { _, _ in previewIndex = nil }
+    }
+
+    private var animatedLayout: some View {
+        trackedLayout
         .overlayPreferenceValue(FlightAnchorKey.self) { anchors in
             FlightOverlay(batches: flightBatches, anchors: anchors, mySeat: mySeat, finnishIndex: finnishIndex,
                           landingDegrees: { card, pileID in landingDegrees(card, pileID) }) { b, f in
@@ -339,6 +348,10 @@ struct TableView: View {
             }
             .allowsHitTesting(false)
         }
+    }
+
+    private var layoutWithResults: some View {
+        animatedLayout
         .onChange(of: session.result) { _, r in
             if let r {
                 dealSummaryTask?.cancel()
@@ -363,6 +376,10 @@ struct TableView: View {
         .overlay {
             if showDealSummary, session.result == nil, !dealHistory.isEmpty { dealSummaryOverlay }
         }
+    }
+
+    var body: some View {
+        layoutWithResults
         #if DEBUG
         .task {
             // Simulaattoritarkistus: `-kpDemoReactions` laukaisee voitto/häviö-reaktion kaikille paikoille 3 s välein.

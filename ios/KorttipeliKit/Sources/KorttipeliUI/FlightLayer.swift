@@ -419,7 +419,38 @@ struct CaptureChooserView: View {
 
     private func button(_ i: Int, _ opt: CaptureOption) -> some View {
         let on = preview == i
+        return buttonFace(opt, on: on)
+        .contentShape(Rectangle())
+        .onHover { inside in hover(i, inside) }
+        .onTapGesture {
+            #if os(macOS)
+            confirm(opt)
+            #else
+            if preview == i { confirm(opt) } else { preview = i }
+            #endif
+        }
+        .onLongPressGesture(minimumDuration: 0.3) { preview = i }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText(opt))
+        .accessibilityIdentifier("capture-option-\(i)")
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { confirm(opt) }
+    }
+
+    private func hover(_ i: Int, _ inside: Bool) {
+        if inside { preview = i } else if preview == i { preview = nil }
+    }
+
+    private func accessibilityText(_ opt: CaptureOption) -> String {
         let names = opt.take.map { EventLoc.current.cardName($0) }.joined(separator: ", ")
+        let label = String(localized: "Ota \(names)", bundle: .module)
+        return opt.mokki ? label + " · " + String(localized: "Mökki!", bundle: .module) : label
+    }
+
+    private func buttonFace(_ opt: CaptureOption, on: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        let fill: Color = on ? Color(hex: 0x1B6B3A) : Color.white.opacity(0.14)
+        let border: Color = on ? Color.yellow : Color.white.opacity(0.35)
         return HStack(spacing: 5) {
             Text(opt.groupLabel(finnish: finnishIndex)).font(.caption.bold()).foregroundStyle(.white).lineLimit(1)
             if opt.mokki {
@@ -430,22 +461,7 @@ struct CaptureChooserView: View {
             }
         }
         .padding(.horizontal, 7).padding(.vertical, 4)
-        .background(on ? Color(hex: 0x1B6B3A) : Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(on ? Color.yellow : Color.white.opacity(0.35), lineWidth: on ? 2 : 1))
-        .contentShape(Rectangle())
-        .onHover { inside in if inside { preview = i } else if preview == i { preview = nil } }
-        .onTapGesture {
-            #if os(macOS)
-            confirm(opt)
-            #else
-            if preview == i { confirm(opt) } else { preview = i }
-            #endif
-        }
-        .onLongPressGesture(minimumDuration: 0.3) { preview = i }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "Ota \(names)", bundle: .module) + (opt.mokki ? " · " + String(localized: "Mökki!", bundle: .module) : ""))
-        .accessibilityIdentifier("capture-option-\(i)")
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { confirm(opt) }
+        .background(fill, in: shape)
+        .overlay(shape.strokeBorder(border, lineWidth: on ? 2 : 1))
     }
 }
