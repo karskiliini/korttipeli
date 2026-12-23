@@ -35,7 +35,8 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - run: swift test
+      # swiftbuild kääntää Localizable.xcstrings-tiedostot; Xcode 26:n oletus vain kopioi ne, jolloin englannin tekstit puuttuvat.
+      - run: swift test --build-system swiftbuild
         working-directory: ios/KorttipeliKit
   docker:
     runs-on: ubuntu-latest
