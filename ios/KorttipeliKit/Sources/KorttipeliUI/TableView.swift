@@ -18,6 +18,8 @@ struct TableActions {
     var banSpectator: (_ userId: String) -> Void = { _ in }
     /// Yrittää laitonta siirtoa palvelimella: true = palvelin kertoi estävän säännön (hylkäysanimaatio; popup näytetään ulkopuolella).
     var explain: ([Card]) async -> Bool = { _ in false }
+    /// Lähettää kootun siirron, jota ei ehkä ole `legalMoves`-otoksessa (Tractor): true = palvelin hylkäsi sen säännön vuoksi.
+    var attempt: (JSONValue) async -> Bool = { _ in false }
     /// Animaatiojono: näkymä ilmoittaa, että vaihe `seq` on valmis (jono etenee ja käynnistää seuraavan).
     var finishStep: (_ seq: Int) -> Void = { _ in }
     /// Jono on levossa mutta inboxissa on vaiheita (näkymä avattiin myöhemmin): käynnistä seuraava.
@@ -112,6 +114,8 @@ struct TableView: View {
     /// Lyöntipakan viuhka: auki oleva pino (`open` false = sulkeutumassa).
     @State private var inspect: (pileID: String, open: Bool)?
     @State private var inspectTask: Task<Void, Never>?
+    /// Tractor: aloittaja katsoo hautaamiaan pohjakortteja.
+    @State private var kittyPeek = false
 
     /// Näytetty näkymä: käynnissä olevan vaiheen näkymä (kun sen aikajana on valmis), muuten viimeisin valmis vaihe (animaatiojono.md 3.3).
     private var shown: ClientView? {
@@ -131,11 +135,30 @@ struct TableView: View {
         guard let base, let s = mySeat, s < base.players.count else { return [] }
         // Lähtemättömät kortit pysyvät kädessä lentoonsa asti (kortit eivät katoa kädestä ennen lentoa).
         let departing = activeTimeline.map { FrameComposer.handDeparting(timeline: $0, mySeat: mySeat, t: frameT) } ?? []
+        if gameType == "tractor" {
+            // Kaksi pakkaa: lähtevä kortti säilyttää paikkansa edellisessä kädessä, vaikka samanlainen jäisi käteen.
+            let prev = session.queue.displayed?.view.base
+            return HandOrder.merged(next: base.players[s].handCards, departing: departing,
+                                    prev: prev.flatMap { s < $0.players.count ? $0.players[s].handCards : nil } ?? [])
+        }
         let cards = base.players[s].handCards + departing.filter { c in !base.players[s].handCards.contains(c) }
         if gameType == "ristiseiska" {
             return HandGroups.sorted(cards, suitOrder: groupDrag?.tentative ?? handSuitOrder, aceHigh: base.aceEnd == "high")
         }
         return HandOrder.sorted(cards, game: gameType, config: session.table?.variantConfig ?? [:])
+    }
+    private var isTractor: Bool { gameType == "tractor" }
+    private var tractor: TractorState? { isTractor ? TractorState(raw: shown?.raw) : nil }
+    /// Tikki pelaajittain; tikin keräyksen ajan edellinen tikki, kunnes kortit lähtevät.
+    private var tractorPlays: [TractorPlay] {
+        let prev = TractorState(raw: session.queue.displayed?.view.raw)?.trickPlays ?? []
+        return TractorTrick.displayed(prev: prev, next: tractor?.trickPlays ?? [], events: session.queue.current?.events ?? [],
+                                      timeline: activeTimeline, t: frameT)
+    }
+    /// Pohjakortit keskellä: jaon lopussa kaikille, muuten vain aloittajan pyynnöstä (muille palvelin ei lähetä kortteja).
+    private var tractorKitty: [Card] {
+        guard let s = tractor, s.stage == .handOver || kittyPeek, tractorPlays.isEmpty || kittyPeek else { return [] }
+        return base?.piles.first { $0.id == "kitty" }?.visibleCards ?? []
     }
     private var pileInspectEnabled: Bool { session.table?.pileInspect ?? pileInspectDefault }
     private var pileInspectControl: PileInspectControl {
@@ -221,13 +244,14 @@ struct TableView: View {
     var body: some View {
         VStack(spacing: 6) {
             statusLine
+            if let t = tractor { TractorPanel(state: t, name: seatName) }
             felt.frame(minHeight: 230)
             if session.table?.status == .waiting { waitingControls }
-            moveBar
+            if let t = tractor { tractorBar(t) } else { moveBar }
             if let gs = giveSign {
                 GiveHintView(text: GiveSignLogic.hint(gs, name: seatName), role: gs.role)
             }
-            handView
+            if isTractor { tractorHand } else { handView }
             panel
         }
         .padding(.horizontal, 8).padding(.bottom, 6)
@@ -257,7 +281,7 @@ struct TableView: View {
         }
         .onDisappear { stepTask?.cancel() }
         .environment(\.redKingReveal, redKingReveal)
-        .onChange(of: session.seq) { _, _ in selected = []; selectedTable = []; previewIndex = nil }
+        .onChange(of: session.seq) { _, _ in selected = []; selectedTable = []; previewIndex = nil; kittyPeek = false }
         .onChange(of: selected) { _, _ in previewIndex = nil }
         .onChange(of: hoverIndex) { _, _ in previewIndex = nil }
         .overlayPreferenceValue(FlightAnchorKey.self) { anchors in
@@ -301,6 +325,7 @@ struct TableView: View {
                     let r = anchors["center"].map { geo[$0] } ?? CGRect(origin: .zero, size: geo.size)
                     Text(notice.text)
                         .font(.callout.weight(.bold)).foregroundStyle(Color(hex: 0xFFD54F))
+                        .multilineTextAlignment(.center)
                         .padding(.horizontal, 14).padding(.vertical, 6)
                         .background(Color.black.opacity(0.75), in: Capsule())
                         .id(notice.n).transition(.opacity)
@@ -370,13 +395,13 @@ struct TableView: View {
         }
     }
 
-    private func showAceNotice(_ text: String, delay: Double) {
+    private func showAceNotice(_ text: String, delay: Double, seconds: Double = 2.6) {
         aceNoticeTask?.cancel()
         aceNoticeTask = Task {
             if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
             guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.2).unless(reduceMotion)) { aceNotice = ((aceNotice?.n ?? 0) + 1, text) }
-            try? await Task.sleep(for: .seconds(2.6))
+            try? await Task.sleep(for: .seconds(seconds))
             if !Task.isCancelled { withAnimation(.easeOut(duration: 0.3).unless(reduceMotion)) { aceNotice = nil } }
         }
     }
@@ -469,6 +494,7 @@ struct TableView: View {
         react(ReactionMapper.reactions(game: session.table?.gameType ?? next.game, events: fresh), delay: reduceMotion ? 0 : landed)
         if CaptureChoice.supports(game: next.game) { applyMokki(fresh, delay: reduceMotion ? 0 : landed) }
         if let t = SevensLogic.aceNoticeText(fresh, name: seatName) { showAceNotice(t, delay: landed) }
+        if next.game == "tractor", let t = TractorText.notice(fresh, name: seatName) { showAceNotice(t, delay: 0, seconds: 4) }
         if SweepLogic.hasSweep(fresh) { showSweep(delay: landed) }
         if CaptureChoice.supports(game: next.game) {
             let r = DealSummaryLogic.apply(events: fresh, to: dealHistory, showing: showDealSummary, mySeat: seat)
@@ -544,9 +570,7 @@ struct TableView: View {
         for hold in holds {
             holdCounter += 1
             let token = holdCounter, id = hold.pileID
-            var cards = heldPiles[id] ?? []
-            for c in hold.cards where !cards.contains(c) { cards.append(c) }
-            heldPiles[id] = cards
+            heldPiles[id] = CardMultiset.union(heldPiles[id] ?? [], hold.cards)
             heldTokens[id, default: []].insert(token)
             let byTime = Dictionary(grouping: hold.releases.keys, by: { hold.releases[$0] ?? 0 })
             Task {
@@ -710,7 +734,13 @@ struct TableView: View {
             let center = TableLayout.centerSize(table: size, seatBox: seatBox, seatCount: n)
             ZStack {
                 feltBackground(size)
-                centerArea(in: center)
+                Group {
+                    if isTractor, base != nil {
+                        TractorCenterView(plays: tractorPlays, kitty: tractorKitty, order: order, size: center, finnishIndex: finnishIndex)
+                    } else {
+                        centerArea(in: center)
+                    }
+                }
                     .frame(width: center.width, height: center.height)
                     .flightAnchor("center")
                     .position(x: size.width / 2, y: size.height / 2)
@@ -761,6 +791,12 @@ struct TableView: View {
                             .position(at)
                             .zIndex(2)
                     }
+                }
+                if isTractor, let kitty = base?.piles.first(where: { $0.id == "kitty" }) {
+                    // Huopa on soikea: kulma on aina vapaa.
+                    TractorKittyStack(pile: kitty, canPeek: tractor?.stage == .play && !kitty.visibleCards.isEmpty, peeking: $kittyPeek)
+                        .position(x: size.width - TrickPileLayout.size.width / 2 - 4, y: TrickPileLayout.size.height / 2 + 10)
+                        .zIndex(2)
                 }
                 if let gs = giveSign, let gSlot = order.firstIndex(of: gs.giver), let rSlot = order.firstIndex(of: gs.receiver) {
                     GiveOverlayView(sign: gs,
@@ -920,6 +956,68 @@ struct TableView: View {
         }
     }
 
+    /// Tractor: ilmoitukset, passi ja seuraava jako nappeina; hautauksessa ja pelissä yksi nappi lähettää valitut kortit.
+    private func tractorBar(_ s: TractorState) -> some View {
+        let sel = selectedCards
+        return VStack(spacing: 4) {
+            if canAct {
+                let shown = TractorMoves.buttons(stage: s.stage, selected: sel, moves: moves)
+                if shown.count > 6 {
+                    ScrollView(.vertical) { moveButtons(shown, none: sel.isEmpty) }.frame(height: 110)
+                } else if !shown.isEmpty {
+                    moveButtons(shown, none: sel.isEmpty)
+                }
+                if TractorMoves.moveType(stage: s.stage) != nil {
+                    let need = TractorMoves.requiredCount(s)
+                    HStack(spacing: 10) {
+                        Button { sendTractor(s, sel) } label: {
+                            Group {
+                                if s.stage == .bury { Text("Hautaa valitut (\(sel.count)/8)", bundle: .module) }
+                                else if let need { Text("Lyö valitut (\(sel.count)/\(need))", bundle: .module) }
+                                else { Text("Lyö valitut (\(sel.count))", bundle: .module) }
+                            }
+                            .monospacedDigit()
+                        }
+                        .buttonStyle(.borderedProminent).tint(Color(hex: 0x1B6B3A))
+                        .disabled(sel.isEmpty)
+                        .accessibilityIdentifier("tractorSend")
+                        if !sel.isEmpty {
+                            Button { selected = [] } label: { Text("Tyhjennä valinta", bundle: .module) }.buttonStyle(.bordered)
+                        }
+                    }
+                }
+            }
+            if let m = session.message { Text(m).font(.caption).foregroundStyle(.red) }
+        }
+    }
+
+    /// Palvelin ratkaisee laillisuuden: hylätty valinta jää valituksi, jotta sitä voi korjata.
+    private func sendTractor(_ s: TractorState, _ cards: [Card]) {
+        guard canAct, let move = TractorMoves.attempt(stage: s.stage, cards: cards, moves: moves) else { return }
+        Task { _ = await actions.attempt(move) }
+    }
+
+    @ViewBuilder
+    private var tractorHand: some View {
+        if !isSpectator, !hand.isEmpty {
+            let cards = hand
+            // Kortit ovat 16 pistettä kapeammassa tilassa kuin näkymä (reunukset).
+            let layout = TractorLayout.hand(count: cards.count, available: containerWidth - 24)
+            TractorHandView(hand: cards, selected: selected, hidden: arrivals.hiddenIndices(in: "hand", among: cards),
+                            playable: dimUnplayable && myTurn && MoveSelection.hasCardMoves(moves) ? MoveSelection.playableCards(moves) : nil,
+                            layout: layout, finnishIndex: finnishIndex,
+                            toggle: { i in selected.formSymmetricDifference([i]) },
+                            quickPlay: { i in
+                                // Kaksoisnapautus lyö vain yksittäisen kortin; useampi kortti lähetetään aina napista.
+                                guard canAct, let s = tractor, s.stage == .play, selected.subtracting([i]).isEmpty, i < cards.count,
+                                      let m = MoveSelection.quickMove(for: cards[i], in: moves) else { return }
+                                play(m)
+                            })
+                .flightAnchor("hand")
+                .onChange(of: cards) { old, new in selected = TractorMoves.remap(selected: selected, from: old, to: new) }
+        }
+    }
+
     private func fourChoiceButtons(_ four: (burn: LabeledMove, keep: LabeledMove)) -> some View {
         VStack(spacing: 6) {
             Text("Neljä samaa – kaadetaanko pino?", bundle: .module).font(.callout.weight(.semibold))
@@ -1021,7 +1119,7 @@ struct TableView: View {
     /// Heitetyn kortin lopullinen kiertymä pinossa (näytetyn pinon mukaan; 0, jos korttia ei vielä ole pinossa). Sama kiertymä kuin
     /// pinon kortilla, jotta lentokopion luovutus on saumaton.
     private func landingDegrees(_ card: Card, _ pileID: String) -> Double {
-        guard let raw = base?.piles.first(where: { $0.id == pileID }) else { return 0 }
+        guard !isTractor, let raw = base?.piles.first(where: { $0.id == pileID }) else { return 0 }
         let pile = displayedPile(raw)
         guard let i = pile.visibleCards.lastIndex(of: card) else { return 0 }
         // Sama järjestysnumero kuin PileStackView:n kasassa: pinon viimeinen kortti on numero `count - 1`.

@@ -80,6 +80,11 @@ export function snapshotRects(root: ParentNode): RectMap {
     m.set(DISCARD_ANCHOR, discard);
     if (!m.has('pile:removed')) m.set('pile:removed', discard);
   }
+  // Merkityt paikat (Tractorin tikki pelaajittain) ja pinon kortit uid:llä: kahden pakan samat kortit erottuvat toisistaan.
+  root.querySelectorAll('[data-spot]').forEach((el) => m.set(`spot:${el.getAttribute('data-spot')}`, rectOf(el)));
+  root.querySelectorAll('[data-pile] [data-uid]').forEach((el) => {
+    m.set(`uid:${el.closest('[data-pile]')?.getAttribute('data-pile')}:${el.getAttribute('data-uid')}`, rectOf(el));
+  });
   root.querySelectorAll('.hand [data-card]').forEach((el) => {
     const c = el.getAttribute('data-card');
     if (c) m.set(`card:${c}`, rectOf(el));
@@ -100,7 +105,7 @@ export function snapshotRects(root: ParentNode): RectMap {
 /** Mittaus ilman yksittäisten korttien paikkoja (`card:*`): pinojen, paikkojen ja keskustan paikat säilyvät. */
 export function withoutCardKeys(m: RectMap): RectMap {
   const out: RectMap = new Map();
-  for (const [k, v] of m) if (!k.startsWith('card:')) out.set(k, v);
+  for (const [k, v] of m) if (!k.startsWith('card:') && !k.startsWith('uid:')) out.set(k, v);
   return out;
 }
 
@@ -147,6 +152,14 @@ export function lookup(a: Anchor, mySeat: number | null, ...maps: RectMap[]): Re
     const center = lookup({ k: 'center' }, mySeat, ...maps);
     if (!seat || !center) return seat ?? center;
     return { ...seat, cx: seat.cx + (center.cx - seat.cx) * SEAT_SHOW_T, cy: seat.cy + (center.cy - seat.cy) * SEAT_SHOW_T };
+  }
+  if (a.k === 'card' && a.uid && a.fallback.k === 'pile') {
+    const own = first(`uid:${a.fallback.id}:${a.uid}`, maps);
+    if (own) return own;
+    const spot = a.spot ? first(`spot:${a.spot}`, maps) : null;
+    const ref = first('cardref', maps);
+    if (spot && ref) return { cx: spot.cx, cy: spot.cy, w: ref.w, h: ref.h };
+    return lookup(a.fallback, mySeat, ...maps);
   }
   if (a.k === 'card') {
     const exact = first(`card:${a.card}`, maps);

@@ -55,6 +55,7 @@ export const PILE_INSPECT_DEFAULTS: Readonly<Record<string, boolean>> = {
   ristikontra: true,
   ristiseiska: false,
   seiskanvaihto: false,
+  tractor: true,
 };
 
 export function pileInspectDefault(gameType: string): boolean {

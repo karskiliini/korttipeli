@@ -18,7 +18,8 @@ export type Anchor =
   /** Pöydän keskusta. */
   | { k: 'center' }
   /** Yksittäinen näkyvä kortti (kädessä tai pinossa); jos ei löydy, käytetään fallbackia. */
-  | { k: 'card'; card: string; fallback: Anchor; slot?: number }
+  /** `uid` (`koodi#n`) erottaa saman kortin kaksi kappaletta; `spot` = merkitty paikka (data-spot), jos kortti ei ole vielä näkyvissä. */
+  | { k: 'card'; card: string; fallback: Anchor; slot?: number; uid?: string; spot?: string }
   /** Lyöjän paikan ja pöydän keskustan välissä: lyödyt kortit näytetään tässä hetken suurempina (SPEC 22.10.). */
   | { k: 'seatShow'; seat: number }
   /** Pöydän ulkopuoli oikealla (huovan reunan yli, pinon korkeudella): kaatonipun liukukohde (kaatoanimaatiot.md 2). */
@@ -198,12 +199,12 @@ class Builder {
    * Lyönti: muun pelaajan kortti lentää yhtenä lentona lähteestä lyöjän paikan päälle (suurena, pysähdys) ja pinoon. `items` = kortit (null = selkäpuoli).
    * Oma lyönti lentää suoraan pinoon ilman suurennettua välikopiota.
    */
-  play(p: number, items: { card: string | null; from: Anchor }[], pile: string): void {
+  play(p: number, items: { card: string | null; from: Anchor; to?: Anchor }[], pile: string): void {
     const own = p === this.ctx.mySeat;
     if (own) {
       // Oma lyönti: vain yksi kortti kerrallaan näkyviin, suoraan kädestä pinoon (ei suurennettua kopiota paikan päälle; SPEC 22.10.).
       items.forEach((it, i) => {
-        this.addAt(it.card, it.from, this.land(it.card, pile), i * CARD_GAP, { duration: OWN_PLAY_MS });
+        this.addAt(it.card, it.from, it.to ?? this.land(it.card, pile), i * CARD_GAP, { duration: OWN_PLAY_MS });
       });
       this.inEvent += items.length;
       return;
@@ -213,7 +214,7 @@ class Builder {
     items.forEach((it, i) => {
       const off = { x: (i - (n - 1) / 2) * SHOW_SPREAD, y: 0 };
       const via = { at: show, offset: off, scale: SHOW_SCALE, inMs: SHOW_IN_MS, holdMs: SHOW_HOLD_MS };
-      this.addAt(it.card, it.from, this.land(it.card, pile), i * CARD_GAP, {
+      this.addAt(it.card, it.from, it.to ?? this.land(it.card, pile), i * CARD_GAP, {
         duration: SHOW_IN_MS + SHOW_HOLD_MS + SHOW_OUT_MS,
         via,
         ...(it.card ? { flip: true as const } : {}),
@@ -249,6 +250,27 @@ class Builder {
     }
     this.slots.delete(pile);
     this.landed.delete(pile);
+  }
+  /** Tractorin tikin kortit lyöntijärjestyksessä (edellinen näkymä + tämän erän lyönnit). */
+  tractorTrick: { card: string; uid: string; to: Anchor }[] = [];
+  /**
+   * Tractorin tikin keräys: sama kortti voi olla tikissä kahdesti, joten kopiot erotetaan uid:llä. Suuren tikin
+   * porrastus tiivistyy, jottei keräys veny.
+   */
+  collectTractor(to: Anchor): void {
+    const trick = this.tractorTrick;
+    const gap = Math.min(CARD_GAP, 600 / Math.max(1, trick.length));
+    const earlier = this.flights.slice();
+    trick.forEach((c, i) => {
+      const at = TRICK_PAUSE_MS + i * gap;
+      const landing = earlier.find((f) => f.to === c.to);
+      this.addAt(c.card, c.to, to, at, { flipToBack: true, z: i, ...(landing ? { latent: true as const } : {}) });
+      if (!landing) return;
+      landing.z = i;
+      const end = landing.delay + (landing.duration ?? CARD_FLIGHT_MS);
+      landing.linger = Math.max(0, this.eventStart + at - end);
+    });
+    this.tractorTrick = [];
   }
   /** Lähde omalle paikalle: itse kortti kädessä (tarkka sijainti), muille paikan avatar. */
   src(player: number, card: string | null): Anchor {
@@ -506,6 +528,48 @@ function ristikontraEvent(ev: GameEvent, b: Builder, ctx: FlightCtx): void {
   }
 }
 
+function tractorTrickCard(card: string, player: number | null, before: readonly { card: string }[]): { card: string; uid: string; to: Anchor } {
+  const uid = `${card}#${before.filter((x) => x.card === card).length}`;
+  return { card, uid, to: { k: 'card', card, fallback: pileAt('trick'), uid, ...(player === null ? {} : { spot: `trick-${player}` }) } };
+}
+
+function tractorEvent(ev: GameEvent, b: Builder, ctx: FlightCtx): void {
+  const p = int(ev.player);
+  const cards = cardList(ev);
+  switch (ev.type) {
+    case 'play': {
+      if (p === undefined) return;
+      const items = cards.map((c) => {
+        const target = tractorTrickCard(c, p, b.tractorTrick);
+        b.tractorTrick.push(target);
+        return { card: c, from: b.src(p, c), to: target.to };
+      });
+      b.play(p, items, 'trick');
+      return;
+    }
+    case 'trickWon': {
+      const pile = `won${int(ev.team) ?? (p ?? 0) % 2}`;
+      b.collectTractor(b.has(pile) ? pileAt(pile) : p !== undefined ? seatAt(p) : { k: 'center' });
+      return;
+    }
+    case 'kittyTaken': {
+      // Aloittaja itse saa kortit yksityisessä kittyCards-tapahtumassa.
+      if (p === undefined || p === ctx.mySeat) return;
+      const n = int(ev.count) ?? 8;
+      b.backs(n, pileAt('kitty'), seatAt(p));
+      b.credit(p, n - Math.min(n, MAX_BACKS));
+      return;
+    }
+    case 'kittyCards':
+      if (p !== undefined) for (const c of cards) b.add(c, pileAt('kitty'), seatAt(p), undefined, true);
+      return;
+    case 'bury':
+      if (p !== undefined) b.backs(int(ev.count) ?? 8, seatAt(p), pileAt('kitty'));
+      return;
+    default:
+  }
+}
+
 function ristiseiskaEvent(ev: GameEvent, b: Builder, covered: Set<string>): void {
   const p = int(ev.player);
   const cards = cardList(ev);
@@ -632,6 +696,7 @@ function raminaEvent(ev: GameEvent, b: Builder, ctx: FlightCtx): void {
  */
 export function deriveFlights(events: readonly GameEvent[], ctx: FlightCtx): Derived {
   const b = new Builder(ctx);
+  if (ctx.game === 'tractor') for (const c of ctx.prev?.piles.find((x) => x.id === 'trick')?.cards ?? []) b.tractorTrick.push(tractorTrickCard(c, null, b.tractorTrick));
   const pulses = new Set<number>();
   // Yksityinen kortti-ilmoitus (giveCard/takeCard) korvaa saman siirron julkisen version.
   const covered = new Set<string>();
@@ -649,6 +714,7 @@ export function deriveFlights(events: readonly GameEvent[], ctx: FlightCtx): Der
       case 'laistokasino': kasinoEvent(ev, b); break;
       case 'paskahousu': paskahousuEvent(ev, b, ctx); break;
       case 'ristikontra': ristikontraEvent(ev, b, ctx); break;
+      case 'tractor': tractorEvent(ev, b, ctx); break;
       case 'ristiseiska': ristiseiskaEvent(ev, b, covered); break;
       case 'seiskanvaihto': seiskanvaihtoEvent(ev, b, ctx); break;
       case 'marjapussi': marjapussiEvent(ev, b, ctx); break;

@@ -285,6 +285,8 @@ struct HiddenArrivals: Equatable, Sendable {
     var cards: [String: Set<Card>] = [:]
     /// Pinon tunniste -> vielä saapumatta olevien korttien määrä (myös selkäpuoliset).
     var pending: [String: Int] = [:]
+    /// Piilotettavien kappaleiden määrä kortteittain: kahdessa pakassa toinen samanlainen kortti voi jo olla perillä.
+    var copies: [String: [Card: Int]] = [:]
     /// Vastustajan paikka -> vielä saapumatta olevat kortit (viuhkan koko = käden koko - tämä).
     var pendingSeats: [Int: Int] = [:]
 
@@ -297,6 +299,19 @@ struct HiddenArrivals: Equatable, Sendable {
     /// Pinon piilotettujen korttien määrä (pinon näkyvistä korteista).
     func hiddenCount(in key: String, among visible: [Card]) -> Int {
         visible.filter { isHidden($0, in: key) }.count
+    }
+
+    /// Piilotettavien korttien paikat näkyvien korttien listassa: jokaisesta kortista viimeiset saapumattomat kappaleet.
+    func hiddenIndices(in key: String, among visible: [Card]) -> Set<Int> {
+        var left = copies[key] ?? [:]
+        guard !left.isEmpty else { return [] }
+        var out: Set<Int> = []
+        for i in visible.indices.reversed() {
+            guard let n = left[visible[i]], n > 0 else { continue }
+            left[visible[i]] = n - 1
+            out.insert(i)
+        }
+        return out
     }
 
     /// Pinon korttimäärä otsikossa: vielä lentämässä olevat kortit eivät ole laskeutuneet, joten ne eivät kuulu lukuun.
@@ -321,12 +336,16 @@ struct HiddenArrivals: Equatable, Sendable {
                 if let id = f.to.pileID {
                     if let card = f.card {
                         d.cards[id, default: []].insert(card)
+                        d.copies[id, default: [:]][card, default: 0] += 1
                         if id.hasPrefix("build-") { d.cards["build-*", default: []].insert(card) }
                     }
                     d.pending[id, default: 0] += 1
                 } else if case .seat(let s) = f.to {
                     if s == mySeat {
-                        if let card = f.card { d.cards["hand", default: []].insert(card) }
+                        if let card = f.card {
+                            d.cards["hand", default: []].insert(card)
+                            d.copies["hand", default: [:]][card, default: 0] += 1
+                        }
                     } else {
                         d.pendingSeats[s, default: 0] += 1
                     }

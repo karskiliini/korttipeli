@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { LabeledMove } from '@korttipeli/engine';
+import type { BaseMove, LabeledMove } from '@korttipeli/engine';
 import type { GameInfo, TableSummary } from '@korttipeli/protocol';
 import { useI18n } from '../i18n/react.ts';
 import { attemptMove, DIM_OFF_KEY, RULE_POPUPS_OFF_KEY } from '../game/ruleHints.ts';
@@ -32,6 +32,8 @@ export interface RuleHelpInput {
 export interface RuleHelp {
   /** Yrittää kortteja (laitonta siirtoa) palvelimella: hylkäysanimaatio + sääntö-popup (jos päällä). */
   explain: (cards: string[]) => void;
+  /** Pelaajan nimenomainen siirtoyritys: palvelin ratkaisee, ja hylkäyksen sääntö näytetään aina (myös popupit pois päältä). */
+  attempt: (move: BaseMove) => void;
   /** Viimeisin hylätty kortti ja juokseva numero (animaation uudelleenkäynnistykseen). */
   rejected: { card: string; n: number } | null;
   popupsOn: boolean;
@@ -74,6 +76,18 @@ export function useRuleHelp(input: RuleHelpInput): RuleHelp {
     },
     [app, off],
   );
+  const attempt = useCallback(
+    (move: BaseMove): void => {
+      const c = ctx.current;
+      if (!c || !c.myTurn) return;
+      const n = ++counter.current;
+      setNotice(null);
+      void app.tryMove(move, c.tableId).then((msg) => {
+        if (msg) setNotice({ n, msg, forced: true });
+      });
+    },
+    [app],
+  );
   const closeNotice = useCallback(() => setNotice(null), []);
   const disable = useCallback(() => {
     setOff(true);
@@ -97,6 +111,7 @@ export function useRuleHelp(input: RuleHelpInput): RuleHelp {
   };
   return {
     explain,
+    attempt,
     rejected,
     popupsOn: !off,
     dimOn: !dimOff,
@@ -111,7 +126,7 @@ export function useRuleHelp(input: RuleHelpInput): RuleHelp {
     ),
     overlays: (c) => (
       <>
-        {notice && !off && <RulePopup key={notice.n} notice={notice} onClose={closeNotice} onDisable={disable} />}
+        {notice && (!off || notice.forced) && <RulePopup key={notice.n} notice={notice} onClose={closeNotice} onDisable={disable} />}
         {drawer && <OptionsDrawer {...drawerProps} />}
         {guide && <RulesGuide gameId={c.gameId} game={c.game} table={c.table} gameName={c.gameName} onClose={() => setGuide(false)} />}
       </>

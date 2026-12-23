@@ -385,7 +385,9 @@ describe('selitys: satunnaispelit', () => {
             const active = game.activePlayers(state)[0];
             const hands = (state as unknown as { hands?: Card[][] }).hands;
             for (const m of attempts(game, state as never, active)) {
-              const legal = game.legalMoves(state, active).some((x) => canonicalJson(x) === canonicalJson(m));
+              const listed = game.legalMoves(state, active).some((x) => canonicalJson(x) === canonicalJson(m));
+              // Otoksen luetteleva peli (Tractor): laillinen on myös matchMoven hyväksymä siirto. Muilla peleillä vain lista.
+              const legal = listed || (game.matchMove?.(state, active, m) ?? null) !== null;
               const code = explainMove(game, state, active, m);
               expect(code === null, `${game.id}: ${canonicalJson(m)}`).toBe(legal);
               if (!code) continue;

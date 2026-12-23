@@ -147,3 +147,17 @@ struct LockedSeatsTests {
         #expect(game("paskahousu").lockedSeats(for: ["removeEightCards": .bool(true)]) == nil)
     }
 }
+
+@Suite("Jokerit (Tractor)")
+struct JokerCardTests {
+    @Test func jokersParseAndRoundTrip() throws {
+        let red = try #require(Card("XR")), black = try #require(Card("XB"))
+        #expect(red.isJoker && black.isJoker && !Card("KH")!.isJoker)
+        #expect(red.code == "XR" && black.code == "XB")
+        #expect(red.rank == 15 && black.rank == 14 && red != black)
+        #expect(red.isRed && !black.isRed)
+        #expect(red.finnishName == "punainen jokeri" && black.finnishName == "musta jokeri")
+        #expect(!red.rankLabel.isEmpty && !red.rankName.isEmpty && !red.symbolLabel.isEmpty)
+        #expect(Card("XH") == nil && Card("AX") == nil && Card("XRR") == nil)
+    }
+}

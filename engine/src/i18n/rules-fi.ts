@@ -112,6 +112,24 @@ export const ENG_RULES_FI = {
   'eng.rule.ramina.mustTrump': 'Maata ei ole: sinun on lyötävä valttia ({cardSuit}).',
   'eng.rule.ramina.mustOvertake': 'Ylimenopakko: lyö kortti, joka voittaa tikin, jos voit.',
 
+  // ---- Tractor ----
+  'eng.rule.tractor.declareFirst': 'Nyt ilmoitetaan valtti: ilmoita tai passaa.',
+  'eng.rule.tractor.buryFirst': 'Hautaa ensin 8 korttia pohjaan.',
+  'eng.rule.tractor.playPhase': 'Nyt pelataan tikkejä: lyö kortteja.',
+  'eng.rule.tractor.handOver': 'Jako on päättynyt: aloita seuraava jako.',
+  'eng.rule.tractor.declareCards': 'Valtti ilmoitetaan yhdellä tasoarvon kortilla ({levelRank}), kahdella samanlaisella tasoarvon kortilla tai kahdella samanvärisellä jokerilla.',
+  'eng.rule.tractor.needPair': 'Yksittäisen ilmoituksen ylittää vain pari.',
+  'eng.rule.tractor.needJokers': 'Parin ylittää vain jokeripari.',
+  'eng.rule.tractor.jokersFinal': 'Jokeriparia ei voi ylittää.',
+  'eng.rule.tractor.buryCount': 'Pohjaan haudataan täsmälleen {n} korttia.',
+  'eng.rule.tractor.leadOneSuit': 'Aloituksen kaikkien korttien on oltava samaa maata. Jokerit, tasoarvon kortit ja valttimaa ovat yhdessä yksi maa.',
+  'eng.rule.tractor.cardCount': 'Lyö yhtä monta korttia kuin aloittaja ({n}).',
+  'eng.rule.tractor.followSuit': 'Maan tunnustus: lyö aloitusmaata ({cardSuit}) niin pitkälle kuin sitä riittää.',
+  'eng.rule.tractor.followTrump': 'Tikki alkoi valtilla: lyö valttia niin pitkälle kuin sitä riittää. Myös jokerit ja tasoarvon kortit ovat valttia.',
+  'eng.rule.tractor.followPairs': 'Pareihin on vastattava saman maan pareilla. Lyö vähintään näin monta paria: {n}.',
+  'eng.rule.tractor.followTractor': 'Traktoriin on vastattava traktorilla. Peräkkäisiä pareja vähintään: {n}.',
+  'eng.rule.tractor.mustBeat': 'Yhdistelmä epäonnistui, ja sinun on voitettava lyöty osa samalla maalla.',
+
   // ---- Sääntöopas (yksi avain per peli; rivit erotettu rivinvaihdolla) ----
   'eng.guide.paskahousu':
     'Tavoite: päästä korteista eroon; viimeinen kortillinen on paskahousu.\n' +
@@ -166,4 +184,24 @@ export const ENG_RULES_FI = {
     'Pelaavat vaihtavat vuorollaan kortteja (enintään sallittu määrä), minkä jälkeen pelataan tikit.\n' +
     'Tikissä on tunnustettava maa; jos ei voi, on lyötävä valttia. Ylimenopakko asetuksen mukaan. Tikin voittaa korkein valtti tai korkein aloitusmaan kortti.\n' +
     'Ilman tikkiä jäänyt pelannut palaa: pisteet nollaan ja merkki pottiin. Voittaja saa potin.',
+  'eng.guide.tractor':
+    'Neljä pelaajaa, joukkueet paikat 1+3 ja 2+4. Kaksi pakkaa ja neljä jokeria, 108 korttia. Tavoite: nostaa oman joukkueen taso lopputason yli.\n' +
+    'Pistekortit: kuningas 10, kymppi 10, viitonen 5, yhteensä 200. Vain puolustajien pisteet lasketaan.\n' +
+    'Kummankin joukkueen taso alkaa aloitustasosta (oletus 2) ja nousee järjestyksessä 2, 3 … 10, J, Q, K, A. Jaon tasoarvo on pelinviejien taso.\n' +
+    'Jako: 25 korttia kullekin ja 8 korttia nurin pohjaan.\n' +
+    'Valtin ilmoitus: vuorollaan ilmoitetaan tai passataan. Yksi tasoarvon kortti tekee maastaan valtin. Sen ylittää kahden samanlaisen tasoarvon kortin pari, ja parin ylittää vain kahden samanvärisen jokerin pari, jolloin valttimaata ei ole. Ilmoitus jää voimaan, kun kolme muuta passaa.\n' +
+    'Jos kukaan ei ilmoita: ensimmäisessä jaossa jaetaan uudelleen. Myöhemmin pohjasta käännetään kortteja, ja ensimmäinen tasoarvon kortti määrää valtin. Jos sellaista ei ole, valtti on suurimman käännetyn kortin maa.\n' +
+    'Aloittaja: ensimmäisessä jaossa valtin ilmoittaja, jonka joukkue on pelinviejä. Myöhemmin pelinviejien säilyttäessä vuoronsa edellisen aloittajan pari, muuten edellisestä aloittajasta seuraava pelaaja.\n' +
+    'Pohja: aloittaja ottaa pohjan 8 korttia, hautaa mitkä tahansa 8 korttia ja aloittaa ensimmäisen tikin. Haudatut kortit näytetään muille vasta jaon jälkeen.\n' +
+    'Valtit ovat yksi maa, suurimmasta alkaen: punainen jokeri, musta jokeri, valttimaan tasoarvo, muiden maiden tasoarvot (keskenään yhtä suuria), valttimaan muut kortit A–2. Tasoarvon kortti ei kuulu painettuun maahansa. Ilman valttimaata valtteja ovat vain jokerit ja tasoarvon kortit.\n' +
+    'Aloitus: yksi kortti, pari (kaksi täysin samanlaista korttia) tai traktori (vähintään kaksi peräkkäistä paria samaa maata). Tasoarvo ohitetaan peräkkäisyydessä: tasolla 4 parit 3-3 ja 5-5 ovat traktori. Myös valttiässä, muun maan tasoarvo, valttimaan tasoarvo, musta jokeri ja punainen jokeri ovat tässä järjestyksessä peräkkäisiä.\n' +
+    'Yhdistelmä: saman maan yksittäisiä kortteja ja pareja kerralla, kun kukaan muu ei voi voittaa yhtäkään osaa samalla maalla. Jos jokin osa on voitettavissa, siitä lyödään vain pienin osa (yksittäiset ennen pareja), muut kortit palaavat käteen ja vastapuoli saa 10 pistettä jokaisesta palautetusta kortista. Vuorossa ensimmäisen, joka voi voittaa osan, on voitettava se.\n' +
+    'Seuraaminen: lyö yhtä monta korttia kuin aloittaja ja aloitettua maata niin pitkälle kuin riittää. Loput saavat olla mitä tahansa.\n' +
+    'Pariin, traktoriin ja yhdistelmän pareihin vastataan saman maan pareilla niin pitkälle kuin niitä on ja tarvitaan. Parien ei tarvitse olla peräkkäisiä, ellei asetus "Traktoriin vastattava traktorilla" ole päällä.\n' +
+    'Tikin voittaa suurin samanmuotoinen lyönti: suurin kortti, suurin pari tai suurin yhtä pitkä traktori aloitusmaassa, tai valteilla, jos lyöjältä puuttuu aloitusmaa. Irralliset parit eivät voita traktoria. Yhtä suurista voittaa ensin lyöty. Voittaja aloittaa seuraavan tikin.\n' +
+    'Yhdistelmän voi voittaa vain pelkillä valteilla, joissa on vähintään yhtä monta paria kuin aloituksessa. Näistä voittaa suurin pari, tai suurin kortti, jos aloituksessa ei ollut pareja.\n' +
+    'Viimeinen tikki: jos puolustajat voittavat sen, he saavat haudattujen korttien pisteet kerrottuna. Kerroin on 2 kertaa aloituksen korttimäärä: yksi kortti 2, pari 4, neljän kortin traktori 8.\n' +
+    'Jaon tulos puolustajien pisteistä: 0 = pelinviejät +3 tasoa, 5–35 = +2, 40–75 = +1. 80–115 = puolustajista tulee pelinviejiä, 120–155 = lisäksi +1 taso, 160–195 = +2, 200–235 = +3 ja siitä +1 jokaista 40 pistettä kohti.\n' +
+    'Ottelun voittaa joukkue, jonka taso nousee lopputason yli. Yhden jaon pelissä puolustajat voittavat 80 pisteellä.\n' +
+    'Asetus "Pakolliset tasot": tason nousu pysähtyy kymppiin, kuninkaaseen ja ässään.',
 } as const;

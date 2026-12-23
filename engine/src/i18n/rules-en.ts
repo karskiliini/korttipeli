@@ -112,6 +112,24 @@ export const ENG_RULES_EN: Readonly<Record<string, string>> = {
   'eng.rule.ramina.mustTrump': 'You have no card of the suit led: you must play trump ({cardSuit}).',
   'eng.rule.ramina.mustOvertake': 'Overtake rule: play a card that wins the trick if you can.',
 
+  // ---- Tractor ----
+  'eng.rule.tractor.declareFirst': 'Trumps are being declared: declare or pass.',
+  'eng.rule.tractor.buryFirst': 'First bury 8 cards in the kitty.',
+  'eng.rule.tractor.playPhase': 'Tricks are being played: play cards.',
+  'eng.rule.tractor.handOver': 'The deal is over: start the next deal.',
+  'eng.rule.tractor.declareCards': 'Trumps are declared with one card of the level rank ({levelRank}), two identical cards of the level rank, or two jokers of the same colour.',
+  'eng.rule.tractor.needPair': 'Only a pair overrides a single-card declaration.',
+  'eng.rule.tractor.needJokers': 'Only a pair of jokers overrides a pair.',
+  'eng.rule.tractor.jokersFinal': 'A pair of jokers cannot be overridden.',
+  'eng.rule.tractor.buryCount': 'Exactly {n} cards are buried in the kitty.',
+  'eng.rule.tractor.leadOneSuit': 'All cards led must be of the same suit. Jokers, level-rank cards and the trump suit together form one suit.',
+  'eng.rule.tractor.cardCount': 'Play as many cards as the leader ({n}).',
+  'eng.rule.tractor.followSuit': 'Follow suit: play the suit led ({cardSuit}) as far as you have it.',
+  'eng.rule.tractor.followTrump': 'Trumps were led: play trumps as far as you have them. Jokers and level-rank cards are trumps too.',
+  'eng.rule.tractor.followPairs': 'Pairs must be answered with pairs of the same suit. Play at least this many pairs: {n}.',
+  'eng.rule.tractor.followTractor': 'A tractor must be answered with a tractor. Consecutive pairs needed: {n}.',
+  'eng.rule.tractor.mustBeat': 'The throw failed, and you must beat the part that was played with the same suit.',
+
   // ---- Rules guide (one key per game; lines separated by a newline) ----
   'eng.guide.paskahousu':
     'Goal: get rid of your cards; the last player holding cards is the paskahousu (loser).\n' +
@@ -166,4 +184,24 @@ export const ENG_RULES_EN: Readonly<Record<string, string>> = {
     'Players exchange cards in turn (up to the allowed number), then the tricks are played.\n' +
     'You must follow suit; if you cannot, you must play trump. Overtake rule depending on the settings. The highest trump, or else the highest card of the suit led, wins the trick.\n' +
     'A player who played but won no trick "burns": points reset to zero and a chip goes into the pot. The winner takes the pot.',
+  'eng.guide.tractor':
+    'Four players, teams are seats 1+3 and 2+4. Two decks and four jokers, 108 cards. Goal: raise your team’s level past the final level.\n' +
+    'Point cards: king 10, ten 10, five 5, 200 in total. Only the attackers’ points are counted.\n' +
+    'Each team’s level starts at the starting level (2 by default) and rises in the order 2, 3 … 10, J, Q, K, A. The level rank of a deal is the declarers’ level.\n' +
+    'Deal: 25 cards each and 8 cards face down as the kitty.\n' +
+    'Declaring trumps: in turn, declare or pass. One card of the level rank makes its suit trumps. A pair of identical level-rank cards overrides it, and only a pair of jokers of the same colour overrides a pair; then there is no trump suit. A declaration stands when the three other players pass.\n' +
+    'If nobody declares: in the first deal the cards are dealt again. Later, kitty cards are turned up and the first level-rank card sets the trump suit. If there is none, trumps are the suit of the highest card turned up.\n' +
+    'Starter: in the first deal the player who declared trumps, whose team are the declarers. Later the previous starter’s partner if the declarers kept their role, otherwise the player after the previous starter.\n' +
+    'Kitty: the starter takes the 8 kitty cards, buries any 8 cards and leads to the first trick. The buried cards are shown to the others only after the deal.\n' +
+    'Trumps are one suit, from the highest: red joker, black joker, level rank of the trump suit, level ranks of the other suits (equal to each other), other cards of the trump suit A–2. A level-rank card does not belong to its printed suit. Without a trump suit only jokers and level-rank cards are trumps.\n' +
+    'Leading: a single card, a pair (two identical cards) or a tractor (at least two consecutive pairs of one suit). The level rank is skipped when counting: at level 4 the pairs 3-3 and 5-5 are a tractor. The trump ace, a level rank of another suit, the level rank of the trump suit, the black joker and the red joker are also consecutive in this order.\n' +
+    'Throw: several single cards and pairs of one suit at once, when no other player can beat any part of it with the same suit. If some part can be beaten, only the lowest such part is played (singles before pairs), the other cards return to the hand and the opponents get 10 points for each returned card. The first player in turn who can beat the part must beat it.\n' +
+    'Following: play as many cards as the leader and the suit led as far as you have it. The rest may be any cards.\n' +
+    'A pair, a tractor and the pairs of a throw are answered with pairs of the same suit as far as you have them and they are needed. The pairs need not be consecutive unless the setting "Tractor must be followed by a tractor" is on.\n' +
+    'The trick is won by the highest play of the same shape: the highest card, the highest pair or the highest tractor of equal length in the suit led, or in trumps if the player has none of the suit led. Separate pairs do not beat a tractor. Of equal plays the first one wins. The winner leads to the next trick.\n' +
+    'A throw is beaten only by all trumps with at least as many pairs as were led. The highest pair wins, or the highest card if no pairs were led.\n' +
+    'Last trick: if the attackers win it, they get the points in the buried cards multiplied. The multiplier is 2 times the number of cards led: single card 2, pair 4, four-card tractor 8.\n' +
+    'Result by attackers’ points: 0 = declarers +3 levels, 5–35 = +2, 40–75 = +1. 80–115 = the attackers become declarers, 120–155 = and also +1 level, 160–195 = +2, 200–235 = +3 and then +1 for every 40 points.\n' +
+    'The match is won by the team whose level rises past the final level. In a single-deal game the attackers win with 80 points.\n' +
+    'Setting "Mandatory levels": a rise stops at ten, king and ace.',
 };

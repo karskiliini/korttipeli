@@ -13,6 +13,9 @@ import {
   sameMultiset,
   groupByRank,
   cardName,
+  isJoker,
+  JOKER_BLACK,
+  JOKER_RED,
 } from '../../src/core/cards.ts';
 
 describe('standardDeck', () => {
@@ -159,5 +162,18 @@ describe('cardName', () => {
     expect(cardName('TD')).toBe('ruutu-10');
     expect(cardName('KC')).toBe('risti-kuningas');
     expect(cardName('JD')).toBe('ruutu-jätkä');
+  });
+});
+
+describe('jokerit', () => {
+  it('ovat kortteja, joilla on arvo mutta ei maata, eivätkä kuulu tavalliseen pakkaan', () => {
+    expect([JOKER_RED, JOKER_BLACK].map(isCard)).toEqual([true, true]);
+    expect([rankOf(JOKER_BLACK), rankOf(JOKER_RED)]).toEqual([14, 15]);
+    expect(() => suitOf(JOKER_RED)).toThrow();
+    expect(standardDeck().some(isJoker)).toBe(false);
+    expect(isJoker('AC')).toBe(false);
+    expect(isCard('XC')).toBe(false);
+    expect(cardName(JOKER_RED)).toBe('punainen jokeri');
+    expect(sortCards(['XR', 'AS', 'XB', 'KC', 'XR'])).toEqual(['AS', 'KC', 'XB', 'XR', 'XR']);
   });
 });

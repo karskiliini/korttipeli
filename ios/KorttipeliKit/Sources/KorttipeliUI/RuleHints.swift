@@ -15,6 +15,7 @@ enum RuleHints {
     private static let fallbackCardType: [String: String] = [
         "paskahousu": "play", "ristiseiska": "play", "seiskanvaihto": "play", "ristikontra": "play",
         "marjapussi": "play", "ramina": "card", "kasino": "trail", "laistokasino": "trail",
+        "tractor": "play",
     ]
 
     /// Siirto, jolla valitut kortit yritetään pelata: pelin korttisiirron tyyppi (play > trail > card > ensimmäinen kortillinen).

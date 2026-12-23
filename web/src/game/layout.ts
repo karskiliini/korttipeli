@@ -18,7 +18,7 @@ export function slotOf(seat: number, count: number, mySeat: number | null): numb
 }
 
 /**
- * Tikkipelien tikkipino (Ristikontra won0/won1, Marjapussi taken0/1/2, Ramina won): paikka, jonka luona pino on.
+ * Tikkipelien tikkipino (Ristikontra ja Tractor won0/won1, Marjapussi taken0/1/2, Ramina won): paikka, jonka luona pino on.
  * Paikka on kiinteä: riippuu vain pelistä, pinosta, pelaajamäärästä ja omasta paikasta, ei pöydän korttimäärästä
  * eikä asettelusta (SPEC §10 Tikkipinot). Joukkueen pino on oman joukkueen jäsenen (itse) tai muuten joukkueen
  * pienimmän paikan luona; null = pino ei ole tikkipino.
@@ -28,7 +28,7 @@ export function trickPileSeat(game: string, pileId: string, numPlayers: number, 
   if (game === 'ramina') return pileId === 'won' ? (me ?? 0) : null;
   const m = /^(won|taken)(\d+)$/.exec(pileId);
   if (!m) return null;
-  if ((game === 'ristikontra' && m[1] !== 'won') || (game === 'marjapussi' && m[1] !== 'taken') || (game !== 'ristikontra' && game !== 'marjapussi')) return null;
+  if (m[1] !== (game === 'marjapussi' ? 'taken' : game === 'ristikontra' || game === 'tractor' ? 'won' : null)) return null;
   const team = Number(m[2]);
   const teams = game === 'marjapussi' && numPlayers !== 4 ? numPlayers : 2;
   if (team >= teams) return null;

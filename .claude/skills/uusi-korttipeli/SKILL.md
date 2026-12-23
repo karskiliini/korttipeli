@@ -16,7 +16,7 @@ Kirjaa pakka, pelaajat, jako, vuoron kulku, lailliset siirrot, pisteet, pelin lo
 - Toteuta `GameModule` (`engine/src/core/types.ts`). Mallit: `ristikontra.ts` (tikkipeli, joukkueet), `paskahousu.ts` (kaksi pakkaa).
 - Lisää moduuli listaan `engine/src/registry.ts`.
 - `apply` kutsuu ensin `requireLegal`ia eikä muuta syötetilaa.
-- `legalMoves` luettelee kaikki siirrot, ja lista lähetetään asiakkaalle. Jos yhdistelmiä olisi tuhansia, pilko valinta peräkkäisiksi siirroiksi.
+- `legalMoves` luettelee kaikki siirrot, ja lista lähetetään asiakkaalle. Jos yhdistelmiä olisi tuhansia, palauta edustava otos ja toteuta `matchMove` (malli: `tractor.ts`).
 - Aktiivisella pelaajalla on aina vähintään yksi siirto.
 - Kahdessa pakassa sama korttikoodi esiintyy kahdesti. Käytä apureita `removeCards`, `hasCards` ja `sameMultiset`, älä `Set`iä tai `filter(c => c !== x)`:ää.
 - Selitä laiton siirto `explainIllegal`illa (`eng.rule.<peli>.<nimi>`).

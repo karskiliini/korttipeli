@@ -21,7 +21,7 @@ import type { Lobby } from './lobby.ts';
 import type { GameRow, SeatRow, Store, TableRow, UserRow } from './store.ts';
 import { Serial, ServerError, srvFields, type Logger } from './errors.ts';
 import { ENGINE_VERSION, GameSession, newSeed, type SessionHooks } from './session.ts';
-import { defaultThinkMs, FORCED_MOVE_DELAY_MS } from './forcedmove.ts';
+import { defaultThinkMs, forcedDelayMs } from './forcedmove.ts';
 import { createBotPicker, type BotPicker } from './bots.ts';
 import { buildScenario, checkScenario, scenarioGameType } from './devscenarios.ts';
 import { toSummary } from './auth.ts';
@@ -1001,7 +1001,7 @@ export class TableManager {
 
   /**
    * Pakkosiirto (SPEC §10): jos vuorossa olevan IHMISpaikan ainoa laillinen siirto on nosto, palvelin pelaa sen
-   * animBusyUntil + FORCED_MOVE_DELAY_MS kuluttua (estimateStepMs tapahtumista). Uusi tila (seq)
+   * animBusyUntil + forcedDelayMs kuluttua (estimateStepMs tapahtumista). Uusi tila (seq)
    * peruuttaa ajastimen; saman tilan uudelleenarviointi (uudelleenyhdistys) säilyttää sen. Botit/autopilot
    * pelaavat omalla ajastimellaan eikä niille ajasteta tätä (ei tuplasiirtoa).
    */
@@ -1010,11 +1010,11 @@ export class TableManager {
     if (!session || this.closed) return this.clearForced(rec);
     const forced = session.forcedMoveHint();
     const human = forced !== null && !!rec.slots[forced.seat]?.user && !this.botPlays(rec, forced.seat);
-    if (!human) return this.clearForced(rec);
+    if (!forced || !human) return this.clearForced(rec);
     if (rec.forcedTimer !== null && rec.forcedSeq === session.seq) return;
     this.clearForced(rec);
     const seq = session.seq;
-    const ms = Math.max(0, rec.animBusyUntil + FORCED_MOVE_DELAY_MS - this.o.clock.now());
+    const ms = Math.max(0, rec.animBusyUntil + forcedDelayMs(forced.move.type) - this.o.clock.now());
     rec.forcedSeq = seq;
     rec.forcedAt = this.o.clock.now() + ms;
     rec.forcedTimer = this.o.clock.setTimeout(() => {

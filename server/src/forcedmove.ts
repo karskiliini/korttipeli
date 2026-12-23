@@ -9,8 +9,19 @@ import { turnSeats } from '@korttipeli/engine';
 
 /** Viive animaation arvioidusta päättymisestä pakkosiirtoon. */
 export const FORCED_MOVE_DELAY_MS = 1500;
-/** Pakkosiirtojen tyypit: nosta pino (paskahousu) ja nosta pakasta (seiskanvaihto). Tavallisia korttisiirtoja ei automatisoida. */
-export const FORCED_MOVE_TYPES: ReadonlySet<string> = new Set(['pickUp', 'draw']);
+/** Tractorin jakojen välissä tulosta saa lukea pidempään ennen kuin seuraava jako alkaa itsestään. */
+export const NEXT_HAND_DELAY_MS = 8000;
+/**
+ * Pakkosiirtojen tyypit: nosta pino (paskahousu), nosta pakasta (seiskanvaihto) ja seuraava jako (tractor). Tavallisia
+ * korttisiirtoja ei automatisoida. Tractorin ainoaa `pass`-siirtoa ei myöskään: laskuri kertoisi muille, ettei pelaajalla
+ * ole ilmoitettavaa.
+ */
+export const FORCED_MOVE_TYPES: ReadonlySet<string> = new Set(['pickUp', 'draw', 'nextHand']);
+
+/** Viive animaation arvioidusta päättymisestä tämän tyyppiseen pakkosiirtoon. */
+export function forcedDelayMs(type: string): number {
+  return type === 'nextHand' ? NEXT_HAND_DELAY_MS : FORCED_MOVE_DELAY_MS;
+}
 
 /** Botin oletusmiettimistauko (ms): deterministinen 600–1400 ms hashista (animaatiojono.md 4.1). */
 export function defaultThinkMs(k: { tableId: string; seq: number; seat: number }): number {

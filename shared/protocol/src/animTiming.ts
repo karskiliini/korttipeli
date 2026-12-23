@@ -27,13 +27,14 @@ export const TIMED_EVENT_TYPES: readonly string[] = [
   'play', 'seven', 'trail', 'burn', 'draw', 'drawCount', 'lappuPenalty', 'takeTrump', 'dealHand', 'hand', 'exchange',
   'newDeal', 'newRound', 'build', 'buildIncrease', 'sweepRest', 'give', 'giveCard', 'take', 'takeCard',
   'pickUp', 'reveal', 'trickWon', 'trick', 'capture', 'reshuffle', 'deadPile', 'out', 'starter', 'swap', 'deal', 'dealMore',
+  'redeal', 'kittyReveal', 'kittyTaken', 'bury', 'throwFailed', 'handResult', 'newHand',
 ];
 
 /** Tapahtumat, joilla ei ole omaa animaatiokestoa (ei korttiliikettä tai sama liike kuvataan toisella tapahtumalla): 0 ms. */
 export const ZERO_EVENT_TYPES: readonly string[] = [
   'drawn', 'ready', 'finish', 'accept', 'challenge', 'pass', 'ask', 'answer', 'declare', 'win', 'gameOver', 'gameEnd',
   'dealScore', 'roundScore', 'decision', 'chip', 'continue', 'reverse', 'rest', 'pledge', 'lappu', 'aceEnd', 'trump',
-  'voidDeal', 'redKingRejected', 'lonePlayer', 'close', 'mokki',
+  'voidDeal', 'redKingRejected', 'lonePlayer', 'close', 'mokki', 'kittyCards',
 ];
 
 const UNKNOWN_EVENT_MS = 600;
@@ -44,6 +45,12 @@ const SWAP_MS = 600;
 /** Jaon arvioitu enimmäiskierrosmäärä (web MAX_DEAL). */
 const MAX_DEAL_ROUNDS = 13;
 const PICKUP_MAX_CARDS = 12;
+/** Tractor: pohjakorttien lentojen enimmäismäärä. */
+const MAX_KITTY_FLIGHTS = 8;
+/** Tractor: uuden jaon ilmestyminen, ilmoitukset (käännetty pohja, epäonnistunut heitto) ja jaon tuloksen lukuaika ennen seuraavaa jakoa. */
+const NEW_HAND_MS = 1500;
+const NOTICE_MS = 2500;
+const HAND_RESULT_MS = 6000;
 
 const ZERO = new Set<string>(ZERO_EVENT_TYPES);
 
@@ -165,6 +172,21 @@ export function estimateStepMs(events: readonly GameEvent[], ctx: StepCtx): numb
         break;
       case 'out':
         sum += OUT_MS;
+        break;
+      case 'kittyTaken':
+      case 'bury':
+        sum += flightsMs(Math.min(countOf(ev, 8), MAX_KITTY_FLIGHTS));
+        break;
+      case 'kittyReveal':
+      case 'throwFailed':
+        sum += NOTICE_MS;
+        break;
+      case 'redeal':
+      case 'newHand':
+        sum += NEW_HAND_MS;
+        break;
+      case 'handResult':
+        sum += HAND_RESULT_MS;
         break;
       case 'starter':
         sum += STARTER_MS;

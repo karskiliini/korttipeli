@@ -1,7 +1,7 @@
-// Generoi korttipakan SVG:t (52 korttia + selkä) neljänä varianttina. Aja: node assets/cards/generate.mjs
+// Generoi korttipakan SVG:t (52 korttia, 2 jokeria ja selkä) neljänä varianttina. Aja: node assets/cards/generate.mjs
 // Hakemistot: standard (A/K/Q/J), finnish (1/13/12/11), sekä *-4color (nelivärinen pakka).
 // Tiedostonimet vastaavat engine-merkkijonoja (engine/src/core/cards.ts): "AS", "TD" (10), "KH" ...
-// Pakassa ei jokereita (yksikään peli ei käytä niitä).
+// Jokerit (vain Tractor): XR = punainen (suurin), XB = musta.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -93,6 +93,33 @@ ${center}
 `;
 }
 
+/** Jokeri: narrin hiippa ja naama. Punainen on täytetty tähti ja värikäs hiippa, musta ontto tähti ja harmaa hiippa. */
+function jokerSvg(red) {
+  const color = red ? '#C62828' : '#1A1A1A';
+  const second = red ? GOLD : '#9A9A9A';
+  const bell = red ? GOLD : '#FFFFFF';
+  const star = 'M0 -20 L5.6 -7.2 L19 -6.2 L8.8 2.8 L11.8 16.2 L0 9 L-11.8 16.2 L-8.8 2.8 L-19 -6.2 L-5.6 -7.2Z';
+  const letters = [...'JOKER'].map((ch, i) => `<text x="28" y="${78 + i * 23}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="24" fill="${color}">${ch}</text>`).join('');
+  const idx = `<path transform="translate(28 34)" d="${star}" fill="${red ? color : '#FFFFFF'}" stroke="${color}" stroke-width="4" stroke-linejoin="round"/>${letters}`;
+  const bells = [[62, 150], [125, 62], [188, 150]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="11" fill="${bell}" stroke="${INK}" stroke-width="3"/>`).join('');
+  const center = `<path d="M84 186 Q40 176 62 150 Q74 116 100 128 Q104 92 125 62 Q146 92 150 128 Q176 116 188 150 Q210 176 166 186Z" fill="${color}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+<path d="M100 128 Q104 92 125 62 Q146 92 150 128 Q140 160 125 186 Q110 160 100 128Z" fill="${second}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+${bells}
+<circle cx="125" cy="218" r="40" fill="${SKIN}" stroke="${INK}" stroke-width="3"/>
+<path d="M82 186 H168 V200 H82Z" fill="${second}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="111" cy="216" r="4.5" fill="${INK}"/><circle cx="139" cy="216" r="4.5" fill="${INK}"/>
+<path d="M104 230 Q125 254 146 230" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+<path d="M88 252 L100 288 L112 262 L125 294 L138 262 L150 288 L162 252 Q125 276 88 252Z" fill="${color}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350" width="250" height="350">
+<title>${red ? 'Punainen jokeri' : 'Musta jokeri'}</title>
+<rect x="2" y="2" width="246" height="346" rx="18" fill="#FFFFFF" stroke="${INK}" stroke-width="3"/>
+${idx}
+<g transform="rotate(180 125 175)">${idx}</g>
+${center}
+</svg>
+`;
+}
+
 function backSvg() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350" width="250" height="350">
 <title>Selkä</title>
@@ -128,7 +155,9 @@ for (const v of VARIANTS) {
     writeFileSync(join(dir, `${RANKS[r - 1]}${s}.svg`), cardSvg(r, s, v.palette, v.finnish));
     n++;
   }
+  writeFileSync(join(dir, 'XR.svg'), jokerSvg(true));
+  writeFileSync(join(dir, 'XB.svg'), jokerSvg(false));
   writeFileSync(join(dir, 'back.svg'), backSvg());
-  n++;
+  n += 3;
 }
 console.log(`Kirjoitettu ${n} tiedostoa`);

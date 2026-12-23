@@ -1,6 +1,6 @@
 // Korttien esitys: indeksitekstit, maasymbolit ja nimet. Kortti on merkkijono "7H" (ks. engine/src/core/cards.ts).
 
-import { isCard, rankOf, suitOf } from '@korttipeli/engine';
+import { isCard, isJoker, rankOf, suitOf } from '@korttipeli/engine';
 import type { Suit } from '@korttipeli/engine';
 import { t } from '../i18n/index.ts';
 
@@ -14,6 +14,7 @@ export function isRed(suit: Suit): boolean {
 
 /** Indeksiteksti: kansainvälinen (A, J, Q, K) tai suomalainen (1, 11, 12, 13). */
 export function rankText(card: string, finnish: boolean): string {
+  if (isJoker(card)) return jokerSymbol(card);
   const rank = rankOf(card);
   return finnish ? String(rank) : RANK_LABELS[rank - 1];
 }
@@ -25,12 +26,29 @@ export function cardVariant(finnish: boolean, fourColor: boolean): string {
 
 /** Kuvakortin iso kirjain keskelle (J/Q/K), muuten null. */
 export function faceLetter(card: string): string | null {
+  if (isJoker(card)) return null;
   const rank = rankOf(card);
   return rank === 11 ? 'J' : rank === 12 ? 'Q' : rank === 13 ? 'K' : null;
 }
 
-/** "♥7", "♠10" (tapahtumalokiin). */
+/** Jokerin merkki kuten kortin kulmassa: punainen täytetty tähti, musta ontto. */
+export function jokerSymbol(card: string): string {
+  return card === 'XR' ? '★' : '☆';
+}
+
+/** Jokerin nimi nykyisellä kielellä ("punainen jokeri"). */
+export function jokerName(card: string): string {
+  return t(card === 'XR' ? 'card.jokerRed' : 'card.jokerBlack');
+}
+
+/** Kortin maa ryhmittelyyn; jokerilla ei ole maata ('X'). */
+export function suitKey(card: string): string {
+  return isJoker(card) ? 'X' : suitOf(card);
+}
+
+/** "♥7", "♠10", "★ punainen jokeri" (tapahtumalokiin). */
 export function symbolLabel(card: string): string {
+  if (isJoker(card)) return `${jokerSymbol(card)} ${jokerName(card)}`;
   return SUIT_SYMBOL[suitOf(card)] + RANK_LABELS[rankOf(card) - 1];
 }
 
@@ -42,7 +60,7 @@ export function suitName(value: string): string {
   return SUITS.includes(value) ? t(`suit.${value as Suit}`) : value;
 }
 
-export { isCard, rankOf, suitOf };
+export { isCard, isJoker, rankOf, suitOf };
 
 /** Pip-asettelu (x, y prosentteina kortin keskialueella) numerokorteille 1–10. */
 const PIPS: Record<number, [number, number][]> = {

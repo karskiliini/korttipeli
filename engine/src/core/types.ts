@@ -216,12 +216,20 @@ export interface GameModule<
    */
   legalMoves(state: S, player: PlayerIndex): M[];
   /**
+   * Valinnainen: pelille, jonka kaikkia laillisia siirtoja ei voi luetella (Tractor). legalMoves on silloin edustava
+   * otos: jokainen kortti, joka voi olla osa laillista siirtoa, on ainakin yhdessä listan siirrossa, ja listalla on
+   * vähintään kaksi siirtoa, jos laillisia on useampi kuin yksi. matchMove hyväksyy myös otoksen ulkopuoliset
+   * säännönmukaiset siirrot (korttien järjestyksellä ei ole väliä) ja palauttaa kanonisen siirron, tai null, jos siirto
+   * on laiton. Syöte tulee asiakkaalta, joten sen muotoon ei saa luottaa. Kutsutaan vain aktiiviselle pelaajalle.
+   */
+  matchMove?(state: S, player: PlayerIndex, move: M): M | null;
+  /**
    * Valinnainen: kun `move` on jo todettu laittomaksi aktiivisen pelaajan siirroksi (ei ole legalMoves-listassa),
    * palauttaa sen estävän säännön koodina; null = ei tunnistettu (yleinen `generic.illegal`). Ei saa vuotaa
    * piilotietoa (vain pelaajan omat kortit ja julkinen tila). Käytä `explainMove`a (core/moves.ts).
    */
   explainIllegal?(state: S, player: PlayerIndex, move: M): RuleCode | null;
-  /** Ei muuta syötetilaa. Heittää IllegalMoveError, jos siirto ei ole legalMoves-listassa. */
+  /** Ei muuta syötetilaa. Heittää IllegalMoveError, jos siirto ei ole legalMoves-listassa eikä matchMove hyväksy sitä. */
   apply(state: S, player: PlayerIndex, move: M): ApplyResult<S>;
   /** Katsojakohtainen näkymä; ei saa sisältää muiden käsikortteja eikä pakan järjestystä. */
   view(state: S, viewer: Viewer): V;

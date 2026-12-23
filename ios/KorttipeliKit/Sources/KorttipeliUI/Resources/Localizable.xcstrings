@@ -9050,16 +9050,6 @@
         }
       }
     },
-    "%lld korttia": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld cards"
-          }
-        }
-      }
-    },
     "Sinun vuorosi: %@": {
       "localizations": {
         "en": {
@@ -11352,6 +11342,1300 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ässän arvo valitaan"
+          }
+        }
+      }
+    },
+    "punainen jokeri": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "red joker"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "punainen jokeri"
+          }
+        }
+      }
+    },
+    "musta jokeri": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "black joker"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "musta jokeri"
+          }
+        }
+      }
+    },
+    "%@ näytti %@, valtti: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ showed %@, trump: %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ näytti %@, valtti: %@"
+          }
+        }
+      }
+    },
+    "%@ passasi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ passed"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ passasi"
+          }
+        }
+      }
+    },
+    "Kukaan ei ilmoittanut valttia, kortit jaettiin uudelleen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nobody declared trump, the cards were dealt again"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kukaan ei ilmoittanut valttia, kortit jaettiin uudelleen"
+          }
+        }
+      }
+    },
+    "Pohjasta käännettiin %@, valtti: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turned up from the kitty: %@, trump: %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pohjasta käännettiin %@, valtti: %@"
+          }
+        }
+      }
+    },
+    "%@ otti pohjan (%lld korttia)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ took the kitty (%lld cards)"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ otti pohjan (%lld korttia)"
+          }
+        }
+      }
+    },
+    "%@ sai pohjakortit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ got the kitty cards"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sai pohjakortit"
+          }
+        }
+      }
+    },
+    "%@ hautasi %lld korttia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ buried %lld cards"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hautasi %lld korttia"
+          }
+        }
+      }
+    },
+    "%@ yritti yhdistelmää %@, mutta joutui lyömään %@ (rangaistus %lld p)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tried to throw %@ but had to play %@ (penalty %lld pts)"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ yritti yhdistelmää %@, mutta joutui lyömään %@ (rangaistus %lld p)"
+          }
+        }
+      }
+    },
+    "Jako %lld alkaa, tasoarvo %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deal %lld begins, level card %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jako %lld alkaa, tasoarvo %@"
+          }
+        }
+      }
+    },
+    "ei valttimaata": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no trump suit"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ei valttimaata"
+          }
+        }
+      }
+    },
+    "Jaon voitti %@: puolustajien pisteet %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deal won by %@: attackers’ points %lld"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jaon voitti %@: puolustajien pisteet %lld"
+          }
+        }
+      }
+    },
+    "pohjan pisteet %lld, kerroin %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kitty points %lld, multiplier %lld"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pohjan pisteet %lld, kerroin %lld"
+          }
+        }
+      }
+    },
+    "tasoja +%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "levels +%lld"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tasoja +%lld"
+          }
+        }
+      }
+    },
+    "saa pelinviennin, taso ei nouse": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "become declarers, no level gained"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saa pelinviennin, taso ei nouse"
+          }
+        }
+      }
+    },
+    "tasot %@ – %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "levels %@ – %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tasot %@ – %@"
+          }
+        }
+      }
+    },
+    "Tasoarvo %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Level card %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasoarvo %@"
+          }
+        }
+      }
+    },
+    "Valtti %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trump %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valtti %@"
+          }
+        }
+      }
+    },
+    "Pelinviejät: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declarers: %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pelinviejät: %@"
+          }
+        }
+      }
+    },
+    "Puolustajien pisteet: %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attackers’ points: %lld"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puolustajien pisteet: %lld"
+          }
+        }
+      }
+    },
+    "%@: taso %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: level %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: taso %@"
+          }
+        }
+      }
+    },
+    "Edellinen jako": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous deal"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edellinen jako"
+          }
+        }
+      }
+    },
+    "Tikki": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trick"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tikki"
+          }
+        }
+      }
+    },
+    "Pohjakortit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kitty cards"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pohjakortit"
+          }
+        }
+      }
+    },
+    "Pohja": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kitty"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pohja"
+          }
+        }
+      }
+    },
+    "Piilota haudatut kortit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide buried cards"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piilota haudatut kortit"
+          }
+        }
+      }
+    },
+    "Näytä haudatut kortit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show buried cards"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Näytä haudatut kortit"
+          }
+        }
+      }
+    },
+    "Hautaa valitut (%lld/8)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bury selected (%lld/8)"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hautaa valitut (%lld/8)"
+          }
+        }
+      }
+    },
+    "Lyö valitut (%lld/%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play selected (%lld/%lld)"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyö valitut (%lld/%lld)"
+          }
+        }
+      }
+    },
+    "Lyö valitut (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play selected (%lld)"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyö valitut (%lld)"
+          }
+        }
+      }
+    },
+    "Tyhjennä valinta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear selection"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tyhjennä valinta"
+          }
+        }
+      }
+    },
+    "eng.card.XR": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "punainen jokeri"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "red joker"
+          }
+        }
+      }
+    },
+    "eng.card.XB": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "musta jokeri"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "black joker"
+          }
+        }
+      }
+    },
+    "eng.tractor.info.team": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "joukkue"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "team"
+          }
+        }
+      }
+    },
+    "eng.tractor.info.level": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "taso"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "level"
+          }
+        }
+      }
+    },
+    "eng.tractor.info.role": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rooli"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "role"
+          }
+        }
+      }
+    },
+    "eng.tractor.info.levelValue": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{levelRank}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{levelRank}"
+          }
+        }
+      }
+    },
+    "eng.tractor.info.role.declarer": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pelinviejä"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "declarer"
+          }
+        }
+      }
+    },
+    "eng.tractor.info.role.attacker": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "puolustaja"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "attacker"
+          }
+        }
+      }
+    },
+    "eng.tractor.pile.won": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joukkueen {team} tikit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Team {team}’s tricks"
+          }
+        }
+      }
+    },
+    "eng.tractor.pile.kitty": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pohja"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kitty"
+          }
+        }
+      }
+    },
+    "eng.tractor.status.declare": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ilmoita valtti tai passaa (jako {hand}, taso {levelRank})"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "declare trumps or pass (deal {hand}, level {levelRank})"
+          }
+        }
+      }
+    },
+    "eng.tractor.status.bury": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hautaa 8 korttia pohjaan (taso {levelRank}, valtti {trumpSuit})"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bury 8 cards in the kitty (level {levelRank}, trump {trumpSuit})"
+          }
+        }
+      }
+    },
+    "eng.tractor.status.bury.nt": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hautaa 8 korttia pohjaan (taso {levelRank}, ei valttimaata)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bury 8 cards in the kitty (level {levelRank}, no trump suit)"
+          }
+        }
+      }
+    },
+    "eng.tractor.status.play": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "taso {levelRank}, valtti {trumpSuit}, puolustajien pisteet {points}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "level {levelRank}, trump {trumpSuit}, attackers’ points {points}"
+          }
+        }
+      }
+    },
+    "eng.tractor.status.play.nt": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "taso {levelRank}, ei valttimaata, puolustajien pisteet {points}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "level {levelRank}, no trump suit, attackers’ points {points}"
+          }
+        }
+      }
+    },
+    "eng.tractor.status.handOver": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aloita seuraava jako. Jako {hand} päättyi, puolustajien pisteet {points}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start the next deal. Deal {hand} is over, attackers’ points {points}"
+          }
+        }
+      }
+    },
+    "eng.tractor.result.match": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joukkue {w} (paikat {w1} ja {w2}) voitti ottelun. Häviäjien taso: {loserRank}."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Team {w} (seats {w1} and {w2}) won the match. Losers’ level: {loserRank}."
+          }
+        }
+      }
+    },
+    "eng.tractor.result.match.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{w1} ja {w2} voittivat ottelun. Häviäjien taso: {loserRank}."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{w1} and {w2} won the match. Losers’ level: {loserRank}."
+          }
+        }
+      }
+    },
+    "eng.tractor.result.attackers": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puolustajat voittivat: joukkue {w} (paikat {w1} ja {w2}) sai {points} pistettä."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The attackers won: team {w} (seats {w1} and {w2}) took {points} points."
+          }
+        }
+      }
+    },
+    "eng.tractor.result.attackers.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puolustajat {w1} ja {w2} voittivat ja saivat {points} pistettä."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The attackers {w1} and {w2} won with {points} points."
+          }
+        }
+      }
+    },
+    "eng.tractor.result.declarers": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pelinviejät voittivat: joukkue {w} (paikat {w1} ja {w2}). Puolustajien pisteet {points}."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The declarers won: team {w} (seats {w1} and {w2}). Attackers’ points {points}."
+          }
+        }
+      }
+    },
+    "eng.tractor.result.declarers.named": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pelinviejät {w1} ja {w2} voittivat. Puolustajien pisteet {points}."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The declarers {w1} and {w2} won. Attackers’ points {points}."
+          }
+        }
+      }
+    },
+    "eng.tractor.move.declare": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ilmoita valtiksi {trumpSuit}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declare {trumpSuit} as trumps"
+          }
+        }
+      }
+    },
+    "eng.tractor.move.declarePair": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ilmoita parilla valtiksi {trumpSuit}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declare {trumpSuit} as trumps with a pair"
+          }
+        }
+      }
+    },
+    "eng.tractor.move.declareNt": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ilmoita ei valttimaata ({moveCards})"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declare no trump suit ({moveCards})"
+          }
+        }
+      }
+    },
+    "eng.tractor.move.pass": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passaa"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pass"
+          }
+        }
+      }
+    },
+    "eng.tractor.move.bury": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hautaa {moveCards}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bury {moveCards}"
+          }
+        }
+      }
+    },
+    "eng.tractor.move.play": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyö {moveCards}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play {moveCards}"
+          }
+        }
+      }
+    },
+    "eng.tractor.move.nextHand": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seuraava jako"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next deal"
+          }
+        }
+      }
+    },
+    "eng.rule.tractor.declareFirst": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyt ilmoitetaan valtti: ilmoita tai passaa."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trumps are being declared: declare or pass."
+          }
+        }
+      }
+    },
+    "eng.rule.tractor.buryFirst": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hautaa ensin 8 korttia pohjaan."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First bury 8 cards in the kitty."
+          }
+        }
+      }
+    },
+    "eng.rule.tractor.playPhase": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyt pelataan tikkejä: lyö kortteja."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tricks are being played: play cards."
+          }
+        }
+      }
+    },
+    "eng.rule.tractor.handOver": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jako on päättynyt: aloita seuraava jako."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The deal is over: start the next deal."
+          }
+        }
+      }
+    },
+    "eng.rule.tractor.declareCards": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valtti ilmoitetaan yhdellä tasoarvon kortilla ({levelRank}), kahdella samanlaisella tasoarvon kortilla tai kahdella samanvärisellä jokerilla."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trumps are declared with one card of the level rank ({levelRank}), two identical cards of the level rank, or two jokers of the same colour."
+          }
+        }
+      }
+    },
+    "eng.rule.tractor.needPair": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yksittäisen ilmoituksen ylittää vain pari."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only a pair overrides a single-card declaration."
+          }
+        }
+      }
+    },
+    "eng.rule.tractor.needJokers": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parin ylittää vain jokeripari."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only a pair of jokers overrides a pair."
+          }
+        }
+      }
+    },
+    "eng.rule.tractor.jokersFinal": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jokeriparia ei voi ylittää."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A pair of jokers cannot be overridden."
+          }
+        }
+      }
+    },
+    "eng.rule.tractor.buryCount": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pohjaan haudataan täsmälleen {n} korttia."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exactly {n} cards are buried in the kitty."
+          }
+        }
+      }
+    },
+    "eng.rule.tractor.leadOneSuit": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aloituksen kaikkien korttien on oltava samaa maata. Jokerit, tasoarvon kortit ja valttimaa ovat yhdessä yksi maa."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All cards led must be of the same suit. Jokers, level-rank cards and the trump suit together form one suit."
+          }
+        }
+      }
+    },
+    "eng.rule.tractor.cardCount": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyö yhtä monta korttia kuin aloittaja ({n})."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play as many cards as the leader ({n})."
+          }
+        }
+      }
+    },
+    "eng.rule.tractor.followSuit": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maan tunnustus: lyö aloitusmaata ({cardSuit}) niin pitkälle kuin sitä riittää."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow suit: play the suit led ({cardSuit}) as far as you have it."
+          }
+        }
+      }
+    },
+    "eng.rule.tractor.followTrump": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tikki alkoi valtilla: lyö valttia niin pitkälle kuin sitä riittää. Myös jokerit ja tasoarvon kortit ovat valttia."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trumps were led: play trumps as far as you have them. Jokers and level-rank cards are trumps too."
+          }
+        }
+      }
+    },
+    "eng.rule.tractor.followPairs": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pareihin on vastattava saman maan pareilla. Lyö vähintään näin monta paria: {n}."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairs must be answered with pairs of the same suit. Play at least this many pairs: {n}."
+          }
+        }
+      }
+    },
+    "eng.rule.tractor.followTractor": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traktoriin on vastattava traktorilla. Peräkkäisiä pareja vähintään: {n}."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A tractor must be answered with a tractor. Consecutive pairs needed: {n}."
+          }
+        }
+      }
+    },
+    "eng.rule.tractor.mustBeat": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yhdistelmä epäonnistui, ja sinun on voitettava lyöty osa samalla maalla."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The throw failed, and you must beat the part that was played with the same suit."
+          }
+        }
+      }
+    },
+    "eng.guide.tractor": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neljä pelaajaa, joukkueet paikat 1+3 ja 2+4. Kaksi pakkaa ja neljä jokeria, 108 korttia. Tavoite: nostaa oman joukkueen taso lopputason yli.\nPistekortit: kuningas 10, kymppi 10, viitonen 5, yhteensä 200. Vain puolustajien pisteet lasketaan.\nKummankin joukkueen taso alkaa aloitustasosta (oletus 2) ja nousee järjestyksessä 2, 3 … 10, J, Q, K, A. Jaon tasoarvo on pelinviejien taso.\nJako: 25 korttia kullekin ja 8 korttia nurin pohjaan.\nValtin ilmoitus: vuorollaan ilmoitetaan tai passataan. Yksi tasoarvon kortti tekee maastaan valtin. Sen ylittää kahden samanlaisen tasoarvon kortin pari, ja parin ylittää vain kahden samanvärisen jokerin pari, jolloin valttimaata ei ole. Ilmoitus jää voimaan, kun kolme muuta passaa.\nJos kukaan ei ilmoita: ensimmäisessä jaossa jaetaan uudelleen. Myöhemmin pohjasta käännetään kortteja, ja ensimmäinen tasoarvon kortti määrää valtin. Jos sellaista ei ole, valtti on suurimman käännetyn kortin maa.\nAloittaja: ensimmäisessä jaossa valtin ilmoittaja, jonka joukkue on pelinviejä. Myöhemmin pelinviejien säilyttäessä vuoronsa edellisen aloittajan pari, muuten edellisestä aloittajasta seuraava pelaaja.\nPohja: aloittaja ottaa pohjan 8 korttia, hautaa mitkä tahansa 8 korttia ja aloittaa ensimmäisen tikin. Haudatut kortit näytetään muille vasta jaon jälkeen.\nValtit ovat yksi maa, suurimmasta alkaen: punainen jokeri, musta jokeri, valttimaan tasoarvo, muiden maiden tasoarvot (keskenään yhtä suuria), valttimaan muut kortit A–2. Tasoarvon kortti ei kuulu painettuun maahansa. Ilman valttimaata valtteja ovat vain jokerit ja tasoarvon kortit.\nAloitus: yksi kortti, pari (kaksi täysin samanlaista korttia) tai traktori (vähintään kaksi peräkkäistä paria samaa maata). Tasoarvo ohitetaan peräkkäisyydessä: tasolla 4 parit 3-3 ja 5-5 ovat traktori. Myös valttiässä, muun maan tasoarvo, valttimaan tasoarvo, musta jokeri ja punainen jokeri ovat tässä järjestyksessä peräkkäisiä.\nYhdistelmä: saman maan yksittäisiä kortteja ja pareja kerralla, kun kukaan muu ei voi voittaa yhtäkään osaa samalla maalla. Jos jokin osa on voitettavissa, siitä lyödään vain pienin osa (yksittäiset ennen pareja), muut kortit palaavat käteen ja vastapuoli saa 10 pistettä jokaisesta palautetusta kortista. Vuorossa ensimmäisen, joka voi voittaa osan, on voitettava se.\nSeuraaminen: lyö yhtä monta korttia kuin aloittaja ja aloitettua maata niin pitkälle kuin riittää. Loput saavat olla mitä tahansa.\nPariin, traktoriin ja yhdistelmän pareihin vastataan saman maan pareilla niin pitkälle kuin niitä on ja tarvitaan. Parien ei tarvitse olla peräkkäisiä, ellei asetus \"Traktoriin vastattava traktorilla\" ole päällä.\nTikin voittaa suurin samanmuotoinen lyönti: suurin kortti, suurin pari tai suurin yhtä pitkä traktori aloitusmaassa, tai valteilla, jos lyöjältä puuttuu aloitusmaa. Irralliset parit eivät voita traktoria. Yhtä suurista voittaa ensin lyöty. Voittaja aloittaa seuraavan tikin.\nYhdistelmän voi voittaa vain pelkillä valteilla, joissa on vähintään yhtä monta paria kuin aloituksessa. Näistä voittaa suurin pari, tai suurin kortti, jos aloituksessa ei ollut pareja.\nViimeinen tikki: jos puolustajat voittavat sen, he saavat haudattujen korttien pisteet kerrottuna. Kerroin on 2 kertaa aloituksen korttimäärä: yksi kortti 2, pari 4, neljän kortin traktori 8.\nJaon tulos puolustajien pisteistä: 0 = pelinviejät +3 tasoa, 5–35 = +2, 40–75 = +1. 80–115 = puolustajista tulee pelinviejiä, 120–155 = lisäksi +1 taso, 160–195 = +2, 200–235 = +3 ja siitä +1 jokaista 40 pistettä kohti.\nOttelun voittaa joukkue, jonka taso nousee lopputason yli. Yhden jaon pelissä puolustajat voittavat 80 pisteellä.\nAsetus \"Pakolliset tasot\": tason nousu pysähtyy kymppiin, kuninkaaseen ja ässään."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four players, teams are seats 1+3 and 2+4. Two decks and four jokers, 108 cards. Goal: raise your team’s level past the final level.\nPoint cards: king 10, ten 10, five 5, 200 in total. Only the attackers’ points are counted.\nEach team’s level starts at the starting level (2 by default) and rises in the order 2, 3 … 10, J, Q, K, A. The level rank of a deal is the declarers’ level.\nDeal: 25 cards each and 8 cards face down as the kitty.\nDeclaring trumps: in turn, declare or pass. One card of the level rank makes its suit trumps. A pair of identical level-rank cards overrides it, and only a pair of jokers of the same colour overrides a pair; then there is no trump suit. A declaration stands when the three other players pass.\nIf nobody declares: in the first deal the cards are dealt again. Later, kitty cards are turned up and the first level-rank card sets the trump suit. If there is none, trumps are the suit of the highest card turned up.\nStarter: in the first deal the player who declared trumps, whose team are the declarers. Later the previous starter’s partner if the declarers kept their role, otherwise the player after the previous starter.\nKitty: the starter takes the 8 kitty cards, buries any 8 cards and leads to the first trick. The buried cards are shown to the others only after the deal.\nTrumps are one suit, from the highest: red joker, black joker, level rank of the trump suit, level ranks of the other suits (equal to each other), other cards of the trump suit A–2. A level-rank card does not belong to its printed suit. Without a trump suit only jokers and level-rank cards are trumps.\nLeading: a single card, a pair (two identical cards) or a tractor (at least two consecutive pairs of one suit). The level rank is skipped when counting: at level 4 the pairs 3-3 and 5-5 are a tractor. The trump ace, a level rank of another suit, the level rank of the trump suit, the black joker and the red joker are also consecutive in this order.\nThrow: several single cards and pairs of one suit at once, when no other player can beat any part of it with the same suit. If some part can be beaten, only the lowest such part is played (singles before pairs), the other cards return to the hand and the opponents get 10 points for each returned card. The first player in turn who can beat the part must beat it.\nFollowing: play as many cards as the leader and the suit led as far as you have it. The rest may be any cards.\nA pair, a tractor and the pairs of a throw are answered with pairs of the same suit as far as you have them and they are needed. The pairs need not be consecutive unless the setting \"Tractor must be followed by a tractor\" is on.\nThe trick is won by the highest play of the same shape: the highest card, the highest pair or the highest tractor of equal length in the suit led, or in trumps if the player has none of the suit led. Separate pairs do not beat a tractor. Of equal plays the first one wins. The winner leads to the next trick.\nA throw is beaten only by all trumps with at least as many pairs as were led. The highest pair wins, or the highest card if no pairs were led.\nLast trick: if the attackers win it, they get the points in the buried cards multiplied. The multiplier is 2 times the number of cards led: single card 2, pair 4, four-card tractor 8.\nResult by attackers’ points: 0 = declarers +3 levels, 5–35 = +2, 40–75 = +1. 80–115 = the attackers become declarers, 120–155 = and also +1 level, 160–195 = +2, 200–235 = +3 and then +1 for every 40 points.\nThe match is won by the team whose level rises past the final level. In a single-deal game the attackers win with 80 points.\nSetting \"Mandatory levels\": a rise stops at ten, king and ace."
           }
         }
       }

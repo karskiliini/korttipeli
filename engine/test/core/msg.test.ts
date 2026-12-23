@@ -72,7 +72,7 @@ describe('Msg: katalogit', () => {
 describe('Msg: kaikkien pelien näkymät', () => {
   // checkInvariants (core/testing.ts) tarkistaa joka tilassa: jokaisella pinolla labelMsg, statusMsg, infoMsg,
   // tuloksen summaryMsg, fi-renderöinti == vanha teksti ja englanninkielinen malli (ei suomea, ei paikkamerkkejä).
-  it('satunnaispelit: Msg-kentät täsmäävät kaikissa 8 pelissä, kaikilla esiasetuksilla', () => {
+  it('satunnaispelit: Msg-kentät täsmäävät kaikissa peleissä, kaikilla esiasetuksilla', () => {
     for (const game of GAMES) {
       const configs = [defaultConfig<object>(game.configSchema), ...game.presets.map((p) => ({ ...defaultConfig<object>(game.configSchema), ...p.config }))];
       for (const config of configs) {

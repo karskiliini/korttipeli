@@ -236,6 +236,13 @@
  },
  {
   "msg": {
+   "key": "eng.guide.tractor"
+  },
+  "fi": "Neljä pelaajaa, joukkueet paikat 1+3 ja 2+4. Kaksi pakkaa ja neljä jokeria, 108 korttia. Tavoite: nostaa oman joukkueen taso lopputason yli.\nPistekortit: kuningas 10, kymppi 10, viitonen 5, yhteensä 200. Vain puolustajien pisteet lasketaan.\nKummankin joukkueen taso alkaa aloitustasosta (oletus 2) ja nousee järjestyksessä 2, 3 … 10, J, Q, K, A. Jaon tasoarvo on pelinviejien taso.\nJako: 25 korttia kullekin ja 8 korttia nurin pohjaan.\nValtin ilmoitus: vuorollaan ilmoitetaan tai passataan. Yksi tasoarvon kortti tekee maastaan valtin. Sen ylittää kahden samanlaisen tasoarvon kortin pari, ja parin ylittää vain kahden samanvärisen jokerin pari, jolloin valttimaata ei ole. Ilmoitus jää voimaan, kun kolme muuta passaa.\nJos kukaan ei ilmoita: ensimmäisessä jaossa jaetaan uudelleen. Myöhemmin pohjasta käännetään kortteja, ja ensimmäinen tasoarvon kortti määrää valtin. Jos sellaista ei ole, valtti on suurimman käännetyn kortin maa.\nAloittaja: ensimmäisessä jaossa valtin ilmoittaja, jonka joukkue on pelinviejä. Myöhemmin pelinviejien säilyttäessä vuoronsa edellisen aloittajan pari, muuten edellisestä aloittajasta seuraava pelaaja.\nPohja: aloittaja ottaa pohjan 8 korttia, hautaa mitkä tahansa 8 korttia ja aloittaa ensimmäisen tikin. Haudatut kortit näytetään muille vasta jaon jälkeen.\nValtit ovat yksi maa, suurimmasta alkaen: punainen jokeri, musta jokeri, valttimaan tasoarvo, muiden maiden tasoarvot (keskenään yhtä suuria), valttimaan muut kortit A–2. Tasoarvon kortti ei kuulu painettuun maahansa. Ilman valttimaata valtteja ovat vain jokerit ja tasoarvon kortit.\nAloitus: yksi kortti, pari (kaksi täysin samanlaista korttia) tai traktori (vähintään kaksi peräkkäistä paria samaa maata). Tasoarvo ohitetaan peräkkäisyydessä: tasolla 4 parit 3-3 ja 5-5 ovat traktori. Myös valttiässä, muun maan tasoarvo, valttimaan tasoarvo, musta jokeri ja punainen jokeri ovat tässä järjestyksessä peräkkäisiä.\nYhdistelmä: saman maan yksittäisiä kortteja ja pareja kerralla, kun kukaan muu ei voi voittaa yhtäkään osaa samalla maalla. Jos jokin osa on voitettavissa, siitä lyödään vain pienin osa (yksittäiset ennen pareja), muut kortit palaavat käteen ja vastapuoli saa 10 pistettä jokaisesta palautetusta kortista. Vuorossa ensimmäisen, joka voi voittaa osan, on voitettava se.\nSeuraaminen: lyö yhtä monta korttia kuin aloittaja ja aloitettua maata niin pitkälle kuin riittää. Loput saavat olla mitä tahansa.\nPariin, traktoriin ja yhdistelmän pareihin vastataan saman maan pareilla niin pitkälle kuin niitä on ja tarvitaan. Parien ei tarvitse olla peräkkäisiä, ellei asetus \"Traktoriin vastattava traktorilla\" ole päällä.\nTikin voittaa suurin samanmuotoinen lyönti: suurin kortti, suurin pari tai suurin yhtä pitkä traktori aloitusmaassa, tai valteilla, jos lyöjältä puuttuu aloitusmaa. Irralliset parit eivät voita traktoria. Yhtä suurista voittaa ensin lyöty. Voittaja aloittaa seuraavan tikin.\nYhdistelmän voi voittaa vain pelkillä valteilla, joissa on vähintään yhtä monta paria kuin aloituksessa. Näistä voittaa suurin pari, tai suurin kortti, jos aloituksessa ei ollut pareja.\nViimeinen tikki: jos puolustajat voittavat sen, he saavat haudattujen korttien pisteet kerrottuna. Kerroin on 2 kertaa aloituksen korttimäärä: yksi kortti 2, pari 4, neljän kortin traktori 8.\nJaon tulos puolustajien pisteistä: 0 = pelinviejät +3 tasoa, 5–35 = +2, 40–75 = +1. 80–115 = puolustajista tulee pelinviejiä, 120–155 = lisäksi +1 taso, 160–195 = +2, 200–235 = +3 ja siitä +1 jokaista 40 pistettä kohti.\nOttelun voittaa joukkue, jonka taso nousee lopputason yli. Yhden jaon pelissä puolustajat voittavat 80 pisteellä.\nAsetus \"Pakolliset tasot\": tason nousu pysähtyy kymppiin, kuninkaaseen ja ässään.",
+  "en": "Four players, teams are seats 1+3 and 2+4. Two decks and four jokers, 108 cards. Goal: raise your team’s level past the final level.\nPoint cards: king 10, ten 10, five 5, 200 in total. Only the attackers’ points are counted.\nEach team’s level starts at the starting level (2 by default) and rises in the order 2, 3 … 10, J, Q, K, A. The level rank of a deal is the declarers’ level.\nDeal: 25 cards each and 8 cards face down as the kitty.\nDeclaring trumps: in turn, declare or pass. One card of the level rank makes its suit trumps. A pair of identical level-rank cards overrides it, and only a pair of jokers of the same colour overrides a pair; then there is no trump suit. A declaration stands when the three other players pass.\nIf nobody declares: in the first deal the cards are dealt again. Later, kitty cards are turned up and the first level-rank card sets the trump suit. If there is none, trumps are the suit of the highest card turned up.\nStarter: in the first deal the player who declared trumps, whose team are the declarers. Later the previous starter’s partner if the declarers kept their role, otherwise the player after the previous starter.\nKitty: the starter takes the 8 kitty cards, buries any 8 cards and leads to the first trick. The buried cards are shown to the others only after the deal.\nTrumps are one suit, from the highest: red joker, black joker, level rank of the trump suit, level ranks of the other suits (equal to each other), other cards of the trump suit A–2. A level-rank card does not belong to its printed suit. Without a trump suit only jokers and level-rank cards are trumps.\nLeading: a single card, a pair (two identical cards) or a tractor (at least two consecutive pairs of one suit). The level rank is skipped when counting: at level 4 the pairs 3-3 and 5-5 are a tractor. The trump ace, a level rank of another suit, the level rank of the trump suit, the black joker and the red joker are also consecutive in this order.\nThrow: several single cards and pairs of one suit at once, when no other player can beat any part of it with the same suit. If some part can be beaten, only the lowest such part is played (singles before pairs), the other cards return to the hand and the opponents get 10 points for each returned card. The first player in turn who can beat the part must beat it.\nFollowing: play as many cards as the leader and the suit led as far as you have it. The rest may be any cards.\nA pair, a tractor and the pairs of a throw are answered with pairs of the same suit as far as you have them and they are needed. The pairs need not be consecutive unless the setting \"Tractor must be followed by a tractor\" is on.\nThe trick is won by the highest play of the same shape: the highest card, the highest pair or the highest tractor of equal length in the suit led, or in trumps if the player has none of the suit led. Separate pairs do not beat a tractor. Of equal plays the first one wins. The winner leads to the next trick.\nA throw is beaten only by all trumps with at least as many pairs as were led. The highest pair wins, or the highest card if no pairs were led.\nLast trick: if the attackers win it, they get the points in the buried cards multiplied. The multiplier is 2 times the number of cards led: single card 2, pair 4, four-card tractor 8.\nResult by attackers’ points: 0 = declarers +3 levels, 5–35 = +2, 40–75 = +1. 80–115 = the attackers become declarers, 120–155 = and also +1 level, 160–195 = +2, 200–235 = +3 and then +1 for every 40 points.\nThe match is won by the team whose level rises past the final level. In a single-deal game the attackers win with 80 points.\nSetting \"Mandatory levels\": a rise stops at ten, king and ace."
+ },
+ {
+  "msg": {
    "key": "eng.kasino.result.winSeat",
    "params": {
     "seats": "1",
@@ -3647,6 +3654,136 @@
  },
  {
   "msg": {
+   "key": "eng.rule.tractor.buryCount",
+   "params": {
+    "n": 3
+   }
+  },
+  "fi": "Pohjaan haudataan täsmälleen 3 korttia.",
+  "en": "Exactly 3 cards are buried in the kitty."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.tractor.buryFirst"
+  },
+  "fi": "Hautaa ensin 8 korttia pohjaan.",
+  "en": "First bury 8 cards in the kitty."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.tractor.cardCount",
+   "params": {
+    "n": 3
+   }
+  },
+  "fi": "Lyö yhtä monta korttia kuin aloittaja (3).",
+  "en": "Play as many cards as the leader (3)."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.tractor.declareCards",
+   "params": {
+    "levelRank": "K"
+   }
+  },
+  "fi": "Valtti ilmoitetaan yhdellä tasoarvon kortilla (kuningas), kahdella samanlaisella tasoarvon kortilla tai kahdella samanvärisellä jokerilla.",
+  "en": "Trumps are declared with one card of the level rank (king), two identical cards of the level rank, or two jokers of the same colour."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.tractor.declareFirst"
+  },
+  "fi": "Nyt ilmoitetaan valtti: ilmoita tai passaa.",
+  "en": "Trumps are being declared: declare or pass."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.tractor.followPairs",
+   "params": {
+    "n": 3
+   }
+  },
+  "fi": "Pareihin on vastattava saman maan pareilla. Lyö vähintään näin monta paria: 3.",
+  "en": "Pairs must be answered with pairs of the same suit. Play at least this many pairs: 3."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.tractor.followSuit",
+   "params": {
+    "cardSuit": "H"
+   }
+  },
+  "fi": "Maan tunnustus: lyö aloitusmaata (hertta) niin pitkälle kuin sitä riittää.",
+  "en": "Follow suit: play the suit led (hearts) as far as you have it."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.tractor.followTractor",
+   "params": {
+    "n": 3
+   }
+  },
+  "fi": "Traktoriin on vastattava traktorilla. Peräkkäisiä pareja vähintään: 3.",
+  "en": "A tractor must be answered with a tractor. Consecutive pairs needed: 3."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.tractor.followTrump"
+  },
+  "fi": "Tikki alkoi valtilla: lyö valttia niin pitkälle kuin sitä riittää. Myös jokerit ja tasoarvon kortit ovat valttia.",
+  "en": "Trumps were led: play trumps as far as you have them. Jokers and level-rank cards are trumps too."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.tractor.handOver"
+  },
+  "fi": "Jako on päättynyt: aloita seuraava jako.",
+  "en": "The deal is over: start the next deal."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.tractor.jokersFinal"
+  },
+  "fi": "Jokeriparia ei voi ylittää.",
+  "en": "A pair of jokers cannot be overridden."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.tractor.leadOneSuit"
+  },
+  "fi": "Aloituksen kaikkien korttien on oltava samaa maata. Jokerit, tasoarvon kortit ja valttimaa ovat yhdessä yksi maa.",
+  "en": "All cards led must be of the same suit. Jokers, level-rank cards and the trump suit together form one suit."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.tractor.mustBeat"
+  },
+  "fi": "Yhdistelmä epäonnistui, ja sinun on voitettava lyöty osa samalla maalla.",
+  "en": "The throw failed, and you must beat the part that was played with the same suit."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.tractor.needJokers"
+  },
+  "fi": "Parin ylittää vain jokeripari.",
+  "en": "Only a pair of jokers overrides a pair."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.tractor.needPair"
+  },
+  "fi": "Yksittäisen ilmoituksen ylittää vain pari.",
+  "en": "Only a pair overrides a single-card declaration."
+ },
+ {
+  "msg": {
+   "key": "eng.rule.tractor.playPhase"
+  },
+  "fi": "Nyt pelataan tikkejä: lyö kortteja.",
+  "en": "Tricks are being played: play cards."
+ },
+ {
+  "msg": {
    "key": "eng.seiskanvaihto.move.draw"
   },
   "fi": "Nosta kortti",
@@ -4001,5 +4138,608 @@
   },
   "fi": "Vuorossa paikka 2, maa: hertta",
   "en": "Seat 2 to play, suit: hearts"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.info.level"
+  },
+  "fi": "taso",
+  "en": "level"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.info.levelValue",
+   "params": {
+    "levelRank": "2"
+   }
+  },
+  "fi": "2",
+  "en": "2"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.info.levelValue",
+   "params": {
+    "levelRank": "3"
+   }
+  },
+  "fi": "3",
+  "en": "3"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.info.levelValue",
+   "params": {
+    "levelRank": "4"
+   }
+  },
+  "fi": "4",
+  "en": "4"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.info.levelValue",
+   "params": {
+    "levelRank": "7"
+   }
+  },
+  "fi": "7",
+  "en": "7"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.info.role"
+  },
+  "fi": "rooli",
+  "en": "role"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.info.role.attacker"
+  },
+  "fi": "puolustaja",
+  "en": "attacker"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.info.role.declarer"
+  },
+  "fi": "pelinviejä",
+  "en": "declarer"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.info.team"
+  },
+  "fi": "joukkue",
+  "en": "team"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.move.bury",
+   "params": {
+    "moveCards": "4C,6C,7C,4S,4S,6S,7S,6H"
+   }
+  },
+  "fi": "Hautaa risti-4, risti-6, risti-7, pata-4, pata-4, pata-6, pata-7, hertta-6",
+  "en": "Bury 4 of clubs, 6 of clubs, 7 of clubs, 4 of spades, 4 of spades, 6 of spades, 7 of spades, 6 of hearts"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.move.bury",
+   "params": {
+    "moveCards": "4C,6C,7C,8C,TC,QC,AC,4S"
+   }
+  },
+  "fi": "Hautaa risti-4, risti-6, risti-7, risti-8, risti-10, risti-rouva, risti-ässä, pata-4",
+  "en": "Bury 4 of clubs, 6 of clubs, 7 of clubs, 8 of clubs, 10 of clubs, queen of clubs, ace of clubs, 4 of spades"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.move.bury",
+   "params": {
+    "moveCards": "6C,7C,8C,TC,QC,AC,4S,4S"
+   }
+  },
+  "fi": "Hautaa risti-6, risti-7, risti-8, risti-10, risti-rouva, risti-ässä, pata-4, pata-4",
+  "en": "Bury 6 of clubs, 7 of clubs, 8 of clubs, 10 of clubs, queen of clubs, ace of clubs, 4 of spades, 4 of spades"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.move.bury",
+   "params": {
+    "moveCards": "7C,8C,TC,QC,AC,4S,4S,5S"
+   }
+  },
+  "fi": "Hautaa risti-7, risti-8, risti-10, risti-rouva, risti-ässä, pata-4, pata-4, pata-5",
+  "en": "Bury 7 of clubs, 8 of clubs, 10 of clubs, queen of clubs, ace of clubs, 4 of spades, 4 of spades, 5 of spades"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.move.declare",
+   "params": {
+    "trumpSuit": "C"
+   }
+  },
+  "fi": "Ilmoita valtiksi risti",
+  "en": "Declare clubs as trumps"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.move.declare",
+   "params": {
+    "trumpSuit": "D"
+   }
+  },
+  "fi": "Ilmoita valtiksi ruutu",
+  "en": "Declare diamonds as trumps"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.move.declare",
+   "params": {
+    "trumpSuit": "H"
+   }
+  },
+  "fi": "Ilmoita valtiksi hertta",
+  "en": "Declare hearts as trumps"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.move.declare",
+   "params": {
+    "trumpSuit": "S"
+   }
+  },
+  "fi": "Ilmoita valtiksi pata",
+  "en": "Declare spades as trumps"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.move.declareNt",
+   "params": {
+    "moveCards": "XB,XB"
+   }
+  },
+  "fi": "Ilmoita ei valttimaata (musta jokeri, musta jokeri)",
+  "en": "Declare no trump suit (black joker, black joker)"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.move.declarePair",
+   "params": {
+    "trumpSuit": "C"
+   }
+  },
+  "fi": "Ilmoita parilla valtiksi risti",
+  "en": "Declare clubs as trumps with a pair"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.move.declarePair",
+   "params": {
+    "trumpSuit": "D"
+   }
+  },
+  "fi": "Ilmoita parilla valtiksi ruutu",
+  "en": "Declare diamonds as trumps with a pair"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.move.declarePair",
+   "params": {
+    "trumpSuit": "H"
+   }
+  },
+  "fi": "Ilmoita parilla valtiksi hertta",
+  "en": "Declare hearts as trumps with a pair"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.move.nextHand"
+  },
+  "fi": "Seuraava jako",
+  "en": "Next deal"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.move.pass"
+  },
+  "fi": "Passaa",
+  "en": "Pass"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.move.play",
+   "params": {
+    "moveCards": "3D"
+   }
+  },
+  "fi": "Lyö ruutu-3",
+  "en": "Play 3 of diamonds"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.move.play",
+   "params": {
+    "moveCards": "5D"
+   }
+  },
+  "fi": "Lyö ruutu-5",
+  "en": "Play 5 of diamonds"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.move.play",
+   "params": {
+    "moveCards": "8D"
+   }
+  },
+  "fi": "Lyö ruutu-8",
+  "en": "Play 8 of diamonds"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.move.play",
+   "params": {
+    "moveCards": "9D"
+   }
+  },
+  "fi": "Lyö ruutu-9",
+  "en": "Play 9 of diamonds"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.pile.kitty"
+  },
+  "fi": "Pohja",
+  "en": "Kitty"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.pile.won",
+   "params": {
+    "team": 1
+   }
+  },
+  "fi": "Joukkueen 1 tikit",
+  "en": "Team 1’s tricks"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.pile.won",
+   "params": {
+    "team": 2
+   }
+  },
+  "fi": "Joukkueen 2 tikit",
+  "en": "Team 2’s tricks"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.result.attackers",
+   "params": {
+    "w": 1,
+    "w1": 1,
+    "w2": 3,
+    "points": 110
+   }
+  },
+  "fi": "Puolustajat voittivat: joukkue 1 (paikat 1 ja 3) sai 110 pistettä.",
+  "en": "The attackers won: team 1 (seats 1 and 3) took 110 points."
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.result.attackers",
+   "params": {
+    "w": 2,
+    "w1": 2,
+    "w2": 4,
+    "points": 100
+   }
+  },
+  "fi": "Puolustajat voittivat: joukkue 2 (paikat 2 ja 4) sai 100 pistettä.",
+  "en": "The attackers won: team 2 (seats 2 and 4) took 100 points."
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.result.attackers",
+   "params": {
+    "w": 2,
+    "w1": 2,
+    "w2": 4,
+    "points": 130
+   }
+  },
+  "fi": "Puolustajat voittivat: joukkue 2 (paikat 2 ja 4) sai 130 pistettä.",
+  "en": "The attackers won: team 2 (seats 2 and 4) took 130 points."
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.bury",
+   "params": {
+    "turn": 3,
+    "levelRank": "2",
+    "trumpSuit": "C"
+   }
+  },
+  "fi": "Paikan 3 vuoro: hautaa 8 korttia pohjaan (taso 2, valtti risti)",
+  "en": "Seat 3’s turn: bury 8 cards in the kitty (level 2, trump clubs)"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.bury",
+   "params": {
+    "turn": 3,
+    "levelRank": "4",
+    "trumpSuit": "H"
+   }
+  },
+  "fi": "Paikan 3 vuoro: hautaa 8 korttia pohjaan (taso 4, valtti hertta)",
+  "en": "Seat 3’s turn: bury 8 cards in the kitty (level 4, trump hearts)"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.bury",
+   "params": {
+    "turn": 4,
+    "levelRank": "3",
+    "trumpSuit": "H"
+   }
+  },
+  "fi": "Paikan 4 vuoro: hautaa 8 korttia pohjaan (taso 3, valtti hertta)",
+  "en": "Seat 4’s turn: bury 8 cards in the kitty (level 3, trump hearts)"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.bury",
+   "params": {
+    "turn": 4,
+    "levelRank": "7",
+    "trumpSuit": "D"
+   }
+  },
+  "fi": "Paikan 4 vuoro: hautaa 8 korttia pohjaan (taso 7, valtti ruutu)",
+  "en": "Seat 4’s turn: bury 8 cards in the kitty (level 7, trump diamonds)"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.bury.nt",
+   "params": {
+    "turn": 2,
+    "levelRank": "2"
+   }
+  },
+  "fi": "Paikan 2 vuoro: hautaa 8 korttia pohjaan (taso 2, ei valttimaata)",
+  "en": "Seat 2’s turn: bury 8 cards in the kitty (level 2, no trump suit)"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.bury.nt",
+   "params": {
+    "turn": 2,
+    "levelRank": "4"
+   }
+  },
+  "fi": "Paikan 2 vuoro: hautaa 8 korttia pohjaan (taso 4, ei valttimaata)",
+  "en": "Seat 2’s turn: bury 8 cards in the kitty (level 4, no trump suit)"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.bury.nt",
+   "params": {
+    "turn": 3,
+    "levelRank": "2"
+   }
+  },
+  "fi": "Paikan 3 vuoro: hautaa 8 korttia pohjaan (taso 2, ei valttimaata)",
+  "en": "Seat 3’s turn: bury 8 cards in the kitty (level 2, no trump suit)"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.bury.nt",
+   "params": {
+    "turn": 4,
+    "levelRank": "3"
+   }
+  },
+  "fi": "Paikan 4 vuoro: hautaa 8 korttia pohjaan (taso 3, ei valttimaata)",
+  "en": "Seat 4’s turn: bury 8 cards in the kitty (level 3, no trump suit)"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.declare",
+   "params": {
+    "turn": 1,
+    "hand": 1,
+    "levelRank": "2"
+   }
+  },
+  "fi": "Paikan 1 vuoro: ilmoita valtti tai passaa (jako 1, taso 2)",
+  "en": "Seat 1’s turn: declare trumps or pass (deal 1, level 2)"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.declare",
+   "params": {
+    "turn": 2,
+    "hand": 1,
+    "levelRank": "2"
+   }
+  },
+  "fi": "Paikan 2 vuoro: ilmoita valtti tai passaa (jako 1, taso 2)",
+  "en": "Seat 2’s turn: declare trumps or pass (deal 1, level 2)"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.declare",
+   "params": {
+    "turn": 3,
+    "hand": 1,
+    "levelRank": "2"
+   }
+  },
+  "fi": "Paikan 3 vuoro: ilmoita valtti tai passaa (jako 1, taso 2)",
+  "en": "Seat 3’s turn: declare trumps or pass (deal 1, level 2)"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.declare",
+   "params": {
+    "turn": 4,
+    "hand": 1,
+    "levelRank": "2"
+   }
+  },
+  "fi": "Paikan 4 vuoro: ilmoita valtti tai passaa (jako 1, taso 2)",
+  "en": "Seat 4’s turn: declare trumps or pass (deal 1, level 2)"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.handOver",
+   "params": {
+    "turn": 2,
+    "hand": 2,
+    "points": 40
+   }
+  },
+  "fi": "Paikan 2 vuoro: aloita seuraava jako. Jako 2 päättyi, puolustajien pisteet 40",
+  "en": "Seat 2’s turn: start the next deal. Deal 2 is over, attackers’ points 40"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.handOver",
+   "params": {
+    "turn": 3,
+    "hand": 3,
+    "points": 170
+   }
+  },
+  "fi": "Paikan 3 vuoro: aloita seuraava jako. Jako 3 päättyi, puolustajien pisteet 170",
+  "en": "Seat 3’s turn: start the next deal. Deal 3 is over, attackers’ points 170"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.handOver",
+   "params": {
+    "turn": 4,
+    "hand": 1,
+    "points": 130
+   }
+  },
+  "fi": "Paikan 4 vuoro: aloita seuraava jako. Jako 1 päättyi, puolustajien pisteet 130",
+  "en": "Seat 4’s turn: start the next deal. Deal 1 is over, attackers’ points 130"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.handOver",
+   "params": {
+    "turn": 4,
+    "hand": 4,
+    "points": 205
+   }
+  },
+  "fi": "Paikan 4 vuoro: aloita seuraava jako. Jako 4 päättyi, puolustajien pisteet 205",
+  "en": "Seat 4’s turn: start the next deal. Deal 4 is over, attackers’ points 205"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.play",
+   "params": {
+    "turn": 1,
+    "levelRank": "2",
+    "points": 20,
+    "trumpSuit": "C"
+   }
+  },
+  "fi": "Paikan 1 vuoro: taso 2, valtti risti, puolustajien pisteet 20",
+  "en": "Seat 1’s turn: level 2, trump clubs, attackers’ points 20"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.play",
+   "params": {
+    "turn": 2,
+    "levelRank": "2",
+    "points": 20,
+    "trumpSuit": "C"
+   }
+  },
+  "fi": "Paikan 2 vuoro: taso 2, valtti risti, puolustajien pisteet 20",
+  "en": "Seat 2’s turn: level 2, trump clubs, attackers’ points 20"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.play",
+   "params": {
+    "turn": 3,
+    "levelRank": "2",
+    "points": 0,
+    "trumpSuit": "C"
+   }
+  },
+  "fi": "Paikan 3 vuoro: taso 2, valtti risti, puolustajien pisteet 0",
+  "en": "Seat 3’s turn: level 2, trump clubs, attackers’ points 0"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.play",
+   "params": {
+    "turn": 4,
+    "levelRank": "2",
+    "points": 20,
+    "trumpSuit": "C"
+   }
+  },
+  "fi": "Paikan 4 vuoro: taso 2, valtti risti, puolustajien pisteet 20",
+  "en": "Seat 4’s turn: level 2, trump clubs, attackers’ points 20"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.play.nt",
+   "params": {
+    "turn": 1,
+    "levelRank": "4",
+    "points": 0
+   }
+  },
+  "fi": "Paikan 1 vuoro: taso 4, ei valttimaata, puolustajien pisteet 0",
+  "en": "Seat 1’s turn: level 4, no trump suit, attackers’ points 0"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.play.nt",
+   "params": {
+    "turn": 2,
+    "levelRank": "4",
+    "points": 0
+   }
+  },
+  "fi": "Paikan 2 vuoro: taso 4, ei valttimaata, puolustajien pisteet 0",
+  "en": "Seat 2’s turn: level 4, no trump suit, attackers’ points 0"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.play.nt",
+   "params": {
+    "turn": 3,
+    "levelRank": "4",
+    "points": 0
+   }
+  },
+  "fi": "Paikan 3 vuoro: taso 4, ei valttimaata, puolustajien pisteet 0",
+  "en": "Seat 3’s turn: level 4, no trump suit, attackers’ points 0"
+ },
+ {
+  "msg": {
+   "key": "eng.tractor.status.play.nt",
+   "params": {
+    "turn": 4,
+    "levelRank": "4",
+    "points": 0
+   }
+  },
+  "fi": "Paikan 4 vuoro: taso 4, ei valttimaata, puolustajien pisteet 0",
+  "en": "Seat 4’s turn: level 4, no trump suit, attackers’ points 0"
  }
 ]

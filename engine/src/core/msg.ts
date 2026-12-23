@@ -6,6 +6,7 @@
 //  - paikat 1-pohjaisina numeroina, pisteet/määrät numeroina
 //  - parametri jonka nimi päättyy `Card` = korttikoodi (esim. "7H"), `Suit` = maamerkki (C/D/H/S),
 //    `Rank` = arvomerkki (A,2..9,T,J,Q,K); renderöijä muuntaa ne nimiksi (avaimet eng.card, eng.suit.*, eng.rank.*)
+//    (jokereilla XR ja XB on omat avaimet eng.card.XR ja eng.card.XB)
 //  - parametri jonka nimi päättyy `Cards` = korttikoodit pilkulla erotettuna ("7H,KS") -> nimet ", "-erotettuna;
 //    `CardsSum` = sama " + "-erotettuna
 //  - parametri jonka nimi päättyy `Key` = toisen katalogiavaimen nimi (esim. aceKey: 'eng.ristiseiska.ace.low'),
@@ -16,6 +17,7 @@
 //    asiakas voi korvata sen omalla muotoilullaan (esim. "Sinun vuorosi: ")
 //  - parametri `count` valitsee monikkomuodon (avain.one / avain.other, Intl.PluralRules)
 
+import { isJoker } from './cards.ts';
 import { ENG_EN } from '../i18n/msg-en.ts';
 import { ENG_FI } from '../i18n/msg-fi.ts';
 
@@ -67,7 +69,8 @@ export function expandParams(params: MsgParams | undefined, tr: Translate): MsgP
   if (!params) return params;
   const out: MsgParams = {};
   for (const [k, v] of Object.entries(params)) {
-    const cardName = (c: string): string => tr('eng.card', { suit: tr(`eng.suit.${c[1]}`), rank: tr(`eng.rank.${c[0]}`) });
+    const cardName = (c: string): string =>
+      isJoker(c) ? tr(`eng.card.${c}`) : tr('eng.card', { suit: tr(`eng.suit.${c[1]}`), rank: tr(`eng.rank.${c[0]}`) });
     if (typeof v === 'string' && (k.endsWith('CardsSum') || k.endsWith('Cards'))) {
       out[k] = v === '' ? '' : v.split(',').map(cardName).join(k.endsWith('CardsSum') ? ' + ' : ', ');
     } else if (typeof v === 'string' && k.endsWith('Card') && v.length === 2) {
@@ -145,6 +148,7 @@ const NAMED_SEATS: Readonly<Record<string, Readonly<Record<string, string>>>> = 
   'eng.marjapussi.result.seat.1': { a: 'a' },
   'eng.marjapussi.result.seat.2': { a: 'a', b: 'b' },
   'eng.marjapussi.result.seat.3': { a: 'a', b: 'b', c: 'c' },
+  ...Object.fromEntries(['match', 'attackers', 'declarers'].map((k) => [`eng.tractor.result.${k}`, { w1: 'w1', w2: 'w2' }])),
   ...Object.fromEntries(
     ['kusilappi', 'lappi', 'kusi', 'lost'].map((k) => [`eng.ristikontra.result.${k}`, { w1: 'w1', w2: 'w2', l1: 'l1', l2: 'l2' }]),
   ),

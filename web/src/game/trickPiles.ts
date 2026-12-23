@@ -10,7 +10,8 @@ const int = (v: unknown): number | undefined => (typeof v === 'number' && Number
 /** Tapahtuma, jossa yksikkö ottaa kortteja: mihin pinoon ja kuka ottaa. Muut tapahtumat -> null. */
 export function takeOwner(game: string, ev: GameEvent, pileIds: readonly string[], numPlayers: number): { pile: string; seat: number } | null {
   switch (game) {
-    case 'ristikontra': {
+    case 'ristikontra':
+    case 'tractor': {
       if (ev.type !== 'trickWon') return null;
       const seat = int(ev.player);
       const team = int(ev.team) ?? (seat !== undefined ? seat % 2 : undefined);

@@ -417,20 +417,39 @@ export class AppController {
   async sendMove(move: LabeledMove, tableId: string): Promise<void> {
     const session = this.state.sessions[tableId];
     if (!session || !this.conn) return;
-    const setMessage = (message: string): void =>
-      this.update((s) => (s.sessions[tableId] ? { ...s, sessions: { ...s.sessions, [tableId]: { ...s.sessions[tableId], message } } } : s));
     try {
       await this.conn.request({ type: 'game.move', tableId, move: move.move, seq: session.seq });
     } catch (e) {
-      setMessage(e instanceof Error && e.message ? e.message : t('err.moveFailed'));
-      if (e instanceof ServerError && e.code === 'stale_move') {
-        try {
-          this.conn.send({ type: 'game.resync', tableId });
-        } catch {
-          /* ei yhteyttä */
-        }
+      this.moveFailed(e, tableId);
+    }
+  }
+
+  private moveFailed(e: unknown, tableId: string): void {
+    const message = e instanceof Error && e.message ? e.message : t('err.moveFailed');
+    this.update((s) => (s.sessions[tableId] ? { ...s, sessions: { ...s.sessions, [tableId]: { ...s.sessions[tableId], message } } } : s));
+    if (e instanceof ServerError && e.code === 'stale_move') {
+      try {
+        this.conn?.send({ type: 'game.resync', tableId });
+      } catch {
+        /* ei yhteyttä */
       }
     }
+  }
+
+  /**
+   * Lähettää siirron, jota ei ole legalMoves-listassa (Tractor: lista on otos). Palvelin ratkaisee laillisuuden: laittomasta
+   * siirrosta palautetaan sääntöviesti, muut virheet näytetään kuten tavallisessa siirrossa. Null = siirto meni läpi tai virhe näytettiin.
+   */
+  async tryMove(move: LabeledMove['move'], tableId: string): Promise<Msg | null> {
+    const session = this.state.sessions[tableId];
+    if (!session || !this.conn) return null;
+    try {
+      await this.conn.request({ type: 'game.move', tableId, move, seq: session.seq });
+    } catch (e) {
+      if (e instanceof ServerError && e.code === 'illegal_move' && e.msg) return e.msg;
+      this.moveFailed(e, tableId);
+    }
+    return null;
   }
 
   /**

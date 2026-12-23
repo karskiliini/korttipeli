@@ -148,6 +148,7 @@ enum FlightPlanner {
         "play", "trail", "capture", "build", "buildIncrease", "sweepRest", "draw", "drawn", "drawCount", "dealHand", "newDeal", "newRound",
         "pickUp", "burn", "reveal", "swap", "exchange", "takeTrump", "trickWon", "trick", "give", "giveCard", "take", "takeCard",
         "reshuffle", "lappuPenalty", "playFromDeck", "tryDeck", "seven", "close",
+        "kittyTaken", "kittyCards", "bury",
     ]
 
     /// Reduce Motion (3.9): järjestys, jono ja vaiheiden rajat säilyvät, vain kestot lyhenevät. Lento on lyhyt häivytys
@@ -171,6 +172,7 @@ enum FlightPlanner {
         "accept", "challenge", "deadPile", "out", "ready", "gameEnd", "gameOver", "dealMore", "dealScore", "roundScore", "mokki", "ask", "answer",
         "declare", "hand", "chip", "decision", "lonePlayer", "voidDeal", "win", "rest", "trump", "card", "continue", "pass", "pledge", "aceEnd",
         "finish", "lappu", "reverse", "tryRedKing", "redKingRejected", "playTable", "playHidden", "starter", "deal", "deal_end", "burn",
+        "redeal", "kittyReveal", "throwFailed", "handResult", "newHand",
     ]
 
     // MARK: Julkinen rajapinta
@@ -348,11 +350,14 @@ enum FlightPlanner {
         var flights: [CardFlight] = []
         var t = 0.0
         let rounds = min(growth.values.max() ?? 0, maxDealRounds)
+        // Tractorin uusi jako (100 korttia) tiivistetään yhteisen kestoarvion `newHand`-aikaan, muuten botit ehtisivät edelle.
+        let total = growth.values.reduce(0) { $0 + min($1, rounds) }
+        let gap = context.game == "tractor" ? min(dealGap, max(0, sec(AnimTiming.newHandMs) - flightTime) / Double(max(1, total))) : dealGap
         for round in 0..<rounds {
             for s in growth.keys.sorted() where (growth[s] ?? 0) > round {
                 let card: Card? = s == mySeat && round < newMine.count ? newMine[round] : nil
                 flights.append(CardFlight(id: flights.count, from: deck, to: .seat(s), card: card, delay: t))
-                t += dealGap
+                t += gap
             }
         }
         return flights.isEmpty ? nil : FlightBatch(id: id, flights: flights)
@@ -370,7 +375,7 @@ enum FlightPlanner {
 
     /// Julkinen (vain määrä) ja yksityinen (kortit) versio samasta tapahtumasta: vain yksi animoidaan.
     private static func dedupe(_ events: ArraySlice<JSONValue>) -> [JSONValue] {
-        let privatePairs: [String: String] = ["draw": "drawn", "drawCount": "draw", "take": "takeCard", "give": "giveCard"]
+        let privatePairs: [String: String] = ["draw": "drawn", "drawCount": "draw", "take": "takeCard", "give": "giveCard", "kittyTaken": "kittyCards"]
         func key(_ e: JSONValue) -> String? { e["type"]?.stringValue.map { $0 + "#" + String(e["player"]?.intValue ?? -1) } }
         let keys = Set(events.compactMap(key))
         return events.filter { e in
@@ -478,6 +483,18 @@ enum FlightPlanner {
             // Kokonaiskesto = `revealShowMs` (yhteinen arvio): lyhyt lento paikallaan + pysähdys.
             let hop = min(0.15, challengeShow)
             return f(pile, pile, cards(["cards", "card"])).map { var g = $0; g.duration = hop; g.linger = challengeShow - hop; return g }
+        case "kittyTaken", "kittyCards", "bury":
+            // Tractor: kahdeksan pohjakorttia aloittajalle ja takaisin nurin pohjaan. Vain aloittaja näkee ottamansa kortit.
+            guard let p else { return [] }
+            let kitty = firstExisting(["kitty"], in: c) ?? .center
+            let cs = type == "bury" || type == "kittyTaken" ? Array(repeating: Card?.none, count: max(0, e["count"]?.intValue ?? 8)) : cards(["cards"])
+            let moving = type == "bury" ? f(.seat(p), kitty, cs) : f(kitty, .seat(p), cs)
+            return moving.enumerated().map { i, flight in
+                var g = flight
+                g.delay = Double(i) * cardGap
+                g.staged = true
+                return g
+            }
         case "swap":
             guard let p, let arr = e["cards"]?.arrayValue, arr.count == 2 else { return [] }
             let tablePile = firstExisting(["table-\(p)"], in: c) ?? .center

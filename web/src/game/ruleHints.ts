@@ -26,6 +26,7 @@ const FALLBACK_CARD_TYPE: Readonly<Record<string, string>> = {
   ramina: 'card',
   kasino: 'trail',
   laistokasino: 'trail',
+  tractor: 'play',
 };
 
 /**

@@ -4,6 +4,7 @@ import { App } from './components/App.tsx';
 import { browserPushEnv, disableWebPush, enableWebPush } from './net/push.ts';
 import { AppController } from './state/controller.ts';
 import './styles.css';
+import './tractor.css';
 
 const controller = new AppController({
   storage: localStorage,

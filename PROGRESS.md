@@ -3,6 +3,10 @@
 Päivitetty: 2026-10-26 13:10
 
 ## Tehty
+- **Tractor lisätty (23.12.2026, haara `tractor`):** säännöt `rules/tractor.md` (lähde pagat.com), moottori, jokerit (`XR`, `XB`),
+  `matchMove` (legalMoves on otos), botti `server/src/bottractor.ts`, web ja iOS. Moottoria verrattu erilliseen tarkistimeen
+  (~106 000 tilannetta); siinä löytynyt `mustFollowTractor`-otoksen virhe korjattu ja testattu. Web pelattu läpi 1280 ja 375 px:llä.
+  Tekemättä: iOS:ää ei ole ajettu simulaattorissa; botti ei heitä yhdistelmiä eikä laske pelattuja kortteja.
 - **Paskahousun piilokortti-DEV-tila + iOS `testHiddenFlip` livenä (22.10., 0cd886a + seuraava commit):** `server/src/devscenarios.ts`,
   skenaario `paskahousu-hidden` (pöydän luonti `devScenario`), käytössä vain `KP_DEV_SCENARIOS=1` ja NODE_ENV != production (tarkistus
   sekä env-lukijassa että TableManager.create:ssa). Lopputila rakennetaan moottorin legalMoves/apply-siirroilla (68 siirtoa, event logissa),
@@ -2335,6 +2339,7 @@ IDLE: ei tehtäviä
 - Kasino: rakennuskasino toteutettu mutta piilotettu (`hidden`), koska säännöt ovat muistinvaraisia.
 
 ## Avoimet kysymykset
+- **Tractor (23.12.2026):** `rules/tractor.md`:n [oletus]-kohdat odottavat käyttäjän päätöstä, erityisesti ilmoittaminen vasta jaon jälkeen, epäonnistuneen heiton lyötävä osa ja `mustFollowTractor` (oletus pois).
 - **Kuvaajot (26.10. 10:55):** hylkäsit klo 10:27 kuvaskriptin/simulaattoriajon. Saako antomerkin ja iOS-tikkianimaation kuvat ottaa (web Playwright-skripti + iOS-simulaattori), vai mergetäänkö antomerkki pelkkien testien perusteella? (Testit ajettu 10:52: kaikki ok.)
 - Paskahousu (26.10.): pitääkö asetuksessa `aceIsHigh14` ("Ässä ylin (ei kaada)") 10:n kaataa myös J/Q/K? Nyt kyllä (asetuksen kuvauksen mukaan). Vaihtoehto: 10 kaataa tässäkin tilassa vain 2–9.
 - Marjapussi ja Ramina (26.10.): botit valitsevat satunnaisen laillisen siirron. Tehdäänkö niille Ristikontran tapainen loppupelistrategia?

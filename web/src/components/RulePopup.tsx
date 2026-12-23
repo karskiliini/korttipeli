@@ -7,6 +7,8 @@ import { RULE_POPUP_EXIT_MS, RULE_POPUP_MS } from '../game/ruleHints.ts';
 export interface RuleNotice {
   n: number;
   msg: Msg;
+  /** Vastaus nimenomaiseen siirtoyritykseen: näytetään, vaikka popupit olisivat pois päältä. */
+  forced?: true;
 }
 
 /**

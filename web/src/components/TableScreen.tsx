@@ -3,7 +3,7 @@ import type { KeyboardEvent } from 'react';
 import type { LabeledMove, PileView } from '@korttipeli/engine';
 import { shownOf } from '../state/reducer.ts';
 import type { ChatLine, TableSession } from '../state/reducer.ts';
-import { eventLines } from '../game/eventText.ts';
+import { eventLines, tractorBanner } from '../game/eventText.ts';
 import { autoAcceptHint, showAutoAcceptHint, capturedSide, displayOrder, trickPileSeat, fanAngles, makeSeatDisplays, playerName, remainingMs, seatPosition, spreadScale, statusLine, timerProgress, timerText } from '../game/layout.ts';
 import type { SeatDisplay } from '../game/layout.ts';
 import { swipeAdd, swipeEnabled, swipeFinish } from '../game/swipe.ts';
@@ -21,7 +21,9 @@ import { giveSignOf } from '../game/giveSign.ts';
 import { DEFAULT_SUIT_ORDER, aceChoiceOf, sevensViewOf, sortHandBySuit } from '../game/sevens.ts';
 import type { AceChoice } from '../game/sevens.ts';
 import { useFlipHand, useSuitDrag } from '../game/useSuitDrag.ts';
-import { suitOf } from '../game/cards.ts';
+import { suitKey } from '../game/cards.ts';
+import { BURY_COUNT, followCount, groupStarts, handColumns, isFreeSelection, submitMove, tractorViewOf } from '../game/tractor.ts';
+import { TractorHandResult, TractorInfo, TractorTrick } from './TractorTable.tsx';
 import { usePileFan } from './PileFan.tsx';
 import { casinoDoubleClickMove, mokitOf, mokkiMarkers } from '../game/casino.ts';
 import { isInspectablePile, pileInspectEnabled } from '../game/pileFan.ts';
@@ -457,6 +459,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
   // Paskahousu: punaiset kakkoset (pienimmät) vasempaan laitaan; legacy-pöydässä (redTwoOrdinary=false) vanha järjestys.
   const redTwoOrdinary = (base?.game ?? table?.gameType) === 'paskahousu' && table?.variantConfig?.redTwoOrdinary !== false;
   const sevens = sevensViewOf(base);
+  const tractor = tractorViewOf(base);
   const suitDrag = useSuitDrag({ enabled: !!sevens && !spectator, handRef, order: groupOrder, setOrder: setGroupOrder, blockClick: blockDragClick });
   const hand = sevens ? sortHandBySuit(rawHand, suitDrag.preview ?? groupOrder, sevens.aceValue) : sortHandRedTwos(rawHand, redTwoOrdinary);
   useFlipHand(handRef, hand.join(), suitDrag.suit, !!sevens);
@@ -491,7 +494,9 @@ export function TableScreen({ tableId }: { tableId: string }) {
     } else if (!finished) setResultReady(false);
   }
 
-  const seatsRaw = makeSeatDisplays({ table, base, activeSeats: turnSeats, mySeat, playing: !finished && !waiting });
+  const seatsAll = makeSeatDisplays({ table, base, activeSeats: turnSeats, mySeat, playing: !finished && !waiting });
+  // Tractorin joukkueet, tasot ja roolit ovat aina näkyvässä tilarivissä, joten niitä ei toisteta paikkojen vieressä.
+  const seatsRaw = tractor ? seatsAll.map((s) => ({ ...s, infoLines: [] })) : seatsAll;
   const nameOf = useNameOf(JSON.stringify(seatsRaw.map((s) => [s.index, s.name])), t);
 
   const deadline = session?.turn.deadline ?? null;
@@ -559,6 +564,8 @@ export function TableScreen({ tableId }: { tableId: string }) {
       const id = setTimeout(() => { reactionTimers.current.delete(id); fire(reactions); }, wait);
       reactionTimers.current.add(id);
     } else fire(reactions);
+    const banner = tractor ? fresh.flatMap((ev) => tractorBanner(ev, nameOf) ?? []).pop() : undefined;
+    if (banner) showAceBanner(banner);
     for (const ev of fresh) {
       if (ev.type !== 'aceEnd' || typeof ev.player !== 'number') continue;
       const text = t(ev.value === 14 ? 'sevens.aceAnnounce14' : 'sevens.aceAnnounce1', { name: nameOf(ev.player) });
@@ -608,7 +615,8 @@ export function TableScreen({ tableId }: { tableId: string }) {
 
   // Liukuvalinta: pointerdown kortilla aloittaa, liu'utus viereisten samanarvoisten yli kerää, pointerup lyö/valitsee.
   // Vain jos liukuma kattaa >= 2 korttia; yhden kortin "liukuma" on tavallinen klikkaus (valinta/tuplaklikkaus ennallaan).
-  const swipeOn = swipeEnabled(myTurn, (base?.game ?? table?.gameType) === 'kasino' || (base?.game ?? table?.gameType) === 'laistokasino', moves);
+  // Tractorissa liukuma löisi parin heti, vaikka pelaaja olisi vasta kokoamassa yhdistelmää: valinta tehdään kortti kerrallaan.
+  const swipeOn = !tractor && swipeEnabled(myTurn, (base?.game ?? table?.gameType) === 'kasino' || (base?.game ?? table?.gameType) === 'laistokasino', moves);
   const [swipeRaw, setSwipe] = useState<number[] | null>(null);
   // Jos vuoro/siirrot muuttuvat kesken liukuman (swipeOn false), liukuma ei näy eikä toteudu.
   const swipe = swipeOn ? swipeRaw : null;
@@ -672,7 +680,19 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const myTablePile = mySeat !== null ? base?.piles.find((p) => p.id === `table-${mySeat}`) : undefined;
   const tableCardsShown = myTablePile ? myTablePile.cards : [];
   const selectedTableCards = selectedTable.flatMap((i) => (i < tableCardsShown.length ? [tableCardsShown[i]] : []));
-  const buttons = canAct ? moveButtons(moves, selectedCards, selectedTableCards).filter((m) => !isFourChoiceMove(m)) : [];
+  const freeSelection = isFreeSelection(tractor);
+  // Tractorin ilmoitukset (enintään muutama) näkyvät heti ilman kortin valintaa: muuten pelkkä Passaa näyttäisi ainoalta siirrolta.
+  const allButtons = tractor?.stage === 'declare' && selectedCards.length === 0 ? moves : moveButtons(moves, selectedCards, selectedTableCards);
+  const buttons = canAct && !(freeSelection && selectedCards.length > 0) ? allButtons.filter((m) => !isFourChoiceMove(m)) : [];
+  // Tractor: mikä tahansa valinta voidaan lähettää, vaikka se ei olisi legalMoves-otoksessa; palvelin ratkaisee ja selittää.
+  const tractorSubmit = tractor && myTurn ? submitMove(tractor, moves, selectedCards) : null;
+  const submitTractor = (): void => {
+    if (!tractorSubmit) return;
+    if ('known' in tractorSubmit) play(tractorSubmit.known);
+    else help.attempt(tractorSubmit.attempt);
+  };
+  const tractorGaps = tractor ? groupStarts(hand, tractor.level, tractor.trump) : null;
+  const tractorCols = tractor ? handColumns(hand.length) : null;
   // Risti-seiska: kortilla kaksi ässävaihtoehtoa (ace low/high) -> yksi nappi, joka avaa valintadialogin.
   const aceChoice = myTurn && selectedCards.length === 1 ? aceChoiceOf(moves, selectedCards[0]) : null;
   // Kasino/laistokasino: useat ottokombinaatiot omina nappeinaan pöydän päällä (loput siirrot siirtopalkissa).
@@ -707,10 +727,10 @@ export function TableScreen({ tableId }: { tableId: string }) {
     else {
       toggle(i);
       // Himmennetty kortti ei käy: palvelin kertoo säännön (hylkäysanimaatio + popup).
-      if (myTurn && isDimmed(hand[i], moves, myTurn)) help.explain([hand[i]]);
+      if (!tractor && myTurn && isDimmed(hand[i], moves, myTurn)) help.explain([hand[i]]);
     }
   };
-  const toggle = (i: number): void => setSelected((cur) => toggleHandSelection(cur, i, isKasino, hand, myTurn ? moves : undefined));
+  const toggle = (i: number): void => setSelected((cur) => toggleHandSelection(cur, i, isKasino, hand, myTurn && !freeSelection ? moves : undefined));
   const toggleTable = (i: number): void => setSelectedTable((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i].sort((a, b) => a - b)));
   const play = (m: LabeledMove): void => {
     setSelected([]);
@@ -724,7 +744,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
   // Risti-seiska, antopeli: antamisen merkki (käsi + nuoli muille, korostus antajalle) kunnes kortti on annettu.
   const giveSign = !waiting && !finished ? giveSignOf(base, mySeat) : null;
   const scale = count > 6 ? 0.85 : 1;
-  const angles = fanAngles(hand.length);
+  const angles = tractor ? [] : fanAngles(hand.length);
   // Poistu on aina käytettävissä; kesken pelin (istuvalle pelaajalle) vahvistus, koska botti ottaa paikan.
   const playingNow = !spectator && !finished && !waiting && table?.status === 'playing';
   const onLeave = (): void => {
@@ -789,7 +809,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
   ) : null;
 
   return (
-    <div className="table-screen" ref={rootRef}>
+    <div className={`table-screen${tractor ? ' tractor' : ''}`} ref={rootRef}>
       <header className="topbar">
         <button type="button" onClick={() => app.closeTable(tableId)}>{t('table.back')}</button>
         <h2>{table ? (table.number !== undefined ? t('table.titleNumbered', { game: tableGameName, n: table.number }) : tableGameName) : t('table.title')}</h2>
@@ -799,6 +819,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
       </header>
       <div className="table-body">
         <section className="stage">
+          {tractor && <TractorInfo view={tractor} kitty={base?.piles.filter((p) => p.id === 'kitty').map(displayPile)[0]} name={nameOf} mySeat={mySeat} finnish={finnish} fourColor={fourColor} />}
           <div className="felt" data-seats={count} aria-label={t('table.felt')}>
             <div className="felt-content">
               <div className="felt-center">
@@ -821,7 +842,9 @@ export function TableScreen({ tableId }: { tableId: string }) {
                   )}
                   <div className="piles">
                     {sevens && <SevensBoard view={sevens} hidden={hidden} finnish={finnish} fourColor={fourColor} />}
-                    {base?.piles.filter((rawPile) => !(sevens && rawPile.id.startsWith('row-')) && !(base.game === 'paskahousu' && rawPile.id === 'removed') && (finished || !isKasino || !isCapturedPile(rawPile.id)) && trickSeatOf(rawPile.id) === null).map((rawPile) => {
+                    {tractor && base && tractor.stage !== 'handOver' && !finished && <TractorTrick view={tractor} numPlayers={base.numPlayers} mySeat={mySeat} name={nameOf} hidden={hiddenUid.trick} finnish={finnish} fourColor={fourColor} />}
+                    {tractor && (tractor.stage === 'handOver' || finished) && !busy && <TractorHandResult view={tractor} name={nameOf} autoMove={session.autoMove ?? undefined} finnish={finnish} fourColor={fourColor} />}
+                    {base?.piles.filter((rawPile) => !tractor && !(sevens && rawPile.id.startsWith('row-')) && !(base.game === 'paskahousu' && rawPile.id === 'removed') && (finished || !isKasino || !isCapturedPile(rawPile.id)) && trickSeatOf(rawPile.id) === null).map((rawPile) => {
                       // Kaato: kaatokortit pidetään pinon päällä näkyvissä BURN_HOLD_MS ajan.
                       const p = displayPile(rawPile);
                       const pileEl = (
@@ -884,11 +907,22 @@ export function TableScreen({ tableId }: { tableId: string }) {
                       {four.keep && <button type="button" className="move" onClick={() => play(four.keep!)}>{t('four.keep')}</button>}
                     </span>
                   )}
-                  {myTurn && buttons.length === 0 && (
+                  {tractor && tractorSubmit && (
+                    <>
+                      <button type="button" className="primary move" data-testid="tractor-submit" onClick={submitTractor}>
+                        {tractor.stage === 'bury' ? t('tractor.bury', { n: selectedCards.length, total: BURY_COUNT }) : selectedCards.length > 4 ? t('tractor.playCount', { n: selectedCards.length }) : t('tractor.play', { cards: selectedCards.map(symbolLabel).join(' ') })}
+                      </button>
+                      <button type="button" onClick={() => setSelected([])}>{t('tractor.clear')}</button>
+                    </>
+                  )}
+                  {tractor && freeSelection && myTurn && !tractorSubmit && (
+                    <span className="muted">{tractor.stage === 'bury' ? t('tractor.selectBury', { total: BURY_COUNT }) : followCount(tractor) !== null ? t('tractor.selectFollow', { n: followCount(tractor) ?? 0 }) : t('tractor.selectLead')}</span>
+                  )}
+                  {myTurn && buttons.length === 0 && !freeSelection && (
                     <span className="muted">{selectedCards.length + selectedTableCards.length > 0 ? t('table.noMoveForSelection') : hasCardMoves(moves) && !giveSign ? t('table.selectCards') : ''}</span>
                   )}
                   {!myTurn && !finished && !waiting && <span className="muted">{t('table.waitingOther')}</span>}
-                  {myTurn && buttons.length === 0 && selectedCards.length > 1 && <button type="button" onClick={() => help.explain(selectedCards)}>{t('table.whyNot')}</button>}
+                  {myTurn && !tractor && buttons.length === 0 && selectedCards.length > 1 && <button type="button" onClick={() => help.explain(selectedCards)}>{t('table.whyNot')}</button>}
                 </div>
                 {giveSign && <GiveHint sign={giveSign} nameOf={nameOf} />}
                 <div
@@ -898,6 +932,8 @@ export function TableScreen({ tableId }: { tableId: string }) {
                   aria-label={t('table.hand')}
                   data-swipe={swipeOn ? '' : undefined}
                   data-groups={sevens ? '' : undefined}
+                  data-rows={tractorCols ? '' : undefined}
+                  style={tractorCols ? { ['--cols-wide' as string]: tractorCols.wide, ['--cols-narrow' as string]: tractorCols.narrow } : undefined}
                   onPointerUp={suitDrag.handlers.onPointerUp}
                   onPointerCancel={suitDrag.handlers.onPointerCancel}
                   onPointerDown={(e) => {
@@ -919,18 +955,20 @@ export function TableScreen({ tableId }: { tableId: string }) {
                   }}
                 >
                   {hand.map((c, i) => (
-                    <div data-hand-idx={i} key={`${ids[i]}${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? `-rk${rk.n}` : ''}${help.rejected?.card === c ? `-rl${help.rejected.n}` : ''}`} data-suit={suitOf(c)} data-card-id={ids[i]} className={`hand-card${suitDrag.suit === suitOf(c) ? ' dragging' : ''}${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? ' rk-try' : ''}${help.rejected?.card === c ? ' rule-try' : ''}`} style={{ transform: sevens ? `translateX(var(--drag-x, 0px)) rotate(${angles[i] ?? 0}deg)` : `rotate(${angles[i] ?? 0}deg)`, ...(hiddenUid.hand?.has(ids[i]) ? { visibility: 'hidden' as const } : {}) }} onMouseEnter={() => hoverOn(i)} onMouseLeave={hoverOff} onFocus={() => hoverOn(i)} onBlur={hoverOff}>
+                    <div data-hand-idx={i} key={`${ids[i]}${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? `-rk${rk.n}` : ''}${help.rejected?.card === c ? `-rl${help.rejected.n}` : ''}`} data-suit={suitKey(c)} data-card-id={ids[i]} className={`hand-card${suitDrag.suit === suitKey(c) ? ' dragging' : ''}${tractorGaps?.[i] ? ' group-start' : ''}${rk && rk.phase === 'reject' && rk.player === mySeat && rk.card === c ? ' rk-try' : ''}${help.rejected?.card === c ? ' rule-try' : ''}`} style={{ transform: sevens ? `translateX(var(--drag-x, 0px)) rotate(${angles[i] ?? 0}deg)` : `rotate(${angles[i] ?? 0}deg)`, ...(hiddenUid.hand?.has(ids[i]) ? { visibility: 'hidden' as const } : {}) }} onMouseEnter={() => hoverOn(i)} onMouseLeave={hoverOff} onFocus={() => hoverOn(i)} onBlur={hoverOff}>
                       <CardView
                         card={c}
                         finnish={finnish}
                         fourColor={fourColor}
                         size="hand"
                         selected={swipe && swipe.length > 1 ? swipe.includes(i) : selected.includes(i)}
-                        dimmed={help.dimOn && isDimmed(c, moves, myTurn)}
+                        dimmed={help.dimOn && tractor?.stage !== 'declare' && isDimmed(c, moves, myTurn)}
                         onClick={() => toggleOrTry(i)}
                         onDoubleClick={() => {
                           // Casino pöytää; laisto tekee ainoan pakollisen oton. Usea ottovaihtoehto vaatii valinnan.
                           // Muut pelit: pikalyönti = valitut samanarvoiset kortit + tämä kortti kerralla (jos laillinen siirto on).
+                          // Tractor: valinta kootaan napsauttamalla, joten kaksoisnapsautus lyö vain yksittäisen kortin.
+                          if (tractor && selected.some((x) => x !== i)) return;
                           const idxs = selected.includes(i) ? selected : [...selected, i];
                           const ace = myTurn ? aceChoiceOf(moves, c) : null;
                           if (ace) { setAceDialog(ace); return; }

@@ -3,6 +3,7 @@
 
 import type { BaseMove, BaseState, GameModule } from '@korttipeli/engine';
 import { chooseRistikontraMove } from './botristikontra.ts';
+import { chooseTractorMove } from './bottractor.ts';
 
 /** Siirrot, joita botti/autopilot/aikakatkaisu ei koskaan valitse (ristikontran kielletyn punaisen kurkon yritys). */
 const NEVER_BOT_TYPES = new Set(['tryRedKing']);
@@ -293,6 +294,7 @@ export function createBotPicker(random: () => number = createBotRandom()): BotPi
     }
     if (module.id === 'ristiseiska') return chooseRistiseiskaMove(state as unknown as RistiseiskaBotState, seat, moves, random);
     if (module.id === 'ristikontra') return chooseRistikontraMove(state, seat, moves, random);
+    if (module.id === 'tractor') return chooseTractorMove(module, state, seat, moves, random);
     return pool[Math.floor(random() * pool.length)];
   };
 }

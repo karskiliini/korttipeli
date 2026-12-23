@@ -67,6 +67,15 @@ enum HandOrder {
         return true
     }
 
+    /// Näytettävä käsi, kun osa korteista odottaa vielä lentoaan: edellisen käden järjestys, sitten uudet kortit.
+    static func merged(next: [Card], departing: [Card], prev: [Card]) -> [Card] {
+        guard !departing.isEmpty else { return next }
+        let all = next + departing
+        let gone = CardMultiset.subtract(prev, all)
+        let kept = CardMultiset.subtract(prev, gone)
+        return kept + CardMultiset.subtract(all, kept)
+    }
+
     static func sorted(_ hand: [Card], game: String, config: VariantConfig) -> [Card] {
         guard redTwoOrdinary(game: game, config: config) else { return hand }
         func key(_ c: Card) -> Int {

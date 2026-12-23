@@ -1,8 +1,16 @@
 export const SUITS = ['C', 'D', 'H', 'S'] as const; // risti, ruutu, hertta, pata
 export type Suit = (typeof SUITS)[number];
 export type Rank = number; // 1 (ässä) … 13 (kuningas)
-export type Card = string; // rank char + suit char, e.g. "AC", "7H", "TS", "KD"
+export type Card = string; // rank char + suit char, e.g. "AC", "7H", "TS", "KD"; jokerit "XR" ja "XB"
 export const RANK_CHARS = 'A23456789TJQK'; // index = rank - 1
+
+/** Jokerit (vain Tractorin pakassa). Niillä ei ole maata: tarkista isJoker ennen suitOf-kutsua. */
+export const JOKER_RED: Card = 'XR';
+export const JOKER_BLACK: Card = 'XB';
+
+export function isJoker(c: unknown): boolean {
+  return c === JOKER_RED || c === JOKER_BLACK;
+}
 
 const SUIT_NAMES: Record<Suit, string> = {
   C: 'risti',
@@ -38,16 +46,20 @@ export function card(rank: Rank, suit: Suit): Card {
   return RANK_CHARS[rank - 1] + suit;
 }
 
+/** Arvo 1–13; musta jokeri 14, punainen jokeri 15. */
 export function rankOf(c: Card): Rank {
+  if (isJoker(c)) return c === JOKER_RED ? 15 : 14;
   return parse(c).rank;
 }
 
+/** Kortin maa; heittää jokerille. */
 export function suitOf(c: Card): Suit {
   return parse(c).suit;
 }
 
 export function isCard(x: unknown): x is Card {
   if (typeof x !== 'string') return false;
+  if (isJoker(x)) return true;
   try {
     parse(x);
     return true;
@@ -70,6 +82,11 @@ export function deckOfRanks(ranks: readonly Rank[]): Card[] {
   return out;
 }
 
+/** Maan järjestysnumero lajitteluun; jokerit viimeisinä. */
+function suitIndex(c: Card): number {
+  return isJoker(c) ? SUITS.length : SUITS.indexOf(suitOf(c));
+}
+
 export function sortCards(
   cards: readonly Card[],
   rankValue: (c: Card) => number = rankOf,
@@ -77,7 +94,7 @@ export function sortCards(
   return [...cards].sort((a, b) => {
     const diff = rankValue(a) - rankValue(b);
     if (diff !== 0) return diff;
-    return SUITS.indexOf(suitOf(a)) - SUITS.indexOf(suitOf(b));
+    return suitIndex(a) - suitIndex(b);
   });
 }
 
@@ -132,6 +149,7 @@ export function groupByRank(cards: readonly Card[]): Map<Rank, Card[]> {
 }
 
 export function cardName(c: Card): string {
+  if (isJoker(c)) return c === JOKER_RED ? 'punainen jokeri' : 'musta jokeri';
   const { rank, suit } = parse(c);
   return `${SUIT_NAMES[suit]}-${RANK_NAMES[rank - 1]}`;
 }

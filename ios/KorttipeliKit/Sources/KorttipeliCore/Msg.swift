@@ -90,6 +90,7 @@ public struct MsgRenderer {
     func cardName(_ code: String) -> String {
         let chars = Array(code)
         guard chars.count == 2 else { return code }   // virheellinen koodi ei saa kaataa asiakasta
+        if code == "XR" || code == "XB" { return tr("eng.card.\(code)", [:]) }   // jokereilla on omat avaimet
         return tr("eng.card", ["suit": .string(tr("eng.suit.\(chars[1])")), "rank": .string(tr("eng.rank.\(chars[0])"))])
     }
 
@@ -168,6 +169,7 @@ public extension Msg {
         for k in ["kusilappi", "lappi", "kusi", "lost"] {
             m["eng.ristikontra.result.\(k)"] = ["w1": "w1", "w2": "w2", "l1": "l1", "l2": "l2"]
         }
+        for k in ["match", "attackers", "declarers"] { m["eng.tractor.result.\(k)"] = ["w1": "w1", "w2": "w2"] }
         return m
     }()
 

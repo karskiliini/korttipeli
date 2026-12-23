@@ -6,7 +6,10 @@ import type { GameEvent } from '@korttipeli/engine';
 import { isCard } from './cards.ts';
 import { seatPosition, slotOf } from './layout.ts';
 
-/** Pelikohtainen pino, jonka kortit "heitetään" (Casinon/Laistocasinon pöytäkortit eivät kuulu tähän: ne pysyvät erillään). */
+/**
+ * Pelikohtainen pino, jonka kortit "heitetään". Casinon/Laistocasinon pöytäkortit eivät kuulu tähän: ne pysyvät erillään.
+ * Tractorin tikissä voi olla kymmeniä kortteja, joten se piirretään pelaajittain (TractorTrick) eikä heitettynä pinona.
+ */
 const THROW_PILE: Readonly<Record<string, string>> = {
   paskahousu: 'pile',
   ristikontra: 'trick',

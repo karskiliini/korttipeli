@@ -14,10 +14,10 @@ Tarkista toteutuksen tila `PROGRESS.md`:stä ja tiedostoista `engine/src/games/t
 - **108 korttia, kaksi samanlaista kutakin.** Pari on kaksi täsmälleen samaa korttia, ei kaksi samaa arvoa eri maista.
 - **Valttimaa on oma maansa.** Jokerit, kaikki tason arvoiset kortit ja valttimaan kortit ovat valttia. Tason kortti ei kuulu painettuun maahansa, kun lasketaan maan seuraamista.
 - **Järjestys riippuu tasosta ja valtista.** Laske se yhdessä funktiossa ja käytä sitä kaikkialla. Arvot tason molemmin puolin ovat peräkkäisiä: kun taso on 7, 66-88 on traktori.
-- **Seuraamispakko koskee rakennetta.** Traktoriin vastataan ensisijaisesti traktorilla, sitten pareilla, sitten saman maan korteilla. Testaa jokainen porras erikseen.
+- **Seuraamispakko koskee rakennetta.** Traktoriin vastataan pareilla niin pitkälle kuin riittää, sitten saman maan korteilla. Parien ei tarvitse olla peräkkäisiä, ellei asetus `mustFollowTractor` ole päällä. Testaa jokainen porras erikseen.
 - **Samanarvoisista voittaa ensin lyöty.**
-- **Yhdistelmien määrä.** Pohjakorttien hautaaminen ja monen kortin seuraaminen tuottavat helposti tuhansia siirtoja. `legalMoves` ei saa luetella niitä kerralla.
-- **Piilotieto.** Haudatut pohjakortit näkee vain jakaja jaon loppuun asti. Keskeneräinen korttivalinta näkyy vain valitsijalle.
+- **Yhdistelmien määrä.** Hautaaminen, yhdistelmät ja monen kortin seuraaminen tuottavat tuhansia siirtoja. Siksi Tractorin `legalMoves` on edustava otos, jossa jokainen pelattava kortti esiintyy, ja `matchMove` hyväksyy muutkin säännönmukaiset valinnat.
+- **Piilotieto.** Haudatut pohjakortit näkee vain jakaja jaon loppuun asti.
 - **Jokerit ovat uusi korttityyppi.** Muiden pelien pakat eivät saa muuttua. `rankOf` ja `suitOf` eivät tarkoita jokerille mitään, joten tarkista kutsupaikat palvelimessa, webissä ja iOS:ssä.
 
 ## Valmis, kun

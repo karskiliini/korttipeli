@@ -140,6 +140,11 @@ enum CardIndex {
     static let fourColorKey = "fourColorDeck"
 
     /// Tyyliopas: 2 väriä (punainen/musta) tai nelivärinen pakka (♠ musta, ♥ punainen, ♦ sininen, ♣ vihreä).
+    static func color(_ card: Card, fourColor: Bool) -> Color {
+        // Jokereilla on aina vain kaksi väriä.
+        suitColor(card.suit, fourColor: fourColor && !card.isJoker)
+    }
+
     static func suitColor(_ suit: Suit, fourColor: Bool) -> Color {
         if fourColor {
             switch suit {
@@ -153,7 +158,7 @@ enum CardIndex {
     }
 
     static func rankText(_ card: Card, finnish: Bool) -> String {
-        finnish ? String(card.rank) : card.rankLabel
+        finnish && !card.isJoker ? String(card.rank) : card.rankLabel
     }
 
     /// Ilmoitetun arvon teksti (rank 1–13): A,2…10,J,Q,K tai suomalaisella indeksillä 1…13.

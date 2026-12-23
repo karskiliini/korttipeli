@@ -9,6 +9,7 @@ describe('pileInspect-oletus', () => {
   it('tikkipelit päällä, epäselvät ja tuntematon pois', () => {
     expect(pileInspectDefault('ristikontra')).toBe(true);
     expect(pileInspectDefault('marjapussi')).toBe(true);
+    expect(pileInspectDefault('tractor')).toBe(true);
     expect(pileInspectDefault('paskahousu')).toBe(false);
     expect(pileInspectDefault('olematon')).toBe(false);
   });

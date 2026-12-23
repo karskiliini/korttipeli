@@ -503,6 +503,26 @@ public final class AppModel {
         return nil
     }
 
+    /// Lähettää kootun siirron, jota ei ehkä ole laillisten siirtojen otoksessa (Tractor). Palauttaa hylkäävän säännön viestin;
+    /// muut virheet näkyvät pöydän viestirivillä kuten `sendMove`ssa. `showsRule`: myös sääntö viestiriville (popupit pois päältä).
+    public func attemptMove(_ move: JSONValue, tableId: String, showsRule: Bool = false) async -> Msg? {
+        guard let session = sessions[tableId] else { return nil }
+        guard let conn = connectionHandle else { sessions[tableId]?.message = NetError.notConnected.errorDescription; return nil }
+        sessions[tableId]?.message = nil
+        do {
+            _ = try await conn.request(.gameMove(reqId: nil, tableId: tableId, move: move, seq: session.seq))
+        } catch NetError.server(let code, _, let msg?) where code == .illegalMove {
+            if showsRule { sessions[tableId]?.message = EngineText.text(msg, fallback: "") }
+            return msg
+        } catch {
+            sessions[tableId]?.message = Self.describe(error, fallback: String(localized: "Siirto epäonnistui.", bundle: .module))
+            if case NetError.server(let code, _, _) = error, code == .staleMove {
+                try? await conn.send(.gameResync(reqId: nil, tableId: tableId))
+            }
+        }
+        return nil
+    }
+
     // MARK: Toast
 
     private func showToast(for notice: TableNotice) {

@@ -22,6 +22,7 @@ enum EventText {
         case "marjapussi": specific = marjapussi(type, c)
         case "ramina": specific = ramina(type, c)
         case "kasino", "laistokasino": specific = cardTable(type, c)
+        case "tractor": specific = tractor(type, c)
         default: specific = nil
         }
         return specific ?? EventLog.line(event, loc: loc, name: name)
@@ -209,6 +210,34 @@ enum EventText {
         }
     }
 
+    private static func tractor(_ type: String, _ c: Ctx) -> String? {
+        let a = c.actor
+        switch type {
+        case "declare":
+            let trump = TractorText.trump(c.str("trump"), loc: c.loc)
+            return c.withCard({ "\(a) näytti \($0), valtti: \(trump)" }, else: "\(a) ilmoitti valtin: \(trump)")
+        case "pass": return c.L("\(a) passasi")
+        case "redeal": return c.L("Kukaan ei ilmoittanut valttia, kortit jaettiin uudelleen")
+        case "kittyReveal":
+            return c.L("Pohjasta käännettiin \(c.cards ?? "–"), valtti: \(TractorText.trump(c.str("trump"), loc: c.loc))")
+        case "kittyTaken": return c.L("\(a) otti pohjan (\(c.count ?? 8) korttia)")
+        case "kittyCards": return c.L("\(a) sai pohjakortit")       // yksityinen: kortteja ei kirjoiteta lokiin
+        case "bury": return c.L("\(a) hautasi \(c.count ?? 8) korttia")
+        case "throwFailed":
+            return c.L("\(a) yritti yhdistelmää \(c.cardList("attempted") ?? "–"), mutta joutui lyömään \(c.cardList("forced") ?? "–") (rangaistus \(c.int("penalty") ?? 0) p)")
+        case "play": return c.withCard({ "\(a) pelasi \($0)" }, else: "\(a) pelasi")
+        case "trickWon": return c.L("\(a) voitti tikin (\(c.int("points") ?? 0) p)")
+        case "handResult":
+            return TractorHandResult(json: c.event).map { TractorText.result($0, name: c.resolve, loc: c.loc) }
+        case "newHand":
+            return c.L("Jako \(c.int("hand") ?? 0) alkaa, tasoarvo \(TractorText.level(c.int("level") ?? 2))")
+        case "gameOver":
+            guard let summary = c.str("summary") else { return c.L("Peli päättyi") }
+            return c.L("Peli päättyi: \(EngineText.text(Msg(json: c.event["summaryMsg"]), fallback: summary, name: c.resolve, loc: c.loc))")
+        default: return nil
+        }
+    }
+
     /// Kasino ja laistokasino: sama pöytäpelin tapahtumasto.
     private static func cardTable(_ type: String, _ c: Ctx) -> String? {
         let a = c.actor
@@ -282,6 +311,7 @@ struct EventLoc: @unchecked Sendable {
 
     /// Kortin koko nimi ruudunlukijalle: fi "hertta-rouva", en "queen of hearts".
     func cardName(_ c: Card) -> String {
+        if c.isJoker { return c.isRed ? string("punainen jokeri") : string("musta jokeri") }
         let suit = suitName(c.suit)
         let rank: String
         switch c.rank {
@@ -333,7 +363,9 @@ private struct Ctx {
 
     /// Kortit näytetään vain, jos tapahtuma on julkinen (ei visibleTo-rajoitusta).
     var card: String? { isPrivate ? nil : cards }
-    var cards: String? { EventLog.cardsText(event["card"]) ?? EventLog.cardsText(event["cards"]) }
+    var cards: String? { EventLog.cardsText(event["card"], loc: loc) ?? EventLog.cardsText(event["cards"], loc: loc) }
+    /// Muun kentän kortit (esim. epäonnistuneen heiton `forced`).
+    func cardList(_ key: String) -> String? { isPrivate ? nil : EventLog.cardsText(event[key], loc: loc) }
 
     /// Kaksi korttia (esim. vaihto: käsikortti ja pöytäkortti) erillisinä; vain julkisissa tapahtumissa.
     var cardPair: (String, String)? {

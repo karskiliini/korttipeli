@@ -55,6 +55,7 @@ struct TableScreen: View {
                     muteSpectator: { u, muted in Task { await model.muteSpectator(u, muted: muted, tableId: tableId) } },
                     banSpectator: { u in Task { await model.banSpectator(u, tableId: tableId) } },
                     explain: { cards in await explainIllegal(cards) },
+                    attempt: { move in await attempt(move) },
                     finishStep: { seq in model.finishStep(tableId, seq: seq) },
                     startStepIfIdle: { model.startStepIfIdle(tableId) },
                     fastForwardIfBacklogged: { model.fastForwardIfBacklogged(tableId) },
@@ -117,6 +118,16 @@ struct TableScreen: View {
     private func explainIllegal(_ cards: [Card]) async -> Bool {
         guard let move = RuleHints.attemptMove(session?.view?.legalMoves ?? [], cards: cards, gameId: session?.table?.gameType),
               let msg = await model.explainIllegal(move: move, tableId: tableId) else { return false }
+        return showRule(msg)
+    }
+
+    /// Lähettää kootun siirron; hylätystä näytetään sääntö popupina, tai pöydän viestirivillä kun popupit ovat pois.
+    private func attempt(_ move: JSONValue) async -> Bool {
+        guard let msg = await model.attemptMove(move, tableId: tableId, showsRule: !rulePopups) else { return false }
+        return showRule(msg)
+    }
+
+    private func showRule(_ msg: Msg) -> Bool {
         let text = EngineText.text(msg, fallback: "")
         guard !text.isEmpty else { return false }
         if rulePopups {

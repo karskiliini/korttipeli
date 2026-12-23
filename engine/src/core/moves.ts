@@ -24,12 +24,27 @@ export function sameMove(a: BaseMove, b: BaseMove): boolean {
   return canonicalJson(a) === canonicalJson(b);
 }
 
+/** matchMove asiakkaan syötteelle: epämuotoinen siirto (poikkeus) = ei laillinen. */
+function matchUnlisted<C extends object, S extends BaseState<C>, M extends BaseMove>(
+  module: Pick<GameModule<C, S, M>, 'matchMove'>,
+  state: S,
+  player: PlayerIndex,
+  move: M,
+): M | null {
+  if (!module.matchMove || typeof move !== 'object' || move === null) return null;
+  try {
+    return module.matchMove(state, player, move);
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Palauttaa legalMoves-listasta siirron, joka vastaa annettua (asiakkaalta tullutta)
+ * Palauttaa legalMoves-listasta (tai pelin matchMovesta) siirron, joka vastaa annettua (asiakkaalta tullutta)
  * siirtoa, tai heittää IllegalMoveError. Pelimoduulien apply() kutsuu tätä ensimmäiseksi.
  */
 export function requireLegal<C extends object, S extends BaseState<C>, M extends BaseMove>(
-  module: Pick<GameModule<C, S, M>, 'legalMoves' | 'activePlayers'>,
+  module: Pick<GameModule<C, S, M>, 'legalMoves' | 'activePlayers' | 'matchMove'>,
   state: S,
   player: PlayerIndex,
   move: M,
@@ -44,7 +59,7 @@ export function requireLegal<C extends object, S extends BaseState<C>, M extends
     throw new IllegalMoveError('Virheellinen siirto');
   }
   if (typeof wanted !== 'string' || wanted.length > MAX_MOVE_JSON) throw new IllegalMoveError('Virheellinen siirto');
-  const found = module.legalMoves(state, player).find((m) => canonicalJson(m) === wanted);
+  const found = module.legalMoves(state, player).find((m) => canonicalJson(m) === wanted) ?? matchUnlisted(module, state, player, move);
   if (!found) throw new IllegalMoveError(`Laiton siirto: ${wanted.slice(0, 200)}`);
   return found;
 }
@@ -103,7 +118,7 @@ export function ruleMsg(rule: RuleCode): Msg {
  * `generic.illegal`. Ei muuta tilaa; ei vuoda piilotietoa (ks. GameModule.explainIllegal).
  */
 export function explainMove<C extends object, S extends BaseState<C>, M extends BaseMove>(
-  module: Pick<GameModule<C, S, M>, 'legalMoves' | 'activePlayers' | 'explainIllegal'>,
+  module: Pick<GameModule<C, S, M>, 'legalMoves' | 'activePlayers' | 'explainIllegal' | 'matchMove'>,
   state: S,
   player: PlayerIndex,
   move: M,
@@ -120,6 +135,7 @@ export function explainMove<C extends object, S extends BaseState<C>, M extends 
     return { code: 'generic.invalid' };
   }
   if (module.legalMoves(state, player).some((m) => canonicalJson(m) === wanted)) return null;
+  if (matchUnlisted(module, state, player, move)) return null;
   let rule: RuleCode | null = null;
   try {
     rule = module.explainIllegal?.(state, player, move) ?? null;

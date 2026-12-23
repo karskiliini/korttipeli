@@ -218,7 +218,9 @@ extension TableLayout {
     /// Keskialueen pinot. Paskahousun poistopinoa (kaadetut kortit) ei näytetä pöydällä lainkaan (käyttäjän päätös 22.10.):
     /// kaadetut kortit liukuvat keskialueen reunan yli pois (`FlightAnchors.offTable`, `BurnStackView`).
     static func centerPiles(_ piles: [PileView], game: String) -> [PileView] {
-        game == "paskahousu" ? piles.filter { $0.id != "removed" } : piles
+        // Tractor: tikki piirretään pelaajittain (`TractorCenterView`) ja pohja omana pinonaan pöydän kulmassa.
+        if game == "tractor" { return piles.filter { $0.id != "trick" && $0.id != "kitty" } }
+        return game == "paskahousu" ? piles.filter { $0.id != "removed" } : piles
     }
 
     /// Paskahousun poistopakan tarkkaa kokoa ei paljasteta käyttöliittymässä.
@@ -360,12 +362,13 @@ enum EventLog {
         }
     }
 
-    static func cardsText(_ v: JSONValue?) -> String? {
+    static func cardsText(_ v: JSONValue?, loc: EventLoc = .current) -> String? {
+        func text(_ c: Card) -> String { c.isJoker ? loc.cardName(c) : c.symbolLabel }
         guard let v else { return nil }
         switch v {
-        case .string(let s): return Card(s)?.symbolLabel
+        case .string(let s): return Card(s).map(text)
         case .array(let a):
-            let t = a.compactMap { $0.stringValue.flatMap(Card.init)?.symbolLabel }
+            let t = a.compactMap { $0.stringValue.flatMap(Card.init).map(text) }
             return t.isEmpty ? nil : t.joined(separator: " ")
         default: return nil
         }
@@ -376,8 +379,8 @@ enum EventLog {
         var parts: [String] = []
         if let p = event["player"]?.intValue { parts.append(name(p)) }
         parts.append(verb(type, loc))
-        if let c = cardsText(event["cards"]) ?? cardsText(event["card"]) { parts.append(c) }
-        if let take = cardsText(event["take"]) { parts.append("(" + take + ")") }
+        if let c = cardsText(event["cards"], loc: loc) ?? cardsText(event["card"], loc: loc) { parts.append(c) }
+        if let take = cardsText(event["take"], loc: loc) { parts.append("(" + take + ")") }
         if event["cards"] == nil, event["card"] == nil, let n = event["count"]?.intValue { parts.append("×\(n)") }
         return parts.joined(separator: " ")
     }

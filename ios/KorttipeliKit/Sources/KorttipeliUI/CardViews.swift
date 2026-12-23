@@ -10,7 +10,7 @@ struct CardFaceView: View {
 
     private var height: CGFloat { width * 1.4 }
     @AppStorage(CardIndex.fourColorKey) private var fourColor = false
-    private var ink: Color { CardIndex.suitColor(card.suit, fourColor: fourColor) }
+    private var ink: Color { CardIndex.color(card, fourColor: fourColor) }
 
     var body: some View {
         ZStack {
@@ -21,7 +21,7 @@ struct CardFaceView: View {
             corner.padding(width * 0.05).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             corner.rotationEffect(.degrees(180)).padding(width * 0.05)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-            center
+            if card.isJoker { jokerCenter } else { center }
         }
         .foregroundStyle(ink)
         .frame(width: width, height: height)
@@ -35,7 +35,31 @@ struct CardFaceView: View {
         .accessibilityLabel(EventLoc.current.cardName(card))
     }
 
+    @ViewBuilder
     private var corner: some View {
+        if card.isJoker { jokerCorner } else { suitCorner }
+    }
+
+    /// Jokeri: tähti ja pystyteksti, jotka näkyvät myös limitetyssä kädessä. Punainen on täytetty, musta ontto: ero ei ole pelkkä väri.
+    private var jokerCorner: some View {
+        VStack(spacing: 0) {
+            Image(systemName: card.isRed ? "star.fill" : "star").font(.system(size: width * 0.18, weight: .bold))
+            ForEach(Array("JOKER".enumerated()), id: \.offset) { _, ch in
+                Text(String(ch)).font(.system(size: width * 0.13, weight: .heavy, design: .rounded)).frame(height: width * 0.125)
+            }
+        }
+        .frame(width: width * 0.22)
+    }
+
+    private var jokerCenter: some View {
+        ZStack {
+            Image(systemName: card.isRed ? "star.fill" : "star").font(.system(size: width * 0.46, weight: .semibold))
+            Text(verbatim: "J").font(.system(size: width * 0.22, weight: .heavy, design: .serif))
+                .foregroundStyle(card.isRed ? Color.white : ink)
+        }
+    }
+
+    private var suitCorner: some View {
         VStack(spacing: -width * 0.02) {
             Text(CardIndex.rankText(card, finnish: finnishIndex))
                 .font(.system(size: width * 0.27, weight: .bold, design: .rounded))

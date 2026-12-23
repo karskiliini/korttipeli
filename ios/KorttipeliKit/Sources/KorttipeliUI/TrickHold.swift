@@ -36,10 +36,10 @@ struct TrickHold: Equatable, Sendable {
         }
         return order.compactMap { id in
             guard let deps = departures[id] else { return nil }
-            var cards = known[id] ?? []
+            // Kahdessa pakassa sama kortti voi olla tikissä kahdesti: lisätään vain puuttuvat kappaleet.
+            let cards = CardMultiset.union(known[id] ?? [], deps.map(\.card))
             var releases: [Card: Double] = [:]
             for d in deps {
-                if !cards.contains(d.card) { cards.append(d.card) }
                 releases[d.card] = min(releases[d.card] ?? .infinity, d.delay)
             }
             return TrickHold(pileID: id, cards: cards, releases: releases)
@@ -64,6 +64,29 @@ struct TrickHold: Equatable, Sendable {
         p.cards = held.map(\.code)
         p.count = held.count
         return p
+    }
+}
+
+/// Korttien monijoukkoapurit (kaksi pakkaa: sama koodi voi esiintyä kahdesti).
+enum CardMultiset {
+    static func counts(_ cards: [Card]) -> [Card: Int] { cards.reduce(into: [:]) { $0[$1, default: 0] += 1 } }
+
+    /// `a` ja sen perään ne `b`:n kappaleet, joita `a`:ssa ei vielä ole (järjestys säilyy).
+    static func union(_ a: [Card], _ b: [Card]) -> [Card] {
+        var left = counts(a)
+        return a + b.filter { c in
+            if let n = left[c], n > 0 { left[c] = n - 1; return false }
+            return true
+        }
+    }
+
+    /// `a` ilman `b`:n kappaleita (ensimmäiset esiintymät poistetaan).
+    static func subtract(_ a: [Card], _ b: [Card]) -> [Card] {
+        var left = counts(b)
+        return a.filter { c in
+            if let n = left[c], n > 0 { left[c] = n - 1; return false }
+            return true
+        }
     }
 }
 

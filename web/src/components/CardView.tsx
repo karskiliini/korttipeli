@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cardVariant, faceLetter, isRed, pipPositions, rankOf, rankText, suitName, SUIT_SYMBOL, suitOf } from '../game/cards.ts';
+import { cardVariant, faceLetter, isJoker, isRed, jokerName, jokerSymbol, pipPositions, rankOf, rankText, suitName, SUIT_SYMBOL, suitOf } from '../game/cards.ts';
 import { useI18n } from '../i18n/react.ts';
 
 export interface CardViewProps {
@@ -19,6 +19,23 @@ export interface CardViewProps {
 
 /** Kortti piirretty SVG:nä (viewBox 100x140). Valmiit kortti-SVG:t voi myöhemmin korvata tämän. */
 export function CardFace({ card, finnish = false }: { card: string; finnish?: boolean }) {
+  return isJoker(card) ? <JokerFace card={card} /> : <SuitFace card={card} finnish={finnish} />;
+}
+
+function JokerFace({ card }: { card: string }) {
+  return (
+    <svg viewBox="0 0 100 140" role="img" aria-label={jokerName(card)}>
+      <rect x="1" y="1" width="98" height="138" rx="9" fill="#fff" stroke="#8a8a8a" />
+      <g fill={card === 'XR' ? '#c62828' : '#1b1b1b'} fontFamily="Georgia, 'Times New Roman', serif" textAnchor="middle" fontWeight="700">
+        <text x="14" y="26" fontSize="22">{jokerSymbol(card)}</text>
+        <text x="50" y="92" fontSize="60">{jokerSymbol(card)}</text>
+        <text x="50" y="118" fontSize="18">JOKER</text>
+      </g>
+    </svg>
+  );
+}
+
+function SuitFace({ card, finnish }: { card: string; finnish: boolean }) {
   const { t } = useI18n();
   const suit = suitOf(card);
   const rank = rankOf(card);
@@ -77,7 +94,7 @@ export function CardImage({ card, finnish = false, fourColor = false }: { card: 
   const [failed, setFailed] = useState(false);
   if (failed) return card ? <CardFace card={card} finnish={finnish} /> : <CardBack />;
   const src = `/cards/${cardVariant(finnish, fourColor)}/${card ?? 'back'}.svg`;
-  return <img src={src} alt={card ? `${card}` : t('card.back')} draggable={false} onError={() => setFailed(true)} style={{ width: '100%', height: '100%', display: 'block' }} />;
+  return <img src={src} alt={card ? (isJoker(card) ? jokerName(card) : `${card}`) : t('card.back')} draggable={false} onError={() => setFailed(true)} style={{ width: '100%', height: '100%', display: 'block' }} />;
 }
 
 export function CardView({ card, finnish, fourColor, width = 54, size, selected, dimmed, onClick, onDoubleClick }: CardViewProps) {

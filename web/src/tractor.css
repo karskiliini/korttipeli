@@ -1,0 +1,53 @@
+/* Tractor: tilarivi, tikki pelaajittain, jaon tulos ja 25-33 kortin rivitetty käsi (components/TractorTable.tsx). */
+.table-screen.tractor {
+  --card-hand: clamp(56px, min(7vw, 11.5vh), 92px);
+  --card-pile: clamp(44px, min(5.4vw, 9vh), 78px);
+}
+.tractor-info { margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 4px 6px; justify-content: center; position: relative; z-index: 9; font-size: 13px; }
+.tractor-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 10px; background: #0006; }
+.tractor-chip.team { display: inline-block; }
+.tractor-chip.strong { font-weight: 700; font-size: 15px; background: #fff; color: #1b1b1b; }
+.tractor-chip.trump-H, .tractor-chip.trump-D { color: #c62828; }
+.tractor-chip.declarer { box-shadow: inset 0 0 0 2px var(--accent); }
+.tractor-kitty { position: relative; }
+.tractor-kitty button { padding: 0 8px; font-size: 12px; min-height: 26px; }
+.tractor-kitty-back { --card-mini: 18px; }
+.tractor-kitty-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; --card-mini: 38px; }
+.tractor-kitty .tractor-kitty-cards { position: absolute; right: 0; top: 100%; z-index: 20; width: 184px; padding: 8px; border-radius: 10px; background: var(--panel); box-shadow: 0 6px 20px #0008; }
+
+/* Tikki: oma lyönti alhaalla, muut paikkojensa puolella. Kortit limittyvät leveyden mukaan niin, että kulmat näkyvät. */
+.tractor .felt-center { inset: 18% 20%; }
+.tractor .piles { width: 100%; }
+.tractor-trick { --slot-w: calc(var(--card-pile) * 2.6); display: grid; grid-template-columns: repeat(3, auto); grid-template-areas: 'left top right' 'left bottom right'; gap: 6px 10px; align-items: center; justify-content: center; }
+.tractor-slot { --step: min(calc(var(--card-pile) * 0.5), calc((var(--slot-w) - var(--card-pile)) / var(--gaps))); display: flex; justify-content: center; width: var(--slot-w); height: calc(var(--card-pile) * 1.4); }
+.tractor-slot > span { flex: 0 0 auto; width: var(--card-pile); }
+.tractor-slot > span + span { margin-left: calc(var(--step) - var(--card-pile)); }
+.tractor-slot.top { grid-area: top; }
+.tractor-slot.left { grid-area: left; }
+.tractor-slot.right { grid-area: right; }
+.tractor-slot.bottom { grid-area: bottom; }
+
+.tractor-result { max-width: 460px; padding: 10px 16px; border-radius: 14px; background: #000a; position: relative; z-index: 8; }
+.tractor-result h3, .tractor-result p { margin: 2px 0 6px; }
+
+/* Käsi riveittäin: jokainen kortti vie askeleen verran tilaa, joten kaikkien kulma on näkyvissä ja napsautettavissa. */
+.hand[data-rows] { --cols: var(--cols-wide); --step: min(calc(var(--card-hand) * 0.52), calc((100vw - 340px - var(--card-hand)) / (var(--cols) + 2))); --row: calc(var(--card-hand) * 0.62); --gap: 10px; flex-wrap: wrap; justify-content: center; align-content: flex-start; overflow: visible; box-sizing: border-box; max-width: calc(var(--cols) * var(--step) + var(--card-hand) - var(--step) + 5 * var(--gap)); margin: 0 auto; padding: 18px calc(var(--card-hand) - var(--step)) calc(var(--card-hand) * 1.4 - var(--row) + 8px) 0; min-height: 0; }
+.hand[data-rows] .hand-card { width: var(--step); height: var(--row); margin: 0; }
+.hand[data-rows] .hand-card.group-start { margin-left: var(--gap); }
+.hand[data-rows] .hand-card:hover, .hand[data-rows] .hand-card:focus-within { z-index: auto; }
+.hand[data-rows] .card.selected { transform: translateY(-14px); }
+.hand[data-rows] .card.selected img, .hand[data-rows] .card.selected svg { outline: 3px solid var(--accent); outline-offset: -2px; border-radius: 7px; }
+
+@media (max-width: 900px) {
+  .table-screen.tractor { --card-hand: clamp(50px, 14vw, 78px); --card-pile: clamp(38px, 10.5vw, 60px); }
+  .tractor-info { font-size: 12px; gap: 3px 4px; margin-bottom: 40px; }
+  .tractor-chip { padding: 2px 7px; }
+  .tractor-chip.strong { font-size: 13px; }
+  .tractor .stage { padding-top: 6px; }
+  .tractor .felt[data-seats='4'] .felt-content { margin: 0 4%; }
+  .tractor-trick { --slot-w: calc(var(--card-pile) * 1.7); gap: 4px; }
+  /* 25 kortin viuhkat eivät mahdu reunapaikoille: pienemmät kortit, jotta tilateksti ja nimet jäävät näkyviin. */
+  .tractor .seat .seat-hand { --card-mini: 15px; }
+  .tractor .felt[data-seats='4'] .felt-content { margin: 0 14%; padding: 120px 0 90px; }
+  .hand[data-rows] { --cols: var(--cols-narrow); --gap: 4px; --step: min(calc(var(--card-hand) * 0.6), calc((100vw - 16px - var(--card-hand) - 5 * var(--gap)) / (var(--cols) - 1))); --row: calc(var(--card-hand) * 0.72); }
+}

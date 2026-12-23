@@ -568,6 +568,182 @@
         }
       ],
       "expectedMs": 9000
+    },
+    {
+      "id": "tractor-declare-kitty",
+      "game": "tractor",
+      "numPlayers": 4,
+      "events": [
+        {
+          "type": "pass",
+          "player": 2
+        },
+        {
+          "type": "kittyTaken",
+          "player": 0,
+          "count": 8
+        },
+        {
+          "type": "kittyCards",
+          "player": 0,
+          "cards": [
+            "XR",
+            "XB",
+            "2H",
+            "2H",
+            "5C",
+            "9D",
+            "TS",
+            "KH"
+          ],
+          "visibleTo": [
+            0
+          ]
+        }
+      ],
+      "expectedMs": 1130
+    },
+    {
+      "id": "tractor-redeal",
+      "game": "tractor",
+      "numPlayers": 4,
+      "events": [
+        {
+          "type": "pass",
+          "player": 3
+        },
+        {
+          "type": "redeal"
+        }
+      ],
+      "expectedMs": 1620
+    },
+    {
+      "id": "tractor-kitty-reveal",
+      "game": "tractor",
+      "numPlayers": 4,
+      "events": [
+        {
+          "type": "kittyReveal",
+          "cards": [
+            "9H",
+            "7S"
+          ],
+          "trump": "S"
+        }
+      ],
+      "expectedMs": 2620
+    },
+    {
+      "id": "tractor-bury",
+      "game": "tractor",
+      "numPlayers": 4,
+      "events": [
+        {
+          "type": "bury",
+          "player": 0,
+          "count": 8
+        }
+      ],
+      "expectedMs": 1130
+    },
+    {
+      "id": "tractor-throw-failed",
+      "game": "tractor",
+      "numPlayers": 4,
+      "events": [
+        {
+          "type": "throwFailed",
+          "player": 1,
+          "attempted": [
+            "AH",
+            "KH",
+            "KH"
+          ],
+          "forced": [
+            "AH"
+          ],
+          "penalty": 20
+        },
+        {
+          "type": "play",
+          "player": 1,
+          "cards": [
+            "AH"
+          ]
+        }
+      ],
+      "expectedMs": 3750
+    },
+    {
+      "id": "tractor-pair-same-card",
+      "game": "tractor",
+      "numPlayers": 4,
+      "events": [
+        {
+          "type": "play",
+          "player": 1,
+          "cards": [
+            "XR",
+            "XR"
+          ]
+        }
+      ],
+      "expectedMs": 1370
+    },
+    {
+      "id": "tractor-hand-result",
+      "game": "tractor",
+      "numPlayers": 4,
+      "events": [
+        {
+          "type": "play",
+          "player": 3,
+          "cards": [
+            "5H"
+          ]
+        },
+        {
+          "type": "trickWon",
+          "player": 0,
+          "team": 0,
+          "cards": [
+            "AH",
+            "5H",
+            "5H",
+            "KH"
+          ],
+          "points": 20
+        },
+        {
+          "type": "handResult",
+          "attackerPoints": 85,
+          "kittyPoints": 0,
+          "multiplier": 2,
+          "kitty": [],
+          "winnerTeam": 1,
+          "levelsGained": 0,
+          "levels": [
+            2,
+            2
+          ]
+        }
+      ],
+      "expectedMs": 8560
+    },
+    {
+      "id": "tractor-new-hand",
+      "game": "tractor",
+      "numPlayers": 4,
+      "events": [
+        {
+          "type": "newHand",
+          "hand": 2,
+          "level": 2,
+          "starter": 1
+        }
+      ],
+      "expectedMs": 1620
     }
   ]
 }

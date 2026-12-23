@@ -7,6 +7,7 @@ import type { TableNoticeKind } from '@korttipeli/protocol';
 import { getLocale, hasMessage, t, translateMsg } from '../i18n/index.ts';
 import type { MessageKey, Params } from '../i18n/index.ts';
 import { isCard, suitName, symbolLabel } from './cards.ts';
+import { levelText } from './tractor.ts';
 
 type Namer = (seat: number) => string;
 
@@ -159,6 +160,44 @@ function ristikontra(type: string, c: Ctx): string | null {
   }
 }
 
+function tractor(type: string, c: Ctx): string | null {
+  const trump = (): string => {
+    const s = c.str('trump');
+    return s === undefined || s === 'NT' ? t('tractor.trumpNone') : suitName(s);
+  };
+  switch (type) {
+    case 'declare': return c.said('ev.tractor.declared', { cards: c.cards ?? '', trump: trump() });
+    case 'pass': return c.said('ev.passed');
+    case 'redeal': return t('ev.tractor.redeal');
+    case 'kittyReveal': return t('ev.tractor.kittyReveal', { cards: c.cards ?? '', trump: trump() });
+    case 'kittyTaken': return c.said('ev.tractor.kittyTaken');
+    case 'kittyCards': return c.cards ? t('ev.tractor.kittyCards', { cards: c.cards }) : null;
+    case 'bury': return c.said('ev.tractor.buried', { n: c.count ?? 8 });
+    case 'throwFailed': return c.said('ev.tractor.throwFailed', { attempted: cardsText(c.ev.attempted) ?? '', forced: cardsText(c.ev.forced) ?? '', penalty: c.int('penalty') ?? 0 });
+    case 'play': return c.said('ev.played', {}, c.card);
+    case 'trickWon': return c.said('ev.trickWonPts', { points: c.int('points') ?? 0 });
+    case 'handResult': {
+      const team = c.int('winnerTeam') ?? 0;
+      const names = [team, team + 2].map(c.resolve).join(' + ');
+      const gained = c.int('levelsGained') ?? 0;
+      const outcome = gained > 0 ? t('tractor.gained', { team: names, count: gained }) : t('tractor.tookLead', { team: names });
+      return t('ev.tractor.handResult', { points: c.int('attackerPoints') ?? 0, outcome });
+    }
+    case 'newHand': {
+      const starter = c.int('starter');
+      const params = { n: c.int('hand') ?? 1, level: levelText(c.int('level') ?? 2) };
+      return starter === undefined ? t('ev.tractor.newHand', params) : t('ev.tractor.newHandStarter', { ...params, name: c.resolve(starter) });
+    }
+    case 'gameOver': return c.text('summary', true) ? t('ev.gameOverSummary', { summary: c.text('summary', true) ?? '' }) : t('ev.gameOver');
+    default: return null;
+  }
+}
+
+/** Tapahtumat, jotka näytetään myös hetkellisenä ilmoituksena pöydällä. */
+export function tractorBanner(ev: GameEvent, name: Namer): string | null {
+  return ev.type === 'throwFailed' || ev.type === 'kittyReveal' || ev.type === 'redeal' ? tractor(ev.type, new Ctx(ev, name)) : null;
+}
+
 function ristiseiska(type: string, c: Ctx): string | null {
   switch (type) {
     case 'play': return c.said('ev.played', {}, c.card);
@@ -300,6 +339,7 @@ export function eventLine(game: string, ev: GameEvent, name: Namer): string | nu
   switch (game) {
     case 'paskahousu': specific = paskahousu(ev.type, c); break;
     case 'ristikontra': specific = ristikontra(ev.type, c); break;
+    case 'tractor': specific = tractor(ev.type, c); break;
     case 'ristiseiska': specific = ristiseiska(ev.type, c); break;
     case 'seiskanvaihto': specific = seiskanvaihto(ev.type, c); break;
     case 'marjapussi': specific = marjapussi(ev.type, c); break;

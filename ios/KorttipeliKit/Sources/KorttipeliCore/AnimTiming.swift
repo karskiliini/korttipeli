@@ -45,13 +45,14 @@ public enum AnimTiming {
         "play", "seven", "trail", "burn", "draw", "drawCount", "lappuPenalty", "takeTrump", "dealHand", "hand", "exchange",
         "newDeal", "newRound", "build", "buildIncrease", "sweepRest", "give", "giveCard", "take", "takeCard",
         "pickUp", "reveal", "trickWon", "trick", "capture", "reshuffle", "deadPile", "out", "starter", "swap", "deal", "dealMore",
+        "redeal", "kittyReveal", "kittyTaken", "bury", "throwFailed", "handResult", "newHand",
     ]
 
     /// Tapahtumat ilman omaa animaatiokestoa: 0 ms.
     public static let zeroEventTypes: Set<String> = [
         "drawn", "ready", "finish", "accept", "challenge", "pass", "ask", "answer", "declare", "win", "gameOver", "gameEnd",
         "dealScore", "roundScore", "decision", "chip", "continue", "reverse", "rest", "pledge", "lappu", "aceEnd", "trump",
-        "voidDeal", "redKingRejected", "lonePlayer", "close", "mokki",
+        "voidDeal", "redKingRejected", "lonePlayer", "close", "mokki", "kittyCards",
     ]
 
     private static let unknownEventMs = 600
@@ -61,6 +62,11 @@ public enum AnimTiming {
     private static let swapMs = 600
     private static let maxDealRounds = 13
     private static let pickUpMaxCards = 12
+    /// Tractor: pohjakorttien lennot, uuden jaon ilmestyminen, ilmoitukset ja jaon tuloksen lukuaika.
+    private static let maxKittyFlights = 8
+    public static let newHandMs = 1500
+    private static let noticeMs = 2500
+    private static let handResultMs = 6000
 
     private static func cards(_ ev: JSONValue) -> [String] {
         if let a = ev["cards"]?.arrayValue { return a.compactMap(\.stringValue) }
@@ -133,6 +139,10 @@ public enum AnimTiming {
                 sum += Burn.gatherMs + Burn.flipMs + Burn.slideMs + shuffleMs
             case "deadPile": sum += deadPileMs
             case "out": sum += outMs
+            case "kittyTaken", "bury": sum += flights(min(count(ev, fallback: 8), maxKittyFlights))
+            case "kittyReveal", "throwFailed": sum += noticeMs
+            case "redeal", "newHand": sum += newHandMs
+            case "handResult": sum += handResultMs
             case "starter": sum += starterMs
             case "swap": sum += swapMs
             default:

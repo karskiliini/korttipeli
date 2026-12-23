@@ -59,6 +59,8 @@ export interface ActiveFlight {
   latent?: true;
   /** Kortti, jonka lopullinen paikka pinossa mitataan, kun uusi näkymä on piirretty (F16). Null = ei uudelleentähtäystä. */
   retarget: string | null;
+  /** Uudelleentähtäyksen mittausavain, kun kortti tunnistetaan uid:llä (muuten `card:<koodi>`). */
+  retargetKey?: string;
   /** Vertailukortin leveys (px), kun kumpikaan pää ei ole kortti (F25). */
   cardRef?: number;
   /** Kohdepinon (pile id) tai muun paikan (`seat:N`) näytetty määrä pienenee tämän lennon verran, kunnes lento on perillä (F17). */
@@ -353,6 +355,7 @@ export function useFlights(args: {
         linger: f.linger ?? 0,
         hideAt,
         retarget: f.to.k === 'card' && f.card !== null ? f.to.card : null,
+        ...(f.to.k === 'card' && f.to.uid && f.to.fallback.k === 'pile' ? { retargetKey: `uid:${f.to.fallback.id}:${f.to.uid}` } : {}),
         arrival: arrivalKey(f, mySeat),
         counted: viewChanged,
         ...(cardRef ? { cardRef } : {}),
@@ -373,7 +376,7 @@ export function useFlights(args: {
       // Uusi näkymä on piirretty: lentävien korttien kohteeksi tarkka lopullinen paikka, ja saapumattomat lasketaan mukaan.
       setFlights((cur) => cur.map((fl) => {
         if (fl.counted && (!fl.retarget || fl.retargeted)) return fl;
-        const r = fl.retarget ? live.get(`card:${fl.retarget}`) : undefined;
+        const r = fl.retarget ? live.get(fl.retargetKey ?? `card:${fl.retarget}`) : undefined;
         return { ...fl, counted: true, ...(r ? { to: r, retargeted: true } : {}) };
       }));
     }
