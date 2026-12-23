@@ -14,8 +14,9 @@ ios/Korttipeli.xcodeproj/
 ios/App/Info.plist
 .swiftpm/
 
-# Claude Code -agenttien worktreet
-.claude/
+# Claude Code -agenttien worktreet ja paikalliset asetukset; projektin skillit versioidaan
+.claude/*
+!.claude/skills/
 *.log
 *.log.gz
 codex-loop.sh.bak-*
